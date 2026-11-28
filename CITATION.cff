@@ -1,12 +1,12 @@
 cff-version: 1.2.0
-message: "If you use this protocol or the Round 45 Audit benchmarks in your research, please cite it as follows."
+message: "If you use this runtime, its formal models, or the Round 45 Audit benchmarks in your research, please cite it as follows."
 authors:
   - family-names: "Williams"
     given-names: "Ryan"
     email: "r.williamspbg@gmail.com"
-title: "Sovereign Mohawk Protocol: A Formally Verified 10M-Node Federated Learning Architecture"
+title: "Sovereign Mohawk Protocol: A Federated-Learning Runtime with Modeled Byzantine Resilience"
 version: 2.0.0a1
 date-released: 2026-02-23
 license: "Apache-2.0"
-abstract: "Open-source protocol/runtime implementation under Apache-2.0; portions of protocol technology are marked Patent Pending (U.S. provisional filing, March 2026)."
+abstract: "Open-source federated-learning runtime under Apache-2.0; portions of protocol technology are marked Patent Pending (U.S. provisional filing, March 2026). Formal claims are proved about stated models, not a machine-checked end-to-end guarantee about the Go runtime; deterministic hierarchical Multi-Krum composition is disproved with a machine-checked counterexample (matrix row 1, proofs/LeanFormalization/Theorem1BFT.lean), and a probabilistic repair holds under a stated i.i.d. Bernoulli sampling model (matrix row 17, proofs/LeanFormalization/ProtocolSafety.lean). The 10M-node figure is a Lean theorem parameter, not a demonstrated deployment; see the scale-evidence note in README.md."
 url: "https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto"
