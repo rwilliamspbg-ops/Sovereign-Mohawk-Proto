@@ -3,6 +3,8 @@
 **Last Updated:** May 9, 2026  
 **Status:** See [Documentation Status](#documentation-status) below for what's real vs. placeholder.
 
+This documentation describes a federated-learning runtime with **modeled** Byzantine resilience, a documented negative result (deterministic hierarchical Multi-Krum composition is false, machine-checked), a probabilistic repair under a stated i.i.d. sampling model, and a lint + claim-transition-log claim-hygiene workflow. The "10M-node" figure is a Lean theorem parameter, not a deployment: see [Scale, honestly stated](../README.md#scale-honestly-stated) and the [traceability matrix](../proofs/FORMAL_TRACEABILITY_MATRIX.md).
+
 ---
 
 ## Quick Navigation
@@ -24,6 +26,8 @@
 - [Formal Verification Guide](FORMAL_VERIFICATION_GUIDE.md) - Lean proofs, traceability matrix
 - [Formal Results Summary](FORMAL_RESULTS_SUMMARY.md) - the five headline machine-checked results, their hypotheses and their scope limits
 - [Byzantine Resilience Architecture](architecture/BYZANTINE_RESILIENCE.md) - Multi-Krum filtering
+- [Negative Result: Hierarchical Multi-Krum Composition](NEGATIVE_RESULT_HIERARCHICAL_KRUM.md) - machine-checked counterexample and the corrected probabilistic predicate that replaced it
+- [Claim Hygiene Method](CLAIM_HYGIENE_METHOD.md) - lint + claim-transition-log workflow, with three cases the gate caught
 - [Differential Privacy](architecture/DIFFERENTIAL_PRIVACY.md) - RDP accounting
 
 ### Phase 2: Streaming & Core Aggregation
