@@ -34,7 +34,7 @@
 [![Multi-Tier Federation](https://img.shields.io/badge/Federation-Regional→Continental→Global-blueviolet)](internal/federation)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE.md)
 
-Sovereign Mohawk Proto is a theorem-guided federated-learning runtime with Byzantine-resilience *modeling*, RDP privacy accounting, TPM-backed attestation, and deployable observability. "Theorem-guided" is not "theorem-proved end to end": the Lean development is axiom-free and sorry-free, but most claims are proved about a **model** of the system, and the Go↔Lean correspondence is **empirical**. The per-claim status is in the traceability matrix — read it before relying on any single claim.
+Sovereign Mohawk Proto is a federated-learning **runtime** with **modeled** Byzantine resilience, RDP privacy accounting, TPM-backed attestation, and deployable observability. It is a research prototype: the Lean development is axiom-free and sorry-free, but its theorems are about stated **models**, not a machine-checked proof of the Go binary, and the Go↔Lean correspondence is empirical. The contribution includes a documented **negative result** — deterministic hierarchical Multi-Krum composition is false, with a machine-checked counterexample — a **probabilistic repair** under a stated i.i.d. Bernoulli sampling model, and a **claim-hygiene workflow** that keeps status labels tied to evidence. Start with the [per-claim traceability matrix](proofs/FORMAL_TRACEABILITY_MATRIX.md) and the two short notes: [the hierarchical Multi-Krum negative result](docs/NEGATIVE_RESULT_HIERARCHICAL_KRUM.md) and [the claim-hygiene method](docs/CLAIM_HYGIENE_METHOD.md). Read each row's Notes column: "proved" here always means "proved under the row's stated hypotheses and scope". The "10M" figure is a Lean theorem parameter, not a deployed scale; see [Scale, honestly stated](#scale-honestly-stated).
 
 ## Seeking External Formal Review
 
@@ -54,8 +54,10 @@ and the full axiom/sorry inventory.
 
 ## Run Sovereign FL In Under 5 Minutes
 
-**Goal:** Flower-level developer friendliness with formally *modeled* security
-guarantees (see [Formal Verification Status](#formal-verification-status) —
+**Goal:** Flower-level developer friendliness with *modeled* Byzantine
+resilience, a documented negative result, and a probabilistic repair under a
+stated sampling model (see [Formal Verification Status](#formal-verification-status)
+and [the negative result](docs/NEGATIVE_RESULT_HIERARCHICAL_KRUM.md) —
 several claims are surrogates or empirical correspondences, not
 machine-checked facts about the Go runtime), sovereign trust roots, and
 quantum-ready transport.
@@ -91,7 +93,10 @@ Next deployment steps:
 - Kind deployment path: `make deploy-to-kind`
 - Cloud bootstrap scaffolds: `deploy/cloud-templates/README.md`
 
-Simulator-first local scaling test (1k virtual nodes):
+Simulator-first local scaling test (1k virtual nodes — a local simulator run,
+not a deployed network; source
+[sdk/python/examples/flower_integrated/local_simulator.py](sdk/python/examples/flower_integrated/local_simulator.py),
+target in [Makefile](Makefile)):
 
 ```bash
 make simulate-fl-1k
@@ -106,6 +111,7 @@ Adoption execution tracker (30/60/90): [docs/ADOPTION_ACCELERATION_PLAN.md](docs
 - Lean source of truth: [proofs/LeanFormalization.lean](proofs/LeanFormalization.lean)
 - Theorem modules: [proofs/LeanFormalization/](proofs/LeanFormalization/)
 - **Traceability matrix** (theorem claim → Lean module → runtime test evidence → status): [proofs/FORMAL_TRACEABILITY_MATRIX.md](proofs/FORMAL_TRACEABILITY_MATRIX.md) — _start here first; it tracks 48 rows covering the 6 top-level claims in [proofs/theorem_claims.json](proofs/theorem_claims.json), each with its own status (`fully_formalized`, `surrogate_verified_*`, `model_verified`, or `Phase 4 model`) and, where relevant, an explicit note on what is **not** yet proven. Read the Notes column, not just the Status column — several entries carry caveats that qualify the headline status._ <!-- matrix-rows: 48 -->
+- **How claims stay honest:** [docs/CLAIM_HYGIENE_METHOD.md](docs/CLAIM_HYGIENE_METHOD.md) — the lint + claim-transition-log workflow, with three cases the gate caught.
 
 ### What the status labels actually mean
 
@@ -390,10 +396,11 @@ flowchart TB
     G["Global Layer<br/>Synthesis & Ledger Finality"]
     C["Continental Layer<br/>zk-SNARK Verification"]
     R["Regional Layer<br/>Byzantine Filtering (Multi-Krum)"]
-    E["Edge Layer<br/>10M Nodes (Local Differential Privacy)"]
+    E["Edge Layer<br/>10M design target (Local Differential Privacy)"]
 
     E --> R --> C --> G
 ```
+The "10M" label is a theorem parameter, not a measured deployment; see [Scale, honestly stated](#scale-honestly-stated) below for the 500-node, 10k-smoke and 1k-simulator evidence.
 
 Trust and verification harden as updates move upward from edge privacy-preserving clients to global finality.
 
@@ -408,12 +415,20 @@ Traditional federated learning protocols struggle with linear scaling bottleneck
 | Feature | NVIDIA FLARE | PySyft | **Sovereign-Mohawk** |
 | :--- | :---: | :---: | :---: |
 | **Lean Formalization + CI Gate** | Not presented | Not presented | **Yes (`proofs/LeanFormalization` + CI build/placeholder checks)** |
-| **Byzantine Resilience Claim** | No published 55.5% theorem guarantee | No published 55.5% theorem guarantee | **Disproven as stated** — the deterministic composition claim has a machine-checked counterexample; a single-tier 5/9 guard check (`surrogate_verified`) and a probabilistic Chernoff repair are machine-checked. See row 1 of the traceability matrix. |
-| **Targeted Scale Envelope** | Enterprise FL deployments | Research/privacy-focused FL workflows | **10M-node architecture target** |
+| **Byzantine Resilience Claim** | No published 55.5% theorem guarantee | No published 55.5% theorem guarantee | **Disproven as stated** — the deterministic composition claim has a machine-checked counterexample; a single-tier 5/9 guard check (`surrogate_verified`) and a probabilistic Chernoff repair are machine-checked. See [matrix row 1](proofs/FORMAL_TRACEABILITY_MATRIX.md) and [the negative-result note](docs/NEGATIVE_RESULT_HIERARCHICAL_KRUM.md). |
+| **Targeted Scale Envelope** | Enterprise FL deployments | Research/privacy-focused FL workflows | **10M-node design parameter** in the Lean theorems; the reproducible evidence is 500-node / 10k smoke / 1k simulator — see [Scale, honestly stated](#scale-honestly-stated). |
 | **Communication Complexity** | Aggregation-centric orchestration | Aggregation-centric orchestration | **Logarithmic path-depth proxy; total bytes model-dependent** |
 | **PQC Enforcement (2026 Profile)** | No default hybrid KEX + XMSS + crypto-cutover profile | No default hybrid KEX + XMSS + crypto-cutover profile | **Default-enforced PQC profile** |
 | **Proof Verification Path** | No native zk proof verification baseline | No native zk proof verification baseline | **BN254 Groth16 bound to the `WeightUpdateCircuit` statement (model hashes, dataset commitment, norm bound, DP ε, gradient/noise witness), with a deprecated fixed-genesis fallback for commitment-less callers + SHA-256 commitment-backed STARK transcript path** |
 | **Operational Readiness Gates** | Platform-dependent | Platform-dependent | **One-click readiness + chaos + digest artifacts** |
+
+### Scale, honestly stated
+
+"10M" is a parameter in the Lean theorem statements — e.g. `theorem1_global_bound_checked` and the 200×50,000 committee model in `chernoff_hierarchical_bound_deployment_scale` in [proofs/LeanFormalization/Theorem1BFT.lean](proofs/LeanFormalization/Theorem1BFT.lean), matrix rows 1 and 17 — **not** a deployment that was run. The real, reproducible evidence is smaller and each item carries its own limit:
+
+- **500 nodes** — scale-test manifest [results/scale/500node_scale_test_manifest.json](results/scale/500node_scale_test_manifest.json); timing detail in [captured_artifacts/tpm_fl_500node_scaling_commit_record.json](captured_artifacts/tpm_fl_500node_scaling_commit_record.json).
+- **10k synthetic smoke, not a 10k deployment** — [captured_artifacts/fedavg_10k_node_runtime_evaluation_2026-04-13.md](captured_artifacts/fedavg_10k_node_runtime_evaluation_2026-04-13.md) explicitly states it "does not yet demonstrate real 10k-node runtime scaling"; the raw smoke result is [test-results/swarm-runtime/fedavg_10k_byzantine_round.txt](test-results/swarm-runtime/fedavg_10k_byzantine_round.txt).
+- **1k local simulator** — [sdk/python/examples/flower_integrated/local_simulator.py](sdk/python/examples/flower_integrated/local_simulator.py), run via `make simulate-fl-1k` ([Makefile](Makefile), line 214); CI smoke runs 256 virtual nodes in [.github/workflows/simulator-scale-smoke.yml](.github/workflows/simulator-scale-smoke.yml).
 
 ---
 
@@ -440,6 +455,7 @@ Watch the short walkthrough showing MOHAWK orchestration + PySyft-style FL flow:
   [proofs/FORMAL_TRACEABILITY_MATRIX.md](proofs/FORMAL_TRACEABILITY_MATRIX.md)
   row 1, and read its Notes column: the Go↔Lean correspondence is empirical,
   not a machine-checked cross-language equality.
+  A full walkthrough is in [docs/NEGATIVE_RESULT_HIERARCHICAL_KRUM.md](docs/NEGATIVE_RESULT_HIERARCHICAL_KRUM.md).
 * 🐌 **Straggler Resilience:** redundancy/liveness guard claims are tracked in [internal/stragglers.md](internal/stragglers.md) and formalized as surrogate checks in [proofs/LeanFormalization/Theorem4Liveness.lean](proofs/LeanFormalization/Theorem4Liveness.lean).
 * ✅ **Instant Verifiability:** zk proof-path claim tracked in [proofs/cryptography.md](proofs/cryptography.md) and formalized in [proofs/LeanFormalization/Theorem5Cryptography.lean](proofs/LeanFormalization/Theorem5Cryptography.lean).
 * 🔏 **Ed25519 UF-CMA Formalization (experimental):** an experimental, unaudited Ed25519-style verifier (field arithmetic, twisted-Edwards point operations, SHA-512) is in [proofs/LeanFormalization/Ed25519.lean](proofs/LeanFormalization/Ed25519.lean), with the UF-CMA security statement in [proofs/LeanFormalization/TheoremUF_CMA_Ed25519.lean](proofs/LeanFormalization/TheoremUF_CMA_Ed25519.lean) (conditional on an explicit discrete-log hardness hypothesis). **Not** a verified production implementation; message encoding and group law are simplified and unaudited.
