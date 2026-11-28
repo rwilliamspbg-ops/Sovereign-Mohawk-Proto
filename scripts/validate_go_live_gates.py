@@ -139,7 +139,7 @@ def check_attestations(repo_root: Path, failures: list[str], checks: dict[str, b
     all_ok = True
     for gate_name, rel_path in REQUIRED_ATTESTATIONS.items():
         path = repo_root / rel_path
-        key = f"attestation_{gate_name}_approved"
+        key = f"attestation_{gate_name}_self_attested"
         if not path.exists():
             checks[key] = False
             all_ok = False
@@ -154,13 +154,22 @@ def check_attestations(repo_root: Path, failures: list[str], checks: dict[str, b
             continue
 
         status = str(payload.get("status", "")).strip().lower()
-        approved = status == "approved"
-        checks[key] = approved
-        if not approved:
+        self_attested = status == "self_attested"
+        # Attestations are in-repo self-assertions, never independent audits.
+        # Requiring the explicit boolean false keeps this at least as strict as
+        # the previous status-only check: an "approved" status alone no longer
+        # passes, and a fabricated independent_review=true also fails.
+        honestly_labeled = payload.get("independent_review") is False
+        checks[key] = self_attested and honestly_labeled
+        if not checks[key]:
             all_ok = False
-            failures.append(f"attestation not approved ({gate_name}): status={status or 'missing'}")
+            failures.append(
+                f"attestation not self-attested with independent_review=false "
+                f"({gate_name}): status={status or 'missing'}, "
+                f"independent_review={payload.get('independent_review')!r}"
+            )
 
-    checks["all_attestations_approved"] = all_ok
+    checks["all_attestations_self_attested"] = all_ok
 
 
 def check_capability_dashboard_matrix(

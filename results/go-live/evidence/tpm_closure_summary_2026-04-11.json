@@ -1,5 +1,5 @@
 {
-  "attestation_status": "approved",
+  "attestation_status": "self_attested",
   "closure_ok": true,
   "closure_validation_artifact": "results/go-live/evidence/tpm_attestation_closure_validation_2026-04-11.json",
   "ga_ready": false,

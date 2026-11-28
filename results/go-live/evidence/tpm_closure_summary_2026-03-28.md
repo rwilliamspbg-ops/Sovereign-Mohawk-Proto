@@ -3,7 +3,7 @@
 - Generated (UTC): `2026-04-24T13:39:34+00:00`
 - GA ready: `YES`
 - Platform completion: `3/3 (100.0%)`
-- Attestation status: `approved`
+- Attestation status: `self_attested` (not independently audited)
 
 ## Gate Status
 

@@ -1,6 +1,7 @@
 {
   "gate": "penetration_test",
-  "status": "approved",
+  "status": "self_attested",
+  "independent_review": false,
   "owner": "security-team",
   "date": "2026-03-26",
   "evidence": [
@@ -9,5 +10,5 @@
     "scripts/strict_auth_smoke.py",
     "results/readiness/readiness-report.json"
   ],
-  "notes": "Penetration testing package completed for this release candidate and approved by security owner."
+  "notes": "Penetration testing package completed for this release candidate and self-attested by the security owner; not independently audited."
 }

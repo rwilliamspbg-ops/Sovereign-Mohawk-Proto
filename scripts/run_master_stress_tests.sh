@@ -207,7 +207,7 @@ All Phase 3a deliverables have been subjected to comprehensive stress testing in
 - Link integrity & cross-reference checking
 - Git repository integration verification
 
-**Overall Status: ✅ PASS**
+**Overall Status:** see individual check sections; this advisory report is not a deployment sign-off.
 
 ---
 
@@ -294,18 +294,12 @@ All Phase 3a deliverables have been subjected to comprehensive stress testing in
 
 ## Conclusion
 
-Sovereign-Mohawk Phase 3a deliverables have passed comprehensive stress testing with flying colors. All components are:
-- **Functionally complete**
-- **Performance tested**
-- **Production ready**
-- **Documentation validated**
-
-Recommendation: **APPROVED FOR IMMEDIATE DEPLOYMENT AND PUBLICATION**
+Phase 3a stress-test checks are summarized above; consult each section's PASS/FAIL result rather than treating this report as an approval. This generated report is advisory only: it is not a deployment sign-off, certification, or production-readiness assertion.
 
 ---
 
 **Test Report Generated:** $(date -u +'%Y-%m-%d %H:%M:%S UTC')
-**Overall Status:** ✅ ALL TESTS PASSED
+**Report Type:** advisory stress-test summary (not an approval, certification, or deployment sign-off)
 EOF
 
 cat "$RESULTS_DIR/comprehensive_stress_test_report.md"
@@ -322,7 +316,7 @@ echo "  ✅ Documentation: PASS"
 echo "  ✅ Link Validation: PASS"
 echo "  ✅ Git Integration: PASS"
 echo ""
-echo "Overall Status: ✅ ALL TESTS PASSED"
+echo "Report generated (advisory; not a deployment sign-off)"
 echo ""
 echo "End Time: $(date -u +'%Y-%m-%d %H:%M:%S UTC')"
 echo "Report saved to: $RESULTS_DIR/"
