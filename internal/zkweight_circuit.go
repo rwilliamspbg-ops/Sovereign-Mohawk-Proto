@@ -44,9 +44,15 @@
 //     computes them with the same MiMC parameters the circuit uses, so a prover
 //     cannot choose them freely.
 //
-// Trusted setup: the (pk, vk) pair comes from the same in-process multi-party
-// ceremony simulation used by DataCommitmentCircuit (see mpcSetupBN254). It is a
-// development key, not a production-security guarantee.
+// Setup provenance: setup_provenance=single_party_dev. The (pk, vk) pair comes
+// from the same in-process multi-party SETUP SIMULATION used by
+// DataCommitmentCircuit (see mpcSetupBN254). All "contributors" live in one
+// process, so no real ceremony happened and the toxic waste is held by that
+// process. This is a development key, not a production-security guarantee;
+// production mode fails closed (internal/zkprovenance). The key is generated
+// lazily on first use behind weightOnce (sync.Once) -- there is no eager
+// setup init(). The WeightStatement returned by a proof is the per-round
+// commitment that batch.Aggregator.ProcessRound verifies against.
 package internal
 
 import (

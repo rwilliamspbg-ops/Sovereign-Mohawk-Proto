@@ -13,7 +13,12 @@
 // limitations under the License.
 
 // Reference: /proofs/cryptography.md
-// Theorem 5: O(1) zk-SNARK verification for 10M nodes (constant-operation model).
+// Theorem 5 reference: the ABSTRACT constant-operation verifier model.
+// PLACEHOLDER VERIFIER: this file's genesisVK is a fixed, content-free pairing
+// identity with no circuit and no trusted setup behind it. It is NOT the
+// circuit-bound verifier the model describes; use VerifyWeightProof
+// (zkweight_circuit.go) or VerifyDataCommitmentProof
+// (zksnark_circuit_verifier.go) for statements bound to data.
 //
 // Measured cost of the real circuit is recorded in
 // results/zk/weight-proof-latest.json (verify 0.675 ms, prove 38 ms, 9569
@@ -29,11 +34,12 @@
 //	[96:128]— C: G1 point (compressed, 32 bytes)
 //
 // Verification equation:  e(-A, B) · e(α, β) · e(IC₀, γ) · e(C, δ) = 1
-// Genesis VK uses canonical BN254 generator points (α=G1, β=G2, γ=G2, δ=G2, IC₀=G1).
+// PLACEHOLDER genesis VK uses canonical BN254 generator points
+// (α=G1, β=G2, γ=G2, δ=G2, IC₀=G1); it is not circuit-derived.
 // A valid genesis proof satisfying this VK with no public inputs: A=G1, B=G2, C=−G1.
 //
 // Scope (read before citing this as "verifies model weights weren't
-// tampered with" — it does not, yet): genesisVK is not derived from any
+// tampered with" — it does not, yet): PLACEHOLDER VERIFIER. genesisVK is not derived from any
 // circuit's trusted setup. It encodes one fixed, content-free pairing
 // identity with no public-input binding (IC has length 1, i.e. zero public
 // inputs), so the only proofs that verify are GenesisProofBytes() and its
@@ -68,8 +74,12 @@ import (
 // ProofBytes is the wire size of a compressed BN254 Groth16 proof.
 const ProofBytes = bn254.SizeOfG1AffineCompressed + bn254.SizeOfG2AffineCompressed + bn254.SizeOfG1AffineCompressed
 
-// genesisVK holds the protocol genesis verification key.
-// All points are set to canonical BN254 generators in init().
+// genesisVK is a PLACEHOLDER verification key: fixed canonical BN254
+// generators, not derived from any circuit or trusted setup. setup_provenance
+// is recorded conservatively as single_party_dev (it is certainly not a real
+// ceremony), and GenesisVKVerifierStatus marks Placeholder=true. This init()
+// only assigns generator constants; it does NOT run a zk setup -- all real
+// circuit setup stays lazy behind sync.Once in the other verifier files.
 var genesisVK struct {
 	Alpha bn254.G1Affine
 	Beta  bn254.G2Affine
@@ -111,9 +121,10 @@ func GenesisProofBytes() []byte {
 // The inputs parameter is reserved for public statement scalars; currently unused
 // in zero-public-input mode (IC length = 1).
 //
-// Active Guard — Theorem 5: verification must complete within 15 ms.
-// The four Miller-loop pairing check on BN254 is O(1) in the number of nodes
-// because proof size is constant regardless of the aggregation scale.
+// Defensive timeout guard: verification must complete within 15 ms. This is
+// a latency CEILING on a pairing check, not a measured latency or a "10 ms
+// verifier" claim, and it says nothing about aggregation scale -- this
+// PLACEHOLDER verifier has zero public inputs and no circuit behind it.
 // Deprecated: genesisVK is a fixed, content-free identity with no circuit
 // behind it; it cannot attest to data integrity. Production callers should
 // use VerifyWeightProof (zkweight_circuit.go) or, for the older single-scalar
@@ -162,7 +173,7 @@ func VerifyProof(proof []byte, inputs []byte) (bool, error) {
 		return false, fmt.Errorf("pairing computation failed: %w", err)
 	}
 
-	// Active Guard: Theorem 5 — O(1) latency enforcement.
+	// Defensive latency ceiling (not a performance or O(1)-scale claim).
 	if elapsed := time.Since(start); elapsed > 15*time.Millisecond {
 		return false, fmt.Errorf("verification latency %v exceeded theoretical O(1) bound", elapsed)
 	}

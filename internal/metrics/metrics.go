@@ -5,6 +5,7 @@ import (
 	"sync/atomic"
 
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/zkprovenance"
 )
 
 var (
@@ -175,6 +176,28 @@ var (
 			Buckets: []float64{0.1, 0.5, 1, 2, 5, 10, 15, 20, 50, 100},
 		},
 		[]string{"scheme"},
+	)
+
+	// zkSetupProvenanceInfo exposes how each zk verifier's VK was generated.
+	// Exactly one series per verifier carries 1; the provenance label is one of
+	// single_party_dev | mpc_phase2 | universal_srs. This is setup provenance,
+	// not a performance or soundness measurement.
+	zkSetupProvenanceInfo = prometheus.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Name: "mohawk_zk_setup_provenance_info",
+			Help: "Setup provenance of each zk verifier VK (1 for the active provenance). single_party_dev is a dev key, not a trusted ceremony.",
+		},
+		[]string{"verifier", "circuit", "setup_provenance", "placeholder", "production_safe"},
+	)
+
+	// zkSetupProductionRejections counts fail-closed rejections of a verifier
+	// whose setup_provenance is not acceptable in production mode.
+	zkSetupProductionRejections = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Name: "mohawk_zk_setup_production_rejections_total",
+			Help: "Fail-closed rejections of zk verifiers whose setup provenance is insufficient for production mode.",
+		},
+		[]string{"verifier", "setup_provenance"},
 	)
 
 	// formalBFTResilienceEstimate records the observed honest-node ratio used as
@@ -477,6 +500,8 @@ func init() {
 		proofVerificationsTotal,
 		proofVerificationLatency,
 		proofVerificationP99,
+		zkSetupProvenanceInfo,
+		zkSetupProductionRejections,
 		formalBFTResilienceEstimate,
 		formalRDPCompositionCurrent,
 		formalCommunicationCostObserved,
@@ -646,6 +671,38 @@ func ObserveProofVerification(scheme string, success bool, latencyMS float64) {
 		proofVerificationLatency.WithLabelValues(scheme).Observe(latencyMS)
 		proofVerificationP99.WithLabelValues(scheme).Observe(latencyMS)
 	}
+}
+
+// ObserveZKSetupProvenance exports a verifier's setup provenance. It sets the
+// matching series to 1; other series for the same verifier are left at 0 so a
+// changed provenance is visible rather than silently overwriting history.
+func ObserveZKSetupProvenance(status zkprovenance.Status) {
+	p := status.SetupProvenance
+	if !p.Valid() {
+		p = zkprovenance.SinglePartyDev
+	}
+	circuit := status.Circuit
+	if circuit == "" {
+		circuit = "none"
+	}
+	boolLabel := func(b bool) string {
+		if b {
+			return "true"
+		}
+		return "false"
+	}
+	zkSetupProvenanceInfo.WithLabelValues(
+		status.Verifier, circuit, string(p), boolLabel(status.Placeholder), boolLabel(status.ProductionSafe),
+	).Set(1)
+}
+
+// ObserveZKSetupRejection records one fail-closed rejection caused by
+// insufficient setup provenance in production mode.
+func ObserveZKSetupRejection(verifier string, provenance zkprovenance.Provenance) {
+	if !provenance.Valid() {
+		provenance = zkprovenance.SinglePartyDev
+	}
+	zkSetupProductionRejections.WithLabelValues(verifier, string(provenance)).Inc()
 }
 
 // ObserveFormalBFTResilience records the current honest-node ratio estimate.
