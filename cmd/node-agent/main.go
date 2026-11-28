@@ -38,6 +38,7 @@ import (
 	libp2ppeer "github.com/libp2p/go-libp2p/core/peer"
 	"github.com/multiformats/go-multiaddr"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/accelerator"
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/hva"
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/ipfs"
@@ -182,7 +183,19 @@ func main() {
 		metrics.ObserveProofVerification("groth16", success, proofLatency)
 		metrics.ObserveAcceleratorOp(string(tune.SelectedDevice.Backend), "proof_verify", success)
 		metrics.ObserveAcceleratorOpLatency(string(tune.SelectedDevice.Backend), "proof_verify", proofLatency)
-		log.Printf("Theorem 5 Verification Status: %v", success)
+		genesisStatus := internal.GenesisVKVerifierStatus()
+		weightStatus := internal.WeightVerifierStatus()
+		metrics.ObserveZKSetupProvenance(genesisStatus)
+		metrics.ObserveZKSetupProvenance(weightStatus)
+		log.Printf("Theorem 5 Verification Status: %v (genesisVK=%s placeholder=%t; circuit-bound verifier=%s setup_provenance=%s production_safe=%t)",
+			success, genesisStatus.SetupProvenance, genesisStatus.Placeholder,
+			weightStatus.Verifier, weightStatus.SetupProvenance, weightStatus.ProductionSafe)
+		// Production mode never accepts a single-process dev key. Fail closed
+		// at startup rather than reporting a status that implies a ceremony.
+		if err := weightStatus.ValidateProduction(); err != nil {
+			metrics.ObserveZKSetupRejection(weightStatus.Verifier, weightStatus.SetupProvenance)
+			log.Fatalf("Critical Failure: %v", err)
+		}
 	}
 
 	// Submit an initial gradient update over the libp2p transport.
