@@ -1,19 +1,19 @@
 {
   "checks": {
-    "all_attestations_approved": true,
-    "attestation_backup_restore_drill_approved": true,
-    "attestation_dependency_sla_baseline_approved": true,
-    "attestation_fips_evidence_bundle_approved": true,
-    "attestation_incident_escalation_drill_approved": true,
-    "attestation_penetration_test_approved": true,
-    "attestation_runbook_published_approved": true,
-    "attestation_security_audit_approved": true,
-    "attestation_soak_scale_rehearsal_approved": true,
-    "attestation_threat_model_refresh_approved": true,
+    "all_attestations_self_attested": true,
+    "attestation_backup_restore_drill_self_attested": true,
+    "attestation_dependency_sla_baseline_self_attested": true,
+    "attestation_fips_evidence_bundle_self_attested": true,
+    "attestation_incident_escalation_drill_self_attested": true,
+    "attestation_penetration_test_self_attested": true,
+    "attestation_runbook_published_self_attested": true,
+    "attestation_security_audit_self_attested": true,
+    "attestation_soak_scale_rehearsal_self_attested": true,
+    "attestation_threat_model_refresh_self_attested": true,
     "capability_dashboard_matrix_present": true,
     "chaos_summary_ok": true,
     "host_attack_surface_enforced": false,
-    "host_attack_surface_ok": true,
+    "host_attack_surface_ok": false,
     "host_network_tuning_enforced": false,
     "host_network_tuning_ok": false,
     "readiness_report_ok": true
@@ -22,6 +22,7 @@
   "host_preflight_mode": "advisory",
   "ok": true,
   "warnings": [
-    "host UDP/sysctl tuning preflight failed"
+    "host UDP/sysctl tuning preflight failed",
+    "host attack surface preflight failed (unexpected public TCP listeners)"
   ]
 }

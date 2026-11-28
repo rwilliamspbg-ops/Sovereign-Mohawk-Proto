@@ -123,7 +123,7 @@
             <div class="text-center">
                 <div class="inline-flex items-center px-4 py-2 rounded-full bg-indigo-100 text-indigo-800 text-sm font-medium mb-6">
                     <span class="w-2 h-2 bg-indigo-600 rounded-full mr-2 animate-pulse"></span>
-                    Go-Live Attestations: 9/9 Approved
+                    Go-Live Attestations: 9/9 Self-Attested (not independently audited)
                 </div>
                 <h1 class="text-5xl md:text-6xl font-bold tracking-tight mb-6">
                     Theorem-Guided Sovereign FL<br>
@@ -155,6 +155,7 @@
             <div class="text-center mb-5">
                 <h2 class="text-xl font-bold text-gray-900 mb-2">Repository Badge Header</h2>
                 <p class="text-sm text-gray-600">Live release, CI, security, compatibility, and readiness indicators from the main branch.</p>
+                <p class="text-sm text-gray-600">Each workflow badge reports only its named CI job (the Mainnet Readiness Gate checks monitoring/tokenomics invariants on a CI-hosted stack). Go-live attestations are self-attested in-repo JSON, not independently audited.</p>
             </div>
             <div class="badge-header flex flex-wrap justify-center gap-2">
                 <a href="https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/releases"><img alt="Latest Tag" src="https://img.shields.io/github/v/release/rwilliamspbg-ops/Sovereign-Mohawk-Proto?display_name=tag&amp;label=Latest%20Tag"></a>
@@ -178,7 +179,6 @@
                 <a href="https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/blob/main/SECURITY.md"><img alt="PQC Transport" src="https://img.shields.io/badge/PQC%20Transport-x25519--mlkem768--hybrid-6f42c1"></a>
                 <a href="https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/blob/main/SECURITY.md"><img alt="TPM Identity" src="https://img.shields.io/badge/TPM%20Identity-XMSS%20Enforced-6f42c1"></a>
                 <a href="https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/blob/main/docs/RELEASE_NOTES_PQC_OVERHAUL.md"><img alt="PQC Migration" src="https://img.shields.io/badge/PQC%20Migration-Crypto%20After%20Epoch%20Enabled-2ea043"></a>
-                <a href="https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/blob/main/COMPLIANCE.md"><img alt="EU AI Act High-Risk Readiness" src="https://img.shields.io/badge/EU%20AI%20Act-High--Risk%20Readiness-2ea043"></a>
                 <a href="https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/blob/main/LICENSE.md"><img alt="License" src="https://img.shields.io/badge/License-Apache%202.0-blue.svg"></a>
             </div>
         </div>
@@ -302,7 +302,7 @@
                         <span class="px-2 py-1 bg-green-200 text-green-800 text-xs rounded-full">PASS</span>
                     </div>
                     <div class="text-3xl font-bold text-green-700">9/9</div>
-                    <div class="text-sm text-green-600 mt-1">Required go-live attestations approved</div>
+                    <div class="text-sm text-green-600 mt-1">Required go-live attestations self-attested (not independently audited)</div>
                 </div>
 
                 <div class="bg-gradient-to-br from-blue-50 to-indigo-50 p-6 rounded-xl border border-blue-200">

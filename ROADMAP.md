@@ -82,7 +82,7 @@ Current closure-prep evidence:
 - Closure validator report (md): [results/go-live/evidence/tpm_attestation_closure_validation_2026-03-28.md](results/go-live/evidence/tpm_attestation_closure_validation_2026-03-28.md)
 - Closure validator report (json): [results/go-live/evidence/tpm_attestation_closure_validation_2026-03-28.json](results/go-live/evidence/tpm_attestation_closure_validation_2026-03-28.json)
 
-TPM production closure sign-off (2026-04-11):
+TPM production closure self-attestation (2026-04-11; not independently audited):
 
 - Matrix (md): [results/go-live/evidence/tpm_attestation_cross_platform_matrix_2026-04-11.md](results/go-live/evidence/tpm_attestation_cross_platform_matrix_2026-04-11.md)
 - Matrix (json): [results/go-live/evidence/tpm_attestation_cross_platform_matrix_2026-04-11.json](results/go-live/evidence/tpm_attestation_cross_platform_matrix_2026-04-11.json)
@@ -354,7 +354,7 @@ We welcome contributions at every phase. Start with the [Concrete Execution Plan
 | 2026-08-10 | 3.5 | Closed Sprint 2's P3.1: added property-based tests for rows 12 (`internal/multikrum_property_test.go`) and 13 (`test/rdp_accountant_property_test.go`) of the formal traceability matrix, generating random inputs rather than fixed vectors to check the invariants already established by Refinement/MultiKrum.lean and Refinement/RDPAccountant.lean; marked Sprint 2's exit criteria complete |
 | 2026-04-28 | 3.4 | Completed Sprint 1 and Phase 2 hardening deliverables: Lean proof metrics extraction, theorem dependency audit, proof-regression CI workflow, and traceability expansion for Theorem4ChernoffBounds/Theorem6ConvergenceReals |
 | 2026-04-28 | 3.3 | Added a concrete two-sprint execution plan with explicit dependencies, exit criteria, and contributor routing for the next roadmap slice |
-| 2026-04-11 | 3.2 | TPM production closure signed off: cross-platform matrix PASS, closure validation PASS, production attestation set to approved, and CI workflow evidence linked |
+| 2026-04-11 | 3.2 | TPM production closure self-attested (not independently audited): cross-platform matrix PASS, closure validation PASS, production attestation set to self_attested, and CI workflow evidence linked |
 | 2026-04-09 | 3.1 | Closed runtime hardening docs gap: verifier fail-closed startup and constrained-runtime QUIC disable profile captured across deployment/security/readme guidance |
 | 2026-04-05 | 3.0 | Closed FIPS governance hardening items: profile scope/boundary inventory, regression tests, operator runbook guidance, and release-gate evidence requirement |
 | 2026-04-05 | 2.9 | Added A1a FIPS compliance hardening TODOs to align roadmap with ecosystem compliance tracking |

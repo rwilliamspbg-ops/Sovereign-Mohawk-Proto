@@ -22,8 +22,8 @@ Current TPM closure evidence:
 ### Formal Go-Live Gate Status
 
 * Runtime gates: ✅ readiness / ✅ chaos / ✅ strict host preflight pass (2026-04-17)
-* Attestations approved: 8/8
-* TPM closure status: ✅ approved (cross-platform matrix PASS, validator PASS)
+* Attestations self-attested: 8/8 (not independently audited)
+* TPM closure status: ✅ self_attested (not independently audited; CI job checks cross-platform test rows and evidence presence)
 * GA tag readiness: ✅ local safety check pass (`python3 scripts/enforce_ga_tag_safety.py --tag v1.0.0`)
 
 Current strict-go-live evidence:

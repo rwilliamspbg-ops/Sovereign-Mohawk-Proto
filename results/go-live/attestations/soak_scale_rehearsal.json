@@ -1,6 +1,7 @@
 {
   "gate": "soak_scale_rehearsal",
-  "status": "approved",
+  "status": "self_attested",
+  "independent_review": false,
   "owner": "performance-engineering",
   "date": "2026-03-26",
   "evidence": [
@@ -9,5 +10,5 @@
     "results/readiness/readiness-digest.md",
     "chaos-reports/tpm-metrics-summary.json"
   ],
-  "notes": "Scale rehearsal package completed for this release candidate and approved by performance engineering."
+  "notes": "Scale rehearsal package completed for this release candidate and self-attested by performance engineering; not independently audited."
 }

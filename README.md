@@ -28,11 +28,12 @@
 [![PQC Transport](https://img.shields.io/badge/PQC%20Transport-x25519--mlkem768--hybrid-6f42c1)](SECURITY.md)
 [![TPM Identity](https://img.shields.io/badge/TPM%20Identity-XMSS%20Enforced-6f42c1)](SECURITY.md)
 [![PQC Migration](https://img.shields.io/badge/PQC%20Migration-Crypto%20After%20Epoch%20Enabled-2ea043)](docs/RELEASE_NOTES_PQC_OVERHAUL.md)
-[![EU AI Act High-Risk Readiness](https://img.shields.io/badge/EU%20AI%20Act-High--Risk%20Readiness-2ea043)](COMPLIANCE.md)
 [![MRC Transport](https://img.shields.io/badge/MRC%20Transport-Multi--Path%20Spraying-FF8C00)](docs/architecture/TRANSPORT_LAYER.md)
 [![Streaming Aggregator](https://img.shields.io/badge/Streaming%20Aggregator-chunk%20reassembly-green)](internal/streaming_aggregator.go)
 [![Multi-Tier Federation](https://img.shields.io/badge/Federation-Regional→Continental→Global-blueviolet)](internal/federation)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE.md)
+
+**Badge scope:** every workflow badge above reports only the status of its named CI job, not an independent audit or certification. In particular, *Security Audit Gate* runs `govulncheck ./...` (a dependency CVE scan), and *Mainnet Readiness Gate* checks monitoring/tokenomics invariants (target health and minimum proof/hybrid verification counts) on a CI-hosted Docker stack — neither asserts production readiness. Go-live attestations are self-attested in-repo JSON (`self_attested`, `independent_review: false`), not independently audited.
 
 Sovereign Mohawk Proto is a theorem-guided federated-learning runtime with Byzantine-resilience *modeling*, RDP privacy accounting, TPM-backed attestation, and deployable observability. "Theorem-guided" is not "theorem-proved end to end": the Lean development is axiom-free and sorry-free, but most claims are proved about a **model** of the system, and the Go↔Lean correspondence is **empirical**. The per-claim status is in the traceability matrix — read it before relying on any single claim.
 
@@ -239,9 +240,9 @@ yourself, see [PERFORMANCE.md](PERFORMANCE.md).
 
 ---
 
-## EU AI Act High-Risk Readiness
+## EU AI Act High-Risk Control Mapping
 
-High-risk readiness controls, Article 8-15 mapping, technical evidence, and deployer logging guidance are documented in [COMPLIANCE.md](COMPLIANCE.md).
+Engineering control mapping (Articles 8-15), technical evidence pointers, and deployer logging guidance are documented in [COMPLIANCE.md](COMPLIANCE.md). This is not a conformity, certification, or CE-marking claim.
 
 ## Contributor Spotlight
 
@@ -275,14 +276,16 @@ python examples/flower_integrated/quickstart_pytorch.py --ci
 
 For a live run that actually submits updates to aggregation, set `submit_updates=True` in your `MohawkFlowerClient` construction.
 
-## TPM Production Closure (Signed Off)
+## TPM Production Closure (Self-Attested, Not Independently Audited)
 
 Latest TPM production closure evidence (2026-04-11):
 
 - Cross-platform matrix: [results/go-live/evidence/tpm_attestation_cross_platform_matrix_2026-04-11.md](results/go-live/evidence/tpm_attestation_cross_platform_matrix_2026-04-11.md)
 - Closure validation: [results/go-live/evidence/tpm_attestation_closure_validation_2026-04-11.md](results/go-live/evidence/tpm_attestation_closure_validation_2026-04-11.md)
 - Closure summary: [results/go-live/evidence/tpm_closure_summary_2026-04-11.md](results/go-live/evidence/tpm_closure_summary_2026-04-11.md)
-- Attestation state (`approved`): [results/go-live/attestations/tpm_attestation_production_closure.json](results/go-live/attestations/tpm_attestation_production_closure.json)
+- Attestation state (`self_attested`, `independent_review: false`): [results/go-live/attestations/tpm_attestation_production_closure.json](results/go-live/attestations/tpm_attestation_production_closure.json)
+
+This is a self-attested in-repo evidence chain, not an independent audit. Literal `approved` labels retained in dated artifacts below use the pre-relabel spelling of `self_attested`.
 
 ## Published Router Integration Evidence
 
@@ -297,7 +300,7 @@ Latest TPM production closure evidence (2026-04-11):
 ## Validation Notes
 
 - Accelerator comparison artifacts are policy-driven backend profiles generated on the current host runtime. In this container, they are not device-attested NVIDIA, ROCm, or NPU measurements, so they should be read as supported-backend comparison evidence rather than hardware certification.
-- TPM closure should be read as a two-step evidence chain: [results/go-live/evidence/tpm_attestation_closure_validation_2026-03-28.md](results/go-live/evidence/tpm_attestation_closure_validation_2026-03-28.md) captured an intermediate failure state, while [results/go-live/evidence/tpm_closure_summary_2026-03-28.md](results/go-live/evidence/tpm_closure_summary_2026-03-28.md) reflects the finalized approved closure with complete platform evidence.
+- TPM closure should be read as a two-step evidence chain: [results/go-live/evidence/tpm_attestation_closure_validation_2026-03-28.md](results/go-live/evidence/tpm_attestation_closure_validation_2026-03-28.md) captured an intermediate failure state, while [results/go-live/evidence/tpm_closure_summary_2026-03-28.md](results/go-live/evidence/tpm_closure_summary_2026-03-28.md) reflects the finalized self-attested closure with complete platform evidence.
 
 ## Artifact Governance
 
@@ -881,7 +884,7 @@ and the go-live gate validators below.
 
 ### Formal Go-Live Gate
 
-Run the formal production go-live gate validator (readiness + chaos + host tuning + mandatory attestation approvals):
+Run the formal production go-live gate validator (readiness + chaos + host tuning + mandatory in-repo self-attestations):
 
 ```bash
 make go-live-gate
@@ -923,7 +926,7 @@ Required evidence bundle:
 * `results/go-live/golden-path-report.md`
 * `results/metrics/release_performance_evidence.md`
 
-Attestation inputs (must be `"status": "approved"` before go-live):
+Attestation inputs (must be `"status": "self_attested"` with `"independent_review": false` before go-live):
 
 * `results/go-live/attestations/security_audit.json`
 * `results/go-live/attestations/penetration_test.json`
