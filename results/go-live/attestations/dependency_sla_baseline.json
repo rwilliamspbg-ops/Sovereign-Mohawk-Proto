@@ -1,6 +1,7 @@
 {
   "gate": "dependency_sla_baseline",
-  "status": "approved",
+  "status": "self_attested",
+  "independent_review": false,
   "owner": "platform-engineering",
   "date": "2026-03-26",
   "evidence": [

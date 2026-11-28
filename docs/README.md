@@ -14,6 +14,8 @@ Welcome to **Sovereign-Mohawk**, a trusted execution environment for cryptograph
 [![Go Version](https://img.shields.io/github/go-mod/go-version/rwilliamspbg-ops/Sovereign-Mohawk-Proto)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/blob/main/go.mod)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/blob/main/LICENSE.md)
 
+Each badge above reports only its named CI job. In particular, *Mainnet Readiness Gate* checks monitoring/tokenomics invariants on a CI-hosted Docker stack; it is not a production-readiness certification. Go-live attestations are self-attested in-repo JSON, not independently audited.
+
 This is your central entry point for getting started, learning the system, and operating it in production.
 
 ---

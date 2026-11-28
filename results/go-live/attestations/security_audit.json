@@ -1,6 +1,7 @@
 {
   "gate": "security_audit",
-  "status": "approved",
+  "status": "self_attested",
+  "independent_review": false,
   "owner": "security-team",
   "date": "2026-03-26",
   "evidence": [
@@ -9,5 +10,5 @@
     "results/readiness/readiness-report.json",
     "results/go-live/go-live-gate-report.json"
   ],
-  "notes": "Security audit package completed for this release candidate and approved by security owner."
+  "notes": "Security audit package (internal review, not an independent third-party audit) completed for this release candidate and self-attested by the security owner; not independently audited."
 }
