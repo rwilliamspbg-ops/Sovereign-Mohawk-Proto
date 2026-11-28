@@ -390,3 +390,27 @@ PR #430 adds `affineAdd_associative_of_complete`, transporting the field associa
 `ed25519P_prime` is proved from a machine-checked Lucas/Pratt certificate over `ZMod ed25519P`, and `ed25519D_not_isSquare` from a kernel-checked Jacobi-symbol computation. Both are axiom-free. `affineAdd_associative_of_complete` no longer takes `Fact (Nat.Prime ed25519P)` or `¬ IsSquare ed25519D` as hypotheses. All other admissibility, on-curve, branch and distinctness hypotheses remain explicit; no unconditional group law is claimed.
 
 - **PR:** #445
+
+### 2026-11-28 -- Row 1 (Byzantine resilience): probabilistic repair demoted to idealized model
+
+`fully_formalized (single-tier); compositional claim disproven deterministically; probabilistic repair proved AND genuinely useful at deployment scale (Phase 3, Chernoff bound); hierarchical_bookkeeping_and_selection_replay_validated_via_trace (structural only; does not confirm the Chernoff tail bound, see Notes); chernoff_bound_statistical_sanity_check_added (empirical regression tripwire at CI-feasible scale, NOT machine-checked verification of the deployment-scale bound, see Notes)` -> `fully_formalized (single-tier arithmetic guard and machine-checked disproof); Chernoff tail bound proved only under an idealized i.i.d. Bernoulli committee model; runtime assignment is deterministic and test-only (see row 48); hierarchical_bookkeeping_and_selection_replay_validated_via_trace (structural only; does not confirm the Chernoff tail bound, see Notes); chernoff_bound_statistical_sanity_check_added (empirical regression tripwire at CI-feasible scale, NOT machine-checked verification of the deployment-scale bound, see Notes)`
+
+WS3 audit: no production path assigns Byzantine committees; `internal/hbft` is imported only by tests and the simulator uses a deterministic seeded shuffle (`internal/hbft/simulator.go:160,175`). The arithmetic Chernoff theorems stand, but the deployment-scale reading was an overclaim. See `docs/COMMITTEE_SELECTION_AUDIT.md` and row 48.
+
+- **PR:** #458
+
+### 2026-11-28 -- Row 17 (hierarchical Multi-Krum guard): i.i.d. precondition demoted
+
+``fully_formalized` (deterministic counting) and `model_verified` (probabilistic, under the stated i.i.d. Bernoulli model)` -> ``fully_formalized` (deterministic counting) and `model_verified` (conditional on an idealized i.i.d. Bernoulli assignment; no committee assignment exists in the deployed path; see row 48)`
+
+The guard arithmetic is unchanged; `multikrum_guard_failure_prob` specializes it to the runtime guard but is not connected to any runtime randomness source. The simulated assignment is deterministic and test-only.
+
+- **PR:** #458
+
+### 2026-11-28 -- Row 48 (committee-selection bias model): new row
+
+`(new row)` -> `arithmetic_bias_bounds_proved; assignment model NOT instantiated by the runtime`
+
+Adds `LeanFormalization/CommitteeSelection.lean` with bias-monotonicity, a union bound over supplied tails and three machine-checked negative controls. The tail is a named input; no sampler, hypergeometric tail, grinding, adaptive corruption or Byzantine orchestrator is formalized.
+
+- **PR:** #458
