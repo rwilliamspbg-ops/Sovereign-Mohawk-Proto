@@ -32,15 +32,16 @@
 // (in zksnark_verifier.go) could not provide.
 //
 // Scope, stated plainly (read before citing this as production-ready):
-//  1. The (proving key, verifying key) pair below comes from a multi-party
-//     trusted setup (MPC) simulated in-process: N independent contributors
-//     chain their contributions via gnark's mpcsetup flow (Phase 1 SRS +
-//     Phase 2 circuit-specific), and the final key is sealed with a public
-//     beacon challenge. No single contributor holds the toxic waste. This is
-//     still an in-process simulation (not a distributed ceremony over a
-//     network), so treat dataCommitmentVK as a development/demo key, not a
-//     production-security guarantee. A real deployment would run each
-//     contribution on a separate, independently-operated machine.
+//  1. Setup provenance: single_party_dev. The (proving key, verifying key)
+//     pair below is produced by gnark's mpcsetup flow (Phase 1 SRS + Phase 2
+//     circuit-specific, sealed with a public beacon) with all N contributors
+//     SIMULATED INSIDE ONE PROCESS. No independent party ever holds a share of
+//     the toxic waste, so this is NOT a real MPC ceremony even though the API
+//     is called mpcsetup -- no claim of mpc_phase2 or universal_srs is made.
+//     Treat dataCommitmentVK as a development/demo key, not a
+//     production-security guarantee; production mode fails closed
+//     (internal/zkprovenance). Generation is lazy via dataCommitmentOnce
+//     (sync.Once) on first use -- no eager setup init() exists.
 //  2. Wired into production as of 2026-08-15: internal/pyapi/api.go's
 //     VerifyZKProof/BatchVerifyProofs CGo exports and
 //     internal/hybrid/verifier.go's SNARKVerifier/VerifyHybrid now accept

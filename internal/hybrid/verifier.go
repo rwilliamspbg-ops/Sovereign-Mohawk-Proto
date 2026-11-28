@@ -60,6 +60,15 @@ type VerifyResult struct {
 	Policy       string `json:"policy"`
 	SNARKBackend string `json:"snark_backend,omitempty"`
 	STARKBackend string `json:"stark_backend"`
+
+	// Setup provenance of the SNARK verifier that produced SNARKValid.
+	// setup_provenance is one of single_party_dev | mpc_phase2 |
+	// universal_srs. When verifier_placeholder is true the SNARK path is the
+	// fixed, content-free genesisVK identity with no circuit behind it; its
+	// conservative provenance is single_party_dev but no setup was run at all.
+	Verifier           string `json:"verifier,omitempty"`
+	SetupProvenance    string `json:"setup_provenance,omitempty"`
+	VerifierPlaceholder bool  `json:"verifier_placeholder,omitempty"`
 }
 
 // SNARKVerifier abstracts zk-SNARK verification backend. commitment is
@@ -193,6 +202,20 @@ func VerifyHybrid(req VerifyRequest) (VerifyResult, error) {
 		Policy:       string(req.Mode),
 		SNARKBackend: snarkBackend,
 		STARKBackend: starkBackend,
+	}
+
+	// Report which verifier actually decided SNARKValid and how its VK was
+	// generated. A commitment routes to the circuit-bound data-commitment
+	// verifier; the no-commitment path is the genesisVK placeholder only.
+	snarkStatus := internalpkg.GenesisVKVerifierStatus()
+	if commitment != nil {
+		snarkStatus = internalpkg.DataCommitmentVerifierStatus()
+	}
+	result.Verifier = snarkStatus.Verifier
+	result.SetupProvenance = string(snarkStatus.SetupProvenance)
+	result.VerifierPlaceholder = snarkStatus.Placeholder
+	if err := snarkStatus.ValidateProduction(); err != nil {
+		return result, err
 	}
 
 	switch req.Mode {

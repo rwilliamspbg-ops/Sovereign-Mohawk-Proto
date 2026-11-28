@@ -89,6 +89,14 @@ func (a *Aggregator) ProcessRound(mode Mode) (err error) {
 
 	a.Verified = false
 	a.FilteredCount = 0
+
+	// Export the honest setup provenance of each zk verifier every round.
+	// This is a setup-story label (single_party_dev today, never a claimed
+	// ceremony), not a latency or soundness measurement.
+	for _, status := range internalpkg.ZKVerifierStatuses() {
+		metrics.ObserveZKSetupProvenance(status)
+	}
+
 	honestNodes := a.Config.HonestNodes
 	metrics.ObserveConsensus("batch-round", honestNodes, a.Config.TotalNodes)
 	if _, err := tpm.VerifyByzantineResilience(a.Config.TotalNodes, a.Config.MaliciousNodes); err != nil {
@@ -105,6 +113,11 @@ func (a *Aggregator) ProcessRound(mode Mode) (err error) {
 	// compiled R1CS). Otherwise fall back to the legacy SHA-256-of-empty
 	// baseline check, preserving existing behavior.
 	if a.WeightProof != nil {
+		weightStatus := internalpkg.WeightVerifierStatus()
+		if err := weightStatus.ValidateProduction(); err != nil {
+			metrics.ObserveZKSetupRejection(weightStatus.Verifier, weightStatus.SetupProvenance)
+			return err
+		}
 		var ok bool
 		var err error
 		proofStart := time.Now()
@@ -119,6 +132,11 @@ func (a *Aggregator) ProcessRound(mode Mode) (err error) {
 			return fmt.Errorf("zk weight circuit attestation failure: %v", err)
 		}
 	} else if a.GradientCommitment != nil {
+		commitStatus := internalpkg.DataCommitmentVerifierStatus()
+		if err := commitStatus.ValidateProduction(); err != nil {
+			metrics.ObserveZKSetupRejection(commitStatus.Verifier, commitStatus.SetupProvenance)
+			return err
+		}
 		ok, err := internalpkg.VerifyDataCommitmentProof(a.GradientProof, a.GradientCommitment)
 		if err != nil || !ok {
 			return fmt.Errorf("zk circuit attestation failure: %v", err)
@@ -127,6 +145,11 @@ func (a *Aggregator) ProcessRound(mode Mode) (err error) {
 		// Legacy empty-proof baseline is retained only for backward
 		// compatibility and is disabled by default. Operators/tests that
 		// still need it must opt in explicitly via the environment.
+		genesisStatus := internalpkg.GenesisVKVerifierStatus()
+		if err := genesisStatus.ValidateProduction(); err != nil {
+			metrics.ObserveZKSetupRejection(genesisStatus.Verifier, genesisStatus.SetupProvenance)
+			return err
+		}
 		if os.Getenv("MOHAWK_ALLOW_LEGACY_ATTESTATION") != "1" {
 			return fmt.Errorf("zk attestation failure: gradient commitment required (legacy empty-proof fallback disabled)")
 		}
