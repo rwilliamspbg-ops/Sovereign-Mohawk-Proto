@@ -1,6 +1,7 @@
 {
   "gate": "fips_evidence_bundle",
-  "status": "approved",
+  "status": "self_attested",
+  "independent_review": false,
   "owner": "runtime-security",
   "date": "2026-04-05",
   "evidence": [
@@ -9,5 +10,5 @@
     "OPERATIONS_RUNBOOK.md",
     "RELEASE_CHECKLIST_v1.0.0_RC.md"
   ],
-  "notes": "FIPS runtime gating and regression tests are in place; bundle approved for GA gate dependency tracking."
+  "notes": "FIPS runtime gating and regression tests are in place; bundle self-attested for GA gate dependency tracking; not independently audited."
 }

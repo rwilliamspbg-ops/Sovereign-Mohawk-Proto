@@ -96,15 +96,20 @@ def build_report(
         }
 
     attestation_status = str(attestation.get("status", "")).strip().lower()
-    attestation_approved = attestation_status == "approved"
+    attestation_self_attested = (
+        attestation_status == "self_attested" and attestation.get("independent_review") is False
+    )
 
-    if not attestation_approved:
-        failures.append(f"attestation status is not approved: {attestation_status or 'missing'}")
+    if not attestation_self_attested:
+        failures.append(
+            f"attestation is not self-attested with independent_review=false: "
+            f"{attestation_status or 'missing'}"
+        )
 
     checks["all_platforms_present"] = all_platforms_present
     checks["all_platforms_pass"] = all_platforms_pass
     checks["all_platforms_have_evidence"] = all_platforms_have_evidence
-    checks["attestation_approved"] = attestation_approved
+    checks["attestation_self_attested"] = attestation_self_attested
 
     ok = all(checks.values())
 

@@ -86,7 +86,7 @@ def build_summary(repo_root: Path) -> dict:
     summary["ga_ready"] = bool(
         summary["closure_ok"]
         and summary["go_live_strict_ok"]
-        and summary["attestation_status"] == "approved"
+        and summary["attestation_status"] == "self_attested"
     )
 
     evidence_dir.mkdir(parents=True, exist_ok=True)

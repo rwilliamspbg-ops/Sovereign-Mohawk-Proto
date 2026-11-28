@@ -1,6 +1,7 @@
 {
   "gate": "threat_model_refresh",
-  "status": "approved",
+  "status": "self_attested",
+  "independent_review": false,
   "owner": "security-architecture",
   "date": "2026-03-26",
   "evidence": [

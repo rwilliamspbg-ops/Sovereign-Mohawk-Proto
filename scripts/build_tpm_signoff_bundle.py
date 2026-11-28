@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build TPM production sign-off artifacts from platform result rows."""
+"""Build TPM production self-attestation artifacts from platform result rows."""
 
 from __future__ import annotations
 
@@ -129,7 +129,8 @@ def main() -> int:
     matrix_md.write_text(_render_matrix_markdown(matrix), encoding="utf-8")
 
     attestation = {
-        "status": "approved" if all_pass else "blocked",
+        "status": "self_attested" if all_pass else "blocked",
+        "independent_review": False,
         "control": "tpm_attestation_production_closure",
         "generated_utc": generated_utc,
         "evidence": [

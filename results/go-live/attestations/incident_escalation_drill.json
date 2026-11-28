@@ -1,6 +1,7 @@
 {
   "gate": "incident_escalation_drill",
-  "status": "approved",
+  "status": "self_attested",
+  "independent_review": false,
   "owner": "operations",
   "date": "2026-03-26",
   "evidence": [
