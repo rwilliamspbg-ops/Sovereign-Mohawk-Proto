@@ -2,6 +2,8 @@
 
 ## 🛡️ Threat Model: Byzantine Safety Guards
 
+**Committee-assignment scope (WS3).** The probabilistic Byzantine repair in matrix rows 1 and 17 assumes an idealized i.i.d. Bernoulli committee assignment. No production path in this repo assigns Byzantine committees: filtering is a flat Multi-Krum batch decision (`cmd/orchestrator/gradient_filter.go:14-20`), and `internal/hbft` is imported only by tests. The test simulator uses a deterministic seeded shuffle (`internal/hbft/simulator.go:160,175`), so its partition is predictable given seed and round. Do not read the Chernoff tail bounds as runtime guarantees; see `docs/COMMITTEE_SELECTION_AUDIT.md` and matrix row 48.
+
 Sovereign Mohawk is engineered to maintain system integrity under adversarial conditions using a compositional honest-majority theorem plus concrete profile guards. The current formal artifacts should be read as boundary checks and surrogate models, not as a universal claim of 5,555,555 Byzantine nodes being tolerated in every deployment.
 
 ### Supported Adversary Capabilities
