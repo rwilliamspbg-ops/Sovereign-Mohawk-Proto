@@ -122,8 +122,11 @@ adversary sees only the key and a finite random tape, `DLPHardBound ε A` is a
 rational bound on average success, and `forger_success_le_forking_plus_hardness`
 proves the `1/N + ε` reduction from the repo's existing forking lemma.
 `dlp_hardness_nonvacuous` shows the assumption is satisfiable. Axiom audit:
-only `propext`, `Classical.choice`, `Quot.sound`. The four legacy consumers are
-not migrated yet, so `SchnorrDLHard` remains in use.
+only `propext`, `Classical.choice`, `Quot.sound`. `SchnorrHardnessMigration.lean` restates the security theorem per key against
+`DLPHardBoundAt`, concluding `1/N + ε`. The other three legacy consumers
+(`success_card_le_of_dl_hard`, `ufcma_security_of_dl_hard`,
+`ed25519_ufcma_security`) are not yet replaced in place, so `SchnorrDLHard`
+remains in use there.
 
 **Complexity.** Major: new model plus four theorem rewrites. Do not fake it by
 changing `def` to `axiom`.
