@@ -91,6 +91,16 @@ theorem pqc_unforgeable_no_valid_sig_for_unqueried
   | false => rfl
   | true => exact absurd (h_secure ⟨queries, msg, sig⟩) (not_not.mpr ⟨h, h_fresh⟩)
 
+/-- **Negative control: `pqcUnforgeable` is satisfiable only by a verifier
+    that rejects every signature.** With an empty query list every message is
+    "unqueried", so the previous theorem forces `verify` to reject all inputs.
+    No scheme that accepts an honestly generated signature can satisfy it. -/
+theorem pqcUnforgeable_forces_reject_all (pqc : PQCSig) (oracle : SignOracle)
+    (h_secure : pqcUnforgeable pqc oracle) :
+    ∀ m s, pqc.verify m s = false := by
+  intro m s
+  exact pqc_unforgeable_no_valid_sig_for_unqueried pqc oracle h_secure [] m s (by simp)
+
 /-- What it would mean for a `MigrationAuth`'s PQC bit to be *witnessed*:
     backed by an actual signature check against a chosen scheme, message, and
     signature, rather than a free-standing boolean anyone could set. -/

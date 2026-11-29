@@ -180,6 +180,14 @@ theorem fork_recovers_key (f : SchnorrAdversary q) (pk : ZMod q)
 def SchnorrDLHard : Prop :=
   ∀ (adv : ZMod q → Option (ZMod q)) (pk : ZMod q), adv pk ≠ some pk
 
+/-- **Negative control: the hardness definition is unsatisfiable.** The
+    identity adversary returns its input wrapped in `some`, so it "recovers"
+    its own public key. Every theorem taking `SchnorrDLHard q` as a hypothesis
+    is therefore vacuous; the forking algebra itself remains proved. -/
+theorem schnorrDLHard_unsat {q : Nat} [Fact (Nat.Prime q)] : ¬ SchnorrDLHard q := by
+  intro h
+  exact h (fun x => some x) 0 rfl
+
 /-- **The security reduction.** If the discrete logarithm is hard in `ZMod q`,
     then every two-stage adversary succeeds on at most `q` of the `q^2`
     (randomness, challenge) pairs — success probability at most `1/q`.
