@@ -88,7 +88,10 @@ as open items rather than papered over.
    `schnorrDLHard_unsat` as a machine-checked negative control so the vacuity
    cannot be overlooked. A real fix needs distinct scalar/group
    representations, sampled keys, resource-bounded adversaries, and a
-   quantified success bound.
+   quantified success bound. A replacement model exists in
+   `proofs/LeanFormalization/ProbabilityBoundedDLHardness.lean`, with a proved
+   `1/N + ε` reduction and a non-vacuity witness; the legacy four consumers
+   have not been migrated, so `SchnorrDLHard` remains in use.
 
 2. **`affineScalarMulImpl`** inspects exactly 256 bits, so `0` and `2^256` are
    indistinguishable to it, while `Ed25519GroupLaws.injective` quantifies over

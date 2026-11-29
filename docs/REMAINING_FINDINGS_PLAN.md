@@ -116,6 +116,15 @@ is vacuous.
 hardness assumption is visibly a resource/probability bound, and the final
 theorem states `ε ≤ 1/N + ε_hard` rather than an absolute claim.
 
+**Progress.** `proofs/LeanFormalization/ProbabilityBoundedDLHardness.lean`
+implements the new model: `PublicKey q` is distinct from `SecretExponent q`, the
+adversary sees only the key and a finite random tape, `DLPHardBound ε A` is a
+rational bound on average success, and `forger_success_le_forking_plus_hardness`
+proves the `1/N + ε` reduction from the repo's existing forking lemma.
+`dlp_hardness_nonvacuous` shows the assumption is satisfiable. Axiom audit:
+only `propext`, `Classical.choice`, `Quot.sound`. The four legacy consumers are
+not migrated yet, so `SchnorrDLHard` remains in use.
+
 **Complexity.** Major: new model plus four theorem rewrites. Do not fake it by
 changing `def` to `axiom`.
 
