@@ -114,12 +114,18 @@ as open items rather than papered over.
    completeness condition `verify m (oracle.sign m) = true`.
 
 4. **`FloatOrderLaws.le_antisymm`** treats mutual `≤` as propositional equality,
-   which conflates `+0.0` and `-0.0` (their reciprocals are `+∞` and `-∞`); the
-   Real-valued `lt_iff` bridge has no coherent image for `NaN`, which would be
-   assigned a real equal to both score 5 and score 2. The fix requires a
-   restricted, non-NaN domain, a separate notion of numerical tie, and
-   explicit nonfinite handling. The testbed only needs order facts for its
-   finite test scores, so scoping the hypotheses is the minimal sound path.
+   which conflates `+0.0` and `-0.0` (their reciprocals are `+∞` and `-∞`), so
+   the docstring's claim that these are "exactly the facts" of IEEE-754 is
+   false. More seriously, a machine-checked probe shows `FloatTestbedBridge`
+   is **uninhabited**: its `lt_iff : ∀ a b : Float, a < b ↔ sem a < sem b`
+   and `score0 = 5` / `score1 = 2` force `sem NaN` to equal both scores, hence
+   `5 = 2`. The three conditional Float↔Real theorems
+   (`neighborScoreFloat_four_score_eq_real`, `..._argmin_eq`,
+   `..._argmins_agree`) are therefore vacuous. The fix requires restricting
+   `lt_iff` to the four finite test scores (or dropping the bridge), excluding
+   signed zeros from `le_antisymm`, and scoping the docstring to non-negative
+   finite scores. Use sites currently feed non-negative squared-distance
+   scores, which limits concrete exploit but does not repair the claim.
 
 5. **The descent hypothesis** conditions on the same full σ-algebra as the
    measure, forcing `g = ∇f(θ)` almost surely; the stated `±1` gradient is a
@@ -133,8 +139,12 @@ as open items rather than papered over.
     branch uses the opposite orientation and has a different right-hand limit
     (0.143841 vs 0.130812 on the documented example). All principal RDP
     composition results and the runtime (`α = 10`) use `α > 1`, so those
-    results are unaffected. Correcting the boundary branch would require
-    re-checking the limit theorem and is deferred as low impact.
+    results are unaffected. Although the `=1` branch is one line, it is not a
+    trivial edit here: `data_processing_inequality_KL`
+    (`Theorem2RDP.lean:428-446`) reconstructs `RenyiDivergence p q 1` as
+    KL(p‖q) via the limit theorem, so changing the branch to KL(q‖p) breaks
+    that proven theorem and its dependencies. Deferred as low impact with the
+    dependent-proof cost recorded.
 
 Items 1–5 are tracked here rather than silently closed: resolving any of them
 is a new model-design task, not a patch to an implementation detail.
