@@ -24,6 +24,12 @@ term; quote `gradient_submit` as network-inflated, not compute.
 
 Raw numbers and commands: [`LAN_MULTIHOST_READINESS_2026-11-28.md`](LAN_MULTIHOST_READINESS_2026-11-28.md).
 
+**Observed 2026-11-29:** Host A's published libp2p port 4101 accepted only 8
+concurrent agent connections. Phase 1 (10 agents) succeeded because submissions
+are staggered; simultaneous scale-up to 25 left 17 agents unable to complete the
+libp2p security handshake. Treat this as a go/no-go gate for Phase 2+: either move
+the orchestrator off Windows Docker Desktop port forwarding or verify the ceiling
+has been raised. Do not scale past 10 without this check.
 ## Go / no-go before Phase 1
 
 1. **Docker VM memory.** 3.879 GiB is below the project's k8s evidence profile

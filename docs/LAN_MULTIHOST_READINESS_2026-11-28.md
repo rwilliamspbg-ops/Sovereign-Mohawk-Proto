@@ -99,3 +99,42 @@ curve. All of those remain Phase 1–3 work. This is not WAN or multi-region
 evidence, and it says nothing about the formal model-vs-runtime gap (matrix
 rows 1/43/48, `COMMITTEE_SELECTION_AUDIT.md`,
 `MULTIKRUM_SELECTION_BIAS_OBSTRUCTION.md`).
+
+## Live execution addendum (2026-11-29, commit `fe01f3858`)
+
+After the operator raised the Docker Desktop VM to **15.81 GiB** (`docker info`),
+the stack was launched with a real SAN-bearing orchestrator certificate
+(`IP:10.0.0.87`), image IDs harmonised across hosts via `docker save`/`load`,
+and unique per-replica client certificates from a 64-cert pool.
+
+- Orchestrator: `libp2p peer ... listening on [/ip4/10.0.0.87/tcp/4101]`,
+  `listening with mTLS on :8080`, `live Multi-Krum enabled: f=1 m=9 batch_size=10`; healthy.
+- Cross-host TLS from Host B: `GET /p2p/info` returned HTTP 200 with
+  `addrs:[/ip4/10.0.0.87/tcp/4101]`, `kex_mode:x25519-mlkem768-hybrid`,
+  `expected_public_key_bytes:1216`.
+- **Phase 1 (5 A + 5 B = 10): PASS.** All ten agents logged
+  `Gradient: sent ... accepted=true` and `Theorem 5 Verification Status: true`.
+  Orchestrator counters: A agents 16 submissions each, B agents 9 each,
+  `last_round 15`, `multikrum_filtered_total 10`, `multikrum_selected 9`.
+  Live decision logs included per-node attribution
+  (`selected_nodes=... filtered_nodes=lan-a2 ...`).
+- `gradient_submit` latency: Host A agent `lan-a1` mean 8.68 ms (n=16), p50<=10 ms,
+  p95<=20 ms; Host B agent `lan-b6` mean 261.3 ms (n=9) with all 9 samples
+  in the >250 ms bucket — the histogram is too coarse above 250 ms for p50/p95.
+  TPM quote and verification counters: 16/16 success on A, 9/9 on B.
+- Resource use: A agents 10–65 MiB each, orchestrator 22 MiB; B agents 10–14 MiB
+  each with ~12 GiB still available. Far below the host RAM budgets.
+- **Phase 2 (15 A + 10 B = 25): BLOCKED at 8 concurrent connections.** Only 8
+  peers ever appeared in `gradients_received_total`; further agents logged
+  `failed to negotiate security protocol: EOF` then `dial backoff`. Stopping one
+  connected agent and restarting a failed one restored submission, confirming a
+  hard ceiling of 8 established connections to the published port 4101 on Host A.
+  Raw TCP probes from Host B opened 12 persistent connections, so the ceiling is
+  in the published-port/libp2p handshake path, not ICMP or basic TCP reachability.
+  No orchestrator error was logged for the rejected handshakes.
+
+Phase 3 (50 agents) was not attempted after Phase 2 failed the checklist.
+Remediation options, untested here: run the orchestrator outside Windows Docker
+Desktop port forwarding (native Linux host/VM), or raise/configure the published
+port's connection ceiling. Do not interpret the 10-node success as a 25- or
+50-node result.
