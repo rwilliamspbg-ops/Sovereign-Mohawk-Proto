@@ -40,6 +40,13 @@ lemma sgd_step_expand (ω : Ω) :
   rw [hinner, hnorm]
   ring
 
+/-- Abstract descent inequality. **Scope:** `m` is used both as the ambient
+    measurable space and for conditioning. When it is the full σ-algebra,
+    conditioning returns the variable itself a.s., so `hunbias` collapses to
+    `g = grad(θ)` a.s. — a symmetric `±1` noise model cannot satisfy it. The
+    inequality is therefore a valid abstract conditional statement, but the
+    derivation of its recurrence from a concrete stochastic update is not
+    supplied here. See `docs/REMAINING_FINDINGS_PLAN.md` item 2 / issue #472. -/
 theorem descent_inequality_derived
     (hV_int : MeasureTheory.Integrable (fun ω => ‖θ ω - θstar‖ ^ 2) μ)
     (hinner_int : MeasureTheory.Integrable (fun ω => ⟪θ ω - θstar, g ω⟫) μ)

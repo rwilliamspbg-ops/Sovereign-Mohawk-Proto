@@ -136,7 +136,8 @@ as open items rather than papered over.
    is still stated for all non-NaN values: call sites only feed non-negative
    squared-distance scores (so `+0.0`, never `-0.0`), which limits concrete
    exploit but does not make the law a valid IEEE-754 fact; that part remains
-   open.
+   open. `float_signed_zero_mutual_le` and `float_signed_zero_distinct_bits`
+   now machine-check why the domain restriction is load-bearing.
 
 5. **The descent hypothesis** conditions on the same full σ-algebra as the
    measure, forcing `g = ∇f(θ)` almost surely; the stated `±1` gradient is a
@@ -144,7 +145,9 @@ as open items rather than papered over.
    almost-sure convergence theorem, but the step from the concrete stochastic
    update to its recurrence is not supplied. `docs/MULTIKRUM_SELECTION_BIAS_OBSTRUCTION.md`
    already records the related selection-bias gap. The fix requires separating
-   the ambient and history σ-algebras and deriving the recurrence at `F_t`.
+   the ambient and history σ-algebras and deriving the recurrence at `F_t`. The
+   theorem's docstring now states this scope explicitly; the finite
+   counterexample and filtration rewrite remain open (issue #472, plan item 2).
 
 12. **Rényi divergence at `α = 1`** used `D_KL(p‖q)` while the `α > 1` branch
     tends to `D_KL(q‖p)` (0.143841 vs 0.130812 on the documented example), and
@@ -153,8 +156,9 @@ as open items rather than papered over.
     `α = 1` branch is `∑ q log(q/p)` matching the proven right-hand limit, and
     `RenyiDivergence_at_one_eq_kl` pins it. `data_processing_inequality_KL` now
     assumes both distributions normalized and uses direct (unswapped) limits.
-    Still open: a two-sided continuity theorem at `α = 1` (only the right limit
-    is machine-checked).
+    Closed: `RenyiDivergence_limit_KL_left` mirrors the derivative argument for
+    `α → 1⁻` and `RenyiDivergence_continuousAt_one` combines both sides with the
+    branch value, so continuity at 1 is machine-checked.
 
 Items 1–5 are tracked here rather than silently closed: resolving any of them
 is a new model-design task, not a patch to an implementation detail.

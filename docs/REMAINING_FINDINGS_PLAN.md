@@ -1,0 +1,165 @@
+# Remaining findings: resolution plan
+
+Status as of `main` after PRs #467, #474, #475, #476. Issues #468–#473 track
+the six items that were confirmed but not fully resolved by the initial review.
+This plan records the concrete fix design for each, the order of work, and what
+"done" means. It is deliberately explicit about which items cannot be closed by
+a local edit.
+
+## Verification baseline
+
+- `cd proofs && lake build LeanFormalization Specification Refinement` — 8390 jobs.
+- `python3 scripts/ci/lint_formal_proof_claims.py --repo-root .`
+- `python3 scripts/ci/check_claim_counts.py`
+- `go test ./... -count=1` for anything touching the runtime (not needed for the
+  pure-Lean items below).
+
+## Sequence
+
+Work in increasing order of risk: machine-checked negative controls first,
+then domain restrictions, then model redesigns that change theorem statements.
+
+---
+
+## 1. #471 — Float order laws and signed zero (in progress)
+
+**Verified state.** `Refinement/MultiKrum.lean:166` `FloatOrderLaws.le_antisymm`
+concludes equality from mutual `≤` for non-NaN values. `#eval` shows
+`+0.0 ≤ -0.0` and `-0.0 ≤ +0.0` both hold while `toBits` differs. The single
+formal consumer is `IsMinIdx_unique` (`:216`), where scores are sums of squared
+distances, i.e. non-negative finite values. The Float↔Real bridge was already
+restricted to four finite scores in #474.
+
+**Fix design.** Do not try to make `le_antisymm` a true IEEE-754 fact for all
+non-NaN doubles. Instead:
+1. Add a machine-checked control recording the observable signed-zero facts
+   (mutual `≤`, distinct `toBits`).
+2. Add a predicate `NonNegFiniteFloat` (non-NaN, non-negative, not negative
+   zero) and restrict the `le_antisymm` field to it, or — if threading the
+   predicate through `IsMinIdx_unique` proves too invasive — keep the field and
+   record the domain restriction explicitly in the theorem's hypotheses and
+   docstring.
+3. Acceptance: a future attempt to apply `le_antisymm` to arbitrary floats
+   must fail type checking or be visibly gated by the domain predicate.
+
+**Progress.** `float_signed_zero_mutual_le` and `float_signed_zero_distinct_bits`
+machine-check the observable facts. The law itself is still stated for all
+non-NaN values and scoped by use-site domain. Threading the predicate remains
+the open half of this item.
+
+## 2. #472 — Descent on the full information space
+
+**Verified state.** `DescentInequalityFull.lean:47-50` conditions on the same
+ambient `m` used by `μ`, so `hunbias` forces `g = grad(θ)` a.s. The library
+already has the right abstraction: `ConditionalExpectationGradient.lean`
+defines `ConditionalGradientModel` over a `MeasureTheory.Filtration ℕ m`, and
+`Filtration.lean` defines `UnbiasedGradient`. What is missing is a bridge from
+the concrete noisy update to `hstep`.
+
+**Fix design.**
+1. Add a machine-checked finite counterexample: a two-point probability space
+   with a `±1` gradient whose unconditional mean is `0` but whose conditional
+   expectation given the full outcome is the realized sign. This proves the
+   full-σ-algebra hypothesis is not a derivable fact.
+2. Restate `descent_inequality_derived` over a filtration `f : Filtration ℕ m`
+   with `condExp (f t) μ` in place of `condExp m μ`, requiring `f t ≤ m`, and
+   reuse `ConditionalGradientModel.condExp`. Keep the existing abstract theorem
+   as a specialization.
+3. Acceptance: a theorem deriving the one-step recurrence from an explicit
+   noise model (bounded zero-mean or unbiased under `f t`), or an explicit
+   statement that the recurrence remains a hypothesis, with the counterexample
+   attached.
+
+**Progress.** The theorem docstring now states the full-σ-algebra scope and
+links here/issue #472. The finite counterexample and filtration rewrite are not
+yet implemented; the concrete derivation is still major work.
+
+## 3. #473 — Rényi continuity at order one (RESOLVED)
+
+**Resolution.** `RenyiDivergence_limit_KL_left` mirrors the right-limit proof
+for `nhdsWithin 1 (Set.Iio 1)`; `RenyiDivergence_continuousAt_one` combines the
+two one-sided limits with the value at 1 (punctured neighborhood plus `pure 1`).
+Machine-checked with the pinned toolchain. The original design remains below
+for the record.
+
+**Verified state.** #475 set the `α = 1` branch to the proven right-hand limit
+`KL(q‖p)` and added `RenyiDivergence_at_one_eq_kl`. Only the right limit
+(`nhdsWithin 1 (Set.Ioi 1)`) is machine-checked.
+
+**Fix design.** Mirror `RenyiDivergence_limit_KL` for `nhdsWithin 1 (Set.Iio 1)`
+using the same derivative computation (the slope argument is orientation-independent
+once the definition uses one formula for all `α ≠ 1`). Then combine right and
+left limits into `Tendsto (fun order => RenyiDivergence p q order) (nhds 1) ...`.
+
+**Complexity.** Moderate; derivative infrastructure already exists.
+
+## 4. #468 — SchnorrDLHard hardness model
+
+**Verified state.** `SchnorrForking.lean:180-181` defines hardness as
+`∀ adv pk, adv pk ≠ some pk`; `schnorrDLHard_unsat` (added in #476) proves it
+unsatisfiable. The forking lemma `fork_recovers_key` is sound; only the wrapper
+is vacuous.
+
+**Fix design.** Replace the single `Prop` with an explicit finite-sample model:
+- distinct types for the public key (group element) and secret exponent;
+- an adversary consuming only the public key and a finite random tape;
+- hardness as a bound on the average success probability over sampled keys and
+  tapes, parameterized by `ε`;
+- thread the new type through `success_card_le_of_dl_hard`,
+  `successProbability_le_of_dl_hard`, `ufcma_security_of_dl_hard`, and
+  `ed25519_ufcma_security`, so each theorem states an explicit probability bound
+  instead of a universal failure condition.
+
+**Acceptance.** No theorem in the chain takes an unsatisfiable premise; the
+hardness assumption is visibly a resource/probability bound, and the final
+theorem states `ε ≤ 1/N + ε_hard` rather than an absolute claim.
+
+**Complexity.** Major: new model plus four theorem rewrites. Do not fake it by
+changing `def` to `axiom`.
+
+## 5. #470 — pqcUnforgeable adversary model
+
+**Verified state.** `Common.lean:52-64` gives the adversary a free `queries`
+list and ignores the oracle; `pqcUnforgeable_forces_reject_all` (#476) proves
+only reject-all verifiers satisfy it.
+
+**Fix design.** Replace the record with an oracle-interaction game:
+- stateful oracle whose query list is generated by the game, not chosen freely;
+- completeness condition `verify m (oracle.sign m) = true`;
+- unforgeability as a probability bound over adversary randomness and a fresh
+  message absent from the *generated* trace;
+- update `Theorem7`/`Theorem8` consumers and the traceability matrix.
+
+**Acceptance.** An honestly generated signature is accepted, and the theorem
+bounds the probability of an accepted forgery on a fresh message.
+
+**Complexity.** Major: new game model plus consumer updates.
+
+## 6. #469 — Ed25519 group laws
+
+**Verified state.** #474 restricted `injective` to `[0, L)` and reduced exponents
+mod `L` in `verificationEquation_iff_ModEq`. `addMul`/`mulMul`/`congMul` still
+quantify all Nat; associativity/completeness of `affineAdd` is unproved.
+
+**Fix design.** Two independent tracks:
+1. Consistency: restrict all four fields to canonical exponents and reduce
+   intermediate sums/products mod `L`, then prove the fold-level results from
+   `Ed25519ScalarMulStructure.lean` discharge them on that domain.
+2. Substance: prove twisted-Edwards completeness (denominators `1 ± d·x1·x2·y1·y2`
+   nonzero on-curve) and inherit associativity through the Montgomery/Weierstrass
+   bridge in `EdwardsWeierstrassBridge.lean` / `MontgomeryEdwardsAdditionCompat.lean`.
+
+**Acceptance.** A concrete `Ed25519GroupLaws affineBase` instance, or a precise,
+machine-checked statement of the remaining hypothesis with its non-vacuity
+witness.
+
+**Complexity.** Track 1 moderate; track 2 is the documented multi-week item.
+
+---
+
+## Non-goals
+
+- No change to Go runtime behavior is planned; the runtime findings were fixed
+  in #467 and remain green.
+- No claim that F1/F3/F5 are resolved by a docstring or a negative control.
+  Those controls exist so the remaining gap is machine-visible, not hidden.
