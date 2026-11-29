@@ -20,7 +20,7 @@ jobs:
   blueprint-web:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Lean toolchain and build project
         uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
@@ -48,7 +48,7 @@ jobs:
   project-docs:
     runs-on: [self-hosted, docgen]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Lean toolchain and build project
         uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
