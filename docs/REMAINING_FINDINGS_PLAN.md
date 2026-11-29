@@ -71,8 +71,10 @@ the concrete noisy update to `hstep`.
    attached.
 
 **Progress.** The theorem docstring now states the full-σ-algebra scope and
-links here/issue #472. The finite counterexample and filtration rewrite are not
-yet implemented; the concrete derivation is still major work.
+links here/issue #472. `full_info_unbias_forces_gradient` machine-checks the
+collapse itself: with ambient conditioning, `hunbias` forces
+`g = grad(θ)` a.e. The finite `±1` witness, filtration rewrite, and concrete
+derivation remain open.
 
 ## 3. #473 — Rényi continuity at order one (RESOLVED)
 
