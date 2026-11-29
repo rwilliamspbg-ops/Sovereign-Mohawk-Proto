@@ -151,9 +151,11 @@ quantify all Nat; associativity/completeness of `affineAdd` is unproved.
    nonzero on-curve) and inherit associativity through the Montgomery/Weierstrass
    bridge in `EdwardsWeierstrassBridge.lean` / `MontgomeryEdwardsAdditionCompat.lean`.
 
-**Acceptance.** A concrete `Ed25519GroupLaws affineBase` instance, or a precise,
-machine-checked statement of the remaining hypothesis with its non-vacuity
-witness.
+**Progress (track 1).** `proofs/LeanFormalization/CanonicalGroupLaws.lean`
+defines all four laws on canonical exponents with sums/products reduced mod L,
+and proves them for the finite model `ZMod 7`, establishing non-emptiness.
+Machine-checked fixed-width counterexamples show why the unrestricted laws are
+false. Track 2 (Edwards completeness/associativity) remains open.
 
 **Complexity.** Track 1 moderate; track 2 is the documented multi-week item.
 

@@ -100,9 +100,11 @@ as open items rather than papered over.
    security claims still have no satisfiable premise. A moderate consistency
    patch restricts `injective` to canonical exponents in `[0, L)`; the single
    call site now reduces both exponents mod `L` via `congMul` first. That patch
-   is applied in the follow-up to this review (issue #469). Actually discharging
-   the group laws remains the documented multi-week item, and `addMul`/`mulMul`/
-   `congMul` still quantify all Nat.
+   is applied in the follow-up to this review (issue #469). A further model
+   (`proofs/LeanFormalization/CanonicalGroupLaws.lean`) restates all four laws on
+   canonical exponents and proves them for a concrete finite model, so the
+   assumptions are not vacuous. Actually discharging the group laws for
+   `affineAdd` remains the documented multi-week item.
 
 3. **`pqcUnforgeable`** quantifies over all adversary records while ignoring
    the signing oracle (`ufCmaWins` binds it as `_oracle`); with `queries := []`
