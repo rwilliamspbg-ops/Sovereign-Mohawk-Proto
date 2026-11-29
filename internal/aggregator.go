@@ -36,6 +36,13 @@ const (
 	Regional    Tier = 1
 	Continental Tier = 2
 	Global      Tier = 3
+
+	// DefaultMinLivenessNodes is a modeled minimum active-node count used ONLY
+	// by the Theorem 4 liveness guard for small deployments. It is never a
+	// participation count: BatchProcessingResult reports the observed
+	// ActiveNodes and the guard input separately as LivenessNodes. Override it
+	// with BatchProcessingOptions.MinLivenessNodes.
+	DefaultMinLivenessNodes = 80
 )
 
 // Aggregator coordinates the verification and synthesis of model updates.
@@ -67,6 +74,7 @@ type BatchProcessingOptions struct {
 	BufferedWindowSize    int
 	UtilityTopFraction    float64
 	EnableAsyncFallback   bool
+	MinLivenessNodes      int
 	UpdateAgesSec         []float64
 	UpdateWeights         []float64
 	UpdateUtilityScores   []float64
@@ -77,6 +85,7 @@ type BatchProcessingResult struct {
 	InputCount      int
 	SelectedCount   int
 	ActiveNodes     int
+	LivenessNodes   int
 	MaxGradNorm     float64
 	UsedMultiKrum   bool
 	UsedFallback    bool
@@ -241,7 +250,7 @@ func (a *Aggregator) ProcessGradientBatch(updates [][]float64, totalNodes int, o
 	}
 
 	maxNorm := maxGradNorm(selected)
-	activeNodes := len(selected)
+	activeNodes := len(selected) // observed participants; never inflated
 	effectiveQuorum := resolvedQuorum(opts, a.recentRoundLatencyMs)
 	if effectiveQuorum > 0 && effectiveQuorum <= 1 {
 		quorumCount := int(math.Ceil(float64(totalNodes) * effectiveQuorum))
@@ -252,14 +261,23 @@ func (a *Aggregator) ProcessGradientBatch(updates [][]float64, totalNodes int, o
 			activeNodes = quorumCount
 		}
 	}
-	if activeNodes < 80 {
-		activeNodes = 80
+	// The liveness guard is calibrated for large deployments. For small
+	// deployments the minimum is an explicit, named modeling choice and is
+	// NOT written back into the observed participation count.
+	livenessNodes := activeNodes
+	minLiveness := opts.MinLivenessNodes
+	if minLiveness <= 0 {
+		minLiveness = DefaultMinLivenessNodes
 	}
-	if totalNodes < activeNodes {
-		totalNodes = activeNodes
+	if livenessNodes < minLiveness {
+		livenessNodes = minLiveness
+	}
+	guardTotalNodes := totalNodes
+	if guardTotalNodes < livenessNodes {
+		guardTotalNodes = livenessNodes
 	}
 
-	if err := a.ProcessUpdates(activeNodes, totalNodes, maxNorm); err != nil {
+	if err := a.ProcessUpdates(livenessNodes, guardTotalNodes, maxNorm); err != nil {
 		return BatchProcessingResult{}, err
 	}
 	a.recentRoundLatencyMs = ewma(a.recentRoundLatencyMs, float64(time.Since(roundStart).Microseconds())/1000.0, 0.2)
@@ -268,6 +286,7 @@ func (a *Aggregator) ProcessGradientBatch(updates [][]float64, totalNodes int, o
 		InputCount:      len(updates),
 		SelectedCount:   len(selected),
 		ActiveNodes:     activeNodes,
+		LivenessNodes:   livenessNodes,
 		MaxGradNorm:     maxNorm,
 		UsedMultiKrum:   usedMultiKrum,
 		UsedFallback:    usedFallback,

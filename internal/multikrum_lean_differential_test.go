@@ -99,8 +99,13 @@ func specMultiKrumSelectMany(updates [][]float64, f, m int) ([]int, error) {
 	if m <= 0 {
 		m = neighbors
 	}
-	if m > n {
-		m = n
+	// Mirrors the runtime's safety cap: selecting n candidates would retain
+	// every Byzantine update, so MultiKrumSelect never selects more than n-f.
+	// This is a deliberate divergence from the raw Lean `.take m` spec, which
+	// has no such cap; it is the guard that finding F9 (Multi-Krum selection
+	// count) requires. See docs/REVIEW_PACKET_MULTIKRUM.md.
+	if m > n-f {
+		m = n - f
 	}
 	// Lean's internal clamp: Nat.min k (gradients.length - 1). Under the
 	// precondition this never fires (Refinement.go_neighbors_no_clamp), but the
@@ -448,8 +453,12 @@ func TestMultiKrumDifferential_NonGridCharacterization(t *testing.T) {
 		if err != nil {
 			t.Fatalf("iter %d: spec transcription (n=%d f=%d m=%d): %v", iter, n, f, m, err)
 		}
-		if len(goSel) != m || len(specSel) != m {
-			t.Fatalf("iter %d: unexpected selection lengths got=%d spec=%d want=%d", iter, len(goSel), len(specSel), m)
+		wantLen := m
+		if wantLen > n-f {
+			wantLen = n - f
+		}
+		if len(goSel) != wantLen || len(specSel) != wantLen {
+			t.Fatalf("iter %d: unexpected selection lengths got=%d spec=%d want=%d", iter, len(goSel), len(specSel), wantLen)
 		}
 		specScoreVals := specScores(updates, f)
 		for i := range goScores {

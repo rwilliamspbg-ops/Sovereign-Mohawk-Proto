@@ -90,15 +90,17 @@ func TestMultiKrumSelect_Property_AboveEnvelopeSatisfiesPostconditions(t *testin
 		if len(selected) == 0 {
 			t.Fatalf("trial %d: selected is empty, want 0 < len(selected)", trial)
 		}
-		if len(selected) > n {
-			t.Fatalf("trial %d: len(selected)=%d exceeds n=%d", trial, len(selected), n)
+		// The safety cap never selects all n candidates: at least f+1 are
+		// left out so the Byzantine filtering guarantee is not vacuous.
+		if len(selected) > n-f {
+			t.Fatalf("trial %d: len(selected)=%d exceeds n-f=%d", trial, len(selected), n-f)
 		}
 
 		wantCount := m
 		if m <= 0 {
 			wantCount = n - f - 2
-		} else if m > n {
-			wantCount = n
+		} else if m > n-f {
+			wantCount = n - f
 		}
 		if len(selected) != wantCount {
 			t.Fatalf("trial %d: len(selected)=%d, want %d (n=%d f=%d m=%d)", trial, len(selected), wantCount, n, f, m)

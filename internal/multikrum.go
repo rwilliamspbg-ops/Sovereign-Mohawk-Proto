@@ -42,8 +42,13 @@ func MultiKrumSelect(updates [][]float64, f int, m int) ([]int, []float64, error
 	if m <= 0 {
 		m = neighbors
 	}
-	if m > n {
-		m = n
+	// Safety cap: selecting n updates retains every candidate, including all f
+	// Byzantine ones, so a caller-controlled m can disable filtering entirely.
+	// At most n-f updates may be selected: at least one candidate is then left
+	// out, which is the minimum required for the robustness argument. The
+	// default m = neighbors = n-f-2 is stricter and is unaffected.
+	if m > n-f {
+		m = n - f
 	}
 
 	// Build a full pairwise distance matrix once, then reuse for per-row Krum scores.

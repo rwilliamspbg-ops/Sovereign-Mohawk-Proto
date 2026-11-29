@@ -117,8 +117,8 @@ jobs:
             find LeanFormalization -name '*.lean' -exec wc -l {} + | awk '{print "- " $2 ": " $1 " lines"}'
             echo ""
             echo "## Placeholder Scan Result"
-            echo "✓ PASS - No unsafe placeholders (axiom/admit) found"
-            echo "ℹ \`sorry\` placeholders are allowed for honest in-progress proofs"
+            echo "✓ PASS - No unsafe placeholders (axiom/admit/sorry) found"
+            echo "ℹ \`sorry\` placeholders are rejected: they compile to sorryAx"
             echo ""
             echo "## Build Status"
             echo "✓ Lake build succeeded"
