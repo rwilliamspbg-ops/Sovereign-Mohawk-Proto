@@ -53,7 +53,10 @@ def uint64ToBytesBE (x : UInt64) : List UInt8 :=
 def sha512Pad (msg : List UInt8) : List UInt8 :=
   let bitLen := msg.length * 8
   let msg' := msg ++ [(0x80 : UInt8)]
-  let zerosNeeded := (112 - (msg'.length % 128) + 128) % 128
+  -- Add the block allowance BEFORE subtracting the residue: Lean's Nat
+  -- subtraction saturates at 0, so `(112 - r + 128) % 128` produced no zeros
+  -- when r > 112 (a 112-byte message padded to 129 bytes, not 256).
+  let zerosNeeded := (112 + 128 - (msg'.length % 128)) % 128
   let padded := msg' ++ (List.replicate zerosNeeded (0 : UInt8))
   let hi := 0  -- upper 64 bits (0 for our sizes)
   let lo := bitLen
@@ -91,5 +94,11 @@ def sha512 (msg : List UInt8) : List UInt8 :=
     sha512ProcessChunk H (padded.drop (i*128) |>.take 128)
   ) H0
   H.foldl (fun acc w => acc ++ uint64ToBytesBE w) []
+
+/-- Regression for the saturating-subtraction padding bug: a 112-byte message
+    must pad to exactly two 128-byte blocks (256 bytes), not 129. -/
+theorem sha512Pad_112_bytes :
+    (sha512Pad (List.replicate 112 (0 : UInt8))).length = 256 := by
+  native_decide
 
 end LeanFormalization

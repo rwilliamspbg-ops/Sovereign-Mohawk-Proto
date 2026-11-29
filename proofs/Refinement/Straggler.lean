@@ -12,7 +12,8 @@ Go's straggler monitor (`internal/straggler_resilience.go`).
 
 `internal/straggler_resilience.go`:
 - `PerRegionFailureBound` (independent, rho=0): p^r.
-- `CorrelatedFailureBound(p, rho)`: p^r*(1+(r-1)rho), capped at 1.
+- `CorrelatedFailureBound(p, rho)`: rho*p + (1-rho)*p^r, capped at 1
+  (two-regime joint model; rho=1 gives the marginal p).
 - `AdversarialFailureBound(d)`: 0 if d<r else 1.
 - `EffectiveFailureBound`: correlated if rho>0 else independent.
 
@@ -51,19 +52,19 @@ correlated model is opt-in via `NewCorrelatedStragglerMonitor`.
 
 namespace Refinement
 
-/-- Spec (Lean) correlated failure bound: p^r * (1 + (r-1)*rho), the same
+/-- Spec (Lean) correlated failure bound: rho*p + (1-rho)*p^r, the same
     formula as `correlatedFailureProb` in `Theorem4StragglerResilience`. -/
 def stragglerSpecBound (p : ℚ) (r : ℕ) (rho : ℚ) : ℚ :=
   if 0 ≤ p ∧ p ≤ 1 ∧ 0 ≤ rho ∧ rho ≤ 1 then
-    p ^ r * (1 + (r : ℚ) * rho - rho)
+    rho * p + (1 - rho) * p ^ r
   else 0
 
 /-- Impl (Go independent) failure bound: p^r. -/
 def stragglerImplIndependent (p : ℚ) (r : ℕ) : ℚ := p ^ r
 
-/-- Impl (Go correlated) failure bound: p^r * (1 + (r-1)*rho), capped at 1. -/
+/-- Impl (Go correlated) failure bound: rho*p + (1-rho)*p^r, capped at 1. -/
 def stragglerImplCorrelated (p : ℚ) (r : ℕ) (rho : ℚ) : ℚ :=
-  let raw := p ^ r * (1 + (r : ℚ) * rho - rho)
+  let raw := rho * p + (1 - rho) * p ^ r
   if raw > 1 then 1 else if raw < 0 then 0 else raw
 
 /-- Refinement: the Go correlated bound equals the Lean spec bound, for the
@@ -71,19 +72,17 @@ def stragglerImplCorrelated (p : ℚ) (r : ℕ) (rho : ℚ) : ℚ :=
     (Go explicitly; Lean spec is uncapped — a documented gap). -/
 theorem straggler_impl_correlated_refines_spec (p : ℚ) (r : ℕ) (rho : ℚ)
     (hp : 0 ≤ p ∧ p ≤ 1) (hrho : 0 ≤ rho ∧ rho ≤ 1)
-    (hsat : p ^ r * (1 + (r : ℚ) * rho - rho) ≤ 1) :
+    (hsat : rho * p + (1 - rho) * p ^ r ≤ 1) :
     stragglerImplCorrelated p r rho = stragglerSpecBound p r rho := by
   unfold stragglerImplCorrelated stragglerSpecBound
   have hcond : 0 ≤ p ∧ p ≤ 1 ∧ 0 ≤ rho ∧ rho ≤ 1 := ⟨hp.1, hp.2, hrho.1, hrho.2⟩
   rw [if_pos hcond]
-  have hr_nonneg : 0 ≤ (r : ℚ) := by positivity
   have hp_pow_nonneg : 0 ≤ p ^ r := by apply pow_nonneg hp.1
-  have hfactor : 0 ≤ 1 + (r : ℚ) * rho - rho := by nlinarith [hrho.1, hr_nonneg]
-  have hraw_nonneg : 0 ≤ p ^ r * (1 + (r : ℚ) * rho - rho) := by
-    apply mul_nonneg hp_pow_nonneg hfactor
-  have hraw_le : p ^ r * (1 + (r : ℚ) * rho - rho) ≤ 1 := hsat
-  have hnotgt : ¬ (p ^ r * (1 + (r : ℚ) * rho - rho) > 1) := by linarith [hraw_le]
-  have hnotneg : ¬ (p ^ r * (1 + (r : ℚ) * rho - rho) < 0) := by linarith [hraw_nonneg]
+  have hraw_nonneg : 0 ≤ rho * p + (1 - rho) * p ^ r := by
+    exact add_nonneg (mul_nonneg hrho.1 hp.1)
+      (mul_nonneg (sub_nonneg.mpr hrho.2) hp_pow_nonneg)
+  have hnotgt : ¬ (rho * p + (1 - rho) * p ^ r > 1) := by linarith [hsat]
+  have hnotneg : ¬ (rho * p + (1 - rho) * p ^ r < 0) := by linarith [hraw_nonneg]
   simp [hnotgt, hnotneg]
 
 /-- **Conservativeness of the runtime cap.** Go clamps the correlated bound to
@@ -91,17 +90,16 @@ theorem straggler_impl_correlated_refines_spec (p : ℚ) (r : ℕ) (rho : ℚ)
     runtime bound therefore never exceeds the spec — the runtime is never more
     optimistic than the theorem. -/
 theorem straggler_impl_le_spec (p : ℚ) (r : ℕ) (rho : ℚ)
-    (hp : 0 ≤ p ∧ p ≤ 1) (hrho : 0 ≤ rho ∧ rho ≤ 1) (hr : 1 ≤ r) :
+    (hp : 0 ≤ p ∧ p ≤ 1) (hrho : 0 ≤ rho ∧ rho ≤ 1) (_hr : 1 ≤ r) :
     stragglerImplCorrelated p r rho ≤ stragglerSpecBound p r rho := by
   unfold stragglerImplCorrelated stragglerSpecBound
   have hcond : 0 ≤ p ∧ p ≤ 1 ∧ 0 ≤ rho ∧ rho ≤ 1 := ⟨hp.1, hp.2, hrho.1, hrho.2⟩
   rw [if_pos hcond]
-  set raw := p ^ r * (1 + (r : ℚ) * rho - rho) with hraw
+  set raw := rho * p + (1 - rho) * p ^ r with hraw
   have hraw_nonneg : 0 ≤ raw := by
     rw [hraw]
-    refine mul_nonneg (pow_nonneg hp.1 r) ?_
-    have hr_nonneg : (0 : ℚ) ≤ (r : ℚ) := by positivity
-    nlinarith [hrho.1, hr_nonneg]
+    exact add_nonneg (mul_nonneg hrho.1 hp.1)
+      (mul_nonneg (sub_nonneg.mpr hrho.2) (pow_nonneg hp.1 r))
   by_cases hgt : raw > 1
   · simp [hgt]; linarith
   · by_cases hlt : raw < 0
@@ -133,11 +131,10 @@ theorem straggler_independent_le_correlated (p : ℚ) (r : ℕ) (rho : ℚ)
   unfold stragglerImplIndependent stragglerSpecBound
   have hcond : 0 ≤ p ∧ p ≤ 1 ∧ 0 ≤ rho ∧ rho ≤ 1 := ⟨hp.1, hp.2, hrho.1, hrho.2⟩
   rw [if_pos hcond]
-  have hrho_factor : (1 : ℚ) ≤ 1 + (r : ℚ) * rho - rho := by
-    have hrr : (1 : ℚ) ≤ (r : ℚ) := by exact_mod_cast hr
-    nlinarith [hrho.1, hrr]
-  have hp_pow_nonneg : 0 ≤ p ^ r := by apply pow_nonneg hp.1
-  nlinarith [hp_pow_nonneg, hrho_factor]
+  have hp_pow_le : p ^ r ≤ p := pow_le_of_le_one hp.1 hp.2 (by omega)
+  have hnonneg : 0 ≤ rho * (p - p ^ r) :=
+    mul_nonneg hrho.1 (sub_nonneg.mpr hp_pow_le)
+  nlinarith
 
 /-- Adversarial bound spec (Lean): 0 if d < r else 1. Mirrors
     `adversarialFailureProb` in `Theorem4StragglerResilience.lean`. -/

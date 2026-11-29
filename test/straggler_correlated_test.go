@@ -1,6 +1,7 @@
 package test
 
 import (
+	"math"
 	"testing"
 
 	internal "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
@@ -17,6 +18,11 @@ func TestStragglerMonitor_CorrelatedFailureBound(t *testing.T) {
 	indep := sm.PerRegionFailureBound(0.5)
 	if rho0 != indep {
 		t.Fatalf("rho=0 should equal independent bound: %v != %v", rho0, indep)
+	}
+	// rho=1 is the marginal p: the old r*p^r formula understated this by
+	// orders of magnitude (finding F8).
+	if math.Abs(rho1-0.5) > 1e-12 {
+		t.Fatalf("rho=1 should equal marginal p=0.5, got %v", rho1)
 	}
 }
 

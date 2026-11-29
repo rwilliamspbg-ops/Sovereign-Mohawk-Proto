@@ -39,7 +39,7 @@ func TestStraggler_Property_CorrelatedBoundFormula(t *testing.T) {
 		rho := rng.Float64()
 		got := sm.CorrelatedFailureBound(p, rho)
 		r := float64(sm.RedundancyFactor)
-		raw := math.Pow(p, r) * (1 + (r-1)*rho)
+		raw := rho*p + (1-rho)*math.Pow(p, r)
 		want := raw
 		if raw > 1 {
 			want = 1
@@ -109,6 +109,18 @@ func TestStraggler_Property_EffectiveBoundSelection(t *testing.T) {
 			if got != want {
 				t.Fatalf("trial %d: effective should be independent", trial)
 			}
+		}
+	}
+}
+
+// TestStraggler_Property_PerfectCorrelationIsMarginal pins the correction to
+// the correlated-dropout bound: under perfect correlation every replica fails
+// on the same event, so P(all fail) is the marginal p, not r*p^r.
+func TestStraggler_Property_PerfectCorrelationIsMarginal(t *testing.T) {
+	sm := NewStragglerMonitor()
+	for _, p := range []float64{0.01, 0.1, 0.5, 0.9} {
+		if got := sm.CorrelatedFailureBound(p, 1); math.Abs(got-p) > 1e-12 {
+			t.Fatalf("p=%v: rho=1 bound=%v, want marginal %v", p, got, p)
 		}
 	}
 }

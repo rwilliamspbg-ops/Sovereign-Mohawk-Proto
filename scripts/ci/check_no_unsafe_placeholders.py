@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Reject unsafe formal proof placeholders (`admit`, undeclared `axiom`s).
+"""Reject unsafe formal proof placeholders (`admit`, `sorry`, undeclared `axiom`s).
 
-`admit` is never acceptable in this repo's Lean formalization -- it always
-fails. `sorry` is allowed (tracked, not blocked -- an honest marker for
-in-progress proofs, per the existing convention this check preserves).
+`admit` and `sorry` are never acceptable in this repo's Lean formalization
+-- either always fails the gate. `sorry` is also counted for reporting: it
+compiles to `sorryAx`, so a declaration that uses it establishes nothing, and
+a green build must not be reported while one is present. Public docs in this
+repo state that CI rejects unproven `sorry` placeholders; this check is the
+enforcement of that claim.
 
 `axiom` is banned by default too, for the same reason: a vacuous, unproven
 "trust me" is exactly what this repo's formal-verification effort exists to
@@ -105,8 +108,9 @@ def strip_comments(text: str) -> list[str]:
     return out
 
 
-def main() -> int:
-    proofs_root = Path("proofs") if Path("proofs").is_dir() else Path(".")
+def main(proofs_root: Path | None = None) -> int:
+    if proofs_root is None:
+        proofs_root = Path("proofs") if Path("proofs").is_dir() else Path(".")
     violations: list[str] = []
     sorry_count = 0
 
@@ -120,6 +124,7 @@ def main() -> int:
                 violations.append(f"{rel}:{lineno}: `admit` is never allowed: {raw.strip()}")
             if re.search(r"\bsorry\b", code):
                 sorry_count += 1
+                violations.append(f"{rel}:{lineno}: `sorry` is not allowed: {raw.strip()}")
             m = AXIOM_DECL_RE.match(code)
             if m:
                 name = m.group(1)
@@ -131,7 +136,7 @@ def main() -> int:
                         f"real justification, or don't introduce it."
                     )
 
-    print(f"info: sorry placeholders detected: {sorry_count} (allowed, tracked only)")
+    print(f"info: sorry placeholders detected: {sorry_count}")
 
     if violations:
         print("Unsafe formal proof placeholder(s) found:")
@@ -140,7 +145,8 @@ def main() -> int:
         return 1
 
     print(
-        f"Placeholder scan passed: no `admit`, no un-allowlisted `axiom` ({len(ALLOWED_AXIOMS)} allowlisted)."
+        f"Placeholder scan passed: no `admit`, no `sorry`, no un-allowlisted `axiom` "
+        f"({len(ALLOWED_AXIOMS)} allowlisted)."
     )
     return 0
 

@@ -15,6 +15,7 @@
 package internal
 
 import (
+	"math"
 	"os"
 	"strconv"
 	"strings"
@@ -63,7 +64,7 @@ func envFloat(name string, fallback float64) float64 {
 		return fallback
 	}
 	v, err := strconv.ParseFloat(raw, 64)
-	if err != nil || v <= 0 {
+	if err != nil || !(v > 0) || math.IsNaN(v) || math.IsInf(v, 0) {
 		return fallback
 	}
 	return v

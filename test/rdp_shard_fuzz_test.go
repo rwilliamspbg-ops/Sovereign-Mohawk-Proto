@@ -40,9 +40,14 @@ func FuzzRDPShardStepSemantic(f *testing.F) {
 		if epsilon >= 0 && after < before-1e-9 {
 			t.Fatalf("epsilon decreased: %v -> %v", before, after)
 		}
-		// The shard sub-ledger must equal the recorded epsilon.
+		// Only nonnegative increments are recorded: negative costs are
+		// rejected so the ledger stays monotone (RDP privacy accounting has
+		// no refund). The shard sub-ledger must equal what was accepted.
 		shard := a.GetShardEpsilonRat(shardID)
-		want := new(big.Rat).SetFloat64(epsilon)
+		want := new(big.Rat)
+		if epsilon >= 0 {
+			want.SetFloat64(epsilon)
+		}
 		if shard.Cmp(want) != 0 {
 			t.Fatalf("shard epsilon %s != recorded %s", shard.RatString(), want.RatString())
 		}

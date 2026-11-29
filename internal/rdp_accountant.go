@@ -63,6 +63,12 @@ func NewRDPAccountant(maxEpsilon float64, delta float64) *RDPAccountant {
 // RecordStep adds the RDP epsilon of a new mechanism to the running sum.
 // Reference: /proofs/differential_privacy.md
 func (a *RDPAccountant) RecordStep(epsilon float64) {
+	// Non-finite or negative costs are never recorded: silently converting
+	// them to zero (ratFromFloat64's legacy behavior) lets a privacy budget
+	// appear unspent. See the RDP accountant validation regression tests.
+	if !isFiniteRDPFloat(epsilon) || epsilon < 0 {
+		return
+	}
 	rat := ratFromFloat64(epsilon)
 	a.RecordStepRat(rat)
 }
@@ -72,7 +78,10 @@ func (a *RDPAccountant) RecordStep(epsilon float64) {
 func (a *RDPAccountant) RecordStepRat(epsilon *big.Rat) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if epsilon == nil {
+	// A negative increment would let a later step refund an earlier one,
+	// breaking the nonnegative-increment hypothesis of the Lean ledger's
+	// monotonicity theorem. Reject it rather than recording it.
+	if epsilon == nil || epsilon.Sign() < 0 {
 		return
 	}
 	a.TotalEpsilon.Add(a.TotalEpsilon, epsilon)
@@ -89,12 +98,15 @@ func (a *RDPAccountant) RecordStepRat(epsilon *big.Rat) {
 // RecordShardStep tracks epsilon usage in a shard-level sub-ledger while
 // maintaining a global additive ledger.
 func (a *RDPAccountant) RecordShardStep(shardID string, epsilon float64) {
+	if !isFiniteRDPFloat(epsilon) || epsilon < 0 {
+		return
+	}
 	a.RecordShardStepRat(shardID, ratFromFloat64(epsilon))
 }
 
 // RecordShardStepRat adds epsilon for a specific shard using rational arithmetic.
 func (a *RDPAccountant) RecordShardStepRat(shardID string, epsilon *big.Rat) {
-	if epsilon == nil {
+	if epsilon == nil || epsilon.Sign() < 0 {
 		return
 	}
 	a.mu.Lock()
@@ -135,10 +147,13 @@ func (a *RDPAccountant) GetShardEpsilonRat(shardID string) *big.Rat {
 // RecordGaussianStepRDP records one Gaussian mechanism step using the standard
 // RDP composition formula epsilon(alpha) = alpha/(2*sigma^2).
 func (a *RDPAccountant) RecordGaussianStepRDP(sigma float64) error {
-	if sigma <= 0 {
-		return fmt.Errorf("sigma must be positive")
+	if !(sigma > 0) || !isFiniteRDPFloat(sigma) {
+		return fmt.Errorf("sigma must be finite and positive, got %g", sigma)
 	}
 	epsilon := a.Alpha / (2.0 * sigma * sigma)
+	if !(epsilon > 0) || !isFiniteRDPFloat(epsilon) {
+		return fmt.Errorf("computed RDP cost is not finite and positive (sigma=%g, alpha=%g)", sigma, a.Alpha)
+	}
 	a.RecordStep(epsilon)
 	return nil
 }
@@ -168,7 +183,9 @@ func (a *RDPAccountant) GetCurrentEpsilonRat() *big.Rat {
 	}
 	conversion := math.Log(1.0/a.TargetDelta) / (a.Alpha - 1.0)
 	current := new(big.Rat).Set(a.TotalEpsilon)
-	current.Add(current, ratFromFloat64(conversion))
+	if isFiniteRDPFloat(conversion) {
+		current.Add(current, ratFromFloat64(conversion))
+	}
 	return current
 }
 
@@ -194,6 +211,15 @@ func (a *RDPAccountant) CheckBudget() error {
 	}
 
 	conversion := math.Log(1.0/a.TargetDelta) / (a.Alpha - 1.0)
+	if !isFiniteRDPFloat(conversion) || a.TargetDelta <= 0 || a.TargetDelta >= 1 || !(a.Alpha > 1) {
+		// An invalid (alpha, delta) pair makes the conversion term meaningless
+		// (delta=0 gives log(1/0)=+Inf). Fail closed: treat the budget as
+		// exhausted instead of dropping the infinite term and passing.
+		return fmt.Errorf(
+			"privacy budget exhausted: invalid conversion parameters (delta=%g, alpha=%g)",
+			a.TargetDelta, a.Alpha,
+		)
+	}
 	current := new(big.Rat).Set(a.TotalEpsilon)
 	current.Add(current, ratFromFloat64(conversion))
 	if currentFloat, ok := current.Float64(); ok {
@@ -219,6 +245,12 @@ func (a *RDPAccountant) CheckBudget() error {
 		)
 	}
 	return nil
+}
+
+// isFiniteRDPFloat reports whether v is usable as a finite privacy cost.
+// NaN and both infinities must never enter the rational ledger.
+func isFiniteRDPFloat(v float64) bool {
+	return !math.IsNaN(v) && !math.IsInf(v, 0)
 }
 
 func ratFromFloat64(v float64) *big.Rat {

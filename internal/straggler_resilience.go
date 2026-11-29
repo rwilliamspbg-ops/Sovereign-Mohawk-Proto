@@ -68,10 +68,15 @@ func (sm *StragglerMonitor) PerRegionFailureBound(dropoutRate float64) float64 {
 	return math.Pow(dropoutRate, float64(sm.RedundancyFactor))
 }
 
-// CorrelatedFailureBound returns the failure probability upper bound under
-// the linear-correlation model: p^r * (1 + (r-1)*rho), capped at 1.
-// rho = 0 recovers the independent model; rho = 1 is the worst case.
-// Mirrors Lean's correlatedFailureProb in Theorem4StragglerResilience.lean.
+// CorrelatedFailureBound returns an upper bound on P(all r copies fail)
+// under a two-regime model: with probability rho every copy shares one
+// failure event (so all fail with marginal probability p); otherwise failures
+// are independent (p^r). The bound is rho*p + (1-rho)*p^r.
+// rho = 0 recovers the independent model; rho = 1 gives p, which is the
+// universal upper bound for any joint distribution with marginal p -- unlike
+// the old r*p^r formula, which understated perfect correlation by orders of
+// magnitude. Mirrors Lean's correlatedFailureProb in
+// Theorem4StragglerResilience.lean.
 func (sm *StragglerMonitor) CorrelatedFailureBound(dropoutRate, rho float64) float64 {
 	if dropoutRate <= 0 {
 		return 0
@@ -86,7 +91,7 @@ func (sm *StragglerMonitor) CorrelatedFailureBound(dropoutRate, rho float64) flo
 		rho = 1
 	}
 	r := float64(sm.RedundancyFactor)
-	bound := math.Pow(dropoutRate, r) * (1 + (r-1)*rho)
+	bound := rho*dropoutRate + (1-rho)*math.Pow(dropoutRate, r)
 	if bound > 1 {
 		bound = 1
 	}

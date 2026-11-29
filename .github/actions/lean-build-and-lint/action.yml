@@ -2,7 +2,8 @@ name: 'Build and lint Lean formal proofs'
 description: >
   Installs elan, restores/saves the Lean/Lake build cache, builds the
   LeanFormalization/Specification/Refinement lean_lib targets, and runs the
-  vacuous/misleading-theorem lint (scripts/ci/lint_formal_proof_claims.py).
+  vacuous/misleading-theorem lint (scripts/ci/lint_formal_proof_claims.py),
+  and rejects unsafe placeholders (admit/sorry/un-allowlisted axiom).
   Shared by every workflow that runs the real Lean verification gate
   (full-validation-pr-gate.yml, verify-proofs.yml, verify-formal-proofs.yml)
   so this logic lives in one place instead of three near-identical copies
@@ -69,6 +70,10 @@ runs:
     - name: Lint formal proof claims (vacuous/misleading theorem scan)
       shell: bash
       run: python3 scripts/ci/lint_formal_proof_claims.py --repo-root .
+
+    - name: Reject unsafe formal proof placeholders (admit/sorry/axiom)
+      shell: bash
+      run: python3 scripts/ci/check_no_unsafe_placeholders.py
 
     - name: Cleanup transient Mathlib cache
       if: always()

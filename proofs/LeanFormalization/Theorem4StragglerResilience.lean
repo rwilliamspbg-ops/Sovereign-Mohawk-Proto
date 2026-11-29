@@ -9,19 +9,23 @@ namespace LeanFormalization
   correlated / adversarial dropout schedules, then show:
     * independent dropouts are the BEST case (lowest failure probability);
     * an adversary with dropout budget d < r cannot take down all r copies;
-    * the worst-case (perfectly correlated) failure probability is bounded
-      by the linear-correlation model and is ≥ the independent bound.
+    * the worst-case (perfectly correlated) failure probability is the
+      marginal p, derived from a two-regime joint model, not the old
+      r*p^r linear-correlation surrogate.
 
   Tactics used: unfold/rfl, linarith, nlinarith, norm_num, positivity.
 -/
 
-/-- Correlated-dropout failure probability under a linear correlation model:
-    P(all r copies fail) = p^r · (1 + (r-1)·ρ), where ρ ∈ [0,1] is the
-    correlation coefficient. ρ = 0 recovers the independent model p^r;
-    ρ = 1 is the perfectly-correlated (worst) case. -/
+/-- Correlated-dropout failure probability under a two-regime joint model:
+    with probability ρ all r copies share a single failure event (so all fail
+    with marginal probability p); otherwise they fail independently (p^r).
+    P(all r fail) = ρ·p + (1-ρ)·p^r, with ρ ∈ [0,1].
+    ρ = 0 recovers the independent model; ρ = 1 gives p, the universal upper
+    bound for any joint distribution with marginal p (all copies failing is a
+    subset of any one copy failing). -/
 def correlatedFailureProb (p : ℚ) (r : ℕ) (rho : ℚ) : ℚ :=
   if 0 ≤ p ∧ p ≤ 1 ∧ 0 ≤ rho ∧ rho ≤ 1 then
-    p ^ r * (1 + (r : ℚ) * rho - rho)
+    rho * p + (1 - rho) * p ^ r
   else 0
 
 /-- The correlated model recovers the independent model at ρ = 0. -/
@@ -39,12 +43,10 @@ theorem correlation_increases_failure (p : ℚ) (r : ℕ) (rho : ℚ)
     p ^ r ≤ correlatedFailureProb p r rho := by
   unfold correlatedFailureProb
   rw [if_pos ⟨hp.1, hp.2, hrho.1, hrho.2⟩]
-  have hrho_factor : (1 : ℚ) ≤ 1 + (r : ℚ) * rho - rho := by
-    have hrr : (1 : ℚ) ≤ (r : ℚ) := by exact_mod_cast hr
-    nlinarith [hrho.1, hrr]
-  have hp_pow_nonneg : 0 ≤ p ^ r := by
-    apply pow_nonneg hp.1
-  nlinarith [hp_pow_nonneg, hrho_factor]
+  have hp_pow_le : p ^ r ≤ p := pow_le_of_le_one hp.1 hp.2 (by omega)
+  have hnonneg : 0 ≤ rho * (p - p ^ r) :=
+    mul_nonneg hrho.1 (sub_nonneg.mpr hp_pow_le)
+  nlinarith
 
 /-- Adversarial dropout model: an adversary with budget d (can drop up to d
     copies) causes total failure only if it can drop all r copies. -/
@@ -76,6 +78,26 @@ theorem adversarial_monotone_in_budget (r d1 d2 : ℕ) (h : d1 ≤ d2) :
     · simp [h1, h2]
   · have h2 : ¬ (d2 < r) := by omega
     simp [h1, h2]
+
+/-- Under any joint distribution, all r copies failing is a subset of any
+    one copy failing, so the marginal p is a universal upper bound. The
+    two-regime model respects it for every allowed ρ. -/
+theorem correlated_le_marginal (p : ℚ) (r : ℕ) (rho : ℚ)
+    (hp : 0 ≤ p ∧ p ≤ 1) (hrho : 0 ≤ rho ∧ rho ≤ 1) (hr : 1 ≤ r) :
+    correlatedFailureProb p r rho ≤ p := by
+  unfold correlatedFailureProb
+  rw [if_pos ⟨hp.1, hp.2, hrho.1, hrho.2⟩]
+  have hp_pow_le : p ^ r ≤ p := pow_le_of_le_one hp.1 hp.2 (by omega)
+  have hnonneg : 0 ≤ (1 - rho) * (p - p ^ r) :=
+    mul_nonneg (sub_nonneg.mpr hrho.2) (sub_nonneg.mpr hp_pow_le)
+  nlinarith
+
+/-- Perfect correlation collapses to the marginal failure probability p. -/
+theorem correlated_perfect_is_marginal (p : ℚ) (r : ℕ)
+    (hp : 0 ≤ p ∧ p ≤ 1) : correlatedFailureProb p r 1 = p := by
+  unfold correlatedFailureProb
+  rw [if_pos ⟨hp.1, hp.2, by norm_num, by norm_num⟩]
+  ring
 
 /-- Correlated worst-case guard: with 12 redundant copies and 10% per-copy
     dropout, even under perfect correlation (ρ = 1) the failure probability

@@ -139,7 +139,7 @@ func MultiKrumSelect(updates [][]float64, f int, m int) ([]int, []float64, error
 	neighbors := n - f - 2                                   // line 38
 	if neighbors <= 0 { return nil, nil, fmt.Errorf("invalid multi-krum neighbor count") }
 	if m <= 0 { m = neighbors }                              // lines 42-44
-	if m > n { m = n }
+	if m > n-f { m = n-f } // safety cap: never select every (possibly Byzantine) candidate
 
 	distMatrix := make([]float64, n*n)                       // lines 51-58
 	for i := 0; i < n; i++ {
@@ -244,7 +244,7 @@ values `(indices, scores, err)` and `MultiKrumAggregate` returns **four**
 | `n := len(updates)` | `nodes.length` | `multikrum.go:21`, `System.lean:125` |
 | precondition `n > 2*f+2` | `n > 2 * f + 2` in `multiKrumSelectSafe` | `multikrum.go:28`, `System.lean:126` |
 | `neighbors := n - f - 2` | raw `k = n - f - 2` passed to `multiKrumSelectImpl` | `multikrum.go:38`, `System.lean:126` |
-| `m <= 0 ⇒ m = neighbors`, `m > n ⇒ m = n` | `multiKrumSelectManyImpl nodes m k` (`m` is explicit; no default) | `multikrum.go:42-47`, `System.lean:148` |
+| `m <= 0 ⇒ m = neighbors`, `m > n-f ⇒ m = n-f` (safety cap, deliberately diverges from Lean's uncapped `.take m`) | `multiKrumSelectManyImpl nodes m k` (`m` is explicit; no default) | `multikrum.go:42-56`, `System.lean:148` |
 | `sort.Float64s` + sum first `neighbors` | `sortAsc ... .take k` + fold | `multikrum.go:72-77`, `System.lean:84-85` |
 | `sort.Slice` with explicit index tie-break | `sortAscByScore` stable insertion sort | `multikrum.go:88-93`, `System.lean:140-150` |
 
