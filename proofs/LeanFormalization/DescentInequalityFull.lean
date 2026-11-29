@@ -40,6 +40,23 @@ lemma sgd_step_expand (ω : Ω) :
   rw [hinner, hnorm]
   ring
 
+/-- **Negative control for the full-information hypothesis.** When the
+    conditioning σ-algebra is the ambient one (as in this module), conditional
+    expectation returns the variable itself almost everywhere. Consequently
+    `hunbias` forces `g = grad(θ)` a.s. — a `±1` zero-mean noise model cannot
+    satisfy it. The descent theorem remains a valid abstract statement; this
+    control records why its recurrence does not follow from a realistic noisy
+    update. See `docs/REMAINING_FINDINGS_PLAN.md` item 2 / issue #472. -/
+theorem full_info_unbias_forces_gradient
+    [MeasureTheory.SigmaFinite (μ.trim (le_refl m))]
+    (hgi : MeasureTheory.Integrable g μ)
+    (hunbias : ∀ᵐ ω ∂μ, MeasureTheory.condExp m μ g ω = grad (θ ω)) :
+    g =ᵐ[μ] (fun ω => grad (θ ω)) := by
+  have hself : MeasureTheory.condExp m μ g =ᵐ[μ] g := by
+    exact MeasureTheory.condExp_of_aestronglyMeasurable' (le_refl m)
+      hgi.aestronglyMeasurable hgi
+  exact hself.symm.trans hunbias
+
 /-- Abstract descent inequality. **Scope:** `m` is used both as the ambient
     measurable space and for conditioning. When it is the full σ-algebra,
     conditioning returns the variable itself a.s., so `hunbias` collapses to

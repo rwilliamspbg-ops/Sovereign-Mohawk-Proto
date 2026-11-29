@@ -146,8 +146,10 @@ as open items rather than papered over.
    update to its recurrence is not supplied. `docs/MULTIKRUM_SELECTION_BIAS_OBSTRUCTION.md`
    already records the related selection-bias gap. The fix requires separating
    the ambient and history σ-algebras and deriving the recurrence at `F_t`. The
-   theorem's docstring now states this scope explicitly; the finite
-   counterexample and filtration rewrite remain open (issue #472, plan item 2).
+   theorem's docstring now states this scope explicitly, and
+   `full_info_unbias_forces_gradient` machine-checks that ambient conditioning
+   plus `hunbias` forces `g = grad(θ)` a.e. The finite `±1` witness, filtration
+   rewrite, and concrete derivation remain open (issue #472, plan item 2).
 
 12. **Rényi divergence at `α = 1`** used `D_KL(p‖q)` while the `α > 1` branch
     tends to `D_KL(q‖p)` (0.143841 vs 0.130812 on the documented example), and
