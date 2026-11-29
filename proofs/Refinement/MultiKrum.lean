@@ -1151,6 +1151,20 @@ theorem unrestricted_lt_iff_uninhabited (sem : FloatSem)
     rw [← hs0, ← hs1, ← eq0, eq1]
   norm_num at this
 
+/-- **Negative control for `FloatOrderLaws.le_antisymm`.** Signed zeros are
+    mutually ordered by IEEE-754 comparison but have different bit patterns, so
+    the law cannot be a fact about arbitrary non-NaN doubles. The refinement
+    theorems apply it only to sums of squared distances, which are non-negative
+    finite values; this control records why that domain restriction is needed. -/
+theorem float_signed_zero_mutual_le :
+    (0.0 : Float) ≤ (-0.0 : Float) ∧ (-0.0 : Float) ≤ (0.0 : Float) := by
+  native_decide
+
+/-- The two mutually ordered signed zeros are observably distinct. -/
+theorem float_signed_zero_distinct_bits :
+    (0.0 : Float).toBits ≠ (-0.0 : Float).toBits := by
+  native_decide
+
 end Refinement
 
 #print axioms Refinement.krumScore_eq_sum_k_nearest

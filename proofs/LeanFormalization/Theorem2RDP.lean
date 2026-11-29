@@ -280,6 +280,88 @@ theorem RenyiDivergence_limit_KL {α : Type*} [Fintype α] (p q : α → ℝ)
   refine Filter.Tendsto.congr' ?_ hmono
   filter_upwards [self_mem_nhdsWithin] with order horder using heq order horder
 
+/-- Rényi divergence approaches the same KL value from below (`α → 1⁻`).
+    The derivative computation in `RenyiDivergence_limit_KL` is two-sided; this
+    specialization supplies the left-hand bound needed for continuity at 1. -/
+theorem RenyiDivergence_limit_KL_left {α : Type*} [Fintype α] (p q : α → ℝ)
+    (h_p_pos : ∀ x, 0 < p x) (h_q_pos : ∀ x, 0 < q x)
+    (h_q_sum : ∑ x, q x = 1) :
+    Filter.Tendsto (fun order => RenyiDivergence p q order)
+      (nhdsWithin 1 (Set.Iio 1)) (nhds (∑ x, q x * Real.log (q x / p x))) := by
+  have hterm : ∀ x ∈ (Finset.univ : Finset α),
+      HasDerivAt (fun order : ℝ => q x * (q x / p x) ^ (order - 1))
+        (q x * Real.log (q x / p x)) 1 := by
+    intro x _
+    have hr : (0 : ℝ) < q x / p x := div_pos (h_q_pos x) (h_p_pos x)
+    have hbase : HasDerivAt (fun order : ℝ => order - 1) 1 1 :=
+      (hasDerivAt_id (1 : ℝ)).sub_const 1
+    have hpow : HasDerivAt (fun order : ℝ => (q x / p x) ^ (order - 1))
+        (Real.log (q x / p x) * 1 * (q x / p x) ^ ((1 : ℝ) - 1)) 1 :=
+      hbase.const_rpow hr
+    simp only [sub_self, Real.rpow_zero, mul_one] at hpow
+    exact hpow.const_mul (q x)
+  have hderiv : HasDerivAt (fun order : ℝ => ∑ x, q x * (q x / p x) ^ (order - 1))
+      (∑ x, q x * Real.log (q x / p x)) 1 := HasDerivAt.fun_sum hterm
+  have hF1 : (∑ x, q x * (q x / p x) ^ ((1 : ℝ) - 1)) = 1 := by
+    simp only [sub_self, Real.rpow_zero, mul_one]
+    exact h_q_sum
+  have hlog : HasDerivAt (fun order : ℝ => Real.log (∑ x, q x * (q x / p x) ^ (order - 1)))
+      ((∑ x, q x * Real.log (q x / p x)) / (∑ x, q x * (q x / p x) ^ ((1 : ℝ) - 1))) 1 :=
+    hderiv.log (by rw [hF1]; norm_num)
+  rw [hF1, div_one] at hlog
+  have htendsto := hasDerivAt_iff_tendsto_slope.mp hlog
+  have hsub : Set.Iio (1 : ℝ) ⊆ ({(1 : ℝ)} : Set ℝ)ᶜ := fun y hy => hy.ne
+  have hmono := htendsto.mono_left (nhdsWithin_mono (1 : ℝ) hsub)
+  have heq : ∀ order ∈ Set.Iio (1 : ℝ),
+      slope (fun order : ℝ => Real.log (∑ x, q x * (q x / p x) ^ (order - 1))) 1 order
+        = RenyiDivergence p q order := by
+    intro order horder
+    have h1 : order ≠ 1 := horder.ne
+    unfold RenyiDivergence
+    rw [if_neg h1]
+    have hlogF1 : Real.log (∑ x, q x * (q x / p x) ^ ((1 : ℝ) - 1)) = 0 := by
+      rw [hF1]; exact Real.log_one
+    have hsum_eq : (∑ x, q x * (q x / p x) ^ (order - 1))
+        = ∑ x, (q x) ^ order / (p x) ^ (order - 1) := by
+      apply Finset.sum_congr rfl
+      intro x _
+      have hqx : (0 : ℝ) < q x := h_q_pos x
+      rw [Real.div_rpow (h_q_pos x).le (h_p_pos x).le,
+          show (q x) ^ order = (q x) ^ (1 : ℝ) * (q x) ^ (order - 1) by
+            rw [← Real.rpow_add hqx]; congr 1; ring,
+          Real.rpow_one]
+      ring
+    rw [slope_def_field, hlogF1, sub_zero, hsum_eq]
+    ring
+  refine Filter.Tendsto.congr' ?_ hmono
+  filter_upwards [self_mem_nhdsWithin] with order horder using heq order horder
+
+/-- Rényi divergence is continuous at order 1: the left and right limits
+    agree with the branch value `KL(q||p)`. Both one-sided limits are proved by
+    the same derivative computation; this theorem combines them and upgrades
+    the punctured-neighborhood limit using the value at 1. -/
+theorem RenyiDivergence_continuousAt_one {α : Type*} [Fintype α] (p q : α → ℝ)
+    (h_p_pos : ∀ x, 0 < p x) (h_q_pos : ∀ x, 0 < q x)
+    (h_q_sum : ∑ x, q x = 1) :
+    Filter.Tendsto (fun order => RenyiDivergence p q order) (nhds (1 : ℝ))
+      (nhds (∑ x, q x * Real.log (q x / p x))) := by
+  have hright := RenyiDivergence_limit_KL p q h_p_pos h_q_pos h_q_sum
+  have hleft := RenyiDivergence_limit_KL_left p q h_p_pos h_q_pos h_q_sum
+  have hsup : Filter.Tendsto (fun order => RenyiDivergence p q order)
+      (nhdsWithin (1 : ℝ) ({(1 : ℝ)} : Set ℝ)ᶜ)
+      (nhds (∑ x, q x * Real.log (q x / p x))) := by
+    rw [← Set.Iio_union_Ioi (a := (1 : ℝ)), nhdsWithin_union]
+    exact Filter.Tendsto.sup hleft hright
+  have hdecomp : nhds (1 : ℝ) =
+      nhdsWithin (1 : ℝ) ({(1 : ℝ)} : Set ℝ)ᶜ ⊔ pure (1 : ℝ) := by
+    rw [← nhdsWithin_univ, ← Set.compl_union_self ({(1 : ℝ)} : Set ℝ),
+        nhdsWithin_union, nhdsWithin_singleton]
+  rw [hdecomp]
+  apply Filter.Tendsto.sup hsup
+  have hval := RenyiDivergence_at_one_eq_kl p q
+  simp [Filter.tendsto_def, hval]
+  exact fun s hs => mem_of_mem_nhds hs
+
 /-- Pushforward of a discrete "distribution" `p : α → ℝ` along `f : α → β`: the
     mass assigned to `b` is the total mass of `f`'s fiber over `b`. Needed to
     state the data-processing inequality below precisely (`D_α(f_* p ‖ f_* q)`). -/
