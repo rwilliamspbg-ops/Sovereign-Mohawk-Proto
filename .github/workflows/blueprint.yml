@@ -1,11 +1,20 @@
 name: Build and Deploy Lean Blueprint
 
-# Blueprint is now the sole automatic publisher to GitHub Pages.
+# Blueprint is now the sole publisher to GitHub Pages.
 # static.yml is manual-only so it cannot overwrite this deployment.
-# The LaTeX web build runs on a hosted runner (needs TeX + sudo); the
-# memory-hungry doc-gen4 build runs on the Desk-Mini self-hosted runner.
+# The LaTeX web build runs on a hosted runner (needs TeX + sudo) and finishes
+# in minutes. The doc-gen4 API build takes ~2.5h on the self-hosted runner and
+# is NOT linked from the blueprint pages (\dochome points at GitHub sources),
+# so it is opt-in via the build_docs input. Default runs deploy the blueprint
+# only and complete in minutes.
 on:
   workflow_dispatch:
+    inputs:
+      build_docs:
+        description: 'Also build and deploy doc-gen4 API pages (~2.5h, not linked from the blueprint)'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -46,6 +55,9 @@ jobs:
           path: proofs/blueprint/web
 
   project-docs:
+    # ~2.5h of doc-gen4 work for pages the blueprint does not link to.
+    # Only enabled when a maintainer explicitly asks for the API docs.
+    if: ${{ inputs.build_docs }}
     runs-on: [self-hosted, docgen]
     steps:
       - uses: actions/checkout@v7
@@ -79,12 +91,19 @@ jobs:
   assemble:
     runs-on: ubuntu-latest
     needs: [blueprint-web, project-docs]
+    # A skipped needed job must not skip assembly of the blueprint itself.
+    if: >-
+      always() &&
+      needs.blueprint-web.result == 'success' &&
+      (needs.project-docs.result == 'success' || needs.project-docs.result == 'skipped')
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: blueprint-web
           path: _site
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      - name: Download doc-gen4 API documentation
+        if: ${{ inputs.build_docs }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: project-docs
           path: _site/docs

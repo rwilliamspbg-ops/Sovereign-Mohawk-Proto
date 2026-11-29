@@ -30,16 +30,16 @@ root, use the script rather than bare `leanblueprint web` here.
 
 ## CI and publication
 
-`.github/workflows/blueprint.yml` is a **manual** (`workflow_dispatch`) deployment:
-it verifies all `\lean{}` tags, builds the plasTeX web pages, and deploys them
-to GitHub Pages. The `doc-gen4` dependency is pinned in the Lake workspace for
-local API generation, but its full-dependency docs build OOMs on the default
-7 GB GitHub runner, so published `\lean{}` links currently point at the Lean
-sources. A larger runner would allow re-enabling `LeanFormalization:docs`. It is intentionally not
-triggered by pushes because `static.yml` already owns the `pages` concurrency
-group for the default site; a second automatic deployment would cancel or
-overwrite it. Pages must be configured with **Source: GitHub Actions** in
-repository settings.
+`.github/workflows/blueprint.yml` is a **manual** (`workflow_dispatch`) deployment.
+By default it verifies all `\lean{}` tags, builds the plasTeX web pages and
+deploys them: roughly four minutes. The `doc-gen4` API build takes about 2.5
+hours on the self-hosted runner and its pages are **not linked from the
+blueprint** (`\dochome` points at GitHub sources), so it is opt-in: dispatch the
+workflow with `build_docs: true` to include `_site/docs`. A skipped docs job no
+longer skips assembly or deployment. The workflow is intentionally not triggered
+by pushes because `static.yml` already owns the `pages` concurrency group;
+a second automatic deployment would cancel or overwrite it. Pages must be
+configured with **Source: GitHub Actions** in repository settings.
 
 The graph intentionally omits claims that are not machine-checked: an
 unconditional group law for the concrete implementation, a general Float↔ℝ
@@ -47,12 +47,10 @@ Krum bridge, and Groth16/q-SDH knowledge soundness.
 
 ## Self-hosted doc runner
 
-`.github/workflows/blueprint.yml` is a **manual** (`workflow_dispatch`) deployment:
-it verifies all `\lean{}` tags, builds the plasTeX web pages on a hosted runner,
-builds `doc-gen4` API pages on the `deskmini-docgen` self-hosted runner
-(label `docgen`, ~11 GiB available), then deploys both to GitHub Pages.
-`static.yml` is manual-only so it cannot overwrite this site. Pages must be
-configured with **Source: GitHub Actions** in repository settings.
+`With `build_docs: true` the same workflow also builds `doc-gen4` API pages on
+the `deskmini-docgen` self-hosted runner (label `docgen`, ~11 GiB available)
+before deploying. This is the ~2.5h path and is not needed for the blueprint
+itself. `static.yml` is manual-only so it cannot overwrite this site.
 
 The Desk-Mini runner is started with `nohup ./run.sh &` from
 `~/actions-runner-docgen`; it is not installed as a systemd service, so it
