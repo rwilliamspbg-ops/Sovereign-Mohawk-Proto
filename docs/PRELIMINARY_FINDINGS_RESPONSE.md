@@ -96,9 +96,11 @@ as open items rather than papered over.
    `hlaws : Ed25519GroupLaws ...` has an impossible premise. The repo docs
    partly disclose this (the group law is marked open), but the conditional
    security claims still have no satisfiable premise. A moderate consistency
-   patch restricts `injective`/`congMul` to canonical exponents in `[0, L)` and
-   threads the bounds through call sites; actually discharging the group laws
-   remains the documented multi-week item.
+   patch restricts `injective` to canonical exponents in `[0, L)`; the single
+   call site now reduces both exponents mod `L` via `congMul` first. That patch
+   is applied in the follow-up to this review (issue #469). Actually discharging
+   the group laws remains the documented multi-week item, and `addMul`/`mulMul`/
+   `congMul` still quantify all Nat.
 
 3. **`pqcUnforgeable`** quantifies over all adversary records while ignoring
    the signing oracle (`ufCmaWins` binds it as `_oracle`); with `queries := []`
@@ -124,8 +126,13 @@ as open items rather than papered over.
    `..._argmins_agree`) are therefore vacuous. The fix requires restricting
    `lt_iff` to the four finite test scores (or dropping the bridge), excluding
    signed zeros from `le_antisymm`, and scoping the docstring to non-negative
-   finite scores. Use sites currently feed non-negative squared-distance
-   scores, which limits concrete exploit but does not repair the claim.
+   finite scores. Follow-up (issue #471) restricts `lt_iff` to the four scores,
+   adds a machine-checked uninhabitedness negative control for the old
+   unrestricted bridge, and corrects the overclaiming docstring. `le_antisymm`
+   is still stated for all non-NaN values: call sites only feed non-negative
+   squared-distance scores (so `+0.0`, never `-0.0`), which limits concrete
+   exploit but does not make the law a valid IEEE-754 fact; that part remains
+   open.
 
 5. **The descent hypothesis** conditions on the same full σ-algebra as the
    measure, forcing `g = ∇f(θ)` almost surely; the stated `±1` gradient is a
