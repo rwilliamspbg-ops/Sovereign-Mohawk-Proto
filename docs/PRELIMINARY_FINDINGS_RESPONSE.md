@@ -84,7 +84,9 @@ as open items rather than papered over.
    `proofs/FORMAL_TRACEABILITY_MATRIX.md` must be read as results under a
    *failed* premise, not as an unconditional UF-CMA proof. **Changing `def` to
    `axiom` is not a fix** — it hides the contradiction while leaving the
-   security claim just as unsupported. A real fix needs distinct scalar/group
+   security claim just as unsupported. Follow-up (issue #468) adds
+   `schnorrDLHard_unsat` as a machine-checked negative control so the vacuity
+   cannot be overlooked. A real fix needs distinct scalar/group
    representations, sampled keys, resource-bounded adversaries, and a
    quantified success bound.
 
@@ -112,8 +114,10 @@ as open items rather than papered over.
    `pqc_hardness_blocks_unwitnessed_acceptance`,
    `pqc_hardness_blocks_unwitnessed_post_epoch_accept`,
    `pqc_hardness_blocks_unwitnessed_hijack_safety`, and the plug-in
-   `Ed25519_uf_cma`. The fix needs an oracle-generated interaction trace plus a
-   completeness condition `verify m (oracle.sign m) = true`.
+   `Ed25519_uf_cma`. Follow-up (issue #470) adds
+   `pqcUnforgeable_forces_reject_all` as a machine-checked negative control.
+   The fix needs an oracle-generated interaction trace plus a completeness
+   condition `verify m (oracle.sign m) = true`.
 
 4. **`FloatOrderLaws.le_antisymm`** treats mutual `≤` as propositional equality,
    which conflates `+0.0` and `-0.0` (their reciprocals are `+∞` and `-∞`), so
