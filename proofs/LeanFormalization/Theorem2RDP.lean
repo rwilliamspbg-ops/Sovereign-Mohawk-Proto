@@ -144,14 +144,21 @@ accountant used in the Go implementation.
 -/
 noncomputable def RenyiDivergence {α : Type*} [Fintype α] (p q : α → ℝ) (order : ℝ) : ℝ :=
   if order = 1 then
-    -- KL divergence limit: ∑_x p(x) * log(p(x) / q(x))
-    ∑ x, p x * Real.log (p x / q x)
-  else if order > 1 then
-    -- Standard case: (1/(α-1)) * log(∑_x q(x)^α / p(x)^(α-1))
-    (1 / (order - 1)) * Real.log (∑ x, (q x) ^ order / (p x) ^ (order - 1))
+    -- The proven right-hand limit of the branch below is KL(q||p), not KL(p||q).
+    ∑ x, q x * Real.log (q x / p x)
   else
-    -- For α < 1, use reversed order for non-negativity
-    (1 / (1 - order)) * Real.log (∑ x, (p x) ^ order / (q x) ^ (order - 1))
+    -- One formula for every order != 1. The previous alpha<1 branch used the
+    -- opposite orientation and a flipped sign, making the definition negative
+    -- for normalized distributions and discontinuous at 1.
+    (1 / (order - 1)) * Real.log (∑ x, (q x) ^ order / (p x) ^ (order - 1))
+
+/-- The order-one branch is the KL divergence in the same orientation as the
+    `order > 1` limit: `KL(q||p)`, not `KL(p||q)`. This theorem pins the boundary
+    branch so a future edit cannot silently reintroduce the discontinuity. -/
+theorem RenyiDivergence_at_one_eq_kl {α : Type*} [Fintype α] (p q : α → ℝ) :
+    RenyiDivergence p q 1 = ∑ x, q x * Real.log (q x / p x) := by
+  unfold RenyiDivergence
+  rw [if_pos rfl]
 
 /-- Rényi divergence is non-negative for order > 1, PROVEN for real via the
     weighted power-mean inequality (`Real.rpow_arith_mean_le_arith_mean_rpow`,
@@ -168,7 +175,7 @@ theorem RenyiDivergence_nonneg {α : Type*} [Fintype α] (p q : α → ℝ) (ord
     (h_p_sum : ∑ x, p x = 1) (h_q_sum : ∑ x, q x = 1) :
     0 ≤ RenyiDivergence p q order := by
   unfold RenyiDivergence
-  rw [if_neg h_order.ne', if_pos h_order]
+  rw [if_neg h_order.ne']
   have hS : (1 : ℝ) ≤ ∑ x, (q x) ^ order / (p x) ^ (order - 1) := by
     have key := Real.rpow_arith_mean_le_arith_mean_rpow (Finset.univ) p (fun x => q x / p x)
       (fun i _ => (h_p_pos i).le) h_p_sum
@@ -255,7 +262,7 @@ theorem RenyiDivergence_limit_KL {α : Type*} [Fintype α] (p q : α → ℝ)
     have horder' : (1 : ℝ) < order := horder
     have h1 : order ≠ 1 := horder'.ne'
     unfold RenyiDivergence
-    rw [if_neg h1, if_pos horder']
+    rw [if_neg h1]
     have hlogF1 : Real.log (∑ x, q x * (q x / p x) ^ ((1 : ℝ) - 1)) = 0 := by
       rw [hF1]; exact Real.log_one
     have hsum_eq : (∑ x, q x * (q x / p x) ^ (order - 1))
@@ -348,7 +355,7 @@ theorem data_processing_inequality {α β : Type*} [Fintype α] [Fintype β] [De
     (h_order : 1 < order) (h_p_pos : ∀ x, 0 < p x) (h_q_pos : ∀ x, 0 < q x) :
     RenyiDivergence (pushforward f p) (pushforward f q) order ≤ RenyiDivergence p q order := by
   unfold RenyiDivergence
-  rw [if_neg h_order.ne', if_pos h_order, if_neg h_order.ne', if_pos h_order]
+  rw [if_neg h_order.ne', if_neg h_order.ne']
   have hmono : (1 : ℝ) / (order - 1) > 0 := by
     have : (0 : ℝ) < order - 1 := by linarith
     positivity
@@ -416,39 +423,35 @@ theorem pushforward_pos {α β : Type*} [Fintype α] [DecidableEq β]
     PROVEN — not via a fresh log-sum-inequality argument, but by taking the
     `order → 1⁺` limit of the *already-proven* `data_processing_inequality`
     (order > 1 case) on both sides, using `RenyiDivergence_limit_KL` (proven
-    above) to identify each side's limit, then `le_of_tendsto_of_tendsto`. Note the
-    swapped argument order in both `RenyiDivergence_limit_KL` calls below
-    (`q p` and `pushforward f q, pushforward f p`, not `p q`): as documented on
-    `RenyiDivergence_limit_KL`, `RenyiDivergence A B order → ∑ B*log(B/A)` as
-    `order → 1⁺`, so recovering `RenyiDivergence p q 1 = ∑ p*log(p/q)` as a limit
-    needs `A := q, B := p`. Only `∑p=1` is needed (not `∑q=1`) — same asymmetric-role
-    reason `RenyiDivergence_limit_KL` only needs one of its two sum hypotheses; the
-    argument-swap here happens to land the load-bearing sum on `p`.
+    above) to identify each side's limit, then `le_of_tendsto_of_tendsto`.
+    `RenyiDivergence p q 1` is now `∑ q*log(q/p)`, matching the proven right-hand
+    limit directly, so no argument swap is needed. Both distributions must be
+    normalized: `RenyiDivergence_limit_KL` needs the sum of its second argument.
 -/
 theorem data_processing_inequality_KL {α β : Type*} [Fintype α] [Fintype β] [DecidableEq β]
     [Nonempty α] (f : α → β) (hf : Function.Surjective f) (p q : α → ℝ)
     (h_p_pos : ∀ x, 0 < p x) (h_q_pos : ∀ x, 0 < q x)
-    (h_p_sum : ∑ x, p x = 1) :
+    (h_p_sum : ∑ x, p x = 1) (h_q_sum : ∑ x, q x = 1) :
     RenyiDivergence (pushforward f p) (pushforward f q) 1 ≤ RenyiDivergence p q 1 := by
   have hpfp_pos : ∀ b, 0 < pushforward f p b := pushforward_pos f p h_p_pos hf
   have hpfq_pos : ∀ b, 0 < pushforward f q b := pushforward_pos f q h_q_pos hf
-  have hpfp_sum : ∑ b, pushforward f p b = 1 := by rw [pushforward_sum]; exact h_p_sum
-  have hL : Filter.Tendsto (fun order => RenyiDivergence q p order)
+  have hpfq_sum : ∑ b, pushforward f q b = 1 := by rw [pushforward_sum]; exact h_q_sum
+  have hL : Filter.Tendsto (fun order => RenyiDivergence p q order)
       (nhdsWithin 1 (Set.Ioi 1)) (nhds (RenyiDivergence p q 1)) := by
-    have hval : RenyiDivergence p q 1 = ∑ x, p x * Real.log (p x / q x) := by
+    have hval : RenyiDivergence p q 1 = ∑ x, q x * Real.log (q x / p x) := by
       unfold RenyiDivergence; rw [if_pos rfl]
     rw [hval]
-    exact RenyiDivergence_limit_KL q p h_q_pos h_p_pos h_p_sum
-  have hR : Filter.Tendsto (fun order => RenyiDivergence (pushforward f q) (pushforward f p) order)
+    exact RenyiDivergence_limit_KL p q h_p_pos h_q_pos h_q_sum
+  have hR : Filter.Tendsto (fun order => RenyiDivergence (pushforward f p) (pushforward f q) order)
       (nhdsWithin 1 (Set.Ioi 1)) (nhds (RenyiDivergence (pushforward f p) (pushforward f q) 1)) := by
     have hval : RenyiDivergence (pushforward f p) (pushforward f q) 1
-        = ∑ b, pushforward f p b * Real.log (pushforward f p b / pushforward f q b) := by
+        = ∑ b, pushforward f q b * Real.log (pushforward f q b / pushforward f p b) := by
       unfold RenyiDivergence; rw [if_pos rfl]
     rw [hval]
-    exact RenyiDivergence_limit_KL (pushforward f q) (pushforward f p) hpfq_pos hpfp_pos hpfp_sum
+    exact RenyiDivergence_limit_KL (pushforward f p) (pushforward f q) hpfp_pos hpfq_pos hpfq_sum
   have hineq : ∀ order ∈ Set.Ioi (1 : ℝ),
-      RenyiDivergence (pushforward f q) (pushforward f p) order ≤ RenyiDivergence q p order :=
-    fun order horder => data_processing_inequality f q p order horder h_q_pos h_p_pos
+      RenyiDivergence (pushforward f p) (pushforward f q) order ≤ RenyiDivergence p q order :=
+    fun order horder => data_processing_inequality f p q order horder h_p_pos h_q_pos
   exact le_of_tendsto_of_tendsto hR hL (Filter.eventually_of_mem self_mem_nhdsWithin hineq)
 
 /-- The RDP parameter α is always strictly greater than 1 for meaningful bounds.
@@ -477,7 +480,7 @@ theorem RDP_indicator_divergence_disjoint_eq_zero {α : Type*} [Fintype α] [Dec
                      (fun a => if M a = y then 1 / (Fintype.card α : ℝ) else 0)
                      order = 0 := by
   unfold RenyiDivergence
-  rw [if_neg h_order.ne', if_pos h_order]
+  rw [if_neg h_order.ne']
   have hsum : (∑ a, ((fun a => if M a = y then 1 / (Fintype.card α : ℝ) else 0) a) ^ order /
       ((fun a => if M a = x then 1 / (Fintype.card α : ℝ) else 0) a) ^ (order - 1)) = 0 := by
     apply Finset.sum_eq_zero
@@ -510,8 +513,7 @@ theorem RenyiDivergence_product_add {α β : Type*} [Fintype α] [Fintype β]
     RenyiDivergence (fun (xy : α × β) => p1 xy.1 * p2 xy.2) (fun xy => q1 xy.1 * q2 xy.2) order
       = RenyiDivergence p1 q1 order + RenyiDivergence p2 q2 order := by
   unfold RenyiDivergence
-  rw [if_neg h_order.ne', if_pos h_order, if_neg h_order.ne', if_pos h_order,
-      if_neg h_order.ne', if_pos h_order]
+  rw [if_neg h_order.ne', if_neg h_order.ne', if_neg h_order.ne']
   have hfactor : ∀ (xy : α × β),
       (q1 xy.1 * q2 xy.2) ^ order / (p1 xy.1 * p2 xy.2) ^ (order - 1)
         = ((q1 xy.1) ^ order / (p1 xy.1) ^ (order - 1)) * ((q2 xy.2) ^ order / (p2 xy.2) ^ (order - 1)) := by
@@ -595,7 +597,7 @@ theorem RenyiDivergence_sum_le_of_bound {α : Type*} [Fintype α] [Nonempty α]
     (h : RenyiDivergence p q order ≤ eps) :
     ∑ x, (q x) ^ order / (p x) ^ (order - 1) ≤ Real.exp (eps * (order - 1)) := by
   unfold RenyiDivergence at h
-  rw [if_neg h_order.ne', if_pos h_order] at h
+  rw [if_neg h_order.ne'] at h
   have hSpos : 0 < ∑ x, (q x) ^ order / (p x) ^ (order - 1) :=
     Finset.sum_pos (fun x _ => div_pos (Real.rpow_pos_of_pos (hq x) _) (Real.rpow_pos_of_pos (hp x) _))
       Finset.univ_nonempty
@@ -647,7 +649,7 @@ theorem RDP_adaptive_composition {α β : Type*} [Fintype α] [Fintype β]
     RenyiDivergence (fun (xy : α × β) => p1 xy.1 * p2 xy.1 xy.2)
                      (fun xy => q1 xy.1 * q2 xy.1 xy.2) order ≤ eps1 + eps2 := by
   unfold RenyiDivergence
-  rw [if_neg h_order.ne', if_pos h_order]
+  rw [if_neg h_order.ne']
   have hfactor : ∀ (xy : α × β),
       (q1 xy.1 * q2 xy.1 xy.2) ^ order / (p1 xy.1 * p2 xy.1 xy.2) ^ (order - 1)
         = ((q1 xy.1) ^ order / (p1 xy.1) ^ (order - 1)) * ((q2 xy.1 xy.2) ^ order / (p2 xy.1 xy.2) ^ (order - 1)) := by

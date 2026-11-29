@@ -142,16 +142,15 @@ as open items rather than papered over.
    already records the related selection-bias gap. The fix requires separating
    the ambient and history σ-algebras and deriving the recurrence at `F_t`.
 
-12. **Rényi divergence at `α = 1`** is assigned `D_KL(p‖q)` while the `α > 1`
-    branch uses the opposite orientation and has a different right-hand limit
-    (0.143841 vs 0.130812 on the documented example). All principal RDP
-    composition results and the runtime (`α = 10`) use `α > 1`, so those
-    results are unaffected. Although the `=1` branch is one line, it is not a
-    trivial edit here: `data_processing_inequality_KL`
-    (`Theorem2RDP.lean:428-446`) reconstructs `RenyiDivergence p q 1` as
-    KL(p‖q) via the limit theorem, so changing the branch to KL(q‖p) breaks
-    that proven theorem and its dependencies. Deferred as low impact with the
-    dependent-proof cost recorded.
+12. **Rényi divergence at `α = 1`** used `D_KL(p‖q)` while the `α > 1` branch
+    tends to `D_KL(q‖p)` (0.143841 vs 0.130812 on the documented example), and
+    the `α < 1` branch could be negative for normalized distributions. Fixed
+    in the follow-up (issue #473): one formula now serves every `α ≠ 1`, the
+    `α = 1` branch is `∑ q log(q/p)` matching the proven right-hand limit, and
+    `RenyiDivergence_at_one_eq_kl` pins it. `data_processing_inequality_KL` now
+    assumes both distributions normalized and uses direct (unswapped) limits.
+    Still open: a two-sided continuity theorem at `α = 1` (only the right limit
+    is machine-checked).
 
 Items 1–5 are tracked here rather than silently closed: resolving any of them
 is a new model-design task, not a patch to an implementation detail.
