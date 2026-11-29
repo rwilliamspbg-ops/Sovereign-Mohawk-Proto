@@ -176,7 +176,11 @@ quantify all Nat; associativity/completeness of `affineAdd` is unproved.
 defines all four laws on canonical exponents with sums/products reduced mod L,
 and proves them for the finite model `ZMod 7`, establishing non-emptiness.
 Machine-checked fixed-width counterexamples show why the unrestricted laws are
-false. Track 2 (Edwards completeness/associativity) remains open.
+false. `CanonicalGroupLawMigration.lean` restates the verification-equation
+transfer, the Ed25519↔Schnorr acceptance equivalence and the two-equation
+nonce-reuse bridge against that bundle (with explicit canonical-range and
+group-structure hypotheses). Track 2 (Edwards completeness/associativity)
+remains open.
 
 **Complexity.** Track 1 moderate; track 2 is the documented multi-week item.
 
