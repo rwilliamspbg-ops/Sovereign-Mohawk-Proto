@@ -145,10 +145,11 @@ discharges the non-NaN side conditions from `neighborScore`'s outputs (sums
 of non-negative squared distances, always finite for the finite gradient
 inputs this codebase handles), never asserted for an arbitrary `Float`.
 
-`FloatOrderLaws` is exactly the set of facts true of the IEEE-754
-double-precision comparison this compiles to at runtime, restricted to the
-non-NaN values that occur here; it is the single, clearly-labelled trust
-boundary of this module. -/
+`FloatOrderLaws` is a *sufficient* set of laws for the non-negative finite
+scores this module compares, not an exhaustive or exactly-IEEE-754 set: in
+particular `le_antisymm` cannot distinguish `+0.0` from `-0.0`, so call sites
+must only feed non-negative scores. It remains the single, clearly-labelled
+trust boundary of this module. -/
 
 /-- The IEEE-754 total-order laws for non-NaN doubles, which Lean's opaque
 `Float` comparison does not provide.
@@ -1068,7 +1069,12 @@ structure FloatTestbedBridge (sem : FloatSem) where
   score1 : sem (neighborScoreFloat Testbed 1 2) = 2
   score2 : sem (neighborScoreFloat Testbed 2 2) = 2
   score3 : sem (neighborScoreFloat Testbed 3 2) = 5
-  lt_iff : ∀ a b : Float, (a < b ↔ sem a < sem b)
+  -- Restricted to the four finite testbed scores. An unrestricted
+  -- `forall a b : Float, a < b <-> sem a < sem b` is uninhabited: NaN is
+  -- incomparable with every score, forcing sem NaN to equal both 5 and 2.
+  lt_iff_scores : ∀ i j : Nat, i < 4 → j < 4 →
+    (neighborScoreFloat Testbed i 2 < neighborScoreFloat Testbed j 2 ↔
+      sem (neighborScoreFloat Testbed i 2) < sem (neighborScoreFloat Testbed j 2))
 
 /-- CONDITIONAL finite Float↔Real score bridge: on `[0,1,2,3]` with `k = 2`,
     the semantic value of each Float score equals the corresponding pure-ℝ
@@ -1093,7 +1099,7 @@ theorem neighborScoreFloat_four_argmin_eq (sem : FloatSem)
     argmin? ((List.range 4).map (fun i => neighborScoreFloat Testbed i 2)) = some 1 := by
   change argmin? [neighborScoreFloat Testbed 0 2, neighborScoreFloat Testbed 1 2,
     neighborScoreFloat Testbed 2 2, neighborScoreFloat Testbed 3 2] = some 1
-  simp [argmin?, argminAux, B.lt_iff, B.score0, B.score1, B.score2, B.score3]
+  simp [argmin?, argminAux, B.lt_iff_scores, B.score0, B.score1, B.score2, B.score3]
   norm_num
 
 /-- The ℝ minimizer on the same testbed is also index 1, with the same tie break. -/
@@ -1116,7 +1122,34 @@ theorem neighborScoreFloat_four_argmins_agree (sem : FloatSem)
           neighborScoreReal (fun k : Fin 4 => (k : ℝ)) j 2 ∧
       (neighborScoreReal (fun k : Fin 4 => (k : ℝ)) j 2 =
           neighborScoreReal (fun k : Fin 4 => (k : ℝ)) 1 2 → 1 ≤ j.1)) :=
+
   ⟨neighborScoreFloat_four_argmin_eq sem B, realScore_four_minimizer⟩
+
+/-- **Negative control:** the old unrestricted `lt_iff : forall a b : Float,
+    (a < b <-> sem a < sem b)` is uninhabited on the testbed. NaN is
+    incomparable with both finite scores, so its image would have to equal
+    both 5 and 2. This is why the bridge is restricted to the four scores. -/
+theorem unrestricted_lt_iff_uninhabited (sem : FloatSem)
+    (hs0 : sem (neighborScoreFloat Testbed 0 2) = 5)
+    (hs1 : sem (neighborScoreFloat Testbed 1 2) = 2)
+    (h : ∀ a b : Float, (a < b ↔ sem a < sem b)) : False := by
+  let s0 := neighborScoreFloat Testbed 0 2
+  let s1 := neighborScoreFloat Testbed 1 2
+  have hnan_s0 : ¬ sem Float.nan < sem s0 :=
+    (not_congr (h Float.nan s0)).mp (by native_decide)
+  have hs0_nan : ¬ sem s0 < sem Float.nan :=
+    (not_congr (h s0 Float.nan)).mp (by native_decide)
+  have eq0 : sem Float.nan = sem s0 :=
+    le_antisymm (le_of_not_gt hs0_nan) (le_of_not_gt hnan_s0)
+  have hnan_s1 : ¬ sem Float.nan < sem s1 :=
+    (not_congr (h Float.nan s1)).mp (by native_decide)
+  have hs1_nan : ¬ sem s1 < sem Float.nan :=
+    (not_congr (h s1 Float.nan)).mp (by native_decide)
+  have eq1 : sem Float.nan = sem s1 :=
+    le_antisymm (le_of_not_gt hs1_nan) (le_of_not_gt hnan_s1)
+  have : (5 : ℝ) = 2 := by
+    rw [← hs0, ← hs1, ← eq0, eq1]
+  norm_num at this
 
 end Refinement
 

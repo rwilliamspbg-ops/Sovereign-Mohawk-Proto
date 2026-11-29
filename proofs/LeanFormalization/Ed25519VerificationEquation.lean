@@ -34,7 +34,7 @@ choice, and it is visible in every theorem statement that needs it.
 | `addMul` | `(k1+k2)·B = k1·B + k2·B` | `verificationEquation_iff_ModEq`, both directions |
 | `mulMul` | `k1·(k2·B) = (k1*k2)·B` | `verificationEquation_iff_ModEq`, both directions |
 | `congMul` | `k1 ≡ k2 (mod L) → k1·B = k2·B` | `verificationEquation_iff_ModEq`, `←` direction |
-| `injective` | `k1·B = k2·B → k1 ≡ k2 (mod L)` | `verificationEquation_iff_ModEq`, `→` direction |
+| `injective` | `k1, k2 < L → k1·B = k2·B → k1 ≡ k2 (mod L)` | `verificationEquation_iff_ModEq`, `→` direction (exponents reduced mod `L` first) |
 
 An earlier revision also carried `zeroMul` (`0·B = O`) and `oneMul` (`1·B = B`).
 Both had **zero dependents** — no theorem consumed them — and were removed
@@ -80,8 +80,13 @@ structure Ed25519GroupLaws (B : AffinePoint) where
   /-- Well-definedness: congruent exponents give the same point. -/
   congMul : ∀ k1 k2 : Nat, Nat.ModEq ed25519L k1 k2 →
       affineScalarMulImpl k1 B = affineScalarMulImpl k2 B
-  /-- Cancellation: `k ↦ k·B` is injective on exponents mod `L`. -/
-  injective : ∀ k1 k2 : Nat, affineScalarMulImpl k1 B = affineScalarMulImpl k2 B →
+  /-- Cancellation on **canonical** exponents `[0, L)`. The unrestricted form
+      is false for this implementation: it reads only 256 bits, so `0` and
+      `2^256` produce the same point, while `L` is odd and cannot divide
+      `2^256`. See `fixedWidth_injective_false` below. Callers reduce exponents
+      mod `L` before applying this field. -/
+  injective : ∀ k1 k2 : Nat, k1 < ed25519L → k2 < ed25519L →
+      affineScalarMulImpl k1 B = affineScalarMulImpl k2 B →
       Nat.ModEq ed25519L k1 k2
 
 /-- **The transfer.** Under the group laws, the Ed25519 verification equation
@@ -101,7 +106,31 @@ theorem verificationEquation_iff_ModEq (B : AffinePoint) (hlaws : Ed25519GroupLa
   · intro hEq
     rw [hlaws.mulMul] at hEq
     rw [← hlaws.addMul] at hEq
-    exact hlaws.injective s (r + h * a) hEq
+    -- Reduce both exponents to their canonical residues before applying the
+    -- restricted injectivity law. `congMul` is unrestricted and transports
+    -- the equality back to canonical representatives.
+    let s' : Nat := s % ed25519L
+    let t : Nat := (r + h * a) % ed25519L
+    have hLpos : 0 < ed25519L := by unfold ed25519L; norm_num
+    have hs'mod : Nat.ModEq ed25519L s' s := by
+      unfold Nat.ModEq
+      simp [s']
+    have htmod : Nat.ModEq ed25519L (r + h * a) t := by
+      unfold Nat.ModEq
+      simp [t]
+    have hs'pt : affineScalarMulImpl s' B = affineScalarMulImpl s B :=
+      hlaws.congMul s' s hs'mod
+    have htpt : affineScalarMulImpl (r + h * a) B = affineScalarMulImpl t B :=
+      hlaws.congMul (r + h * a) t htmod
+    have hred : affineScalarMulImpl s' B = affineScalarMulImpl t B := by
+      calc
+        affineScalarMulImpl s' B = affineScalarMulImpl s B := hs'pt
+        _ = affineScalarMulImpl (r + h * a) B := hEq
+        _ = affineScalarMulImpl t B := htpt
+    have hmod' : Nat.ModEq ed25519L s' t :=
+      hlaws.injective s' t (Nat.mod_lt _ hLpos) (Nat.mod_lt _ hLpos) hred
+    unfold Nat.ModEq at hmod' ⊢
+    simpa [s', t] using hmod'
   · intro hmod
     have hpt : affineScalarMulImpl s B = affineScalarMulImpl (r + h * a) B :=
       hlaws.congMul s (r + h * a) hmod
