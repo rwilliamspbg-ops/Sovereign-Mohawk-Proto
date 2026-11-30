@@ -5,6 +5,7 @@ Authors: Sovereign Mohawk contributors
 -/
 import Mathlib
 import LeanFormalization.SchnorrForking
+import LeanFormalization.ProbabilityBoundedDLHardness
 
 /-!
 # The random-oracle forking reduction for Schnorr / Ed25519
@@ -289,43 +290,55 @@ theorem forkEvent_of_forkProbability_pos (f : SchnorrAdversary q) (pk : ZMod q)
     rw [hab] at hb
     exact (Finset.mem_erase.mp hb).1 rfl
 
-/-- **The RO-forking security theorem.** Under discrete-log hardness, a
-    two-stage random-oracle adversary succeeds with probability at most `1/q`.
-
-    Equivalently: a forger with advantage `ε` yields a discrete-log solver with
-    advantage at least `ε² - ε/q` (the standard forking loss). -/
-theorem successProbability_le_of_dl_hard (hhard : SchnorrDLHard q) (f : SchnorrAdversary q)
-    (pk : ZMod q) : successProbability q f pk ≤ 1 / (Fintype.card (ZMod q) : ℚ) := by
+/-- **The RO-forking security theorem (bounded-hardness form).** Under a
+    per-key probability bound `ε < 1` from the merged discrete-log model, a
+    two-stage random-oracle adversary succeeds with probability at most
+    `1/N + ε`. The former `SchnorrDLHard` premise was unsatisfiable; the
+    forking algebra below is the repo's existing proved result. -/
+theorem successProbability_le_of_dl_hard (t : ℕ) (f : SchnorrAdversary q)
+    (pk : ZMod q) (ε : ℚ) (hε : ε < 1)
+    (hHard : DLPHardBoundAt q t ε (dlogSolverOfForger q t f) ⟨pk⟩) :
+    successProbability q f pk ≤ 1 / (Fintype.card (ZMod q) : ℚ) + ε := by
   classical
-  by_contra hgt
-  rw [not_le] at hgt
-  have hge := forkProbability_ge q f pk
-  have hfork : 0 < forkProbability q f pk := by
-    have hN : (0 : ℚ) < (Fintype.card (ZMod q) : ℚ) := by
-      have := card_zmod_pos q; exact_mod_cast this
-    have hinv : (0 : ℚ) < 1 / (Fintype.card (ZMod q) : ℚ) := by positivity
-    have heps : 0 < successProbability q f pk := by linarith
-    have hquad : 0 < successProbability q f pk ^ 2 -
-        successProbability q f pk / (Fintype.card (ZMod q) : ℚ) := by
-      have h1 : (0 : ℚ) < successProbability q f pk - 1 / (Fintype.card (ZMod q) : ℚ) := by
-        linarith
-      have h2 : successProbability q f pk ^ 2 -
-          successProbability q f pk / (Fintype.card (ZMod q) : ℚ) =
-          successProbability q f pk *
-            (successProbability q f pk - 1 / (Fintype.card (ZMod q) : ℚ)) := by
-        field_simp
-      rw [h2]
-      exact mul_pos heps h1
+  have hbase : successProbability q f pk ≤ 1 / (Fintype.card (ZMod q) : ℚ) := by
+    by_contra hgt
+    rw [not_le] at hgt
+    have hge := forkProbability_ge q f pk
+    have hfork : 0 < forkProbability q f pk := by
+      have hN : (0 : ℚ) < (Fintype.card (ZMod q) : ℚ) := by
+        have := card_zmod_pos q; exact_mod_cast this
+      have hinv : (0 : ℚ) < 1 / (Fintype.card (ZMod q) : ℚ) := by positivity
+      have heps : 0 < successProbability q f pk := by linarith
+      have hquad : 0 < successProbability q f pk ^ 2 -
+          successProbability q f pk / (Fintype.card (ZMod q) : ℚ) := by
+        have h1 : (0 : ℚ) < successProbability q f pk - 1 / (Fintype.card (ZMod q) : ℚ) := by
+          linarith
+        have h2 : successProbability q f pk ^ 2 -
+            successProbability q f pk / (Fintype.card (ZMod q) : ℚ) =
+            successProbability q f pk *
+              (successProbability q f pk - 1 / (Fintype.card (ZMod q) : ℚ)) := by
+          field_simp
+        rw [h2]
+        exact mul_pos heps h1
+      linarith
+    obtain ⟨tape, c, c', hc, hc', hne⟩ := forkEvent_of_forkProbability_pos q f pk hfork
+    have hEX : Extracts q f pk := fork_extraction q f pk tape c c' hc hc' hne
+    have hp1 : dlpSuccessProbAt q t (dlogSolverOfForger q t f) ⟨pk⟩ = 1 :=
+      dlpSuccessProbAt_forger_eq_one_of_extracts q t f ⟨pk⟩ hEX
+    unfold DLPHardBoundAt at hHard
+    rw [hp1] at hHard
     linarith
-  obtain ⟨tape, c, c', hc, hc', hne⟩ := forkEvent_of_forkProbability_pos q f pk hfork
-  have hEX : Extracts q f pk := fork_extraction q f pk tape c c' hc hc' hne
-  let adv : ZMod q → Option (ZMod q) :=
-    fun pk' => if h : Extracts q f pk' then some (Classical.choose h) else none
-  have hch : Classical.choose hEX = pk := (Classical.choose_spec hEX).1.symm
-  have hrun : adv pk = some pk := by
-    simp only [adv]
-    rw [dif_pos hEX, hch]
-  exact hhard adv pk hrun
+  have hTpos : (0 : ℚ) < (Fintype.card (RandomTape t) : ℚ) := by
+    have hpos : 0 < Fintype.card (RandomTape t) :=
+      Fintype.card_pos_iff.mpr ⟨(fun _ => false : RandomTape t)⟩
+    exact_mod_cast hpos
+  have hprob_nonneg : 0 ≤ dlpSuccessProbAt q t (dlogSolverOfForger q t f) ⟨pk⟩ := by
+    unfold dlpSuccessProbAt dlpSuccessCountAt
+    exact div_nonneg (by positivity) hTpos.le
+  have heps_nonneg : 0 ≤ ε := by
+    unfold DLPHardBoundAt at hHard
+    linarith
+  linarith
 
 /-- **The forking loss.** A forger with advantage `ε` yields a discrete-log
     solver with advantage at least `ε² - ε/N`, for the challenge space of size
