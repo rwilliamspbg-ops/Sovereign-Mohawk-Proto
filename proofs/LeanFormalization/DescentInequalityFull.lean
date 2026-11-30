@@ -64,7 +64,7 @@ theorem full_info_unbias_forces_gradient
     inequality is therefore a valid abstract conditional statement, but the
     derivation of its recurrence from a concrete stochastic update is not
     supplied here. See `docs/REMAINING_FINDINGS_PLAN.md` item 2 / issue #472. -/
-theorem descent_inequality_derived
+theorem descent_inequality_derived_ambient
     (hV_int : MeasureTheory.Integrable (fun ω => ‖θ ω - θstar‖ ^ 2) μ)
     (hinner_int : MeasureTheory.Integrable (fun ω => ⟪θ ω - θstar, g ω⟫) μ)
     (hnormg_int : MeasureTheory.Integrable (fun ω => ‖g ω‖ ^ 2) μ)

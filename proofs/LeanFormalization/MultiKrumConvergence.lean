@@ -246,7 +246,7 @@ theorem multikrum_descent_inequality
     ∀ᵐ ω ∂μ,
       MeasureTheory.condExp m μ (fun ω' => ‖θ ω' - η • ĝ ω' - θstar‖ ^ 2) ω ≤
       (1 - η * μsc) * ‖θ ω - θstar‖ ^ 2 + η ^ 2 * sigmaAgg := by
-  exact descent_inequality_derived (θstar := θstar) (fval := fval) (grad := grad)
+  exact descent_inequality_derived_ambient (θstar := θstar) (fval := fval) (grad := grad)
     (θ := θ) (g := ĝ) (η := η) (μsc := μsc) (L := L) (σ2 := sigmaAgg)
     hV_int hinner_int hnormg_int hVmeas hpull hunbias hvar hsc hsmooth hmin hη hμsc hL hsigmaAgg
 

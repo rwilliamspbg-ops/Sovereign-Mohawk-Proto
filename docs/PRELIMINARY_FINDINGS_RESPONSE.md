@@ -107,8 +107,12 @@ as open items rather than papered over.
    is applied in the follow-up to this review (issue #469). A further model
    (`proofs/LeanFormalization/CanonicalGroupLaws.lean`) restates all four laws on
    canonical exponents and proves them for a concrete finite model, so the
-   assumptions are not vacuous. Actually discharging the group laws for
-   `affineAdd` remains the documented multi-week item.
+   assumptions are not vacuous. That discharge is the substance of
+   track 2 of issue #469 and is now closed by
+   `proofs/LeanFormalization/AffinePointGroupLaws.lean` (concrete
+   `affineAdd` proved associative on the on-curve domain by transporting
+   field-level `edAddField_associative_of_complete`). Both tracks of issue #469
+   have machine-checked resolution.
 
 3. **`pqcUnforgeable`** quantifies over all adversary records while ignoring
    the signing oracle (`ufCmaWins` binds it as `_oracle`); with `queries := []`
@@ -164,8 +168,18 @@ as open items rather than papered over.
    the ambient and history σ-algebras and deriving the recurrence at `F_t`. The
    theorem's docstring now states this scope explicitly, and
    `full_info_unbias_forces_gradient` machine-checks that ambient conditioning
-   plus `hunbias` forces `g = grad(θ)` a.e. The finite `±1` witness, filtration
-   rewrite, and concrete derivation remain open (issue #472, plan item 2).
+   plus `hunbias` forces `g = grad(θ)` a.e. **RESOLVED (issue #472):**
+   `descent_inequality_derived` was restated over a filtration `f : Filtration n m`
+   with `condExp (f t) μ` in place of `condExp m μ` (see
+   `LeanFormalization/DescentInequalityFiltered.lean`), requiring `f t ≤ m` and
+   reusing `ConditionalGradientModel.condExp`. The restated theorem forwards to
+   the ambient `descent_inequality_derived_ambient` (specialization, `m := f t`).
+   Deliverable 2 supplies the concrete noise-model derivation
+   (`descent_inequality_concrete_noise`: `ConcreteNoiseModel` with
+   unbiased-under-`f t` + bounded conditional second moment, deriving the
+   one-step recurrence). Deliverable 3 keeps the negative control
+   (`full_info_unbias_forces_gradient`). `MultiKrumConvergence.lean` now
+   forwards to the ambient theorem (`descent_inequality_derived_ambient`).
 
 12. **Rényi divergence at `α = 1`** used `D_KL(p‖q)` while the `α > 1` branch
     tends to `D_KL(q‖p)` (0.143841 vs 0.130812 on the documented example), and
