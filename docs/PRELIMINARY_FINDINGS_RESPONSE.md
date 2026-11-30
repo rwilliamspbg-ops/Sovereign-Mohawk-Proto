@@ -145,7 +145,12 @@ as open items rather than papered over.
    squared-distance scores (so `+0.0`, never `-0.0`), which limits concrete
    exploit but does not make the law a valid IEEE-754 fact; that part remains
    open. `float_signed_zero_mutual_le` and `float_signed_zero_distinct_bits`
-   now machine-check why the domain restriction is load-bearing.
+   now machine-check why the domain restriction is load-bearing. A further
+   control (`old_le_antisymm_refuted` in
+   `proofs/Refinement/SignedZeroFix.lean`) proves the original
+   `FloatOrderLaws` bundle is uninhabited, so theorems citing it are vacuous;
+   a restricted bundle with a migrated `IsMinIdx_unique` is supplied. In-place
+   replacement in `MultiKrum.lean` remains open.
 
 5. **The descent hypothesis** conditions on the same full σ-algebra as the
    measure, forcing `g = ∇f(θ)` almost surely; the stated `±1` gradient is a
