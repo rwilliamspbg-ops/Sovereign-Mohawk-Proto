@@ -50,3 +50,14 @@ import LeanFormalization.Ed25519ScalarMulStructure
 import LeanFormalization.EdwardsWeierstrassBridge
 import LeanFormalization.EdwardsAdditionLaws
 import LeanFormalization.MontgomeryEdwardsAdditionCompat
+
+-- Replacement models and their migrated consumers (issues #468-#470).
+-- Imported here so `lake build LeanFormalization` type-checks them in CI.
+import LeanFormalization.ProbabilityBoundedDLHardness
+import LeanFormalization.SchnorrHardnessMigration
+import LeanFormalization.CanonicalGroupLaws
+import LeanFormalization.CanonicalGroupLawMigration
+import LeanFormalization.Ed25519CanonicalCapstone
+import LeanFormalization.UFCMAGame
+import LeanFormalization.UFCMAMigrationSecurity
+import LeanFormalization.Ed25519BridgeC
