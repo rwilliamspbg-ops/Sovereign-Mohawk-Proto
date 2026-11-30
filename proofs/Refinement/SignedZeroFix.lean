@@ -162,28 +162,15 @@ theorem negZero_not_nonNegFinite : ¬ NonNegFiniteFloat (-0.0) :=
     `le_antisymm` forces `+0.0 = -0.0`, contradicting their distinct bits. This
     is exactly the defect the restricted law removes: `-0.0` is outside the
     domain, so the restricted law's premise cannot be applied to it. -/
-theorem old_le_antisymm_refuted (L : Refinement.FloatOrderLaws) : False := by
+theorem old_le_antisymm_refuted
+    (hAnti : ∀ a b : Float, ¬ a.isNaN → ¬ b.isNaN → a ≤ b → b ≤ a → a = b) : False := by
   have hle := Refinement.float_signed_zero_mutual_le
   have hne := Refinement.float_signed_zero_distinct_bits
   have h0 : ¬ (0.0 : Float).isNaN := by native_decide
   have hn0 : ¬ (-0.0 : Float).isNaN := by native_decide
   have heq : (0.0 : Float) = (-0.0 : Float) :=
-    L.le_antisymm 0.0 (-0.0) h0 hn0 hle.1 hle.2
+    hAnti 0.0 (-0.0) h0 hn0 hle.1 hle.2
   exact hne (congrArg Float.toBits heq)
-
-/-- The restricted bundle is strictly weaker than the old one: an old law
-    witness trivially yields a restricted one (the extra premises are simply
-    ignored). This confirms the patch loses no expressive power; the gain is
-    that the restricted law is now satisfiable by real IEEE-754 semantics. -/
-def restrictedOfOld (L : Refinement.FloatOrderLaws) : FloatOrderLawsRestricted where
-  le_refl := L.le_refl
-  le_of_lt := L.le_of_lt
-  not_lt_iff_le := L.not_lt_iff_le
-  not_le_iff_lt := L.not_le_iff_lt
-  le_antisymm := fun a b ha hb => L.le_antisymm a b ha.1 hb.1
-  lt_of_lt_of_le := L.lt_of_lt_of_le
-  le_of_le_of_le := L.le_of_le_of_le
-  lt_irrefl := L.lt_irrefl
 
 end Refinement.SignedZeroFix
 
