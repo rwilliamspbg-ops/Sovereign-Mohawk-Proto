@@ -174,18 +174,21 @@ theorem ed25519SuccessProbability_eq (hlaws : Ed25519GroupLaws affineBase)
   unfold ed25519SuccessProbability ufcmaSuccessProbability
   rw [Finset.sum_congr rfl (fun p _ => by rw [hset p])]
 
-/-- **The capstone.** Composing the Ed25519 group laws, the verification
-    equation ↔ exponent transfer, the random-oracle forking reduction for the
-    UF-CMA game, and discrete-log hardness:
-
-    under `Ed25519GroupLaws affineBase` and `SchnorrDLHard dlL`, no curve-level
-    UF-CMA adversary succeeds with probability greater than `1/dlL`. -/
+/-- **The capstone (bounded-hardness form).** Composing the Ed25519 transfer,
+    the random-oracle forking reduction, and the merged per-key hardness model:
+    under `Ed25519GroupLaws affineBase` and a per-key bound `ε < 1`, no
+    curve-level UF-CMA adversary exceeds `1/dlL + ε`. -/
 theorem ed25519_ufcma_security (hp : Fact (Nat.Prime dlL))
-    (hlaws : Ed25519GroupLaws affineBase) (hhard : SchnorrDLHard dlL)
-    (adv : Ed25519UFCMAAdversary k) (a : Nat) :
-    ed25519SuccessProbability adv a ≤ 1 / (Fintype.card (ZMod dlL) : ℚ) := by
+    (hlaws : Ed25519GroupLaws affineBase) (adv : Ed25519UFCMAAdversary k) (a : Nat)
+    (t : ℕ) (ε : ℚ) (hε : ε < 1)
+    (hHard : ∀ (tape : ZMod dlL) (sigs : SigningTranscript dlL k),
+      DLPHardBoundAt dlL t ε
+        (dlogSolverOfForger dlL t (ufcmaInducedAdversary dlL k adv.exponent tape sigs))
+        ⟨((a % dlL : Nat) : ZMod dlL)⟩) :
+    ed25519SuccessProbability adv a ≤ 1 / (Fintype.card (ZMod dlL) : ℚ) + ε := by
   rw [ed25519SuccessProbability_eq hlaws hp adv a]
-  exact ufcma_security_of_dl_hard dlL k hhard adv.exponent ((a % dlL : Nat) : ZMod dlL)
+  exact ufcma_security_of_dl_hard dlL k t adv.exponent
+    ((a % dlL : Nat) : ZMod dlL) ε hε hHard
 
 /-- **Curve-level fork extraction.** Two curve-level accepting signatures that
     share the nonce point and differ in the challenge recover the secret key.

@@ -125,9 +125,10 @@ proves the `1/N + ε` reduction from the repo's existing forking lemma.
 only `propext`, `Classical.choice`, `Quot.sound`. `SchnorrUF_CMA.successProbability_le_of_dl_hard` is now replaced in place:
 it takes `DLPHardBoundAt` and concludes `1/N + ε`; the per-key helpers moved to
 `ProbabilityBoundedDLHardness.lean`, and `SchnorrHardnessMigration` is a thin
-alias. The other three consumers (`success_card_le_of_dl_hard`,
-`ufcma_security_of_dl_hard`, `ed25519_ufcma_security`) are not yet replaced, so
-`SchnorrDLHard` remains in use there.
+alias. `ufcma_security_of_dl_hard` and `ed25519_ufcma_security` are now replaced in
+place with per-key/per-prefix `DLPHardBoundAt` and `1/N + epsilon` conclusions.
+Only `success_card_le_of_dl_hard` still cites `SchnorrDLHard`; it is superseded
+by the cardinality bound implicit in the migrated security theorems.
 
 **Complexity.** Major: new model plus four theorem rewrites. Do not fake it by
 changing `def` to `axiom`.

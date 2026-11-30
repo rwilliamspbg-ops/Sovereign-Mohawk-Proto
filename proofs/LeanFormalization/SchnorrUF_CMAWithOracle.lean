@@ -5,6 +5,7 @@ Authors: Sovereign Mohawk contributors
 -/
 import Mathlib
 import LeanFormalization.SchnorrUF_CMA
+import LeanFormalization.ProbabilityBoundedDLHardness
 
 /-!
 # A simplified UF-CMA game for Schnorr signatures, with a signing oracle
@@ -194,17 +195,36 @@ theorem ufcma_fork_extraction (adv : UFCMAAdversary q k) (pk tape : ZMod q)
   exact forking_extractor q (ufcmaInducedAdversary q k adv tape sigs) pk tape c c'
     (adv.noncePoint pk tape sigs) s s' hne rfl hs hs' ha ha'
 
-/-- **The UF-CMA security theorem.** Under discrete-log hardness, no UF-CMA
-    adversary succeeds with probability greater than `1/N`. -/
-theorem ufcma_security_of_dl_hard (hhard : SchnorrDLHard q) (adv : UFCMAAdversary q k)
-    (pk : ZMod q) : ufcmaSuccessProbability q k adv pk ≤ 1 / (Fintype.card (ZMod q) : ℚ) := by
+/-- **The UF-CMA security theorem (bounded-hardness form).** Under a
+    per-key, per-prefix probability bound `ε < 1` from the merged discrete-log
+    model, no UF-CMA adversary succeeds with probability above `1/N + ε`.
+    The former `SchnorrDLHard` premise was unsatisfiable. -/
+theorem ufcma_security_of_dl_hard (t : ℕ) (adv : UFCMAAdversary q k)
+    (pk : ZMod q) (ε : ℚ) (hε : ε < 1)
+    (hHard : ∀ (tape : ZMod q) (sigs : SigningTranscript q k),
+      DLPHardBoundAt q t ε
+        (dlogSolverOfForger q t (ufcmaInducedAdversary q k adv tape sigs)) ⟨pk⟩) :
+    ufcmaSuccessProbability q k adv pk ≤ 1 / (Fintype.card (ZMod q) : ℚ) + ε := by
   classical
   by_contra hgt
   rw [not_le] at hgt
   have hN : (0 : ℚ) < (Fintype.card (ZMod q) : ℚ) := by
     have := card_zmod_pos q; exact_mod_cast this
-  have hinv : (0 : ℚ) < 1 / (Fintype.card (ZMod q) : ℚ) := by positivity
-  have heps : 0 < ufcmaSuccessProbability q k adv pk := by linarith
+  have hTpos : (0 : ℚ) < (Fintype.card (RandomTape t) : ℚ) := by
+    have hpos : 0 < Fintype.card (RandomTape t) :=
+      Fintype.card_pos_iff.mpr ⟨(fun _ => false : RandomTape t)⟩
+    exact_mod_cast hpos
+  let sigs0 : SigningTranscript q k := fun _ => (0, 0, 0)
+  have hprob_nonneg : 0 ≤ dlpSuccessProbAt q t
+      (dlogSolverOfForger q t (ufcmaInducedAdversary q k adv 0 sigs0)) ⟨pk⟩ := by
+    unfold dlpSuccessProbAt dlpSuccessCountAt
+    exact div_nonneg (by positivity) hTpos.le
+  have hHard0 := hHard 0 sigs0
+  unfold DLPHardBoundAt at hHard0
+  have hε0 : 0 ≤ ε := by linarith
+  have heps : 0 < ufcmaSuccessProbability q k adv pk := by
+    have hinv : (0 : ℚ) < 1 / (Fintype.card (ZMod q) : ℚ) := by positivity
+    linarith
   have hquad : 0 < ufcmaSuccessProbability q k adv pk ^ 2 -
       ufcmaSuccessProbability q k adv pk / (Fintype.card (ZMod q) : ℚ) := by
     have h1 : (0 : ℚ) < ufcmaSuccessProbability q k adv pk - 1 / (Fintype.card (ZMod q) : ℚ) := by
@@ -218,7 +238,6 @@ theorem ufcma_security_of_dl_hard (hhard : SchnorrDLHard q) (adv : UFCMAAdversar
     exact mul_pos heps h1
   have hge := ufcma_forkProbability_ge q k adv pk
   have hfork : 0 < ufcmaForkProbability q k adv pk := by linarith
-  -- a positive fork probability produces a concrete fork
   have hden : (0 : ℚ) < (Fintype.card (UFCMAPrefix q k) : ℚ) * (Fintype.card (ZMod q) : ℚ) ^ 2 := by
     have := card_zmod_pos q
     have hpre : 0 < Fintype.card (UFCMAPrefix q k) := by
@@ -298,14 +317,14 @@ theorem ufcma_security_of_dl_hard (hhard : SchnorrDLHard q) (adv : UFCMAAdversar
         intro hab
         rw [hab] at hb
         exact (Finset.mem_erase.mp hb).1 rfl)
-  let advDL : ZMod q → Option (ZMod q) :=
-    fun pk' => if h : Extracts q (ufcmaInducedAdversary q k adv tape sigs) pk'
-      then some (Classical.choose h) else none
-  have hch : Classical.choose hEX = pk := (Classical.choose_spec hEX).1.symm
-  have hrun : advDL pk = some pk := by
-    simp only [advDL]
-    rw [dif_pos hEX, hch]
-  exact hhard advDL pk hrun
+  have hH := hHard tape sigs
+  unfold DLPHardBoundAt at hH
+  have hp1 : dlpSuccessProbAt q t
+      (dlogSolverOfForger q t (ufcmaInducedAdversary q k adv tape sigs)) ⟨pk⟩ = 1 :=
+    dlpSuccessProbAt_forger_eq_one_of_extracts q t
+      (ufcmaInducedAdversary q k adv tape sigs) ⟨pk⟩ hEX
+  rw [hp1] at hH
+  linarith
 
 /-- **Tightness of the UF-CMA bound.** With no signing queries (`k = 0`) the
     adversary that answers only the challenge `0` has success probability
