@@ -188,29 +188,6 @@ theorem schnorrDLHard_unsat {q : Nat} [Fact (Nat.Prime q)] : ¬ SchnorrDLHard q 
   intro h
   exact h (fun x => some x) 0 rfl
 
-/-- **The security reduction.** If the discrete logarithm is hard in `ZMod q`,
-    then every two-stage adversary succeeds on at most `q` of the `q^2`
-    (randomness, challenge) pairs — success probability at most `1/q`.
-
-    This is the contrapositive of `fork_recovers_key`: a forger above the
-    threshold would yield a discrete-log solver, contradicting the hardness
-    assumption. The only hypotheses are `Fact (Nat.Prime q)` and hardness. -/
-theorem success_card_le_of_dl_hard (hhard : SchnorrDLHard q) (f : SchnorrAdversary q)
-    (pk : ZMod q) : (SuccSet q f pk).card ≤ Fintype.card (ZMod q) := by
-  classical
-  by_contra hgt
-  have hlt : Fintype.card (ZMod q) < (SuccSet q f pk).card := by omega
-  obtain ⟨a, hakey, hrest⟩ := fork_recovers_key q f pk hlt
-  let adv : ZMod q → Option (ZMod q) :=
-    fun pk' => if h : Extracts q f pk' then some (Classical.choose h) else none
-  have hEX : Extracts q f pk := ⟨a, hakey, hrest⟩
-  have hch : Classical.choose hEX = a := (Classical.choose_spec hEX).1.symm.trans hakey
-  have hrun : adv pk = some a := by
-    simp only [adv]
-    rw [dif_pos hEX, hch]
-  have hsucc : adv pk = some pk := by rw [hrun, hakey]
-  exact hhard adv pk hsucc
-
 /-- **Tightness of the threshold.** The bound `q` in `exists_fork_of_card` and
     `success_card_le_of_dl_hard` cannot be lowered: the adversary that answers
     only the challenge `0` succeeds on exactly `q` pairs and never forks. -/

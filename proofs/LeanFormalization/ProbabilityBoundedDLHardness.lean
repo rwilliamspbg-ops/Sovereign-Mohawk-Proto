@@ -313,6 +313,25 @@ lemma dlpSuccessProbAt_forger_eq_one_of_extracts (f : SchnorrAdversary q)
   rw [hfilter]
   simp
 
+/-- **Migrated security reduction.** If the tape-ignoring discrete-log solver
+    derived from `f` meets the per-key hardness bound `ε < 1` at `⟨pk⟩`, then
+    `f` succeeds on at most `|ZMod q|` of the `q^2` (randomness, challenge)
+    pairs. A larger success set forces a fork, making the derived solver
+    succeed with probability 1 at that key, contradicting `ε < 1`. -/
+theorem success_card_le_of_dl_hard (t : ℕ) (ε : ℚ)
+    (f : SchnorrAdversary q) (pk : ZMod q)
+    (hHard : DLPHardBoundAt q t ε (dlogSolverOfForger q t f) ⟨pk⟩) (hε : ε < 1) :
+    (SuccSet q f pk).card ≤ Fintype.card (ZMod q) := by
+  classical
+  by_contra hgt
+  have hlt : Fintype.card (ZMod q) < (SuccSet q f pk).card := by omega
+  have hEX : Extracts q f pk := fork_recovers_key q f pk hlt
+  have hprob : dlpSuccessProbAt q t (dlogSolverOfForger q t f) (⟨pk⟩ : PublicKey q) = 1 :=
+    dlpSuccessProbAt_forger_eq_one_of_extracts q t f ⟨pk⟩ hEX
+  unfold DLPHardBoundAt at hHard
+  rw [hprob] at hHard
+  linarith
+
 #print axioms dlp_hardness_nonvacuous
 #print axioms forger_success_le_forking_plus_hardness
 

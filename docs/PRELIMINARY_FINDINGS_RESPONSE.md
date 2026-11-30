@@ -79,7 +79,8 @@ as open items rather than papered over.
    refutation was machine-checked with the pinned Lean compiler. It makes
    `success_card_le_of_dl_hard`, `successProbability_le_of_dl_hard`,
    `ufcma_security_of_dl_hard`, and the capstone `ed25519_ufcma_security`
-   vacuous. The combinatorial forking/pigeonhole result (`fork_recovers_key`)
+   vacuous; all four have since been migrated to the probability-bounded model,
+   and `SchnorrDLHard` remains only as a machine-checked unsatisfiable control. The combinatorial forking/pigeonhole result (`fork_recovers_key`)
    is genuine; only the hardness wrapper collapses. Rows 25/31/32/33 of
    `proofs/FORMAL_TRACEABILITY_MATRIX.md` must be read as results under a
    *failed* premise, not as an unconditional UF-CMA proof. **Changing `def` to
