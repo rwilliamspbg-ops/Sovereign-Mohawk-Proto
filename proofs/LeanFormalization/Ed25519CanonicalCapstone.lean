@@ -374,4 +374,4 @@ end Refinement
 #print axioms LeanFormalization.CanonicalCapstone.ufcma_security_of_prefix_hard
 #print axioms LeanFormalization.CanonicalCapstone.migrated_ed25519_ufcma_security
 #print axioms LeanFormalization.CanonicalCapstone.migrated_ed25519_fork_recovers
-#print axioms Refinement.MigrationB.migrated_dlp_nonce_reuse_recovers
+#print axioms Refinement.CanonicalCapstone.migrated_dlp_nonce_reuse_recovers
