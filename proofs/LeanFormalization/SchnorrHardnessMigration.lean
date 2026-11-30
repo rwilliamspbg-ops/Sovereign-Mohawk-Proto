@@ -27,7 +27,7 @@ theorem successProbability_le_forking_plus_hardness_at (f : SchnorrAdversary q)
     successProbability q f pk ≤ 1 / (Fintype.card (ZMod q) : ℚ) + ε := by
   -- The theorem now lives in `SchnorrUF_CMA.lean` in place of the legacy
   -- `successProbability_le_of_dl_hard`; this alias keeps the descriptive name.
-  exact successProbability_le_of_dl_hard t f pk ε hε hHard
+  exact successProbability_le_of_dl_hard q t f pk ε hε hHard
 
 #print axioms successProbability_le_forking_plus_hardness_at
 

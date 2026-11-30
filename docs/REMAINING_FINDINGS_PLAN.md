@@ -183,8 +183,12 @@ Machine-checked fixed-width counterexamples show why the unrestricted laws are
 false. `CanonicalGroupLawMigration.lean` restates the verification-equation
 transfer, the Ed25519↔Schnorr acceptance equivalence and the two-equation
 nonce-reuse bridge against that bundle (with explicit canonical-range and
-group-structure hypotheses). Track 2 (Edwards completeness/associativity)
-remains open.
+group-structure hypotheses). `Ed25519CanonicalCapstone.lean` extends this to the
+rest of the chain (acceptance at, forgery equivalence, success-probability
+equality, UF-CMA capstone, fork recovery, and a Refinement/DLP variant), all
+citing the canonical bundle and bounded hardness. The legacy in-place theorems
+remain in `Ed25519UF_CMASecurity.lean`. Track 2 (Edwards
+completeness/associativity) remains open.
 
 **Complexity.** Track 1 moderate; track 2 is the documented multi-week item.
 
