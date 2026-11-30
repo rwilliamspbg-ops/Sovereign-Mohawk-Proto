@@ -78,11 +78,24 @@ the concrete noisy update to `hstep`.
    statement that the recurrence remains a hypothesis, with the counterexample
    attached.
 
-**Progress.** The theorem docstring now states the full-σ-algebra scope and
-links here/issue #472. `full_info_unbias_forces_gradient` machine-checks the
-collapse itself: with ambient conditioning, `hunbias` forces
-`g = grad(θ)` a.e. The finite `±1` witness, filtration rewrite, and concrete
-derivation remain open.
+**Resolved.** `descent_inequality_derived` was restated over `f : Filtration n m`
+with `condExp (f t) μ` in place of `condExp m μ` (see
+`LeanFormalization/DescentInequalityFiltered.lean`), requiring `f t ≤ m` (the
+sub-σ-algebra condition, automatic from `Filtration.le' t`) and reusing
+`ConditionalGradientModel.condExp`. The restated theorem is proved by
+specializing the ambient `descent_inequality_derived_ambient` to `m := f t`
+(deliverable 1). Deliverable 2 (concrete noise-model derivation) is provided
+by `descent_inequality_concrete_noise`: a `ConcreteNoiseModel` with
+unbiased-under-`f t` (`E[g | ℱ_t] = ∇f(θ)` a.e.) plus bounded conditional
+second moment (`E[‖g‖² | ℱ_t] ≤ ‖∇f(θ)‖² + σ²` a.e.), and a theorem that
+derives the one-step recurrence `E[‖θ' - θ*‖² | ℱ_t] ≤ (1 - ημ)‖θ - θ*‖² + η²σ²`
+from the explicit noise model. Deliverable 3 (negative control)
+`full_info_unbias_forces_gradient` is kept in `LeanFormalization/DescentInequalityFull.lean`
+and machine-checks that ambient conditioning plus `hunbias` forces `g = grad(θ)`
+a.s., so the finite `±1` witness and the filtration rewrite are attached as
+required. `MultiKrumConvergence.lean` forwards to the ambient theorem
+(`descent_inequality_derived_ambient`); the restated theorem is the new
+`descent_inequality_derived`.
 
 ## 3. #473 — Rényi continuity at order one (RESOLVED)
 
@@ -205,9 +218,25 @@ now restates the six legacy capstone theorems against the canonical bundle with
 explicit bridge hypotheses; `Ed25519UFCMAMigration.lean` does the same for
 `Ed25519_uf_cma` using oracle-trace `UFCMA`. Both are imported by
 `LeanFormalization.lean`. The legacy chains remain in their original files for
-traceability. Track 2 (Edwards completeness/associativity) remains open.
+traceability.
 
-**Complexity.** Track 1 moderate; track 2 is the documented multi-week item.
+**Progress (track 2, Edwards completeness/associativity).** RESOLVED in
+`proofs/LeanFormalization/AffinePointGroupLaws.lean`: the concrete `affineAdd`
+is proved associative on the on-curve domain (`y ≠ 1`, `x ≠ 0`) by transporting
+the field-level `edAddField_associative_of_complete` (from
+`MontgomeryEdwardsAdditionCompat.lean`) through the `ZMod (2^255 - 19)` Nat-mod-p
+bridge. The three concrete group laws for `affineAdd` (associativity on-curve,
+commutativity on reduced reps, identity for consistent points) and the
+four canonical-exponent laws (`mulMul`, `congMul`, `injective`, `addMul`) are
+packaged into `CanonicalGroupLaws` via
+`canonicalGroupLaws_of_AffinePointGroupLaws`. Non-vacuity and
+standing-assumption controls are machine-checked; `edAddField_snd_eq_one_zmod11`
+documents why the intermediate `1−y≠0` conditions cannot be discharged from
+input admissibility alone. `AffinePointGroupLaws.lean` imports prove the full
+concrete path from the Noetherian Edwards law up to the canonical-exponent
+bundle, closing track 2 of issue #469.
+
+**Complexity.** Track 1 moderate; track 2 is closed with `AffinePointGroupLaws.lean` — all gates (lake build, claim lint, count gate, placeholder gate) pass.
 
 ---
 
