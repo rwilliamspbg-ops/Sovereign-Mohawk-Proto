@@ -137,15 +137,16 @@ theorem canonicalGroupLaws_of_AffinePointGroupLaws
   · intro k1 k2 hk1 hk2
     have hk1' : k1 < ed25519L := by simpa [dlL] using hk1
     have hk2' : k2 < ed25519L := by simpa [dlL] using hk2
-    have hsum : k1 + k2 < ed25519L := by
-      exact Nat.add_lt_add' hk1' hk2'
+    have hsum_l : k1 + k2 < dlL := by
+      simpa [dlL] using (Nat.add_lt_add' hk1' hk2')
     have hfold := affineScalarMulImpl_addMul_of_laws
-      hGL.assoc hGL.comm hGL.left_id hGL.right_id k1 k2 affineBase hsum
+      hGL.assoc hGL.comm hGL.left_id hGL.right_id k1 k2 affineBase hsum_l
     have hmod : Nat.ModEq dlL (k1 + k2) ((k1 + k2) % dlL) := by
       unfold Nat.ModEq
       exact (Nat.mod_mod _ _).symm
-    have hred := hGL.congMul (k1 + k2) ((k1 + k2) % dlL)
-      (Nat.mod_lt _ hLpos) hmod
+    have hred : affineScalarMulImpl ((k1 + k2) % dlL) affineBase
+        = affineScalarMulImpl (k1 + k2) affineBase := by
+      exact hGL.congMul (k1 + k2) ((k1 + k2) % dlL) hsum_l (Nat.mod_lt _ hLpos) hmod
     calc
       affineScalarMulImpl ((k1 + k2) % dlL) affineBase
           = affineScalarMulImpl (k1 + k2) affineBase := hred.symm
