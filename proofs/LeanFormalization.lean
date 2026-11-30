@@ -15,6 +15,7 @@ import LeanFormalization.Theorem6MeasureTheoreticConvergence
 import LeanFormalization.Theorem7PQCMigrationContinuity
 import LeanFormalization.Theorem8DualSignatureNonHijack
 import LeanFormalization.TheoremUF_CMA_Ed25519
+import LeanFormalization.Ed25519UFCMAMigration
 import LeanFormalization.TheoremUF_CMA_Ed25519_example
 import LeanFormalization.DiscreteLogReduction
 import LeanFormalization.Filtration
@@ -37,6 +38,7 @@ import LeanFormalization.Ed25519VerificationEquation
 import LeanFormalization.SchnorrUF_CMA
 import LeanFormalization.SchnorrUF_CMAWithOracle
 import LeanFormalization.Ed25519UF_CMASecurity
+import LeanFormalization.CanonicalCapstoneInPlace
 import LeanFormalization.RenyiDivergenceMeasure
 import LeanFormalization.RenyiDivergenceCompose
 import LeanFormalization.RenyiDivergenceBoundedRO
