@@ -281,6 +281,38 @@ theorem forger_success_le_forking_plus_hardness (f : SchnorrAdversary q)
     _ ≤ 1 / (Q : ℚ) + ε := by linarith
     _ = 1 / (Fintype.card (ZMod q) : ℚ) + ε := by rw [hQ]
 
+/-- The number of tapes on which `A` recovers the exponent of `pk`. -/
+noncomputable def dlpSuccessCountAt (A : DLPAdversary q t) (pk : PublicKey q) : ℕ := by
+  classical
+  exact (Finset.univ.filter
+    (fun tape : RandomTape t => DLPSolver.succeeds q t A pk tape)).card
+
+/-- Per-key success probability over the finite random tape. -/
+noncomputable def dlpSuccessProbAt (A : DLPAdversary q t) (pk : PublicKey q) : ℚ :=
+  (dlpSuccessCountAt q t A pk : ℚ) / (Fintype.card (RandomTape t) : ℚ)
+
+/-- Per-key hardness assumption: a rational bound on solver success for this
+    public key. This is the instance of the merged model the legacy theorem
+    actually needs. -/
+def DLPHardBoundAt (ε : ℚ) (A : DLPAdversary q t) (pk : PublicKey q) : Prop :=
+  dlpSuccessProbAt q t A pk ≤ ε
+
+/-- The tape-ignoring derived solver succeeds on every tape exactly when the
+    key admits a fork. -/
+lemma dlpSuccessProbAt_forger_eq_one_of_extracts (f : SchnorrAdversary q)
+    (pk : PublicKey q) (hE : Extracts q f pk.val) :
+    dlpSuccessProbAt q t (dlogSolverOfForger q t f) pk = 1 := by
+  classical
+  unfold dlpSuccessProbAt dlpSuccessCountAt
+  have hfilter : (Finset.univ.filter (fun tape : RandomTape t =>
+      DLPSolver.succeeds q t (dlogSolverOfForger q t f) pk tape)) =
+      (Finset.univ : Finset (RandomTape t)) := by
+    refine Finset.filter_eq_self.mpr ?_
+    intro tape _
+    exact (dlogSolver_succeeds_iff q t f pk tape).2 hE
+  rw [hfilter]
+  simp
+
 #print axioms dlp_hardness_nonvacuous
 #print axioms forger_success_le_forking_plus_hardness
 
