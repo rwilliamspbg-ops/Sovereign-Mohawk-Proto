@@ -45,7 +45,12 @@ non-NaN doubles. Instead:
 **Progress.** `float_signed_zero_mutual_le` and `float_signed_zero_distinct_bits`
 machine-check the observable facts. The law itself is still stated for all
 non-NaN values and scoped by use-site domain. Threading the predicate remains
-the open half of this item.
+the open half of this item. `Refinement/SignedZeroFix.lean` goes further:
+`old_le_antisymm_refuted` machine-checks that the original `FloatOrderLaws`
+is **uninhabited** (signed zeros are mutually ordered with distinct bits), and
+`FloatOrderLawsRestricted` supplies a domain predicate excluding negative zero
+with a migrated `IsMinIdx_unique`. Replacing the law in `MultiKrum.lean` in
+place is the remaining step.
 
 ## 2. #472 — Descent on the full information space
 
