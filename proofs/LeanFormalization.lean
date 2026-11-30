@@ -56,6 +56,7 @@ import LeanFormalization.MontgomeryEdwardsAdditionCompat
 -- Replacement models and their migrated consumers (issues #468-#470).
 -- Imported here so `lake build LeanFormalization` type-checks them in CI.
 import LeanFormalization.ProbabilityBoundedDLHardness
+import LeanFormalization.FullInfoCounterexample
 import LeanFormalization.SchnorrHardnessMigration
 import LeanFormalization.CanonicalGroupLaws
 import LeanFormalization.CanonicalGroupLawMigration

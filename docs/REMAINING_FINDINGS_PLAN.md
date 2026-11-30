@@ -64,10 +64,11 @@ defines `ConditionalGradientModel` over a `MeasureTheory.Filtration ℕ m`, and
 the concrete noisy update to `hstep`.
 
 **Fix design.**
-1. Add a machine-checked finite counterexample: a two-point probability space
-   with a `±1` gradient whose unconditional mean is `0` but whose conditional
-   expectation given the full outcome is the realized sign. This proves the
-   full-σ-algebra hypothesis is not a derivable fact.
+1. ~~Add a machine-checked finite counterexample~~ **done**:
+   `FullInfoCounterexample.lean` machine-checks the two-point uniform model —
+   `gsign = ±1` has unconditional mean `0`, `condExp ⊤ μ gsign =ᵐ gsign`, and
+   any constant-value `hunbias` on the top sigma-algebra is contradicted. The
+   full-σ-algebra hypothesis is therefore not a derivable fact.
 2. Restate `descent_inequality_derived` over a filtration `f : Filtration ℕ m`
    with `condExp (f t) μ` in place of `condExp m μ`, requiring `f t ≤ m`, and
    reuse `ConditionalGradientModel.condExp`. Keep the existing abstract theorem
