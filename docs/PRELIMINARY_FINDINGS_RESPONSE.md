@@ -149,8 +149,10 @@ as open items rather than papered over.
    control (`old_le_antisymm_refuted` in
    `proofs/Refinement/SignedZeroFix.lean`) proves the original
    `FloatOrderLaws` bundle is uninhabited, so theorems citing it are vacuous;
-   a restricted bundle with a migrated `IsMinIdx_unique` is supplied. In-place
-   replacement in `MultiKrum.lean` remains open.
+   a restricted bundle with a migrated `IsMinIdx_unique` is supplied.
+   `MultiKrum.lean` now uses the restricted law in place, with
+   `NonNegFiniteFloat`/`NonNegFiniteList` threaded through `IsMinIdx_unique`
+   and the two top-level Multi-Krum theorems.
 
 5. **The descent hypothesis** conditions on the same full σ-algebra as the
    measure, forcing `g = ∇f(θ)` almost surely; the stated `±1` gradient is a

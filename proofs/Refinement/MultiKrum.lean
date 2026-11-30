@@ -151,6 +151,15 @@ particular `le_antisymm` cannot distinguish `+0.0` from `-0.0`, so call sites
 must only feed non-negative scores. It remains the single, clearly-labelled
 trust boundary of this module. -/
 
+def NonNegFiniteFloat (a : Float) : Prop :=
+  ¬ a.isNaN ∧ 0 ≤ a ∧ a.toBits ≠ 9223372036854775808
+
+/-- Lift of the domain predicate to a score list, replacing `NoNaNList` at the
+    one consumer of `le_antisymm`. -/
+def NonNegFiniteList (xs : List Float) : Prop :=
+  ∀ i x, getAt? xs i = some x → NonNegFiniteFloat x
+
+
 /-- The IEEE-754 total-order laws for non-NaN doubles, which Lean's opaque
 `Float` comparison does not provide.
 
@@ -163,7 +172,11 @@ structure FloatOrderLaws where
   le_of_lt : ∀ a b : Float, ¬ a.isNaN → ¬ b.isNaN → a < b → a ≤ b
   not_lt_iff_le : ∀ a b : Float, ¬ a.isNaN → ¬ b.isNaN → (¬ a < b ↔ b ≤ a)
   not_le_iff_lt : ∀ a b : Float, ¬ a.isNaN → ¬ b.isNaN → (¬ a ≤ b ↔ b < a)
-  le_antisymm : ∀ a b : Float, ¬ a.isNaN → ¬ b.isNaN → a ≤ b → b ≤ a → a = b
+  /-- Restricted to the non-negative finite domain: mutual `<=` does not imply
+      equality for signed zeros (`+0.0 <= -0.0` and `-0.0 <= +0.0` both hold).
+      See `Refinement.SignedZeroFix.old_le_antisymm_refuted`. -/
+  le_antisymm : ∀ a b : Float, NonNegFiniteFloat a → NonNegFiniteFloat b →
+    a ≤ b → b ≤ a → a = b
   lt_of_lt_of_le : ∀ a b c : Float, ¬ a.isNaN → ¬ b.isNaN → ¬ c.isNaN →
     a < b → b ≤ c → a < c
   le_of_le_of_le : ∀ a b c : Float, ¬ a.isNaN → ¬ b.isNaN → ¬ c.isNaN →
@@ -179,6 +192,14 @@ def IsMinIdx (xs : List Float) (idx : Nat) : Prop :=
     (∀ j w, getAt? xs j = some w → w = v → idx ≤ j)
 
 def NoNaNList (xs : List Float) : Prop := ∀ i x, getAt? xs i = some x → ¬ x.isNaN
+
+/-- Integration helper: the new predicate strengthens `NoNaNList`, so a caller
+    of the patched `multiKrumSelectManyImpl_one_selects_argmin` can pass one
+    `NonNegFiniteList` hypothesis and recover the old `NoNaNList` needed by
+    `argmin?_isMinIdx` / `minFoldPair_spec`. This keeps the patch a one-line
+    hypothesis change at each call site. -/
+theorem noNaNList_of_nonNegFiniteList {xs : List Float} (h : NonNegFiniteList xs) :
+    NoNaNList xs := fun i x hx => (h i x hx).1
 
 theorem getAt?_some_lt_length {α : Type} (xs : List α) (idx : Nat) (v : α)
     (h : getAt? xs idx = some v) : idx < xs.length := by
@@ -205,15 +226,15 @@ theorem getAt?_drop {α : Type} (xs : List α) (idx j : Nat) :
           rw [heq, List.drop_succ_cons]
           exact ih xs
 
-theorem IsMinIdx_unique (L : FloatOrderLaws) (xs : List Float) (hnn : NoNaNList xs) (i j : Nat)
+theorem IsMinIdx_unique (L : FloatOrderLaws) (xs : List Float) (hnf : NonNegFiniteList xs) (i j : Nat)
     (hi : IsMinIdx xs i) (hj : IsMinIdx xs j) : i = j := by
   obtain ⟨vi, hvi, hile, himin⟩ := hi
   obtain ⟨vj, hvj, hjle, hjmin⟩ := hj
-  have hnvi : ¬ vi.isNaN := hnn i vi hvi
-  have hnvj : ¬ vj.isNaN := hnn j vj hvj
+  have hnfvi : NonNegFiniteFloat vi := hnf i vi hvi
+  have hnfvj : NonNegFiniteFloat vj := hnf j vj hvj
   have h1 : vi ≤ vj := hile j vj hvj
   have h2 : vj ≤ vi := hjle i vi hvi
-  have heq : vi = vj := L.le_antisymm vi vj hnvi hnvj h1 h2
+  have heq : vi = vj := L.le_antisymm vi vj hnfvi hnfvj h1 h2
   have hij : i ≤ j := himin j vj hvj heq.symm
   have hji : j ≤ i := hjmin i vi hvi heq
   omega
@@ -538,7 +559,7 @@ theorem isMinScorePairVal_to_isMinIdx (n : Nat) (score : Nat → Float) (v : Nat
 
 theorem multiKrumSelectManyImpl_one_selects_argmin (L : FloatOrderLaws) (nodes : List Node) (k : Nat)
     (hnonempty : nodes ≠ [])
-    (hnn : NoNaNList ((List.range (nodes.map Node.gradient).length).map
+    (hnf : NonNegFiniteList ((List.range (nodes.map Node.gradient).length).map
       (fun i => neighborScore (nodes.map Node.gradient) i (Nat.min k ((nodes.map Node.gradient).length - 1))))) :
     ∃ idx, argmin? ((List.range (nodes.map Node.gradient).length).map
         (fun i => neighborScore (nodes.map Node.gradient) i (Nat.min k ((nodes.map Node.gradient).length - 1)))) = some idx
@@ -547,6 +568,8 @@ theorem multiKrumSelectManyImpl_one_selects_argmin (L : FloatOrderLaws) (nodes :
   set neighbors := Nat.min k (gradients.length - 1) with hneighbors
   set scored := (List.range gradients.length).map (fun i => (i, neighborScore gradients i neighbors)) with hscored
   set scores := (List.range gradients.length).map (fun i => neighborScore gradients i neighbors) with hscoresdef
+  have hnn : NoNaNList ((List.range gradients.length).map (fun i => neighborScore gradients i neighbors)) :=
+    noNaNList_of_nonNegFiniteList (by simpa [hgrad, hneighbors, hscoresdef] using hnf)
   have hgradne : gradients ≠ [] := by simp [hgrad]; exact hnonempty
   have hscoredne : scored ≠ [] := by
     simp only [hscored]
@@ -584,7 +607,7 @@ theorem multiKrumSelectManyImpl_one_selects_argmin (L : FloatOrderLaws) (nodes :
     | cons a as => exact ⟨argminAux as 0 1 a, rfl⟩
   obtain ⟨idx, hidx⟩ := hargmin_exists
   have hidxmin' : IsMinIdx scores idx := argmin?_isMinIdx L scores hnn idx hidx
-  have hidxeq : w.1 = idx := IsMinIdx_unique L scores hnn w.1 idx hidxmin hidxmin'
+  have hidxeq : w.1 = idx := IsMinIdx_unique L scores (by simpa [hscoresdef] using hnf) w.1 idx hidxmin hidxmin'
   refine ⟨idx, hidx, ?_⟩
   show ((sortAscByScore scored).take 1).map Prod.fst = [idx]
   have hheadeq : (sortAscByScore scored).head? = some w := by
@@ -603,12 +626,12 @@ selection at `m = 1` agrees with `multiKrumSelectImpl` exactly, including its
 Go-facing output shape (the selected gradient, not just its index). -/
 theorem multiKrumSelectManyImpl_one_eq_multiKrumSelectImpl (L : FloatOrderLaws) (nodes : List Node) (k : Nat)
     (hnonempty : nodes ≠ [])
-    (hnn : NoNaNList ((List.range (nodes.map Node.gradient).length).map
+    (hnf : NonNegFiniteList ((List.range (nodes.map Node.gradient).length).map
       (fun i => neighborScore (nodes.map Node.gradient) i (Nat.min k ((nodes.map Node.gradient).length - 1))))) :
     ∃ idx,
       multiKrumSelectManyImpl nodes 1 k = [idx] ∧
       multiKrumSelectImpl nodes k = getAt? (nodes.map Node.gradient) idx := by
-  obtain ⟨idx, hidx, hmany⟩ := multiKrumSelectManyImpl_one_selects_argmin L nodes k hnonempty hnn
+  obtain ⟨idx, hidx, hmany⟩ := multiKrumSelectManyImpl_one_selects_argmin L nodes k hnonempty hnf
   refine ⟨idx, hmany, ?_⟩
   have hgradne : nodes.map Node.gradient ≠ [] := by
     simp only [ne_eq, List.map_eq_nil_iff]

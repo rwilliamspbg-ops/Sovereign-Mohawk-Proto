@@ -49,8 +49,10 @@ the open half of this item. `Refinement/SignedZeroFix.lean` goes further:
 `old_le_antisymm_refuted` machine-checks that the original `FloatOrderLaws`
 is **uninhabited** (signed zeros are mutually ordered with distinct bits), and
 `FloatOrderLawsRestricted` supplies a domain predicate excluding negative zero
-with a migrated `IsMinIdx_unique`. Replacing the law in `MultiKrum.lean` in
-place is the remaining step.
+with a migrated `IsMinIdx_unique`. `MultiKrum.lean` now uses the restricted
+law in place: `le_antisymm` requires `NonNegFiniteFloat`, `IsMinIdx_unique`
+takes `NonNegFiniteList`, and the two top-level Multi-Krum theorems thread the
+domain hypothesis (recovering `NoNaNList` internally where still needed).
 
 ## 2. #472 — Descent on the full information space
 
