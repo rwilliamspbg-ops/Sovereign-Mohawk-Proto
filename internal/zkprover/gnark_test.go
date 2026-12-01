@@ -55,11 +55,16 @@ func derivePub(t *testing.T, pub PublicInputs, priv PrivateInputs) PublicInputs 
 	if err != nil {
 		t.Fatalf("epsilon: %v", err)
 	}
+	noiseNormBound, err := internal.EncodeFixedPoint(1.0)
+	if err != nil {
+		t.Fatalf("noise norm bound: %v", err)
+	}
 	st, err := internal.DeriveWeightStatement(internal.WeightPublicInputs{
 		ModelHashBefore:   mb,
 		DatasetCommitment: ds,
 		GradNormBound:     bound,
 		DPEpsilon:         eps,
+		NoiseNormBound:    noiseNormBound,
 	}, w)
 	if err != nil {
 		t.Fatalf("derive: %v", err)
@@ -78,6 +83,7 @@ func TestGnarkProverRoundTrip(t *testing.T) {
 		DatasetCommitment: "0xbeef",
 		GradNormBound:     3.0,
 		DPEpsilon:         1.0,
+		NoiseNormBound:    1.0, // generous bound for test noise
 	}, priv)
 
 	proof, err := p.Prove(ctx, pub, priv)
@@ -99,6 +105,7 @@ func TestGnarkProverVerifyRejectsWrongStatement(t *testing.T) {
 		DatasetCommitment: "0xbeef",
 		GradNormBound:     3.0,
 		DPEpsilon:         1.0,
+		NoiseNormBound:    1.0, // generous bound for test noise
 	}, priv)
 
 	proof, err := p.Prove(ctx, pub, priv)

@@ -71,6 +71,7 @@ func fixture() (internal.WeightPublicInputs, internal.WeightWitness) {
 		DatasetCommitment: big.NewInt(0xdeadbeef),
 		GradNormBound:     fixed(3.0),
 		DPEpsilon:         fixed(3),
+		NoiseNormBound:    fixed(0.5), // noise magnitudes are ~0.08
 	}
 	var w internal.WeightWitness
 	for i, g := range gradients {

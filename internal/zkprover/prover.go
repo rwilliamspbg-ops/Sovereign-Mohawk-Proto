@@ -16,6 +16,7 @@ type PublicInputs struct {
 	DatasetCommitment string
 	GradNormBound     float64
 	DPEpsilon         float64
+	NoiseNormBound    float64
 	Delta             float64
 	UpdateHash        string
 }

@@ -1,24 +1,24 @@
 {
-  "generated_at": "2026-11-18T17:29:20Z",
+  "generated_at": "2026-12-01T01:37:34Z",
   "arity": 8,
-  "constraints": 9569,
+  "constraints": 11165,
   "prove": {
     "iterations": 20,
-    "total_ms": 760.089,
-    "mean_ms": 38.004450000000006
+    "total_ms": 1110,
+    "mean_ms": 55.5
   },
   "verify": {
     "iterations": 200,
-    "total_ms": 134.963,
-    "mean_ms": 0.6748149999999999
+    "total_ms": 340.625,
+    "mean_ms": 1.703125
   },
   "setup": {
     "iterations": 1,
-    "total_ms": 41289.565,
-    "mean_ms": 41289.565
+    "total_ms": 76811.333,
+    "mean_ms": 76811.333
   },
   "proof_bytes": 164,
-  "encoded_bytes": 363,
+  "encoded_bytes": 395,
   "budgets": {
     "verify_mean_ms": 15,
     "prove_mean_ms": 5000,
