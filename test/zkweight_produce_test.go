@@ -2,6 +2,7 @@ package test
 
 import (
 	"context"
+	"math/big"
 	"testing"
 
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
@@ -15,6 +16,12 @@ import (
 // the producer must return the statement embedded in the proof, and the test
 // asserts exactly that.
 func produceFixture() (zkprover.PublicInputs, zkprover.PrivateInputs) {
+	secret := "0x10000000000000000000000000000000000000000000000000"
+	secretValue, _ := new(big.Int).SetString(secret[2:], 16)
+	commit, err := internal.MiMCFields(secretValue)
+	if err != nil {
+		panic(err)
+	}
 	return zkprover.PublicInputs{
 		ModelHashBefore:   "0x1234567",
 		ModelHashAfter:    "0x0",
@@ -22,12 +29,34 @@ func produceFixture() (zkprover.PublicInputs, zkprover.PrivateInputs) {
 		UpdateHash:        "0x0",
 		GradNormBound:     3.0,
 		DPEpsilon:         3.0,
-		NoiseNormBound:    0.5,
+		NoiseNormBound:    0.001,
+		SecretCommit:      "0x" + commit.Text(16),
+		RoundNonce:        "0x55",
 	}, zkprover.PrivateInputs{
-			Gradients:     []float64{0.5, -0.25, 1.0, -1.5, 2.0, -0.75, 0.125, -0.5},
-			Noise:         []float64{0.01, -0.02, 0.03, -0.04, 0.05, -0.06, 0.07, -0.08},
-			TrainingSteps: 7,
-		}
+		Gradients:     []float64{0.5, -0.25, 1.0, -1.5, 2.0, -0.75, 0.125, -0.5},
+		ClientSecret:  secret,
+		TrainingSteps: 7,
+	}
+}
+
+func mustHex(t *testing.T, s string) *big.Int {
+	t.Helper()
+	v, ok := new(big.Int).SetString(s[2:], 16)
+	if !ok {
+		t.Fatalf("invalid hex %q", s)
+	}
+	return v
+}
+
+func seededWeightFixtureForProducer(t *testing.T) (internal.WeightSeededPublicInputs, internal.WeightSeededWitness) {
+	t.Helper()
+	var w internal.WeightSeededWitness
+	values := []float64{0.5, -0.25, 1, -1.5, 2, -0.75, 0.125, -0.5}
+	for i, v := range values {
+		w.Gradients[i], _ = internal.EncodeFixedPoint(v)
+	}
+	w.TrainingSteps = 7
+	return internal.WeightSeededPublicInputs{}, w
 }
 
 // TestProduceWeightProof_ProductionRoundTrip closes the produce -> verify ->
@@ -76,22 +105,17 @@ func TestProduceWeightProof_ProductionRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("EncodeFixedPoint(noiseNormBound): %v", err)
 	}
-	_, w := honestWeightFixture()
-	want, err := internal.DeriveWeightStatement(internal.WeightPublicInputs{
-		ModelHashBefore:   mb,
-		DatasetCommitment: dc,
-		GradNormBound:     gb,
-		DPEpsilon:         de,
-		NoiseNormBound:    nb,
-	}, w)
+	secret, _ := new(big.Int).SetString(priv.ClientSecret[2:], 16)
+	_, w := seededWeightFixtureForProducer(t)
+	want, err := internal.DeriveWeightSeededStatement(internal.WeightSeededPublicInputs{
+		ModelHashBefore: mb, DatasetCommitment: dc, GradNormBound: gb,
+		DPEpsilon: de, NoiseNormBound: nb, RoundNonce: mustHex(t, pub.RoundNonce),
+	}, w, secret)
 	if err != nil {
-		t.Fatalf("DeriveWeightStatement: %v", err)
+		t.Fatalf("DeriveWeightSeededStatement: %v", err)
 	}
-	if st.ModelHashAfter.Cmp(want.ModelHashAfter) != 0 {
-		t.Fatalf("ModelHashAfter = %v, want the derived %v", st.ModelHashAfter, want.ModelHashAfter)
-	}
-	if st.UpdateHash.Cmp(want.UpdateHash) != 0 {
-		t.Fatalf("UpdateHash = %v, want the derived %v", st.UpdateHash, want.UpdateHash)
+	if st.ModelHashAfter.Cmp(want.ModelHashAfter) != 0 || st.UpdateHash.Cmp(want.UpdateHash) != 0 {
+		t.Fatal("producer returned hashes inconsistent with seeded statement")
 	}
 
 	agg := batch.NewAggregator(weightAggregatorConfig())

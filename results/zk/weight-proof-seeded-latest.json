@@ -1,0 +1,21 @@
+{
+  "generated_at": "2026-12-01T17:54:17Z",
+  "mode": "WeightUpdateCircuitSeeded (development setup; deterministic centered 16-bit truncated PRF noise)",
+  "constraints": 20981,
+  "proof_bytes": 459,
+  "prove": {
+    "iterations": 2,
+    "total_ms": 190.262,
+    "mean_ms": 95.131
+  },
+  "verify": {
+    "iterations": 10,
+    "total_ms": 14.012,
+    "mean_ms": 1.4012
+  },
+  "setup": {
+    "iterations": 1,
+    "total_ms": 95132.186,
+    "mean_ms": 95132.186
+  }
+}

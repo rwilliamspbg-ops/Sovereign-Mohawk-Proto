@@ -8,38 +8,19 @@ import (
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
 )
 
-// GnarkProver is a real Groth16 prover backed by gnark/BN254.
-//
-// It proves WeightUpdateCircuit (internal/zkweight_circuit.go): the proof is
-// bound to the whole public statement — model hash before/after, dataset
-// commitment, gradient norm bound, DP epsilon and update hash — and to the
-// private gradient/noise vectors, which are fed to the circuit as individual
-// Q32.32 fixed-point witness elements. It does NOT use the legacy XOR fold
-// that earlier revisions used to squash the gradient vector into one scalar;
-// that fold was linear and therefore not collision-resistant.
+// GnarkProver proves the optional private-seed WeightUpdateCircuitSeeded mode.
 type GnarkProver struct{}
 
-func (GnarkProver) Name() string { return "gnark-groth16" }
-
+func (GnarkProver) Name() string                     { return "gnark-groth16-seeded" }
 func (GnarkProver) Available(_ context.Context) bool { return true }
 
-// weightStatementFromPublic converts the SDK-facing public inputs into the
-// circuit's field-element statement. Every field is required: a missing
-// model/dataset/update commitment would otherwise verify against zero.
 func weightStatementFromPublic(pub PublicInputs) (internal.WeightStatement, error) {
 	var st internal.WeightStatement
 	var err error
-
 	if st.ModelHashBefore, err = requiredHex(pub.ModelHashBefore, "model_hash_before"); err != nil {
 		return st, err
 	}
-	if st.ModelHashAfter, err = requiredHex(pub.ModelHashAfter, "model_hash_after"); err != nil {
-		return st, err
-	}
 	if st.DatasetCommitment, err = requiredHex(pub.DatasetCommitment, "dataset_commitment"); err != nil {
-		return st, err
-	}
-	if st.UpdateHash, err = requiredHex(pub.UpdateHash, "update_hash"); err != nil {
 		return st, err
 	}
 	if st.GradNormBound, err = internal.EncodeFixedPoint(pub.GradNormBound); err != nil {
@@ -50,6 +31,22 @@ func weightStatementFromPublic(pub PublicInputs) (internal.WeightStatement, erro
 	}
 	if st.NoiseNormBound, err = internal.EncodeFixedPoint(pub.NoiseNormBound); err != nil {
 		return st, fmt.Errorf("noise_norm_bound: %w", err)
+	}
+	if st.RoundNonce, err = requiredHex(pub.RoundNonce, "round_nonce"); err != nil {
+		return st, err
+	}
+	if st.SecretCommit, err = requiredHex(pub.SecretCommit, "secret_commit"); err != nil {
+		return st, err
+	}
+	if pub.ModelHashAfter != "" {
+		if st.ModelHashAfter, err = requiredHex(pub.ModelHashAfter, "model_hash_after"); err != nil {
+			return st, err
+		}
+	}
+	if pub.UpdateHash != "" {
+		if st.UpdateHash, err = requiredHex(pub.UpdateHash, "update_hash"); err != nil {
+			return st, err
+		}
 	}
 	return st, nil
 }
@@ -69,57 +66,74 @@ func (GnarkProver) Prove(_ context.Context, pub PublicInputs, priv PrivateInputs
 	if len(priv.Gradients) != internal.WeightGradientCount {
 		return Proof{}, fmt.Errorf("zkprover: got %d gradients, need exactly %d", len(priv.Gradients), internal.WeightGradientCount)
 	}
-	if len(priv.Noise) != internal.WeightGradientCount {
-		return Proof{}, fmt.Errorf("zkprover: got %d noise terms, need exactly %d", len(priv.Noise), internal.WeightGradientCount)
+	if len(priv.Noise) != 0 {
+		return Proof{}, fmt.Errorf("zkprover: seeded circuit derives noise internally; omit PrivateInputs.Noise")
 	}
-
+	secret, err := requiredHex(priv.ClientSecret, "client_secret")
+	if err != nil {
+		return Proof{}, err
+	}
 	st, err := weightStatementFromPublic(pub)
 	if err != nil {
 		return Proof{}, err
 	}
-
-	in := internal.WeightPublicInputs{
-		ModelHashBefore:   st.ModelHashBefore,
-		DatasetCommitment: st.DatasetCommitment,
-		GradNormBound:     st.GradNormBound,
-		DPEpsilon:         st.DPEpsilon,
-		NoiseNormBound:    st.NoiseNormBound,
-	}
-
-	var w internal.WeightWitness
-	for i, g := range priv.Gradients {
-		gf, err := internal.EncodeFixedPoint(g)
-		if err != nil {
-			return Proof{}, fmt.Errorf("zkprover: gradient %d: %w", i, err)
-		}
-		w.Gradients[i] = gf
-	}
-	for i, n := range priv.Noise {
-		nf, err := internal.EncodeFixedPoint(n)
-		if err != nil {
-			return Proof{}, fmt.Errorf("zkprover: noise %d: %w", i, err)
-		}
-		w.Noise[i] = nf
-	}
-	w.TrainingSteps = priv.TrainingSteps
-
-	encoded, _, err := internal.ProveWeightUpdate(in, w)
+	secretCommit, err := internal.MiMCFields(secret)
 	if err != nil {
-		return Proof{}, fmt.Errorf("zkprover: prove failed: %w", err)
+		return Proof{}, fmt.Errorf("derive SecretCommit: %w", err)
+	}
+	if st.SecretCommit.Cmp(secretCommit) != 0 {
+		return Proof{}, fmt.Errorf("zkprover: SecretCommit does not match ClientSecret")
 	}
 
-	return Proof{Bytes: encoded, Backend: "gnark-groth16"}, nil
+	in := internal.WeightSeededPublicInputs{
+		ModelHashBefore: st.ModelHashBefore, DatasetCommitment: st.DatasetCommitment,
+		GradNormBound: st.GradNormBound, DPEpsilon: st.DPEpsilon,
+		NoiseNormBound: st.NoiseNormBound, RoundNonce: st.RoundNonce,
+	}
+	var witness internal.WeightSeededWitness
+	for i, g := range priv.Gradients {
+		encoded, err := internal.EncodeFixedPoint(g)
+		if err != nil {
+			return Proof{}, fmt.Errorf("gradient %d: %w", i, err)
+		}
+		witness.Gradients[i] = encoded
+	}
+	witness.TrainingSteps = priv.TrainingSteps
+	encoded, _, err := internal.ProveWeightUpdateSeeded(in, witness, secret)
+	if err != nil {
+		return Proof{}, fmt.Errorf("zkprover: seeded prove failed: %w", err)
+	}
+	return Proof{Bytes: encoded, Backend: "gnark-groth16-seeded"}, nil
 }
 
-// Verify checks the proof against the public statement supplied by the caller,
-// not merely against the statement embedded in the proof.
+// Verify requires caller-supplied SecretCommit and RoundNonce and optionally
+// checks ModelHashAfter/UpdateHash when the caller has independently computed them.
 func (GnarkProver) Verify(_ context.Context, pub PublicInputs, proof Proof) (bool, error) {
-	if proof.Backend != "gnark-groth16" {
+	if proof.Backend != "gnark-groth16-seeded" {
 		return false, fmt.Errorf("zkprover: backend mismatch")
 	}
 	want, err := weightStatementFromPublic(pub)
 	if err != nil {
 		return false, err
 	}
-	return internal.VerifyWeightProofAgainst(proof.Bytes, want)
+	_, embedded, err := internal.DecodeWeightSeededProof(proof.Bytes)
+	if err != nil {
+		return false, err
+	}
+	if want.ModelHashBefore.Cmp(embedded.ModelHashBefore) != 0 ||
+		want.DatasetCommitment.Cmp(embedded.DatasetCommitment) != 0 ||
+		want.GradNormBound.Cmp(embedded.GradNormBound) != 0 ||
+		want.DPEpsilon.Cmp(embedded.DPEpsilon) != 0 ||
+		want.NoiseNormBound.Cmp(embedded.NoiseNormBound) != 0 ||
+		want.SecretCommit.Cmp(embedded.SecretCommit) != 0 ||
+		want.RoundNonce.Cmp(embedded.RoundNonce) != 0 {
+		return false, nil
+	}
+	if want.ModelHashAfter != nil && want.ModelHashAfter.Cmp(embedded.ModelHashAfter) != 0 {
+		return false, nil
+	}
+	if want.UpdateHash != nil && want.UpdateHash.Cmp(embedded.UpdateHash) != 0 {
+		return false, nil
+	}
+	return internal.VerifyWeightUpdateSeeded(proof.Bytes, embedded)
 }

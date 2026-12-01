@@ -17,6 +17,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Trace validators (RDPAccountant, HierarchicalBFT) verified on real traces.
 
 ## [Unreleased]
+### Changed - Private-seed ZK production path
+
+- `internal/zkprover.GnarkProver` and `ProduceWeightProof` use the separate
+  `WeightUpdateCircuitSeeded`; caller-supplied noise is rejected and noise is
+  derived in-circuit from private `ClientSecret` and public `RoundNonce`.
+- Seeded proofs use a distinct versioned envelope carrying public
+  `SecretCommit`/`RoundNonce`; aggregator verification dispatches by envelope.
+- Added seeded proof/verification/setup benchmarks, a CI measurement artifact,
+  and tests for private witness fields and public commitment/nonce binding.
+- The legacy `WeightUpdateCircuit` implementation and proof framing remain a
+  separate compatibility API.
+- Remaining limits: development-only setup, no seeded Lean relation, and no
+  Gaussian/Laplace or DP guarantee from truncated PRF noise. External review,
+  production ceremony, and DP analysis remain open.
+
 ### Added - Ed25519 scalar-multiplication base cases and invariants (row 45)
 
 - New `proofs/LeanFormalization/Ed25519ScalarMulStructure.lean` (253 lines,

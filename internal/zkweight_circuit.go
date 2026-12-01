@@ -119,6 +119,9 @@ type WeightStatement struct {
 	DPEpsilon         *big.Int
 	NoiseNormBound    *big.Int
 	UpdateHash        *big.Int
+	// Seeded-circuit public inputs; nil for the legacy circuit statement.
+	SecretCommit *big.Int
+	RoundNonce   *big.Int
 }
 
 // WeightWitness is the private training witness.
@@ -508,6 +511,9 @@ func DecodeWeightProof(raw []byte) ([]byte, WeightStatement, error) {
 // VerifyWeightProof verifies an encoded weight proof against its own embedded
 // public statement.
 func VerifyWeightProof(raw []byte) (bool, error) {
+	if len(raw) >= 4 && bytes.Equal(raw[:4], weightSeededProofMagic[:]) {
+		return VerifyWeightSeededProof(raw)
+	}
 	proofBytes, st, err := DecodeWeightProof(raw)
 	if err != nil {
 		return false, err
@@ -521,6 +527,9 @@ func VerifyWeightProof(raw []byte) (bool, error) {
 // actually claimed, rather than to whatever statement the proof happens to
 // carry.
 func VerifyWeightProofAgainst(raw []byte, want WeightStatement) (bool, error) {
+	if len(raw) >= 4 && bytes.Equal(raw[:4], weightSeededProofMagic[:]) {
+		return VerifyWeightSeededProofAgainst(raw, want)
+	}
 	proofBytes, st, err := DecodeWeightProof(raw)
 	if err != nil {
 		return false, err

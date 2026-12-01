@@ -31,6 +31,34 @@ top of `[Unreleased]` points at them.
 
 ---
 
+## Private-seed circuit migration
+
+`internal/zkweight_seeded_circuit.go` defines a separate
+`WeightUpdateCircuitSeeded`. The migrated `internal/zkprover.GnarkProver` and
+`ProduceWeightProof` use it, and the aggregator dispatches its versioned seeded
+envelope to the seeded verifier. The legacy `WeightUpdateCircuit` and proof
+framing remain a separate compatibility API. The seeded mode keeps
+`ClientSecret` and `NoiseSeed` private, constrains
+`NoiseSeed = MiMC(ClientSecret, RoundNonce)`, and exposes
+`SecretCommit = MiMC(ClientSecret)` and `RoundNonce` publicly. Noise is the
+centered low 16 bits of `MiMC(NoiseSeed, index)`, in `[-2^15, 2^15-1]`.
+
+This proves deterministic centered truncated-PRF noise only. It is uniform-ish,
+not Gaussian or Laplace, and does not by itself establish differential privacy.
+Any DP guarantee requires separate analysis of the sampling distribution,
+sensitivity/clipping, composition, and end-to-end implementation. The seeded
+relation has no Lean theorem yet, and the in-process setup remains
+development-only. Client secrets require CSPRNG generation and secure storage;
+the implementation checks a minimum bit length and nonzero nonce but cannot
+prove entropy or global nonce uniqueness.
+
+The first one-host benchmark sample is `results/zk/weight-proof-seeded-latest.json`:
+20,981 constraints, 459-byte envelope, 95.131 ms mean proving, 1.4012 ms mean
+verification, and 95.132 s setup. It used 2 prove and 10 verify iterations and
+is preliminary, not a stable baseline. Regenerate it with
+`go run ./cmd/zkweightseededbench -out results/zk`; the dedicated CI workflow
+uploads the seeded report separately from the legacy benchmark artifact.
+
 ## 0. Problem statement
 
 Two independent defects, both confirmed by reading the tree on `main`.

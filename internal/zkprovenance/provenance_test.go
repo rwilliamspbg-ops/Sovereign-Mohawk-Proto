@@ -26,7 +26,7 @@ func TestProvenanceVocabulary(t *testing.T) {
 
 func TestValidateForProductionFailsClosedForDevKey(t *testing.T) {
 	t.Setenv(EnvProductionMode, "1")
-	err := ValidateForProduction("weight-update-circuit", SinglePartyDev)
+	err := ValidateForProduction("weight-update-circuit-seeded", SinglePartyDev)
 	if err == nil {
 		t.Fatal("production mode accepted single_party_dev; expected fail closed")
 	}
@@ -37,7 +37,7 @@ func TestValidateForProductionFailsClosedForDevKey(t *testing.T) {
 	// The same key is allowed in a dev process: no gate means no claim of
 	// production security, and the lazy setup path keeps working.
 	t.Setenv(EnvProductionMode, "")
-	if err := ValidateForProduction("weight-update-circuit", SinglePartyDev); err != nil {
+	if err := ValidateForProduction("weight-update-circuit-seeded", SinglePartyDev); err != nil {
 		t.Fatalf("dev mode rejected dev key: %v", err)
 	}
 }
@@ -45,17 +45,17 @@ func TestValidateForProductionFailsClosedForDevKey(t *testing.T) {
 func TestValidateForProductionAcceptsRealCeremonyValues(t *testing.T) {
 	t.Setenv(EnvProductionMode, "true")
 	for _, p := range []Provenance{MPCPase2, UniversalSRS} {
-		if err := ValidateForProduction("weight-update-circuit", p); err != nil {
+		if err := ValidateForProduction("weight-update-circuit-seeded", p); err != nil {
 			t.Fatalf("production rejected %q: %v", p, err)
 		}
 	}
-	if err := ValidateForProduction("weight-update-circuit", "unknown"); err == nil {
+	if err := ValidateForProduction("weight-update-circuit-seeded", "unknown"); err == nil {
 		t.Fatal("unknown provenance accepted")
 	}
 }
 
 func TestStatusDerivesProductionSafety(t *testing.T) {
-	dev := NewStatus("weight-update-circuit", "WeightUpdateCircuit", SinglePartyDev, false)
+	dev := NewStatus("weight-update-circuit-seeded", "WeightUpdateCircuitSeeded", SinglePartyDev, false)
 	if dev.ProductionSafe || dev.SetupProvenance != SinglePartyDev {
 		t.Fatalf("bad dev status: %+v", dev)
 	}

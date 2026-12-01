@@ -24,73 +24,29 @@ func hexOf(v *big.Int) string {
 	return "0x" + hex.EncodeToString(v.Bytes())
 }
 
-// derivePub fills in the two derived public hashes so the caller's statement
-// matches what Prove will assert.
-func derivePub(t *testing.T, pub PublicInputs, priv PrivateInputs) PublicInputs {
+func seededProverFixture(t *testing.T) (PublicInputs, PrivateInputs) {
 	t.Helper()
-	var w internal.WeightWitness
-	for i, g := range priv.Gradients {
-		gf, err := internal.EncodeFixedPoint(g)
-		if err != nil {
-			t.Fatalf("gradient %d: %v", i, err)
-		}
-		w.Gradients[i] = gf
-	}
-	for i, n := range priv.Noise {
-		nf, err := internal.EncodeFixedPoint(n)
-		if err != nil {
-			t.Fatalf("noise %d: %v", i, err)
-		}
-		w.Noise[i] = nf
-	}
-	w.TrainingSteps = priv.TrainingSteps
-
-	mb, _ := internal.ParseCommitmentHex(pub.ModelHashBefore)
-	ds, _ := internal.ParseCommitmentHex(pub.DatasetCommitment)
-	bound, err := internal.EncodeFixedPoint(pub.GradNormBound)
+	secret := "0x10000000000000000000000000000000000000000000000000"
+	secretValue, _ := new(big.Int).SetString(secret[2:], 16)
+	commit, err := internal.MiMCFields(secretValue)
 	if err != nil {
-		t.Fatalf("bound: %v", err)
+		t.Fatal(err)
 	}
-	eps, err := internal.EncodeFixedPoint(pub.DPEpsilon)
-	if err != nil {
-		t.Fatalf("epsilon: %v", err)
-	}
-	noiseNormBound, err := internal.EncodeFixedPoint(1.0)
-	if err != nil {
-		t.Fatalf("noise norm bound: %v", err)
-	}
-	st, err := internal.DeriveWeightStatement(internal.WeightPublicInputs{
-		ModelHashBefore:   mb,
-		DatasetCommitment: ds,
-		GradNormBound:     bound,
-		DPEpsilon:         eps,
-		NoiseNormBound:    noiseNormBound,
-	}, w)
-	if err != nil {
-		t.Fatalf("derive: %v", err)
-	}
-	pub.ModelHashAfter = hexOf(st.ModelHashAfter)
-	pub.UpdateHash = hexOf(st.UpdateHash)
-	return pub
+	return PublicInputs{
+		ModelHashBefore: "0x1234", DatasetCommitment: "0xbeef",
+		GradNormBound: 3, DPEpsilon: 1, NoiseNormBound: 0.001,
+		SecretCommit: hexOf(commit), RoundNonce: "0x55",
+	}, PrivateInputs{Gradients: testGradients(), ClientSecret: secret, TrainingSteps: 5}
 }
 
 func TestGnarkProverRoundTrip(t *testing.T) {
 	p := GnarkProver{}
-	ctx := context.Background()
-	priv := PrivateInputs{Gradients: testGradients(), Noise: testNoise(), TrainingSteps: 5}
-	pub := derivePub(t, PublicInputs{
-		ModelHashBefore:   "0x1234",
-		DatasetCommitment: "0xbeef",
-		GradNormBound:     3.0,
-		DPEpsilon:         1.0,
-		NoiseNormBound:    1.0, // generous bound for test noise
-	}, priv)
-
-	proof, err := p.Prove(ctx, pub, priv)
+	pub, priv := seededProverFixture(t)
+	proof, err := p.Prove(context.Background(), pub, priv)
 	if err != nil {
 		t.Fatal(err)
 	}
-	ok, err := p.Verify(ctx, pub, proof)
+	ok, err := p.Verify(context.Background(), pub, proof)
 	if err != nil || !ok {
 		t.Fatalf("verify failed: %v %v", err, ok)
 	}
@@ -98,29 +54,28 @@ func TestGnarkProverRoundTrip(t *testing.T) {
 
 func TestGnarkProverVerifyRejectsWrongStatement(t *testing.T) {
 	p := GnarkProver{}
-	ctx := context.Background()
-	priv := PrivateInputs{Gradients: testGradients(), Noise: testNoise(), TrainingSteps: 5}
-	pub := derivePub(t, PublicInputs{
-		ModelHashBefore:   "0x1234",
-		DatasetCommitment: "0xbeef",
-		GradNormBound:     3.0,
-		DPEpsilon:         1.0,
-		NoiseNormBound:    1.0, // generous bound for test noise
-	}, priv)
-
-	proof, err := p.Prove(ctx, pub, priv)
+	pub, priv := seededProverFixture(t)
+	proof, err := p.Prove(context.Background(), pub, priv)
 	if err != nil {
 		t.Fatal(err)
 	}
-
 	wrong := pub
-	wrong.UpdateHash = "0xdead"
-	ok, err := p.Verify(ctx, wrong, proof)
+	wrong.RoundNonce = "0x56"
+	ok, err := p.Verify(context.Background(), wrong, proof)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if ok {
-		t.Fatal("proof verified against a statement the caller did not claim")
+		t.Fatal("proof verified against a statement with a different round nonce")
+	}
+}
+
+func TestGnarkProverRejectsFreeFormNoise(t *testing.T) {
+	p := GnarkProver{}
+	pub, priv := seededProverFixture(t)
+	priv.Noise = testNoise()
+	if _, err := p.Prove(context.Background(), pub, priv); err == nil {
+		t.Fatal("expected seeded prover to reject caller-supplied noise")
 	}
 }
 
@@ -137,7 +92,7 @@ func TestGnarkProverRequiresCircuitArity(t *testing.T) {
 func TestGnarkProverRequiresStatement(t *testing.T) {
 	p := GnarkProver{}
 	ctx := context.Background()
-	priv := PrivateInputs{Gradients: testGradients(), Noise: testNoise(), TrainingSteps: 5}
+	priv := PrivateInputs{Gradients: testGradients(), ClientSecret: "0x44", TrainingSteps: 5}
 	pub := PublicInputs{GradNormBound: 3.0, DPEpsilon: 1.0}
 	if _, err := p.Prove(ctx, pub, priv); err == nil {
 		t.Fatal("expected an error for a missing public statement")
