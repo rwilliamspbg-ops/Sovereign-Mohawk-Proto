@@ -549,6 +549,14 @@ theorem theorem_weight_norm_bound_out_of_range_rejected (stmt : WeightStatement)
   have hlt := (weight_relation_range_checks stmt w hrel).2.2
   omega
 
+/-- Negative control: a noise-norm bound outside the circuit's 63-bit range
+    check does not satisfy the relation. -/
+theorem theorem_weight_noise_norm_bound_out_of_range_rejected (stmt : WeightStatement)
+    (w : WeightWitness) (hbig : 2 ^ 63 ≤ stmt.noise_norm_bound) :
+    ¬ WeightRelation stmt w := by
+  intro hrel
+  obtain ⟨_, _, _, _, _, _, _, _, _, hnoise_bound⟩ := hrel
+  omega
 
 /-- ### Negative control: what `verifyWeight` does NOT guarantee
 
