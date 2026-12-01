@@ -340,6 +340,7 @@ structure WeightPublicInputs where
   dataset_commitment : Nat
   grad_norm_bound : Nat
   dp_epsilon : Nat
+  noise_norm_bound : Nat
 
 /-- Private training witness. -/
 structure WeightWitness where
@@ -354,6 +355,7 @@ structure WeightStatement where
   dataset_commitment : Nat
   grad_norm_bound : Nat
   dp_epsilon : Nat
+  noise_norm_bound : Nat
   update_hash : Nat
 
 /-- Proof object: carries the two derived hashes and the circuit VK binding. -/
@@ -362,12 +364,12 @@ structure WeightProof where
   update_hash : Nat
   vk_binding : Nat
 
-/-- The compiled `WeightUpdateCircuit`'s structural description: six public
+/-- The compiled `WeightUpdateCircuit`'s structural description: seven public
     inputs (the statement), seventeen witness components (8 gradients + 8 noise
-    + training steps), and 9,569 constraints -- the last measured from the real
+    + training steps), and 11,165 constraints -- the last measured from the real
     compiled circuit (`results/zk/weight-proof-latest.json`). -/
 def weightCircuitDescription : CircuitDescription :=
-  { publicInputCount := 6, witnessArity := 17, constraintCount := 9569 }
+  { publicInputCount := 7, witnessArity := 17, constraintCount := 11165 }
 
 /-- The `WeightUpdateCircuit` verification key, derived from its structural
     description. Distinct from `circuitVK` (the single-scalar
@@ -389,6 +391,7 @@ def deriveWeightStatement (i : WeightPublicInputs) (w : WeightWitness) : WeightS
     dataset_commitment := i.dataset_commitment
     grad_norm_bound := i.grad_norm_bound
     dp_epsilon := i.dp_epsilon
+    noise_norm_bound := i.noise_norm_bound
     update_hash := weightHash ([i.dp_epsilon, w.training_steps] ++
       List.zipWith (· + ·) w.gradients w.noise ++ [i.dataset_commitment]) }
 
@@ -406,7 +409,10 @@ def deriveWeightStatement (i : WeightPublicInputs) (w : WeightWitness) : WeightS
       check `ToBinary(component + 2^63, 64)`, i.e. `component < 2^63` in the
       model's magnitude-`Nat` encoding;
     * `GradNormBound` passes the circuit's 63-bit range check, i.e.
-      `GradNormBound < 2^63`.
+      `GradNormBound < 2^63`;
+    * `NoiseNormBound` passes the circuit's 63-bit range check and the noise
+      magnitude cap `Sum(Noise[i]²) ≤ NoiseNormBound²` holds in the witness,
+      i.e. `NoiseNormBound < 2^63` and `sumSq w.noise ≤ stmt.noise_norm_bound * stmt.noise_norm_bound`.
 
     The MiMC permutation itself is the `weightHash` surrogate fold, not the
     BN254 round function — see the module docstring. -/
@@ -417,9 +423,11 @@ def WeightRelation (stmt : WeightStatement) (w : WeightWitness) : Prop :=
     List.zipWith (· + ·) w.gradients w.noise ++ [stmt.dataset_commitment]) ∧
   stmt.dataset_commitment ≠ 0 ∧
   sumSq w.gradients ≤ stmt.grad_norm_bound * stmt.grad_norm_bound ∧
+  sumSq w.noise ≤ stmt.noise_norm_bound * stmt.noise_norm_bound ∧
   (∀ g ∈ w.gradients, g < 2 ^ 63) ∧
   (∀ n ∈ w.noise, n < 2 ^ 63) ∧
-  stmt.grad_norm_bound < 2 ^ 63
+  stmt.grad_norm_bound < 2 ^ 63 ∧
+  stmt.noise_norm_bound < 2 ^ 63
 
 /-- Honest prover: binds the proof to the statement's derived hashes and to the
     circuit VK. Mirrors `internal.ProveWeightUpdate`. -/
@@ -444,18 +452,20 @@ theorem theorem_weight_derived_hashes (i : WeightPublicInputs) (w : WeightWitnes
   simp [deriveWeightStatement]
 
 /-- An honestly derived statement satisfies the circuit relation, provided the
-    dataset commitment is non-zero, the vectors have equal length, and the norm
-    bound holds. -/
+    dataset commitment is non-zero, the vectors have equal length, the norm
+    bounds hold, and the noise components are in range. -/
 theorem theorem_weight_relation_of_derived (i : WeightPublicInputs) (w : WeightWitness)
     (hlen : w.gradients.length = w.noise.length)
     (hds : i.dataset_commitment ≠ 0)
     (hnorm : sumSq w.gradients ≤ i.grad_norm_bound * i.grad_norm_bound)
+    (hnoise : sumSq w.noise ≤ i.noise_norm_bound * i.noise_norm_bound)
     (hgrad : ∀ g ∈ w.gradients, g < 2 ^ 63)
-    (hnoise : ∀ n ∈ w.noise, n < 2 ^ 63)
-    (hbound : i.grad_norm_bound < 2 ^ 63) :
+    (hnoise_component : ∀ n ∈ w.noise, n < 2 ^ 63)
+    (hbound : i.grad_norm_bound < 2 ^ 63)
+    (hnoise_bound : i.noise_norm_bound < 2 ^ 63) :
     WeightRelation (deriveWeightStatement i w) w := by
   unfold WeightRelation deriveWeightStatement
-  exact ⟨hlen, rfl, rfl, hds, hnorm, hgrad, hnoise, hbound⟩
+  exact ⟨hlen, rfl, rfl, hds, hnorm, hnoise, hgrad, hnoise_component, hbound, hnoise_bound⟩
 
 /-- Completeness: an honestly derived statement verifies. -/
 theorem theorem_weight_completeness (i : WeightPublicInputs) (w : WeightWitness)
@@ -509,7 +519,7 @@ theorem weight_relation_range_checks (stmt : WeightStatement) (w : WeightWitness
     (h : WeightRelation stmt w) :
     (∀ g ∈ w.gradients, g < 2 ^ 63) ∧ (∀ n ∈ w.noise, n < 2 ^ 63) ∧
       stmt.grad_norm_bound < 2 ^ 63 := by
-  obtain ⟨-, -, -, -, -, hg, hn, hb⟩ := h
+  obtain ⟨_, _, _, _, _, _, hg, hn, hb, _⟩ := h
   exact ⟨hg, hn, hb⟩
 
 /-- Negative control: a gradient component outside the circuit's 64-bit range
@@ -573,6 +583,7 @@ theorem theorem_weight_acceptance_no_witness :
       dataset_commitment := 1
       grad_norm_bound := 2 ^ 63
       dp_epsilon := 0
+      noise_norm_bound := 0
       update_hash := 0 }
   exact ⟨stmt, proveWeight stmt,
     theorem_weight_acceptance_ignores_norm_bound stmt (by norm_num [stmt]) (by norm_num [stmt])⟩
@@ -603,24 +614,26 @@ def WeightHonestStatement (stmt : WeightStatement) : Prop :=
     w.gradients.length = w.noise.length ∧
     i.dataset_commitment ≠ 0 ∧
     sumSq w.gradients ≤ i.grad_norm_bound * i.grad_norm_bound ∧
+    sumSq w.noise ≤ i.noise_norm_bound * i.noise_norm_bound ∧
     (∀ g ∈ w.gradients, g < 2 ^ 63) ∧
     (∀ n ∈ w.noise, n < 2 ^ 63) ∧
-    i.grad_norm_bound < 2 ^ 63
+    i.grad_norm_bound < 2 ^ 63 ∧
+    i.noise_norm_bound < 2 ^ 63
 
 /-- Every statement in the honest locus really has a `WeightRelation` witness. -/
 theorem WeightHonestStatement_has_witness (stmt : WeightStatement)
     (h : WeightHonestStatement stmt) :
     ∃ w : WeightWitness, WeightRelation stmt w := by
-  obtain ⟨i, w, rfl, hlen, hds, hnorm, hgrad, hnoise, hbound⟩ := h
-  exact ⟨w, theorem_weight_relation_of_derived i w hlen hds hnorm hgrad hnoise hbound⟩
+  obtain ⟨i, w, rfl, hlen, hds, hnorm, hnorm_n, hgrad, hnoise, hbound, hnoise_bound⟩ := h
+  exact ⟨w, theorem_weight_relation_of_derived i w hlen hds hnorm hnorm_n hgrad hnoise hbound hnoise_bound⟩
 
 /-- The honest locus is nonempty, so the composition theorem has real inputs. -/
 theorem WeightHonestStatement_inhabited : ∃ stmt, WeightHonestStatement stmt := by
   let i : WeightPublicInputs :=
-    { model_hash_before := 0, dataset_commitment := 1, grad_norm_bound := 0, dp_epsilon := 0 }
+    { model_hash_before := 0, dataset_commitment := 1, grad_norm_bound := 0, dp_epsilon := 0, noise_norm_bound := 1 }
   let w : WeightWitness := { gradients := [], noise := [], training_steps := 0 }
   refine ⟨deriveWeightStatement i w, ?_⟩
-  refine ⟨i, w, rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp [i, w, sumSq]
+  refine ⟨i, w, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp [i, w, sumSq]
 
 /-- External-soundness composition. `Accept` is any verifier predicate on
     (statement, proof) pairs and `hSound` is its soundness for `WeightRelation`,

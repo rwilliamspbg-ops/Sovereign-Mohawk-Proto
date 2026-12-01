@@ -16,13 +16,14 @@ import (
 // asserts exactly that.
 func produceFixture() (zkprover.PublicInputs, zkprover.PrivateInputs) {
 	return zkprover.PublicInputs{
-			ModelHashBefore:   "0x1234567",
-			ModelHashAfter:    "0x0",
-			DatasetCommitment: "0xdeadbeef",
-			UpdateHash:        "0x0",
-			GradNormBound:     3.0,
-			DPEpsilon:         3.0,
-		}, zkprover.PrivateInputs{
+		ModelHashBefore:   "0x1234567",
+		ModelHashAfter:    "0x0",
+		DatasetCommitment: "0xdeadbeef",
+		UpdateHash:        "0x0",
+		GradNormBound:     3.0,
+		DPEpsilon:         3.0,
+		NoiseNormBound:    0.5,
+	}, zkprover.PrivateInputs{
 			Gradients:     []float64{0.5, -0.25, 1.0, -1.5, 2.0, -0.75, 0.125, -0.5},
 			Noise:         []float64{0.01, -0.02, 0.03, -0.04, 0.05, -0.06, 0.07, -0.08},
 			TrainingSteps: 7,
@@ -71,12 +72,17 @@ func TestProduceWeightProof_ProductionRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("EncodeFixedPoint(epsilon): %v", err)
 	}
+	nb, err := internal.EncodeFixedPoint(pub.NoiseNormBound)
+	if err != nil {
+		t.Fatalf("EncodeFixedPoint(noiseNormBound): %v", err)
+	}
 	_, w := honestWeightFixture()
 	want, err := internal.DeriveWeightStatement(internal.WeightPublicInputs{
 		ModelHashBefore:   mb,
 		DatasetCommitment: dc,
 		GradNormBound:     gb,
 		DPEpsilon:         de,
+		NoiseNormBound:    nb,
 	}, w)
 	if err != nil {
 		t.Fatalf("DeriveWeightStatement: %v", err)

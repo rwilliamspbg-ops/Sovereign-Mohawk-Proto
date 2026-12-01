@@ -40,6 +40,10 @@
 //     to 63 bits.
 //   - ModelHashBefore / DatasetCommitment / DPEpsilon are field elements; they
 //     are reduced mod p before hashing, matching the in-circuit variables.
+//   - NoiseNormBound is a non-negative Q32.32 fixed-point integer, range-checked
+//     to WeightNormBoundBits (63 bits), and the circuit enforces
+//     Sum(Noise[i]^2) <= NoiseNormBound^2 so the noise scale is a published,
+//     circuit-verified cap for the aggregator's DP audit.
 //   - ModelHashAfter and UpdateHash are DERIVED, not supplied: DeriveWeightStatement
 //     computes them with the same MiMC parameters the circuit uses, so a prover
 //     cannot choose them freely.
@@ -103,6 +107,7 @@ type WeightPublicInputs struct {
 	DatasetCommitment *big.Int
 	GradNormBound     *big.Int
 	DPEpsilon         *big.Int
+	NoiseNormBound    *big.Int
 }
 
 // WeightStatement is the full public input vector of WeightUpdateCircuit.
@@ -112,6 +117,7 @@ type WeightStatement struct {
 	DatasetCommitment *big.Int
 	GradNormBound     *big.Int
 	DPEpsilon         *big.Int
+	NoiseNormBound    *big.Int
 	UpdateHash        *big.Int
 }
 
@@ -130,6 +136,7 @@ type WeightUpdateCircuit struct {
 	DatasetCommitment frontend.Variable `gnark:",public"`
 	GradNormBound     frontend.Variable `gnark:",public"`
 	DPEpsilon         frontend.Variable `gnark:",public"`
+	NoiseNormBound    frontend.Variable `gnark:",public"`
 	UpdateHash        frontend.Variable `gnark:",public"`
 
 	// private
@@ -160,7 +167,19 @@ func (c *WeightUpdateCircuit) Define(api frontend.API) error {
 	api.ToBinary(c.GradNormBound, WeightNormBoundBits)
 	api.AssertIsLessOrEqual(normSq, api.Mul(c.GradNormBound, c.GradNormBound))
 
-	// (3) noise range check, then the update hash chain over noised gradients.
+	// (3) noise magnitude cap: sum(Noise[i]^2) <= NoiseNormBound^2. The bound is
+	// range-checked to WeightNormBoundBits (63 bits) and the squared norm is
+	// compared in-circuit. This binds the previously unconstrained DP noise
+	// magnitude into the public statement so the aggregator can audit the noise
+	// scale; it is a scale/consistency check, not a distributional certification.
+	var noiseNormSq frontend.Variable = 0
+	for i := range c.Noise {
+		noiseNormSq = api.Add(noiseNormSq, api.Mul(c.Noise[i], c.Noise[i]))
+	}
+	api.ToBinary(c.NoiseNormBound, WeightNormBoundBits)
+	api.AssertIsLessOrEqual(noiseNormSq, api.Mul(c.NoiseNormBound, c.NoiseNormBound))
+
+	// (4) noise range check, then the update hash chain over noised gradients.
 	uh, err := mimc.NewMiMC(api)
 	if err != nil {
 		return fmt.Errorf("construct update hasher: %w", err)
@@ -235,6 +254,7 @@ func DeriveWeightStatement(in WeightPublicInputs, w WeightWitness) (WeightStatem
 		DatasetCommitment: fieldElement(in.DatasetCommitment),
 		GradNormBound:     fieldElement(in.GradNormBound),
 		DPEpsilon:         fieldElement(in.DPEpsilon),
+		NoiseNormBound:    fieldElement(in.NoiseNormBound),
 	}
 
 	steps := big.NewInt(int64(w.TrainingSteps))
@@ -393,6 +413,7 @@ func ProveWeightUpdate(in WeightPublicInputs, w WeightWitness) ([]byte, WeightSt
 		DatasetCommitment: st.DatasetCommitment,
 		GradNormBound:     st.GradNormBound,
 		DPEpsilon:         st.DPEpsilon,
+		NoiseNormBound:    st.NoiseNormBound,
 		UpdateHash:        st.UpdateHash,
 		Gradients:         grads,
 		Noise:             noise,
@@ -437,7 +458,7 @@ func EncodeWeightProof(proof []byte, st WeightStatement) ([]byte, error) {
 
 	for i, v := range []*big.Int{
 		st.ModelHashBefore, st.ModelHashAfter, st.DatasetCommitment,
-		st.GradNormBound, st.DPEpsilon, st.UpdateHash,
+		st.GradNormBound, st.DPEpsilon, st.NoiseNormBound, st.UpdateHash,
 	} {
 		if v == nil {
 			return nil, fmt.Errorf("public input %d is nil", i)
@@ -467,7 +488,7 @@ func DecodeWeightProof(raw []byte) ([]byte, WeightStatement, error) {
 		return nil, st, fmt.Errorf("weight proof arity %d, expected %d", arity, WeightGradientCount)
 	}
 	off := 7
-	vals := make([]*big.Int, 6)
+	vals := make([]*big.Int, 7)
 	for i := range vals {
 		vals[i] = new(big.Int).SetBytes(raw[off : off+fr.Bytes])
 		off += fr.Bytes
@@ -478,7 +499,8 @@ func DecodeWeightProof(raw []byte) ([]byte, WeightStatement, error) {
 		DatasetCommitment: vals[2],
 		GradNormBound:     vals[3],
 		DPEpsilon:         vals[4],
-		UpdateHash:        vals[5],
+		NoiseNormBound:    vals[5],
+		UpdateHash:        vals[6],
 	}
 	return raw[off:], st, nil
 }
@@ -513,8 +535,8 @@ func VerifyWeightProofAgainst(raw []byte, want WeightStatement) (bool, error) {
 }
 
 func (st WeightStatement) equal(other WeightStatement) bool {
-	fields := []*big.Int{st.ModelHashBefore, st.ModelHashAfter, st.DatasetCommitment, st.GradNormBound, st.DPEpsilon, st.UpdateHash}
-	others := []*big.Int{other.ModelHashBefore, other.ModelHashAfter, other.DatasetCommitment, other.GradNormBound, other.DPEpsilon, other.UpdateHash}
+	fields := []*big.Int{st.ModelHashBefore, st.ModelHashAfter, st.DatasetCommitment, st.GradNormBound, st.DPEpsilon, st.NoiseNormBound, st.UpdateHash}
+	others := []*big.Int{other.ModelHashBefore, other.ModelHashAfter, other.DatasetCommitment, other.GradNormBound, other.DPEpsilon, other.NoiseNormBound, other.UpdateHash}
 	for i := range fields {
 		if fieldElement(fields[i]).Cmp(fieldElement(others[i])) != 0 {
 			return false
@@ -539,6 +561,7 @@ func verifyWeightProofBytes(proofBytes []byte, st WeightStatement) (bool, error)
 		DatasetCommitment: st.DatasetCommitment,
 		GradNormBound:     st.GradNormBound,
 		DPEpsilon:         st.DPEpsilon,
+		NoiseNormBound:    st.NoiseNormBound,
 		UpdateHash:        st.UpdateHash,
 	}
 	publicWitness, err := frontend.NewWitness(&publicAssignment, ecc.BN254.ScalarField(), frontend.PublicOnly())

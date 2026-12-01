@@ -48,6 +48,9 @@ func weightStatementFromPublic(pub PublicInputs) (internal.WeightStatement, erro
 	if st.DPEpsilon, err = internal.EncodeFixedPoint(pub.DPEpsilon); err != nil {
 		return st, fmt.Errorf("dp_epsilon: %w", err)
 	}
+	if st.NoiseNormBound, err = internal.EncodeFixedPoint(pub.NoiseNormBound); err != nil {
+		return st, fmt.Errorf("noise_norm_bound: %w", err)
+	}
 	return st, nil
 }
 
@@ -80,6 +83,7 @@ func (GnarkProver) Prove(_ context.Context, pub PublicInputs, priv PrivateInputs
 		DatasetCommitment: st.DatasetCommitment,
 		GradNormBound:     st.GradNormBound,
 		DPEpsilon:         st.DPEpsilon,
+		NoiseNormBound:    st.NoiseNormBound,
 	}
 
 	var w internal.WeightWitness

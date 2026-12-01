@@ -43,6 +43,11 @@ func honestWeightFixture() (internal.WeightPublicInputs, internal.WeightWitness)
 		panic(err)
 	}
 	in.GradNormBound = bound
+	noiseNormBound, err := internal.EncodeFixedPoint(0.5) // noise magnitudes are ~0.08
+	if err != nil {
+		panic(err)
+	}
+	in.NoiseNormBound = noiseNormBound
 	return in, w
 }
 
@@ -146,7 +151,7 @@ func TestWeightProof_OverBoundRejected(t *testing.T) {
 	// Shrink the norm bound below the true norm: the statement no longer holds.
 	small, err := internal.EncodeFixedPoint(1.0) // 1 < 8.39
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("encode: %v", err)
 	}
 	tampered := st
 	tampered.GradNormBound = small
@@ -160,6 +165,33 @@ func TestWeightProof_OverBoundRejected(t *testing.T) {
 	}
 	if ok {
 		t.Fatal("over-bound update verified")
+	}
+}
+
+func TestWeightProof_OverNoiseBoundRejected(t *testing.T) {
+	in, w := honestWeightFixture()
+	encoded, st, err := internal.ProveWeightUpdate(in, w)
+	if err != nil {
+		t.Fatalf("prove: %v", err)
+	}
+	// Shrink the noise norm bound below the true noised-gradient scale:
+	// the circuit's Sum(Noise[i]^2) <= NoiseNormBound^2 no longer holds.
+	small, err := internal.EncodeFixedPoint(0.0001)
+	if err != nil {
+		t.Fatalf("encode: %v", err)
+	}
+	tampered := st
+	tampered.NoiseNormBound = small
+	reencoded, err := internal.EncodeWeightProof(mustDecodeRaw(t, encoded), tampered)
+	if err != nil {
+		t.Fatalf("re-encode: %v", err)
+	}
+	ok, err := internal.VerifyWeightProof(reencoded)
+	if err != nil {
+		t.Fatalf("verify: %v", err)
+	}
+	if ok {
+		t.Fatal("over-noise-bound update verified")
 	}
 }
 
