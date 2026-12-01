@@ -58,10 +58,11 @@ Goal B adds an **opt-in** sampling-based consistency check on top of the default
 | Quantity | Value | Tag | Evidence |
 |---|---|---|---|
 | Default circuit `WeightUpdateCircuit` constraints | 11,165 | MEASURED | `results/zk/weight-proof-latest.json` |
-| Goal B added R1CS constraints | 0 | MEASURED (structural: off-circuit) | package is pure Go crypto; verified by `go build` + vet pass |
-| Goal B CPU cost | O(s) SHA-256 + field ops, ~a few µs per sample on this host | ESTIMATE (not measured) | no benchmark artifact yet |
+| Goal B added R1CS constraints | 0 | MEASURED (structural: off-circuit) | package is pure Go crypto; verified by `go build` + vet + test pass |
+| Goal B round-trip CPU cost (Make + Verify, `s=4`) | 4,110 ns/op (1,808 B/op, 72 allocs/op) | MEASURED | `results/zk/goal_b_benchmark.md` |
+| Goal B per-sample CPU cost | ~1.03 µs/sample | MEASURED (derived) | `results/zk/goal_b_benchmark.md` |
 
-The 11,165 and the verifier/prove timings (`verify_mean_ms: 1.703125`, `prove_mean_ms: 55.5`) are read from the committed `results/zk/weight-proof-latest.json` artifact produced by `cmd/zkweightbench`. Goal B's CPU cost is flagged ESTIMATE because no benchmark artifact exists for it yet.
+The 11,165 and the verifier/prove timings (`verify_mean_ms: 1.703125`, `prove_mean_ms: 55.5`) are read from the committed `results/zk/weight-proof-latest.json` artifact produced by `cmd/zkweightbench`. Goal B's CPU/GD cost is now MEASURED (see `results/zk/goal_b_benchmark.md`).
 
 ### 2.4 Files produced
 
