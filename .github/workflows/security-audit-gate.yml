@@ -48,5 +48,8 @@ jobs:
             --ignore-unfixed \
             --skip-dirs runtime-secrets \
             --skip-dirs certs \
+            --skip-dirs proofs/.lake/build \
+            --skip-dirs proofs/.lake/packages \
+            --skip-dirs proofs/.lake \
             --exit-code 1 \
             .

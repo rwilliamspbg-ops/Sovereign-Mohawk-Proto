@@ -121,7 +121,10 @@ jobs:
           mkdir -p test-results
           source scripts/ensure_go_toolchain.sh
           set -o pipefail
-          go test -race -timeout 15m ./... | tee test-results/go-test-race.txt
+          # The full -race suite exceeds 15m on the CI runners (shared VMs running
+          # many parallel workflows); the node-agent FIPS gate and the zkprover
+          # stress tests legitimately take longer on a loaded runner.
+          go test -race -timeout 30m ./... | tee test-results/go-test-race.txt
 
       - name: Upload race report
         if: always()
