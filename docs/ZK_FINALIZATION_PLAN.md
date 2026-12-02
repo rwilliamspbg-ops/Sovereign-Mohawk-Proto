@@ -273,7 +273,9 @@ performance gate fails on a real regression.
 ### M5 — Decision record & cleanup · ~2 days
 - [ ] Record the §1 backend decision and the trusted-setup disposition.
 - [ ] Archive the unused circuit path (Noir stays as spec, or is deleted).
-- [ ] Remove the stale `GOLD_STANDARD_PLAN.md` cross-references.
+- [x] Remove the stale `GOLD_STANDARD_PLAN.md` cross-references
+  (GOLD_STANDARD_PLAN.md P1.1 now correctly references `WeightUpdateCircuitSeeded`
+  and the legacy spec).
 
 ---
 

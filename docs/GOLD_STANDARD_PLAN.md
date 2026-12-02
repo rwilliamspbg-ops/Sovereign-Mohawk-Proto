@@ -35,11 +35,12 @@ alone.
 
 **Status 2026-11-18 (partial).**
 
-- **P1.1** — `WeightUpdateCircuit` (`internal/zkweight_circuit.go`,
-  gnark/Groth16/BN254) implements the per-update statement: model hash chain,
-  per-component 64-bit range check, L2 norm bound, DP epsilon, non-zero dataset
-  commitment, update hash. `circuits/src/main.nr` is retained as the
-  specification; the gnark port uses MiMC and Q32.32 fixed-point components.
+- **P1.1** — `WeightUpdateCircuitSeeded` (`internal/zkweight_seeded_circuit.go`,
+  gnark/Groth16/BN254, private-seed) implements the per-update statement; the
+  legacy `WeightUpdateCircuit` (`internal/zkweight_circuit.go`) is retained as
+  the low-level compatibility API and `circuits/src/main.nr` as the
+  specification. (Migration commit c919620c9, 2026-12-01; see
+  docs/ZK_FINALIZATION_PLAN.md.)
 - **P1.2** — `internal/zkprover` proves it and `internal/batch` verifies it
   fail-closed. The SDK-facing prover binary is not built.
 - **P1.3** — the aggregator verifies the weight proof before accepting a round.
