@@ -18,19 +18,18 @@ import "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/zkprovenance
 
 // Verifier names used in provenance status output and metrics labels.
 const (
-	WeightVerifierName         = "weight-update-circuit"
+	WeightVerifierName         = "weight-update-circuit-seeded"
 	DataCommitmentVerifierName = "data-commitment-circuit"
 	GenesisVKVerifierName      = "genesisVK"
 )
 
 // These functions only RECORD the provenance of keys that already exist.
-// They do not build, cache, or initialise a key: both real circuit keys are
-// still created lazily on first use behind their sync.Once guards
-// (weightOnce in zkweight_circuit.go, dataCommitmentOnce in
-// zksnark_circuit_verifier.go). No eager setup init() is introduced here.
+// They do not build, cache, or initialise a key: all circuit keys are created
+// lazily on first use behind their sync.Once guards. No eager setup init() is
+// introduced here.
 
-// WeightSetupProvenance is the honest classification of the WeightUpdateCircuit
-// VK. mpcSetupBN254 chains its "contributors" inside one process, so no
+// WeightSetupProvenance is the honest classification of the active seeded
+// WeightUpdateCircuitSeeded VK. mpcSetupBN254 chains its "contributors" inside one process, so no
 // independent party ever holds a share of the toxic waste. It is a simulated
 // in-process setup, not a distributed ceremony.
 func WeightSetupProvenance() zkprovenance.Provenance {
@@ -46,7 +45,7 @@ func DataCommitmentSetupProvenance() zkprovenance.Provenance {
 // WeightVerifierStatus reports the circuit-bound per-update verifier.
 func WeightVerifierStatus() zkprovenance.Status {
 	return zkprovenance.NewStatus(
-		WeightVerifierName, "WeightUpdateCircuit", WeightSetupProvenance(), false)
+		WeightVerifierName, "WeightUpdateCircuitSeeded", WeightSetupProvenance(), false)
 }
 
 // DataCommitmentVerifierStatus reports the circuit-bound single-scalar

@@ -21,6 +21,10 @@ This roadmap tracks the gap between documented claims and runtime implementation
   row 43). A neighbourhood radius for the constant-bias regime remains open.
 - ✅ Legacy empty-proof attestation fallback disabled by default
   (`MOHAWK_ALLOW_LEGACY_ATTESTATION=1` to opt in).
+  Deprecation timeline (added 2026-12-01): opt-in is kept for compatibility
+  only; once `MOHAWK_ALLOW_LEGACY_ATTESTATION=1` the path routes to the
+  private-seed circuit and fails closed otherwise. Plan to remove the opt-in
+  in the next non-major release. See CHANGELOG.md [Unreleased].
 - ✅ Added secure-default regression test
   (`TestProcessRound_RequiresGradientCommitmentByDefault`).
 - ✅ Clarified `TESTING_AND_PERFORMANCE_VALIDATION_COMPLETE.md` zero-placeholder

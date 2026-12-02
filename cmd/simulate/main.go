@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	cryptorand "crypto/rand"
 	"fmt"
 	"math/big"
 	"time"
@@ -40,18 +41,28 @@ func proveSimulatedUpdate() ([]byte, *internalpkg.WeightStatement, error) {
 	// self-verifies it before returning the statement to attach. The circuit
 	// derives ModelHashAfter and UpdateHash from the witness, so the
 	// placeholders below are never used.
+	secretBytes := make([]byte, 32)
+	if _, err := cryptorand.Read(secretBytes); err != nil {
+		return nil, nil, fmt.Errorf("generate simulation client secret: %w", err)
+	}
+	clientSecret := new(big.Int).SetBytes(secretBytes)
+	nonceBytes := make([]byte, 16)
+	if _, err := cryptorand.Read(nonceBytes); err != nil {
+		return nil, nil, fmt.Errorf("generate simulation round nonce: %w", err)
+	}
+	roundNonce := new(big.Int).SetBytes(nonceBytes)
+	secretCommit, err := internalpkg.MiMCFields(clientSecret)
+	if err != nil {
+		return nil, nil, err
+	}
 	pub := zkprover.PublicInputs{
-		ModelHashBefore:   "0x4d4f4841574b",
-		ModelHashAfter:    "0x0",
-		DatasetCommitment: "0xc0ffee",
-		UpdateHash:        "0x0",
-		GradNormBound:     3.0, // true norm^2 = 8.390625 <= 9
-		DPEpsilon:         3.0,
+		ModelHashBefore: "0x4d4f4841574b", DatasetCommitment: "0xc0ffee",
+		GradNormBound: 3.0, DPEpsilon: 3.0, NoiseNormBound: 0.001,
+		SecretCommit: "0x" + secretCommit.Text(16), RoundNonce: "0x" + roundNonce.Text(16),
 	}
 	priv := zkprover.PrivateInputs{
-		Gradients:     []float64{0.5, -0.25, 1.0, -1.5, 2.0, -0.75, 0.125, -0.5},
-		Noise:         []float64{0.01, -0.02, 0.03, -0.04, 0.05, -0.06, 0.07, -0.08},
-		TrainingSteps: 7,
+		Gradients:    []float64{0.5, -0.25, 1.0, -1.5, 2.0, -0.75, 0.125, -0.5},
+		ClientSecret: "0x" + clientSecret.Text(16), TrainingSteps: 7,
 	}
 
 	proof, stmt, err := zkprover.ProduceWeightProof(context.Background(), zkprover.GnarkProver{}, pub, priv)

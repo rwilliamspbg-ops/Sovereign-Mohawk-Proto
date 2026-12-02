@@ -318,6 +318,18 @@ theorem theorem5_mimc_binding (stmt : MiMCStatement) (p1 p2 : MiMCProof)
   rw [decide_eq_true_eq] at hc1 hc2
   rw [hc1, hc2]
 
+/-! ### Optional seeded WeightUpdateCircuit mode
+
+The separate Go type `WeightUpdateCircuitSeeded` is used by the migrated
+`zkprover.GnarkProver` production path; this Lean file currently formalizes only
+the legacy `WeightUpdateCircuit` relation below. The seeded implementation keeps `ClientSecret` and the
+`NoiseSeed` witness private, constrains `NoiseSeed = MiMC(ClientSecret,
+RoundNonce)`, and exposes `SecretCommit = MiMC(ClientSecret)` plus `RoundNonce`.
+Its centered low-16-bit MiMC-derived noise is deterministic truncated-PRF noise,
+not Gaussian or Laplace; no differential-privacy guarantee follows without a
+separate distributional and composition analysis. No Lean theorem is claimed
+for this optional mode yet. -/
+
 /-! ### WeightUpdateCircuit (Pillar 1)
 
 Models `internal/zkweight_circuit.go`. As with `mimc` above, the hash is a

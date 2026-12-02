@@ -33,7 +33,7 @@ Sovereign-Mohawk has moved from early SDK bring-up into **mainnet-readiness gate
 
 **Program Stage:** Go-Live Formalization Complete
 
-**Target:** Q2 2026
+**Target:** Q2 2026 (historical target; exit criteria below remain authoritative)
 
 ### A0. Mainnet-Readiness CI Gates (Merged)
 
@@ -115,7 +115,7 @@ TPM production closure self-attestation (2026-04-11; not independently audited):
 ### A5. Release Packaging
 
 - [x] Finalize v1.0.0 release candidate checklist
-- [ ] Cut GA tag
+- [ ] Cut GA tag (blocked on external audit/penetration-test closure and agreed scale evidence)
 - [x] Publish deployment guide for genesis-to-production rollout path
 
 ### A6. Documentation Completeness (Gap Alignment, added 2026-08-15)
@@ -125,6 +125,14 @@ TPM production closure self-attestation (2026-04-11; not independently audited):
 - [x] Note: README, the Flower-compatible quickstart, `make` targets, `genesis-launch.sh`, and the Helm/Kind deployment docs (`helm/sovereign-mohawk/README.md`, `deploy/kubernetes/scale-test/README.md`) were verified 2026-08-15 as genuinely substantive — this gap is specifically the `docs/` subdirectory scaffolds and API reference, not the top-level onboarding path. (Confirmed still accurate 2026-11-04.)
 
 ### A7. Formal Verification Remaining Gaps (Gap Alignment, added 2026-08-15)
+
+**Current ZK status (2026-12-01):** production `GnarkProver` uses the separate
+private-seed `WeightUpdateCircuitSeeded`; the legacy circuit remains a
+low-level compatibility API. The seeded relation has regression tests and a
+separate benchmark gate, but no Lean relation. Setup remains an in-process
+development simulation, and centered truncated-PRF noise does not establish a
+Gaussian/Laplace mechanism or DP guarantee. External audit, production
+ceremony, and DP analysis remain open.
 
 Verified against `proofs/FORMAL_TRACEABILITY_MATRIX.md` as of the 2026-08-10 commit touching `proofs/`: zero `sorry`s remain across `proofs/LeanFormalization`/`Specification`/`Refinement`. **Updated 2026-11-11**: the eight `Float` axioms once present in `Refinement/MultiKrum.lean` have since been removed entirely — they are now the `FloatOrderLaws` structure, passed as an explicit hypothesis to the theorems that need it (PR #316) — and `dlL_prime` was demoted from an axiom to an explicit `Fact (Nat.Prime dlL)` hypothesis (PR #318). The development is now **axiom-free**, and the CI allowlist is empty; two explicit hypotheses remain. Two concrete gaps were tracked here rather than as a general "formalization incomplete" note. **Split into three items on 2026-10-03** — the original two-item framing checked both boxes `[x]` while the second item's own text said part of it stayed open, which made the checkbox unreadable.
 
@@ -199,7 +207,7 @@ Verified against `proofs/FORMAL_TRACEABILITY_MATRIX.md` as of the 2026-08-10 com
 **Target:** 2027
 **Plan:** [docs/GOLD_STANDARD_PLAN.md](docs/GOLD_STANDARD_PLAN.md)
 
-- [ ] P1 Dynamic ZK weight verifiability (per-update SNARK: training + norm bound + DP noise)
+- [x] P1 Dynamic ZK weight verifiability ? seeded per-update production proof path, tested and benchmarked; DP distribution guarantees, Lean relation, and production setup remain open.
 - [ ] P2 True wide-area mesh resilience (libp2p DHT + NAT hole-punch + async consensus)
 - [ ] P3 Lean → executable code (fuzzing + Kani + verified codegen for aggregation kernel)
 - [ ] P4 TEE native acceleration (SEV-SNP/SGX enclave-protected aggregation + optional MPC)

@@ -19,12 +19,16 @@ type PublicInputs struct {
 	NoiseNormBound    float64
 	Delta             float64
 	UpdateHash        string
+	SecretCommit      string
+	RoundNonce        string
 }
 
-// PrivateInputs are the witness (never leave the client).
+// PrivateInputs are the witness (never leave the client). ClientSecret must
+// be kept secret and should be generated and stored by the client securely.
 type PrivateInputs struct {
 	Gradients     []float64
-	Noise         []float64
+	Noise         []float64 // deprecated for GnarkProver; seeded mode derives noise internally
+	ClientSecret  string    // hex-encoded private seed material; never publish
 	TrainingSteps uint32
 }
 

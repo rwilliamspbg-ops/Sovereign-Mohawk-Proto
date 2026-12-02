@@ -47,10 +47,10 @@ def test_real_matrix_parses_every_row() -> None:
     main_rows = {k: v for k, v in statuses.items() if k.startswith("0:")}
     ws4_rows = {k: v for k, v in statuses.items() if k.startswith("1:")}
 
-    check(len(main_rows) == 48, f"main table yields 48 rows (got {len(main_rows)})")
+    check(len(main_rows) == 49, f"main table yields 49 rows (got {len(main_rows)})")
     check(
-        sorted(int(k.split(":", 1)[1]) for k in main_rows) == list(range(1, 49)),
-        "main table row ids are exactly 1..47",
+        sorted(int(k.split(":", 1)[1]) for k in main_rows) == list(range(1, 50)),
+        "main table row ids are exactly 1..49",
     )
     check(
         sorted(ws4_rows) == ["1:Theorem7", "1:Theorem8"],
