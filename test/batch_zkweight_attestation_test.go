@@ -62,6 +62,7 @@ func TestBatchAggregator_ZKWeightCircuitAttestation(t *testing.T) {
 // path under a 10% Byzantine mix: the proof still has to verify before the round
 // is accepted, and the Byzantine count is still filtered.
 func TestBatchAggregator_ZKWeightProof_ByzantineMix(t *testing.T) {
+	skipWeightProofInRace(t)
 	in, w := honestWeightFixture()
 	encoded, st, err := internalpkg.ProveWeightUpdate(in, w)
 	if err != nil {

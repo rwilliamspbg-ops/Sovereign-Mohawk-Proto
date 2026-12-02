@@ -51,8 +51,7 @@ func honestWeightFixture() (internal.WeightPublicInputs, internal.WeightWitness)
 	return in, w
 }
 
-
-// skipWeightProofInRace skips the WeightUpdateCircuit tests when the binary is
+// skipWeightProofInRace skips weight-circuit proof tests when the binary is
 // built with -race; see zkweight_racebuild.go.
 func skipWeightProofInRace(t *testing.T) {
 	t.Helper()
@@ -169,6 +168,7 @@ func TestWeightProof_OverBoundRejected(t *testing.T) {
 }
 
 func TestWeightProof_OverNoiseBoundRejected(t *testing.T) {
+	skipWeightProofInRace(t)
 	in, w := honestWeightFixture()
 	encoded, st, err := internal.ProveWeightUpdate(in, w)
 	if err != nil {

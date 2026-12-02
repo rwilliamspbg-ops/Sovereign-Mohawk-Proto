@@ -37,6 +37,7 @@ func seededWeightFixture() (internal.WeightSeededPublicInputs, internal.WeightSe
 }
 
 func TestWeightProofSeeded_PrivateSeedRoundTrips(t *testing.T) {
+	skipWeightProofInRace(t)
 	in, witness, secret := seededWeightFixture()
 	proof, statement, err := internal.ProveWeightUpdateSeeded(in, witness, secret)
 	if err != nil {
@@ -55,6 +56,7 @@ func TestWeightProofSeeded_PrivateSeedRoundTrips(t *testing.T) {
 }
 
 func TestWeightProofSeeded_SecretCommitAndNonceAreBound(t *testing.T) {
+	skipWeightProofInRace(t)
 	in, witness, secret := seededWeightFixture()
 	proof, statement, err := internal.ProveWeightUpdateSeeded(in, witness, secret)
 	if err != nil {
@@ -73,6 +75,7 @@ func TestWeightProofSeeded_SecretCommitAndNonceAreBound(t *testing.T) {
 }
 
 func TestWeightUpdateCircuitSeeded_SecretAndSeedArePrivate(t *testing.T) {
+	skipWeightProofInRace(t)
 	typeInfo := reflect.TypeOf(internal.WeightUpdateCircuitSeeded{})
 	for _, name := range []string{"ClientSecret", "NoiseSeed"} {
 		field, ok := typeInfo.FieldByName(name)
@@ -132,6 +135,7 @@ func TestWeightUpdateCircuitSeeded_SecretAndSeedArePrivate(t *testing.T) {
 }
 
 func TestWeightSeededProof_DecodeRejectsNonCanonicalPublicField(t *testing.T) {
+	skipWeightProofInRace(t)
 	in, witness, secret := seededWeightFixture()
 	proof, _, err := internal.ProveWeightUpdateSeeded(in, witness, secret)
 	if err != nil {
