@@ -62,14 +62,11 @@ func ProduceWeightProof(ctx context.Context, p Prover, pub PublicInputs, priv Pr
 	var st internal.WeightStatement
 	var ok bool
 	if proof.Backend == "gnark-groth16-seeded" {
-		_, seeded, err := internal.DecodeWeightSeededProof(proof.Bytes)
-		if err != nil {
-			return nil, st, fmt.Errorf("zkprover: produced proof does not carry a seeded statement: %w", err)
+		_, seeded, decodeErr := internal.DecodeWeightSeededProof(proof.Bytes)
+		if decodeErr != nil {
+			return nil, st, fmt.Errorf("zkprover: produced proof does not carry a seeded statement: %w", decodeErr)
 		}
-		st = internal.WeightStatement{ModelHashBefore: seeded.ModelHashBefore, ModelHashAfter: seeded.ModelHashAfter,
-			DatasetCommitment: seeded.DatasetCommitment, GradNormBound: seeded.GradNormBound,
-			DPEpsilon: seeded.DPEpsilon, NoiseNormBound: seeded.NoiseNormBound, UpdateHash: seeded.UpdateHash,
-			SecretCommit: seeded.SecretCommit, RoundNonce: seeded.RoundNonce}
+		st = internal.WeightStatement(seeded)
 		ok, err = internal.VerifyWeightSeededProofAgainst(proof.Bytes, st)
 	} else {
 		_, st, err = internal.DecodeWeightProof(proof.Bytes)

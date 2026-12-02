@@ -72,21 +72,11 @@ func DecodeWeightSeededProof(raw []byte) ([]byte, WeightSeededStatement, error) 
 }
 
 func weightStatementFromSeeded(st WeightSeededStatement) WeightStatement {
-	return WeightStatement{
-		ModelHashBefore: st.ModelHashBefore, ModelHashAfter: st.ModelHashAfter,
-		DatasetCommitment: st.DatasetCommitment, GradNormBound: st.GradNormBound,
-		DPEpsilon: st.DPEpsilon, NoiseNormBound: st.NoiseNormBound,
-		UpdateHash: st.UpdateHash, SecretCommit: st.SecretCommit, RoundNonce: st.RoundNonce,
-	}
+	return WeightStatement(st)
 }
 
 func weightSeededStatementFromLegacy(st WeightStatement) WeightSeededStatement {
-	return WeightSeededStatement{
-		ModelHashBefore: st.ModelHashBefore, ModelHashAfter: st.ModelHashAfter,
-		DatasetCommitment: st.DatasetCommitment, GradNormBound: st.GradNormBound,
-		DPEpsilon: st.DPEpsilon, NoiseNormBound: st.NoiseNormBound,
-		UpdateHash: st.UpdateHash, SecretCommit: st.SecretCommit, RoundNonce: st.RoundNonce,
-	}
+	return WeightSeededStatement(st)
 }
 
 // VerifyWeightSeededProof verifies the embedded seeded public statement.
