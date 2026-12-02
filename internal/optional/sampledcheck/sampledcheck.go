@@ -153,11 +153,12 @@ func encodeNoised(v float64) (uint64, error) {
 	if math.IsNaN(v) || math.IsInf(v, 0) {
 		return 0, ErrRange
 	}
-	i := int64(math.Trunc(v))
-	if i >= math.MaxInt64 || i < math.MinInt64 {
+	truncated := math.Trunc(v)
+	int64Limit := math.Ldexp(1, 63)
+	if truncated >= int64Limit || truncated < -int64Limit {
 		return 0, ErrRange
 	}
-	return uint64(i), nil
+	return uint64(int64(truncated)), nil
 }
 
 // Make builds a certificate: the node's round commitment over its full

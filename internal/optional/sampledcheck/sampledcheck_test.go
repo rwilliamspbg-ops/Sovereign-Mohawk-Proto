@@ -98,6 +98,20 @@ func TestVerify_RangeRejected(t *testing.T) {
 	}
 }
 
+func TestEncodeNoised_Int64Range(t *testing.T) {
+	limit := math.Ldexp(1, 63)
+	for _, value := range []float64{-limit, limit - 1024} {
+		if _, err := encodeNoised(value); err != nil {
+			t.Errorf("encodeNoised(%v) error = %v, want nil", value, err)
+		}
+	}
+	for _, value := range []float64{limit, -limit - 2048} {
+		if _, err := encodeNoised(value); err != ErrRange {
+			t.Errorf("encodeNoised(%v) error = %v, want ErrRange", value, err)
+		}
+	}
+}
+
 // TestVerify_CatchProbabilityProperty documents the tunable failure bound.
 // With s probes over 8 entries, an adversary who changes one entry is detected
 // by probe-hit with probability >= 1 - (7/8)^s, plus the deterministic
