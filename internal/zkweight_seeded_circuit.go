@@ -21,6 +21,8 @@ import (
 	"github.com/consensys/gnark/frontend"
 	"github.com/consensys/gnark/frontend/cs/r1cs"
 	"github.com/consensys/gnark/std/hash/mimc"
+
+	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/zkprovenance"
 )
 
 const (
@@ -178,6 +180,13 @@ func ensureWeightSeededSetup() error {
 	return weightSeededErr
 }
 
+// WeightSeededVerifierStatus reports setup provenance for the active seeded
+// circuit verifier. The setup remains an in-process development simulation.
+func WeightSeededVerifierStatus() zkprovenance.Status {
+	return zkprovenance.NewStatus(
+		WeightVerifierName, "WeightUpdateCircuitSeeded", WeightSetupProvenance(), false)
+}
+
 // WeightSeededCircuitConstraintCount compiles and initializes the optional
 // seeded circuit, then returns its R1CS constraint count.
 func WeightSeededCircuitConstraintCount() (int, error) {
@@ -215,11 +224,17 @@ func DeriveWeightNoiseFromSeed(clientSecret, roundNonce *big.Int, index int) (*b
 
 // DeriveWeightSeededStatement derives public hashes and the secret commitment.
 func DeriveWeightSeededStatement(in WeightSeededPublicInputs, w WeightSeededWitness, clientSecret *big.Int) (WeightSeededStatement, error) {
-	if clientSecret == nil || clientSecret.BitLen() < WeightSeededMinSecretBits {
-		return WeightSeededStatement{}, fmt.Errorf("client secret must contain at least %d bits; use a cryptographically secure random value", WeightSeededMinSecretBits)
+	if clientSecret == nil || clientSecret.Sign() < 0 || clientSecret.BitLen() < WeightSeededMinSecretBits {
+		return WeightSeededStatement{}, fmt.Errorf("client secret must be a nonnegative field element with at least %d bits; use a cryptographically secure random value", WeightSeededMinSecretBits)
+	}
+	if clientSecret.Cmp(fr.Modulus()) >= 0 {
+		return WeightSeededStatement{}, fmt.Errorf("client secret must be a canonical field element below the scalar modulus")
 	}
 	if in.RoundNonce == nil || in.RoundNonce.Sign() == 0 {
 		return WeightSeededStatement{}, fmt.Errorf("round nonce must be non-zero and unique per update")
+	}
+	if in.RoundNonce.Sign() < 0 || in.RoundNonce.Cmp(fr.Modulus()) >= 0 {
+		return WeightSeededStatement{}, fmt.Errorf("round nonce must be a canonical field element below the scalar modulus")
 	}
 	st := WeightSeededStatement{
 		ModelHashBefore:   fieldElement(in.ModelHashBefore),

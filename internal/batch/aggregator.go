@@ -114,6 +114,9 @@ func (a *Aggregator) ProcessRound(mode Mode) (err error) {
 	// baseline check, preserving existing behavior.
 	if a.WeightProof != nil {
 		weightStatus := internalpkg.WeightVerifierStatus()
+		if len(a.WeightProof) >= 4 && string(a.WeightProof[:4]) == "SMSD" {
+			weightStatus = internalpkg.WeightSeededVerifierStatus()
+		}
 		if err := weightStatus.ValidateProduction(); err != nil {
 			metrics.ObserveZKSetupRejection(weightStatus.Verifier, weightStatus.SetupProvenance)
 			return err

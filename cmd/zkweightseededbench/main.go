@@ -24,14 +24,15 @@ type measurement struct {
 }
 
 type report struct {
-	GeneratedAt string      `json:"generated_at"`
-	GitSHA      string      `json:"git_sha,omitempty"`
-	Mode        string      `json:"mode"`
-	Constraints int         `json:"constraints"`
-	ProofBytes  int         `json:"proof_bytes"`
-	Prove       measurement `json:"prove"`
-	Verify      measurement `json:"verify"`
-	Setup       measurement `json:"setup"`
+	GeneratedAt   string      `json:"generated_at"`
+	GitSHA        string      `json:"git_sha,omitempty"`
+	Mode          string      `json:"mode"`
+	Constraints   int         `json:"constraints"`
+	ProofBytes    int         `json:"proof_bytes"`
+	EnvelopeBytes int         `json:"envelope_bytes"`
+	Prove         measurement `json:"prove"`
+	Verify        measurement `json:"verify"`
+	Setup         measurement `json:"setup"`
 }
 
 func measure(iterations int, fn func() error) (measurement, error) {
@@ -108,10 +109,15 @@ func main() {
 		fatal("verify", err)
 	}
 
+	rawProof, _, err := internal.DecodeWeightSeededProof(warm.Bytes)
+	if err != nil {
+		fatal("decode warm proof", err)
+	}
 	report := report{
 		GeneratedAt: time.Now().UTC().Format(time.RFC3339), GitSHA: os.Getenv("GITHUB_SHA"),
 		Mode:        "WeightUpdateCircuitSeeded (development setup; deterministic centered 16-bit truncated PRF noise)",
-		Constraints: constraints, ProofBytes: len(warm.Bytes), Prove: prove, Verify: verify, Setup: setup,
+		Constraints: constraints, ProofBytes: len(rawProof), EnvelopeBytes: len(warm.Bytes),
+		Prove: prove, Verify: verify, Setup: setup,
 	}
 	if err := os.MkdirAll(*outDir, 0o755); err != nil {
 		fatal("mkdir", err)
@@ -125,7 +131,7 @@ func main() {
 			fatal("write "+file, err)
 		}
 	}
-	fmt.Printf("seeded constraints=%d proof-envelope=%dB setup=%.1fms prove=%.2fms/op verify=%.3fms/op\n", constraints, len(warm.Bytes), setup.MeanMs, prove.MeanMs, verify.MeanMs)
+	fmt.Printf("seeded constraints=%d proof=%dB envelope=%dB setup=%.1fms prove=%.2fms/op verify=%.3fms/op\n", constraints, len(rawProof), len(warm.Bytes), setup.MeanMs, prove.MeanMs, verify.MeanMs)
 }
 
 func fatal(label string, err error) {

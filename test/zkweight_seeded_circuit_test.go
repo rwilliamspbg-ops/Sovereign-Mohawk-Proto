@@ -36,6 +36,19 @@ func seededWeightFixture() (internal.WeightSeededPublicInputs, internal.WeightSe
 	return in, witness, secret
 }
 
+func TestWeightSeededVerifierStatusIsRegistered(t *testing.T) {
+	statuses := internal.ZKVerifierStatuses()
+	found := false
+	for _, status := range statuses {
+		if status.Verifier == internal.WeightVerifierName {
+			found = status.Circuit == "WeightUpdateCircuitSeeded" && status.SetupProvenance == "single_party_dev"
+		}
+	}
+	if !found {
+		t.Fatalf("seeded verifier status missing or incorrect: %+v", statuses)
+	}
+}
+
 func TestWeightProofSeeded_PrivateSeedRoundTrips(t *testing.T) {
 	skipWeightProofInRace(t)
 	in, witness, secret := seededWeightFixture()
@@ -130,7 +143,7 @@ func TestWeightUpdateCircuitSeeded_SecretAndSeedArePrivate(t *testing.T) {
 	fullCount := full.Vector().(interface{ Len() int }).Len()
 	publicCount := public.Vector().(interface{ Len() int }).Len()
 	if fullCount <= publicCount || compiled.GetNbPublicVariables() != 10 {
-		t.Fatalf("seed/secret privacy or public arity mismatch: full=%d public=%d circuit-public=%d", fullCount, publicCount, compiled.GetNbPublicVariables())
+		t.Fatalf("seed/secret privacy or public arity mismatch: full=%d public=%d circuit-public-with-constant=%d", fullCount, publicCount, compiled.GetNbPublicVariables())
 	}
 }
 
@@ -147,6 +160,18 @@ func TestWeightSeededProof_DecodeRejectsNonCanonicalPublicField(t *testing.T) {
 	copy(proof[7:7+len(modulus)], modulus[:])
 	if _, _, err := internal.DecodeWeightSeededProof(proof); err == nil {
 		t.Fatal("expected non-canonical field encoding to be rejected")
+	}
+}
+
+func TestWeightProofSeeded_RejectsNonCanonicalSecretAndNonce(t *testing.T) {
+	in, witness, secret := seededWeightFixture()
+	modulus := new(big.Int).Lsh(big.NewInt(1), 254)
+	if _, _, err := internal.ProveWeightUpdateSeeded(in, witness, modulus); err == nil {
+		t.Fatal("expected non-canonical client secret to be rejected")
+	}
+	in.RoundNonce = new(big.Int).Set(modulus)
+	if _, _, err := internal.ProveWeightUpdateSeeded(in, witness, secret); err == nil {
+		t.Fatal("expected non-canonical round nonce to be rejected")
 	}
 }
 

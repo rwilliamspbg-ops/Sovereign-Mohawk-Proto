@@ -40,7 +40,11 @@ import (
 // The statement returned here is the per-round commitment the aggregator
 // verifies against in batch.Aggregator.ProcessRound.
 func ProduceWeightProof(ctx context.Context, p Prover, pub PublicInputs, priv PrivateInputs) ([]byte, internal.WeightStatement, error) {
-	if err := internal.WeightVerifierStatus().ValidateProduction(); err != nil {
+	setupStatus := internal.WeightVerifierStatus()
+	if p != nil && p.Name() == "gnark-groth16-seeded" {
+		setupStatus = internal.WeightSeededVerifierStatus()
+	}
+	if err := setupStatus.ValidateProduction(); err != nil {
 		return nil, internal.WeightStatement{}, err
 	}
 	if p == nil {
