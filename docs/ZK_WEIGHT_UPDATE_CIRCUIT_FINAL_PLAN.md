@@ -1,0 +1,221 @@
+# ZK Weight-Update Circuit: Completion Plan (Lean Formalization)
+
+**Status:** verified v2.0 — prepared against `docs/ZK_WEIGHT_UPDATE_CIRCUIT_SPEC_REPORT.md`,
+`docs/ZK_WEIGHT_UPDATE_COMPLETION_PLAN.md`, `proofs/FORMAL_TRACEABILITY_MATRIX.md`, and the live
+artifact `results/zk/weight-proof-seeded-latest.json` (2026-12-02T20:47:20Z).
+
+**Branch:** `feat/zk-private-seed-migration` (5 commits ahead of `origin`).
+
+**Circuit facts this plan relies on** (measured, single-host smoke):
+- Constraints: **20,981**
+- Raw Groth16 proof: **164 bytes**; encoded envelope **459 bytes**
+- Mean prove: **92.68 ms** (3 iter, smoke); mean verify: **1.33 ms** (50 iter, smoke)
+- Setup: **112,745 ms** (single in-process `mpcSetupBN254` run)
+
+**All prove/verify numbers are short-run, one-host smoke values — NOT stable baselines.**
+
+---
+
+## 1. Status summary
+
+### 1.1 What is done
+- `WeightUpdateCircuitSeeded` (gnark/Groth16/BN254) is fully implemented: `internal/zkweight_seeded_circuit.go`
+  (constraints + host helpers), `internal/zkweight_seeded_proof.go` (framing/encoding/decoder),
+  `internal/zkprover/gnark.go` (SDK prover `ProveWeightUpdateSeeded`/`ProduceWeightProof`),
+  `internal/zkprover/produce.go` (node producer + self-verification), aggregator dispatch.
+- Seeded tests pass: honest round-trip, `SecretCommit`/`RoundNonce` binding, private-witness
+  reflection, undersized/noncanonical secret/nonce rejection, noncanonical framing rejection,
+  centered-16-bit noise range, legacy free-form noise rejection, producer self-check, seeded
+  aggregator route, tampered-proof rejection.
+- `go test ./... -count=1` PASS; `go vet ./...` PASS; CI gate `zk-seeded-circuit-gate.yml` uploads
+  `results/zk/weight-proof-seeded-*.json`.
+- A **draft Lean formalization exists** in `proofs/LeanFormalization/SeededWeightUpdate.lean`
+  (549 lines): a two-layer relation over `Int` canonical representatives, plus completeness,
+  binding, noise-determinism, update-hash-determinism, six negative controls, host-precondition
+  lemmas, and the verifier-implementation characterization (`seeded_impl_accept_iff` …).
+- The **legacy circuit** remains formalized in `proofs/Refinement/ZKCircuit.lean` (unchanged).
+
+### 1.2 What is open
+| # | Item | Category | Status |
+|---|---|---|---|
+| 1 | **Finish Lean formalization** (module compiles clean, import wiring, traceability/claims files) | Formal verification | Draft written; compile + wiring + tooling pending |
+| 2 | DP separation + end-to-end accounting validation (blocker 3) | Privacy | Not started |
+| 3 | Production-grade trusted setup ceremony or approved alternative (blocker 2) | Trust | Blocked on stakeholder decision |
+| 4 | Multi-host/WAN evidence + nonce-lifecycle policy (blocker 4) | Operations | Not started |
+| 5 | External security audit + independent pentest (blocker 1) | Security | Blocked on external reviewer |
+
+**Sequencing.** Lean formalization (1) and DP separation (2) are self-contained and de-risk the
+higher-effort items. The formalization pins down the exact bound structure (`NoiseNormBound`,
+centered-16-bit PRF noise) that the DP analysis must reason about; the DP analysis determines what
+`NoiseNormBound` means for any future privacy claim. Item 3 needs a stakeholder decision on the
+trusted-setup backend. Item 4 needs multi-host infra and an owner. Item 5 needs an external human.
+
+---
+
+## 2. Prioritized completion roadmap
+
+| # | Blocker | Category | Owner | Effort | Decision gate / success criterion |
+|---|---|---|---|---|---|
+| 1 | Finish Lean formal relation for the seeded circuit | Formal verification | This author (autonomous) | 1–2 days | `lake build LeanFormalization Specification Refinement` clean; no `sorry`/`axiom`/`admit`; traceability row 49 updated; `validate_formalization.py` green |
+| 2 | DP separation + accounting validation | Privacy | This author (autonomous) | 1 day | `docs/ZK_CLARITY_DP_BOUNDARY.md` written; accountant end-to-end check run; **no DP claim made** until then |
+| 3 | Production setup ceremony or approved alternative | Trust | Stakeholder (+1–2 weeks) | Long | Real ceremony (key-share destruction) OR approved transparent-setup/RFC switch; `mpcSetupBN254` labeled `development-only` in code+docs |
+| 4 | Multi-host/WAN evidence + nonce-lifecycle policy | Operations | Repo owner / infra | 1 week | Seeded flow exercised over ≥2 hosts; nonce/secret lifecycle policy written; replay failures fail-closed |
+| 5 | External audit + independent pentest | Security | External human (cannot self-assign) | 2–4 weeks | Signed audit report; findings remediated or risk-accepted |
+
+---
+
+## 3. Lean formalization plan
+
+### 3.1 What is modeled (already drafted in `SeededWeightUpdate.lean`)
+
+**Public statement** (9 values, same order as the Go envelope):
+`ModelHashBefore`, `ModelHashAfter`, `DatasetCommitment`, `GradNormBound`, `DPEpsilon`,
+`NoiseNormBound`, `UpdateHash`, `SecretCommit`, `RoundNonce`.
+
+**Private witness:** `ClientSecret` (canonical field element, ≥128 bits), `NoiseSeed`
+(=`MiMC(ClientSecret, RoundNonce)`), `Gradients[8]` (offset-encoded, 64-bit range),
+`TrainingSteps` (uint32).
+
+**Constraint set**, one fact per circuit conjunct (thirteen conjuncts, flat so each is
+destructurable):
+1. `SecretCommit = MiMC(ClientSecret)`
+2. `NoiseSeed = MiMC(ClientSecret, RoundNonce)`
+3. `ModelHashAfter = MiMC(ModelHashBefore, TrainingSteps, g_0..g_7)`, `g_i = encoded_i - 2^63`
+4. `sum(g_i^2) ≤ GradNormBound^2` and `0 ≤ GradNormBound < 2^63`
+5. `raw_i = MiMC(NoiseSeed, i)`; `noise_i = low16(raw_i) - 2^15 ∈ [-2^15, 2^15-1]`
+6. `sum(noise_i^2) ≤ NoiseNormBound^2` and `0 ≤ NoiseNormBound < 2^63`
+7. `UpdateHash = MiMC(DPEpsilon, TrainingSteps, g_0+noise_0, ..., g_7+noise_7, DatasetCommitment)`
+8. `DatasetCommitment ≠ 0`
+9. `RoundNonce ≠ 0` (and canonical field element)
+
+This is modeled as a single relation:
+`SeededWeightRelation (stmt : SeededWeightStatement) (w : SeededWeightWitness) : Prop`,
+analogous to the legacy `WeightRelation` but with the two-layer witness and the two MiMC chains.
+
+### 3.2 File-level plan (execution)
+
+| File | Change |
+|---|---|
+| `proofs/LeanFormalization/SeededWeightUpdate.lean` | Already drafted (relation + completeness + binding + noise-determinism + update-hash-determinism + six negative controls + host-precondition lemmas + `seeded_impl_accept_iff`). **Verify it compiles; fix any `sorry`/linter failures.** |
+| `proofs/LeanFormalization.lean` | Add import of `SeededWeightUpdate` (route via `Refinement.lean`, parallel to `Refinement/ZKCircuit.lean`). |
+| `proofs/Refinement.lean` | Add `Refinement/SeededWeightUpdate.lean` import (parallel to `Refinement/ZKCircuit.lean`). |
+| `proofs/FORMAL_TRACEABILITY_MATRIX.md` | Row 49: `status` → `formalized (seeded relation)`; cite new module; keep bounded `blocking_gaps` (Groth16 soundness external; no DP guarantee). |
+| `proofs/theorem_claims.json` | Add row for the seeded relation; `status: formalized`; `formal_scope` = deterministic centered-16-bit truncated-PRF noise; two-layer witness relation; `blocking_gaps` = Groth16 soundness external + no DP guarantee. |
+| `docs/EXTERNAL_AUDIT_SCOPE.md` | Refresh §3.3/§6 to include the seeded circuit. |
+| `docs/ZK_CLARITY_DP_BOUNDARY.md` | (**New**, blocker 2) state: seeded circuit proves deterministic centered-truncated-MiMC only; no Gaussian/Laplace; no DP guarantee. |
+
+### 3.3 Lean theorem list (already present in the draft; must remain `sorry`-free)
+
+**Completeness / relation correctness**
+- `seededWeight_relation_of_derived` — side conditions ⇒ derived statement satisfies the relation.
+- `seededWeight_completeness` — honest derived statement + witness accepts.
+- `seededWeight_secret_commitment_determined`, `seededWeight_noise_seed_determined` — `SecretCommit`/`NoiseSeed` are forced functions of the witness.
+
+**Binding / verifier structure**
+- `seededWeight_noise_determined`, `seededWeight_update_hash_determined` — noise and update hash are functions of the secret+nonce, not free.
+- `seededNoiseComponent_window`, `seededNoiseVector_window` — centered-16-bit window held by construction.
+- `seeded_impl_accept_iff`, `seeded_impl_complete`, `seeded_impl_binding` — exact acceptance characterization.
+- `seeded_impl_rejects_wrong_secret_commit`, `seeded_impl_rejects_wrong_round_nonce`, `seeded_impl_rejects_legacy_vk`, `seededCircuitVK_ne_weightCircuitVK` — fail-closed.
+
+**Negative controls (fail-closed)**
+- `seededWeight_zero_dataset_rejected`, `seededWeight_zero_nonce_rejected`, `seededWeight_noise_norm_violation_rejected`, `seededWeight_grad_norm_violation_rejected`, `seededWeight_gradient_out_of_range_rejected`, `seededWeight_grad_norm_bound_out_of_range_rejected`, `seededWeight_noise_norm_bound_out_of_range_rejected`, `seededWeight_length_mismatch_rejected`, `seededHost_zero_nonce_rejected`, `seededHost_low_entropy_secret_rejected`.
+
+**Explicitly NOT claimed** (per existing practice):
+- Groth16/q-SDH knowledge soundness for the compiled R1CS — external; **not** hidden behind a surrogate hash.
+- Any distributional characterization of centered-truncated-MiMC noise as Gaussian/Laplace.
+- Any DP guarantee.
+- Round-constant derivation (sha3 step out of Mathlib scope; theorems generic in constants).
+
+### 3.4 Plug into existing tooling
+
+| Tooling | Requirement |
+|---|---|
+| `make verify-formal-proofs` (`lake build LeanFormalization Specification Refinement` + `scripts/ci/lint_formal_proof_claims.py`) | New module compiles; no `sorry`/`axiom`/`admit`. Lint catches vacuous `True` theorems. |
+| `proofs/scripts/ci/validate_formalization.py` | New `.lean` must appear in theorem extraction. |
+| `proofs/FORMAL_TRACEABILITY_MATRIX.md` | Row 49: update `status` and cite module; `blocking_gaps` bounded. |
+| `proofs/theorem_claims.json` | Row `formalized`; `formal_scope` = deterministic PRF noise; `blocking_gaps` = Groth16 soundness + no DP. |
+
+---
+
+## 4. Blocker-specific workstreams
+
+### 4.1 DP separation + accounting (blocker 3)
+1. Write `docs/ZK_CLARITY_DP_BOUNDARY.md`: deterministic centered-truncated-MiMC relation only; no sampling; no DP.
+2. Separate `docs/ZK_DP_MECHANISM_ANALYSIS.md`: sensitivity/clipping, distribution hypothesis, accountant composition, end-to-end mapping.
+3. Prototype accounting with existing RDP formalization (`proofs/LeanFormalization/Theorem2RDP.lean`, `proofs/Refinement/RDPAccountant.lean`, `Refinement/RDPLogBound.lean`).
+4. Record `NoiseNormBound` **only** as an integer norm cap, never as a calibrated DP scale.
+5. Decision rule: no "DP" statement in code/docs until composition is machine-checked against the accountant's `CheckBudget` and end-to-end mapping exists.
+
+### 4.2 Production trusted setup (blocker 2)
+Decision options, in order of preference:
+1. **Real ceremony + key-share destruction** (multi-party, distributed machines) — the only route to a security claim.
+2. **Transparent/universal setup** (switch to a transparent backend if compatible) — no toxic waste.
+3. **Downgrade + label** — keep `mpcSetupBN254` in-process but label verifying key `development-only` in code+docs; publish explicit downgrade for "development use only".
+
+**Recommended first action:** an owning decision record `docs/ZK_TRUSTED_SETUP_DISPOSITION.md` stating chosen backend, rejected alternatives, and labeled status. Until then, every public claim referencing a production setup must say "development key."
+
+### 4.3 Multi-host/WAN evidence + nonce lifecycle (blocker 4)
+1. Seeded flow exercised over ≥2 hosts (orchestrator + node via existing kind/deploy tooling).
+2. Nonce/secret lifecycle policy: per-client CSPRNG generation, per-update nonce uniqueness, secret secure storage, replay/failure handling that fails closed.
+3. Evidence: seed output JSON + operation logs + written policy; no live-server secrets in the repo.
+4. Replay protection: the circuit binds `RoundNonce` to the statement; the host must additionally reject a reused `RoundNonce` for the same client. Document the enforcement point (producer/aggregator), not just the circuit.
+
+### 4.4 External audit + pentest (blocker 1)
+Requires an external human reviewer; cannot be self-assigned. Hand the reviewer:
+- `docs/EXTERNAL_AUDIT_SCOPE.md` (refreshed)
+- `docs/ZK_CLARITY_DP_BOUNDARY.md`
+- `docs/ZK_TRUSTED_SETUP_DISPOSITION.md`
+- `results/zk/weight-proof-seeded-*.json`
+- `proofs/FORMAL_TRACEABILITY_MATRIX.md` (updated row 49)
+- The deployed/multi-host evidence package
+
+---
+
+## 5. Sequencing & branch/PR/CI
+
+```text
+feat/zk-private-seed-migration  (current, 5 ahead)
+  ├─ feat/zk-weight-seeded-formal-relation   → Lean module + traceability + tooling (Phase A)
+  ├─ feat/zk-weight-seeded-dp-boundary       → DP clarity doc + accountant prototype (Phase B)
+  ├─ feat/zk-base-circuit                    → branch for setup/ops work (Phases C/D)
+  └─ origin/PR per change; CI green on:
+       • zk-seeded-circuit-gate.yml (seeded tests + bench + artifact upload)
+       • go-test.yml / go-test-race
+       • verify-formal-proofs.yml (lake build + lint)
+       • verify-proofs.yml / proof-traceability
+       • full-validation-pr-gate.yml
+```
+
+**Commit conventions from `CONTRIBUTING.md`:** `feat(zkweight): ...` for the Lean relation; `docs`: DP
+boundary; `ci`: formal-proofs gate. Branch names: `feat/zk-<topic>`.
+
+---
+
+## 6. Next actions and ownership
+
+| Action | Owner | Status |
+|---|---|---|
+| Verify `SeededWeightUpdate.lean` compiles clean (`lake build LeanFormalization Specification Refinement`) | This author | In progress (build running) |
+| Wire imports in `LeanFormalization.lean` + `Refinement.lean` | This author | Planned |
+| Update `FORMAL_TRACEABILITY_MATRIX.md` row 49 + `theorem_claims.json` | This author | Planned |
+| Run `make verify-formal-proofs` + `validate_formalization.py` green | This author | To verify |
+| Write `docs/ZK_CLARITY_DP_BOUNDARY.md` | This author | Planned |
+| Write `docs/ZK_TRUSTED_SETUP_DISPOSITION.md` (decision record) | Stakeholder | To start |
+| Multi-host/WAN exercise + nonce policy | Repo owner / infra | To start |
+| External audit + pentest | External human | Blocked on recruiter |
+
+---
+
+## 7. Assumptions and residual risks
+
+- Assumption: `mpcSetupBN254` (in-process MPC simulation) is **development-only** and must not be
+  represented as a production ceremony anywhere in public docs.
+- Assumption: the seeded circuit will not claim DP until a separate analysis is machine-checked
+  against the existing RDP accountant.
+- Assumption: the Lean model of the seeded circuit is over the surrogate `Int` canonical
+  representatives (same discipline as the legacy `weightHash` surrogate); the real BN254 MiMC
+  semantics live in `Theorem5MiMCFormalization` and are *not* formalized here.
+- Residual risk: full MiMC collision-resistance and Groth16/q-SDH soundness are research-scale and
+  remain documented as outside the bounded Lean scope (external audit + future-work items).
+- Residual risk: prove/verify latencies are one-host short-run smoke values (92.68 ms / 1.33 ms);
+  the CI bench gate re-measures on every PR.

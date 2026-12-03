@@ -414,3 +414,11 @@ The guard arithmetic is unchanged; `multikrum_guard_failure_prob` specializes it
 Adds `LeanFormalization/CommitteeSelection.lean` with bias-monotonicity, a union bound over supplied tails and three machine-checked negative controls. The tail is a named input; no sampler, hypergeometric tail, grinding, adaptive corruption or Byzantine orchestrator is formalized.
 
 - **PR:** #458
+
+### 2026-12-02 -- Row 49 (production private-seed weight circuit): formal seeded relation added
+
+`production_path_tested; formal seeded relation absent; Groth16 soundness external; no DP guarantee` -> `circuit_relation_modeled; formal seeded relation now in Lean (surrogate hash); production_path_tested; Groth16/q-SDH soundness NOT formalized; no DP guarantee`
+
+Row 49 previously recorded that the production `WeightUpdateCircuitSeeded` had no formal relation. `LeanFormalization/SeededWeightUpdate.lean` now transcribes `WeightUpdateCircuitSeeded.Define` constraint-by-constraint as a flat 13-conjunct relation over the two-layer witness, with the noise *derived* from `MiMC(ClientSecret, RoundNonce)` instead of supplied. The load-bearing new content is `seededWeight_noise_determined` / `seededWeight_update_hash_determined`: the noise and hence the noised update hash are forced by the client secret and the round nonce, so a prover cannot select them independently -- the property the legacy `WeightUpdateCircuit` (whose `Noise` was a free witness array) did not have. **Scope is not widened:** the hash is a surrogate fold rather than the BN254 MiMC algebra, Groth16/q-SDH knowledge soundness is still NOT formalized (the pinned Mathlib has no pairing or hardness machinery), and the noise is deterministic truncated-PRF output, so this establishes no Gaussian/Laplace distribution and no differential-privacy guarantee. See the matrix row's own Notes cell for the full reasoning.
+
+- **PR:** #TBD

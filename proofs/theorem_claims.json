@@ -74,7 +74,7 @@
         "abstract constant-operation verifier cost model only; not a full Groth16 succinctness/soundness or q-SDH security formalization",
         "internal/zksnark_verifier.go's genesisVK is not derived from any circuit's trusted setup, so the runtime verifier cannot yet attest to arbitrary submitted data -- see that file's own doc comment",
         "internal/zksnark_circuit_verifier.go now provides a real circuit-derived VK (a genuine groth16.Setup over a compiled MiMC preimage-knowledge circuit) closing the prior gap for a new, additive verifier path, but: (a) the Setup now uses a multi-party MPC flow (N=3 in-process contributors) but is still an in-process simulation, not a distributed ceremony over independent machines; (b) it IS wired into production call sites (internal/pyapi, internal/hybrid, internal/batch, internal/zkprover) as an additive path, while the original zero-public-input genesisVK path remains for backward compatibility; (c) the Lean model in Theorem5Cryptography.lean now has a `WeightUpdateCircuit` section modelling the full per-update circuit relation (traceability row 21), but it is a surrogate-fold model, not this circuit's MiMC algebra, and it formalizes no pairing or hardness assumption",
-        "full Groth16 succinctness/soundness/q-SDH formalization was investigated for feasibility (not attempted blind) and found intractable in bounded scope: a repo-local grep of the pinned Mathlib source (proofs/.lake/packages/mathlib, matching lakefile.lean's v4.30.0-rc2 pin) confirms real, non-stub elliptic-curve group law (Mathlib/AlgebraicGeometry/EllipticCurve/) and generic finite fields/bilinear maps exist, but there is zero pairing/Tate-Weil machinery (no hits for a cryptographic pairing, Tate pairing, or Weil pairing anywhere in Mathlib) and zero computational-hardness formalization (no discrete-log or q-SDH hardness infrastructure) -- the two pieces that actually carry Groth16's security content. The one extension that IS Mathlib-groundable without those (an explicit-extractor knowledge-soundness restatement) was assessed and rejected: it would reduce to a near-verbatim restatement of the already-proven theorem5_verifier_soundness (whose witness \u27e8proof.proof_payload, 1\u27e9 is already, in effect, a constructive extractor), adding a differently-named theorem with no new content -- exactly the kind of inflation this repo's formal-verification effort exists to avoid. Decision: keep this claim scoped as the abstract constant-operation model; do not attempt a pairing-based extension without new Mathlib pairing/hardness infrastructure landing upstream first."
+        "full Groth16 succinctness/soundness/q-SDH formalization was investigated for feasibility (not attempted blind) and found intractable in bounded scope: a repo-local grep of the pinned Mathlib source (proofs/.lake/packages/mathlib, matching lakefile.lean's v4.30.0-rc2 pin) confirms real, non-stub elliptic-curve group law (Mathlib/AlgebraicGeometry/EllipticCurve/) and generic finite fields/bilinear maps exist, but there is zero pairing/Tate-Weil machinery (no hits for a cryptographic pairing, Tate pairing, or Weil pairing anywhere in Mathlib) and zero computational-hardness formalization (no discrete-log or q-SDH hardness infrastructure) -- the two pieces that actually carry Groth16's security content. The one extension that IS Mathlib-groundable without those (an explicit-extractor knowledge-soundness restatement) was assessed and rejected: it would reduce to a near-verbatim restatement of the already-proven theorem5_verifier_soundness (whose witness ⟨proof.proof_payload, 1⟩ is already, in effect, a constructive extractor), adding a differently-named theorem with no new content -- exactly the kind of inflation this repo's formal-verification effort exists to avoid. Decision: keep this claim scoped as the abstract constant-operation model; do not attempt a pairing-based extension without new Mathlib pairing/hardness infrastructure landing upstream first."
       ],
       "lean_modules": [
         "proofs/LeanFormalization/Theorem5Cryptography.lean",
@@ -126,6 +126,19 @@
             "return 1\\.0/\\(2\\.0\\*k\\*t\\) \\+ zeta\\*zeta"
           ]
         }
+      ]
+    },
+    {
+      "id": "theorem6_seeded_weight",
+      "status": "formalized",
+      "formal_scope": "deterministic centered-16-bit truncated-PRF noise; two-layer witness relation; exact acceptance condition; completeness for derived statements; binding of SecretCommit/RoundNonce/NoiseSeed to the statement; fail-closed negative controls",
+      "lean_modules": [
+        "proofs/LeanFormalization/SeededWeightUpdate.lean"
+      ],
+      "runtime_targets": [],
+      "blocking_gaps": [
+        "Groth16/q-SDH knowledge soundness for the compiled R1CS is NOT formalized (Mathlib has no pairing/hardness machinery); supplied as an explicit external hypothesis in the production composition chain",
+        "Deterministic centered truncated-PRF noise is not Gaussian/Laplace sampling; no differential-privacy guarantee until a separate DP mechanism + accountant is machine-checked"
       ]
     }
   ]
