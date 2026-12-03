@@ -130,7 +130,7 @@
     },
     {
       "id": "theorem6_seeded_weight",
-      "status": "formalized",
+      "status": "surrogate_verified",
       "formal_scope": "deterministic centered-16-bit truncated-PRF noise; two-layer witness relation; exact acceptance condition; completeness for derived statements; binding of SecretCommit/RoundNonce/NoiseSeed to the statement; fail-closed negative controls",
       "lean_modules": [
         "proofs/LeanFormalization/SeededWeightUpdate.lean"
