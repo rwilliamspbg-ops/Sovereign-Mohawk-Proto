@@ -28,9 +28,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and tests for private witness fields and public commitment/nonce binding.
 - The legacy `WeightUpdateCircuit` implementation and proof framing remain a
   separate compatibility API.
-- Remaining limits: development-only setup, no seeded Lean relation, and no
-  Gaussian/Laplace or DP guarantee from truncated PRF noise. External review,
-  production ceremony, and DP analysis remain open.
+- Remaining limits: development-only setup, and no Gaussian/Laplace or DP
+  guarantee from truncated PRF noise. The seeded Lean relation is now
+  formalized (`SeededWeightUpdate.lean`, matrix row 49; PR #493). External
+  review, production ceremony, and DP analysis remain open.
+
+### Added - Lean formalization sync (Dec 3, 2026)
+
+- Seeded weight-update circuit relation in Lean 4 (`SeededWeightUpdate.lean`,
+  matrix row 49; PR #493): 20,981 constraints, verify 1.334 ms, prove
+  92.68 ms, 9/9 tests, no sorry. Dev-only setup; no DP guarantee.
+- `NoiseNormBound` bound into the weight-update circuit as a public,
+  circuit-verified witness, range-checked to 63 bits (PR #490); Lean negative
+  control + traceability row 21 (PR #491). Circuit numbers updated to 11,165
+  constraints, 1.703 ms verify, 55.5 ms prove.
+- `affineAdd` associative on the on-curve domain, wired into
+  `CanonicalGroupLaws` (PR #488); track-2 Edwards group laws still open.
+- `SchnorrDLHard` proved unsatisfiable (`schnorrDLHard_unsat`, PR #476);
+  `DLPHardBound` is the live hardness hypothesis and `UFCMAGame` the live
+  UF-CMA game (PR #481).
 
 ### Added - Ed25519 scalar-multiplication base cases and invariants (row 45)
 
@@ -47,11 +63,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   output, so it never manufactures a false infinity.
 - `affineScalarMulImpl_consistent` / `affineScalarMulImpl_canonical` -- every point
   the loop produces satisfies both invariants the group-law theorems need.
-- Residual gap, stated openly: associativity of `affineAdd` remains unproved. It
-  needs twisted-Edwards completeness (the denominators `1 +/- d*x1*x2*y1*y2` must be
-  non-zero for on-curve points), which rests on `d` being a non-square mod `p`.
-  Neither the closure nor the associativity identity closes with `ring`,
-  `field_simp` or `linear_combination` on the pinned Mathlib.
+- Residual gap, stated openly: associativity of `affineAdd` is now proved
+  conditionally on the on-curve domain (PR #488); the full track-2 Edwards
+  group laws remain open.
 - `#print axioms` on all results reports only `[propext, Classical.choice,
   Quot.sound]`; 0 `sorry`/`admit`.
 

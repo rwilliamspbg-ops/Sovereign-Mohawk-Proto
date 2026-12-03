@@ -13,7 +13,7 @@ Repository: [https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto](https:/
 ### Abstract
 Federated learning (FL) at scale requires aggregating model updates across multi-tier topologies while tolerating adversarial participants. A pervasive foundational assumption in hierarchical FL design is compositional safety: if every local aggregation tier enforces an honest-majority guard (e.g., Multi-Krum), the overall network inherits global Byzantine fault tolerance. In this paper, we present **Sovereign-Mohawk**, an FL architecture and Lean 4 formal development that refutes and repairs this assumption.
 
-First, we present a machine-checked negative result: a concrete counterexample in Lean 4 showing that naive deterministic composition of per-tier Multi-Krum guards fails, allowing a 60% global Byzantine leaf fraction to pass local filters under concentrated placement. Second, we formalize a probabilistic repair proving that under explicit i.i.d. Bernoulli committee sampling, the probability of any tier exceeding its Byzantine filtering threshold is strictly bounded by a Chernoff bound over rationals, verified in Lean 4 for $T = 200$ committees and $c = 50,000$ leaves per committee ($P_{\text{fail}} \le 200 \times 10^{-1000} \approx 2 \times 10^{-998}$). Third, we formalize eight core theoretical developments, including Rényi Differential Privacy (RDP) with constructivist rational logarithmic bounds, logarithmic path-depth routing, MiMC permutation polynomials over BN254 scalar fields, Robbins-Siegmund supermartingale convergence, and post-quantum cryptographic (PQC) dual-signature migration non-hijack guarantees. We further machine-check the Edwards–Montgomery–Weierstrass addition-law bridge (including the $x_3=0$ torsion case and twisted-Edwards completeness), and prove associativity of the concrete Ed25519 affine law **conditionally**, with every remaining hypothesis stated explicitly. Fourth, we couple these formal artifacts with an industrial Go production runtime and evaluate the system across multi-node Kubernetes-in-Docker (Kind) clusters (up to 500 pods), CI swarm matrices (500–1,500 nodes), and a 1,000-node simulator target under safe (10% Byzantine) and edge (35% Byzantine) adversarial regimes, demonstrating microsecond aggregation overhead ($30.63\ \mu\text{s}$), sub-400ms round latency (373 ms at 1,500 nodes), and minimal accuracy impact (1.8% gap vs. clean baseline). **Scope caveat:** the Lean development is axiom-free and sorry-free, but its results are machine-checked *about stated models and hypotheses*; the Go↔Lean correspondence is checked empirically (pinned `#eval` vectors, replayed traces), never by a machine-checked cross-language equality, because Lean cannot invoke Go source. Per-claim status is recorded in `proofs/FORMAL_TRACEABILITY_MATRIX.md` and
+First, we present a machine-checked negative result: a concrete counterexample in Lean 4 showing that naive deterministic composition of per-tier Multi-Krum guards fails, allowing a 60% global Byzantine leaf fraction to pass local filters under concentrated placement. Second, we formalize a probabilistic repair proving that under explicit i.i.d. Bernoulli committee sampling, the probability of any tier exceeding its Byzantine filtering threshold is strictly bounded by a Chernoff bound over rationals, verified in Lean 4 for $T = 200$ committees and $c = 50,000$ leaves per committee ($P_{\text{fail}} \le 200 \times 10^{-1000} \approx 2 \times 10^{-998}$). Third, we formalize eight core theoretical developments, including Rényi Differential Privacy (RDP) with constructivist rational logarithmic bounds, logarithmic path-depth routing, MiMC permutation polynomials over BN254 scalar fields, Robbins-Siegmund supermartingale convergence, and post-quantum cryptographic (PQC) dual-signature migration non-hijack guarantees. We further machine-check the Edwards–Montgomery–Weierstrass addition-law bridge (including the $x_3=0$ torsion case and twisted-Edwards completeness), and prove associativity of the concrete Ed25519 affine law **conditionally**, with every remaining hypothesis stated explicitly. Fourth, we couple these formal artifacts with an industrial Go production runtime and evaluate the system across multi-node Kubernetes-in-Docker (Kind) clusters (up to 500 pods), CI swarm matrices (500–1,500 nodes), and a 1,000-node simulator target under safe (10% Byzantine) and edge (35% Byzantine) adversarial regimes, demonstrating microsecond aggregation overhead ($30.63\ \mu\text{s}$), sub-400ms round latency (373 ms at 1,500 nodes), and minimal accuracy impact (1.8% gap vs. clean baseline). **Scope caveat:** the Lean development is sorry-free, with explicit hypotheses, but its results are machine-checked *about stated models and hypotheses*; the Go↔Lean correspondence is checked empirically (pinned `#eval` vectors, replayed traces), never by a machine-checked cross-language equality, because Lean cannot invoke Go source. Per-claim status is recorded in `proofs/FORMAL_TRACEABILITY_MATRIX.md` and
 defined by the claim-status taxonomy of §3, which separates results proved
 about a model from results measured against the runtime.
 
@@ -55,7 +55,7 @@ This paper makes eight core contributions spanning formal verification, cryptogr
 2. **Exact Rational Chernoff Repair (Theorem 1):** We prove the binomial mean from first principles in Lean 4 and establish an exponential rational Chernoff tail bound. We formally prove why polynomial Markov bounds fail at scale ($40 > 1$) and certify that the Chernoff bound bounds hierarchical failure probability below $200 \times 10^{-1000}$ **under the explicit i.i.d. Bernoulli committee-assignment model** — the scope of the result, not a guarantee about adversarial placement. We additionally attach that bound to the runtime's actual precondition: `guardThreshold c = (c-1)/2` is proved to be exactly the failure point of `n > 2f + 2`, giving a protocol-level bound on the probability that any committee refuses to run Multi-Krum.
 3. **Constructivist RDP Accounting (Theorem 2):** We formalize Rényi Differential Privacy tensorization over independent mechanisms and solve the constructive non-computability of $\ln(z)$ by proving a two-sided rational sandwich bound in Lean 4, enabling exact $(\epsilon, \delta)$-DP verification.
 4. **Wire-Format Refinement and Communication Depth (Theorem 3):** We prove an $O(d \log n)$ path-depth complexity bound and check a **formula-level** correspondence between the Lean 4 transport model and Go's IEEE-754 gradient serialization in CI — there is no machine-checked cross-language equivalence, because Lean cannot invoke Go source.
-5. **MiMC Permutation and zk-SNARK Verifiability (Theorem 5):** We prove that the MiMC round polynomial $x \mapsto (x + k + c)^5$ is injective under explicit `Nat.Prime` / `Nat.Coprime` hypotheses (the only concrete instantiation is a small-prime sanity check; BN254 exponent coprimality is discharged concretely, with `Nat.Prime r` left as an explicit hypothesis), and formalize an $O(1)$ scale-invariant Groth16 verifier cost **model** — a constant operation count, not a soundness proof. In addition, we give a **proper reduction for the Schnorr/Ed25519 identification protocol** (`SchnorrReduction.lean`): special soundness (two accepting transcripts with the same commitment and different challenges recover the key), honest-verifier zero-knowledge, and a forger-implies-discrete-log reduction modulo an explicit forking-lemma hypothesis. A full Groth16/q-SDH formalization remains out of reach: Mathlib has no pairing or computational-hardness machinery. Separately, we prove the Edwards→Montgomery→Weierstrass addition-law bridge over an arbitrary field (§12, matrix row 47): the $x_3=0$ torsion case, twisted-Edwards completeness under `IsSquare (-1)` and nonsquare $d$, and a conditional associativity theorem for the concrete `affineAdd`.
+5. **MiMC Permutation and zk-SNARK Verifiability (Theorem 5):** We prove that the MiMC round polynomial $x \mapsto (x + k + c)^5$ is injective under explicit `Nat.Prime` / `Nat.Coprime` hypotheses (instantiated at the BN254 scalar modulus as `mimcRound_bn254_injective`, with `Nat.Prime r` left as an explicit hypothesis and exponent coprimality discharged concretely), and formalize an $O(1)$ scale-invariant Groth16 verifier cost **model** — a constant operation count, not a soundness proof. In addition, we give a **proper reduction for the Schnorr/Ed25519 identification protocol** (`SchnorrReduction.lean`): special soundness (two accepting transcripts with the same commitment and different challenges recover the key), honest-verifier zero-knowledge, and a forger-implies-discrete-log reduction whose forking step is now itself proved (`SchnorrForking.lean`: `exists_fork_of_card`, `forking_extractor`, `fork_recovers_key`, matrix row 25), with the non-vacuous hardness framing running through `DLPHardBound` rather than the unsatisfiable `SchnorrDLHard`. A full Groth16/q-SDH formalization remains out of reach: Mathlib has no pairing or computational-hardness machinery. Separately, we prove the Edwards→Montgomery→Weierstrass addition-law bridge over an arbitrary field (§12, matrix row 47): the $x_3=0$ torsion case, twisted-Edwards completeness under `IsSquare (-1)` and nonsquare $d$, and a conditional associativity theorem for the concrete `affineAdd`.
 6. **Robbins-Siegmund Stochastic Convergence (Theorem 6):** We formalize non-IID SGD descent inequalities and machine-check the Robbins-Siegmund almost-supermartingale lemma, as a **deterministic** limit statement about nonnegative almost-supermartingales; stochastic convergence is a corollary under the model's conditions, not a theorem about the deployed optimizer.
 7. **PQC Migration Non-Hijack Invariants (Theorems 7 & 8):** We formalize a UF-CMA adversarial game and verify *structural* invariants of state ledger transitions across cutover epochs; the named theorems are conditional on UF-CMA hardness and on witnessed acceptance.
 8. **Grounded Swarm Evaluation & Traceability:** We evaluate the Go runtime across single-host Kind Kubernetes clusters (up to 500 pods), CI swarm matrices (500–1,500 nodes), and a 1,000-node simulator target under safe (10% Byzantine) and edge (35% Byzantine) attacks, demonstrating $30.63\ \mu\text{s}$ Multi-Krum execution, 86.4% CIFAR-10 accuracy (1.8% gap vs. clean), and sub-400ms round latencies. Claims are tracked in an automated CI traceability matrix that records each claim's status — including those that are surrogates or empirical rather than fully formalized.
@@ -133,11 +133,14 @@ claim-status taxonomy rather than leaving them implicit:
    design capacity parameter ($T=200, c=50,000$). Empirical testbed measurements are
    conducted on single-host Kind Kubernetes clusters up to 500 active pods, CI swarm
    matrices from 500 to 1,500 container nodes, and 1,000-node Python simulator runs.
-2. **Assumption boundaries.** The formalization is **axiom-free** (`#print axioms`
+2. **Assumption boundaries.** The formalization is **sorry-free, with explicit hypotheses** (`#print axioms`
    reports only Mathlib's foundation: `propext`, `Classical.choice`, `Quot.sound`).
    What remains are explicit hypotheses at each use site — `FloatOrderLaws`
-   (IEEE-754 non-NaN order), `Fact (Nat.Prime dlL)`, `SchnorrDLHard` (an explicit
-   discrete-log hardness `def`) and `Ed25519GroupLaws` (four explicit curve-model
+   (IEEE-754 non-NaN order), `Fact (Nat.Prime dlL)`, `DLPHardBound` (a
+   discrete-log hardness bound over the public key and a finite random tape, with
+   conclusion $1/N + \epsilon$ and a non-vacuity witness `dlp_hardness_nonvacuous`;
+   the earlier `SchnorrDLHard` hypothesis is now a machine-checked *unsatisfiable*
+   control, `schnorrDLHard_unsat`, not a live assumption) and `Ed25519GroupLaws` (four explicit curve-model
    laws). The Edwards↔Montgomery↔Weierstrass bridge is now proved over an
    arbitrary field, including the torsion case and completeness under
    `IsSquare (-1)` and `¬ IsSquare d`; the concrete `affineAdd` is associative
@@ -190,16 +193,24 @@ equal, and not that they agree on all inputs.
 
 ### 3.3 Axioms and hypotheses
 
-The Lean development is **axiom-free, sorry-free, and free of `native_decide`**:
+The Lean development is **sorry-free, with explicit hypotheses, and free of `native_decide`**:
 `#print axioms` over the development reports only Mathlib's foundation
 (`propext`, `Classical.choice`, `Quot.sound`). What remains are
 explicit hypotheses at each use site: `FloatOrderLaws` (IEEE-754 non-NaN order,
 §11), `Fact (Nat.Prime dlL)`, `Nat.Prime bn254Prime` for the BN254 MiMC
-instantiation (§8.2), `SchnorrDLHard` (an explicit discrete-log hardness `def`),
-and `Ed25519GroupLaws affineBase` (four explicit curve-model laws; `zeroMul` and
-`oneMul` were removed as unconsumed). For the Edwards bridge (§12), `IsSquare (-1)`
+instantiation (§8.2), `DLPHardBound` (a discrete-log hardness bound over the
+public key and a finite random tape, conclusion $1/N + \epsilon$, with the
+non-vacuity witness `dlp_hardness_nonvacuous`), and `Ed25519GroupLaws affineBase`
+(four explicit curve-model laws, now wired to a concrete `AffinePointGroupLaws`
+instance, §12; `zeroMul` and `oneMul` are now proved theorems
+`affineScalarMulImpl_zero` / `affineScalarMulImpl_one`, not hypotheses).
+The earlier `SchnorrDLHard` hardness hypothesis is **not** a live assumption:
+`schnorrDLHard_unsat` machine-checks that it is unsatisfiable (the identity
+adversary returns its input wrapped in `some`), so every theorem that took it as
+a hypothesis was vacuous; no in-code consumer of it remains. For the Edwards bridge (§12), `IsSquare (-1)`
 is proved from $p \equiv 1 \pmod 4$, and the secant, doubling, negation and
-completeness lemmas are proved axiom-free with load-bearing negative controls;
+completeness lemmas are proved sorry-free, with explicit hypotheses and with
+load-bearing negative controls;
 primality of `ed25519P` and nonsquareness of `ed25519D` are now proved as
 theorems, while the admissibility/distinctness conditions of the concrete
 associativity theorem remain explicit hypotheses. No global `axiom` is used, and no proof
@@ -217,7 +228,7 @@ uses `sorry` or `admit`. The field prime $p$ is proved; the subgroup order $L$ i
 - **The trusted setup is an in-process simulated ceremony** (`mpcSetupBN254`), not a
   distributed ceremony over independent machines. It is a development key.
 - **The SDK benchmark's advertised 10 ms figure is a `time.sleep`.** The measured
-  verification cost is 0.675 ms and proving is 38 ms (§8.4). Retraction of the
+  verification cost is 1.703 ms and proving is 55.5 ms (§8.4). Retraction of the
   stale figure across the documentation is pending.
 - **Unconditional Ed25519 group associativity is not claimed.**
   `affineAdd_associative_of_complete` is conditional on on-curve equations,
@@ -478,8 +489,9 @@ As certified above, the probability of any tier experiencing a Byzantine failure
 ## 6. Multi-Tier Rényi Differential Privacy and Constructivist Logarithm Bounds
 
 ### 6.1 Rényi Differential Privacy Formulation
-Privacy preservation is enforced using Rényi Differential Privacy (RDP) [4]. For order $\alpha > 1$, the Rényi divergence between output distributions $P$ and $Q$ induced by adjacent datasets $D, D'$ is defined as:
-$$D_\alpha(P \parallel Q) = \frac{1}{\alpha - 1} \ln \mathbb{E}_{x \sim Q}\left[\left(\frac{P(x)}{Q(x)}\right)^\alpha\right]$$
+Privacy preservation is enforced using Rényi Differential Privacy (RDP) [4]. For order $\alpha > 1$, the Rényi divergence between output distributions $P$ and $Q$ induced by adjacent datasets $D, D'$ is defined, in the convention of the Lean development (`Theorem2RDP.lean`), as:
+$$D_\alpha(P \parallel Q) = \frac{1}{\alpha - 1} \ln \sum_x \frac{Q(x)^\alpha}{P(x)^{\alpha-1}}$$
+so that the $\alpha \to 1$ limit is $\mathrm{KL}(Q \parallel P)$. **Convention note:** an earlier version of this paper stated the transposed form, $\frac{1}{\alpha-1} \ln \mathbb{E}_{x \sim Q}[(P(x)/Q(x))^\alpha]$, whose $\alpha \to 1$ limit is $\mathrm{KL}(P \parallel Q)$. PR #475 corrected the Lean definition to the single formula above for every $\alpha \ne 1$: the previous definition branched by $\alpha$ — $\alpha = 1$ used $\mathrm{KL}(P \parallel Q)$, $\alpha > 1$ used $\mathrm{KL}(Q \parallel P)$, and $\alpha < 1$ used a flipped sign that could return negative values for normalized distributions, making the definition discontinuous at order one (on the documented example the two orientations disagreed: $0.143841$ vs $0.130812$). The $\alpha = 1$ branch is now pinned to $\sum_x q(x) \log(q(x)/p(x)) = \mathrm{KL}(Q \parallel P)$ by `RenyiDivergence_at_one_eq_kl`, and continuity at order one is machine-checked by `RenyiDivergence_limit_KL_left` and `RenyiDivergence_continuousAt_one` (PR #477). The Gaussian bound and tensorization below are orientation-symmetric, so no downstream theorem changes — this is a definition-statement correction, not a proof correction.
 
 A randomized mechanism $\mathcal{M}$ satisfies $(\alpha, \epsilon)$-RDP if $D_\alpha(\mathcal{M}(D) \parallel \mathcal{M}(D')) \le \epsilon$. For a Gaussian mechanism adding noise $\mathcal{N}(0, \sigma^2 \mathbf{I})$ calibrated to $L_2$ gradient sensitivity $\Delta_2$, the privacy cost is $\epsilon_{\text{RDP}}(\alpha) = \frac{\alpha \Delta_2^2}{2 \sigma^2}$.
 
@@ -601,7 +613,7 @@ In a multi-tier hierarchy, Tier 2 (Regional) aggregators possess significant com
 We base gradient vector commitments on the MiMC hash function [20], parameterized over the BN254 elliptic curve scalar field $\mathbb{F}_r$, where:
 $$r = 21888242871839275222246405745257275088548364400416034343698204186575808495617$$
 
-The round function of MiMC computes $F(x) = (x + k + c_i)^e \pmod r$, with exponent $e = 5$. A vital security property is that $F(x)$ must be an injective permutation over $\mathbb{F}_r$. **Scope caveat:** what is machine-checked is the *general algebraic lemma* — injectivity of $y \mapsto y^e$ on $\mathbb{Z}/p$ whenever $e$ is coprime to $p-1$ — not an instantiation at the BN254 scalar field, and not a MiMC collision-resistance proof.
+The round function of MiMC computes $F(x) = (x + k + c_i)^e \pmod r$, with exponent $e = 5$. A vital security property is that $F(x)$ must be an injective permutation over $\mathbb{F}_r$. **Scope caveat:** what is machine-checked is the *general algebraic lemma* — injectivity of $y \mapsto y^e$ on $\mathbb{Z}/p$ whenever $e$ is coprime to $p-1$ — together with its instantiation at the BN254 scalar modulus (see below), not a MiMC collision-resistance proof.
 
 In `Theorem5MiMCFormalization.lean`, we formalize and machine-check the algebraic injectivity of the MiMC round function (signatures verbatim from the source):
 
@@ -648,9 +660,9 @@ theorem theorem5_constant_ops (n m : Nat) :
 
 The integrity goal of §8.1 is only meaningful if a verifier can check a
 *proof* that an update was computed honestly. `internal/zkweight_circuit.go`
-implements a gnark Groth16/BN254 circuit whose public statement is the six-element
+implements a gnark Groth16/BN254 circuit whose public statement is the seven-element
 `WeightStatement { ModelHashBefore, ModelHashAfter, DatasetCommitment,
-GradNormBound, DPEpsilon, UpdateHash }` and whose private witness is
+GradNormBound, DPEpsilon, UpdateHash, NoiseNormBound }` and whose private witness is
 `{ Gradients[8], Noise[8], TrainingSteps }`. Components are signed Q32.32
 fixed-point; the circuit range-checks each component and the norm bound.
 
@@ -660,7 +672,11 @@ field — the same permutation whose algebra is formalized in §8.2:
 1. **Model hash chain.** `MiMC(ModelHashBefore, TrainingSteps, gradients…) =
    ModelHashAfter`, binding the gradient witness to the stated prior model state.
 2. **Range and norm bound.** Per-component 64-bit range checks, then
-   $\|g\|^2 \le \mathtt{GradNormBound}^2$.
+   $\|g\|^2 \le \mathtt{GradNormBound}^2$, and the DP noise magnitude cap
+   $\sum_i \mathtt{Noise}[i]^2 \le \mathtt{NoiseNormBound}^2$, with
+   `NoiseNormBound` itself range-checked to 63 bits (PR #490; the bound was
+   previously an unconstrained private input, so a prover could claim any noise
+   magnitude).
 3. **Update hash chain.** `MiMC(DPEpsilon, TrainingSteps, gradients…+noise…,
    DatasetCommitment) = UpdateHash`, binding the published update to the DP noise,
    the DP budget and the dataset commitment.
@@ -670,9 +686,9 @@ field — the same permutation whose algebra is formalized in §8.2:
 (`DeriveWeightStatement`), not supplied as free public inputs, so a prover cannot
 choose them independently.
 
-**Measured cost** (BN254, `results/zk/weight-proof-latest.json`): 9 569 constraints,
-164-byte proof, verification **0.675 ms** (200 iterations), proving **38 ms** (mean over 20
-iterations), one-time setup 41.4 s (39 ms compile + simulated MPC ceremony).
+**Measured cost** (BN254, `results/zk/weight-proof-latest.json`): 11 165 constraints,
+164-byte proof, verification **1.703 ms** (200 iterations), proving **55.5 ms** (mean over 20
+iterations), one-time setup 76.8 s (simulated MPC ceremony).
 Verification is $O(1)$ in participant count: the aggregator's per-proof cost does
 not grow with the network, which is what makes the §8.3 cost model plausible in
 practice even though the model itself is a bookkeeping abstraction.
@@ -688,8 +704,35 @@ practice even though the model itself is a bookkeeping abstraction.
   resistance.
 - The trusted setup is the same in-process simulation noted in §8.1.
 
-**Refinement status.** Row 22 of the traceability matrix (§12) records this as
+**Refinement status.** Row 21 of the traceability matrix (§12) records this as
 `circuit_relation_modeled`, not `fully_formalized`.
+
+Since PR #492 (merged 2026-12-02), this legacy circuit is a compatibility API:
+the production path is the private-seed circuit of §8.5.
+
+### 8.5 The Production Circuit Is Private-Seed (`WeightUpdateCircuitSeeded`)
+
+Since PR #492 (merged 2026-12-02), `internal/zkprover.GnarkProver` and
+`ProduceWeightProof` use `WeightUpdateCircuitSeeded`, not the §8.4 circuit.
+The seed is private: the prover holds a `ClientSecret` and a per-round
+`NoiseSeed`, and publishes only a `SecretCommit` and a `RoundNonce`. The DP
+noise is derived *in-circuit* from `MiMC(ClientSecret, RoundNonce)` — caller-supplied
+noise is rejected — and seeded proofs travel in a distinct versioned envelope
+whose public inputs are the commitment and nonce, so aggregator verification
+dispatches by envelope.
+
+PR #493 (merged 2026-12-03) adds the Lean relation (`SeededWeightUpdate.lean`,
+matrix row 49): **20,981 constraints, verification 1.334 ms, proving 92.68 ms**
+(`results/zk/weight-proof-seeded-latest.json`), 9/9 tests, no `sorry`.
+
+**Limits, stated plainly.** The setup is **dev-only**: an in-process MPC
+simulation, not a distributed ceremony — production needs a real MPC Phase-2 or
+a Universal SRS. There is **no DP guarantee** for the seeded circuit: the
+truncated-PRF noise is deterministic, centered 16-bit noise, not
+Gaussian/Laplace, so no $(\epsilon, \delta)$-DP claim follows from it. And as
+with §8.4, Groth16 soundness is an external hypothesis, not a formalized
+result. The seeded circuit therefore proves *integrity of the update computation*,
+not privacy of the update.
 
 ---
 
@@ -734,10 +777,33 @@ To defend against "store-now, decrypt-later" adversaries possessing future crypt
 * **Ledger Continuity:** State ledger transitions require epoch-enforced dual signatures (ECDSA + ML-DSA).
 
 ### 10.2 UF-CMA Adversarial Security Model
-In `Theorem7PQCMigrationContinuity.lean` and `Theorem8DualSignatureNonHijack.lean`, we formalize an existential unforgeability under chosen-message attack (UF-CMA) game [29].
+The live UF-CMA game is `UFCMAGame.lean` (PR #481), which replaced an earlier
+formulation whose hardness hypothesis turned out to be vacuous (see below). In
+`UFCMAGame`, the signing oracle generates the query trace itself
+(`generatedTrace`): the adversary cannot supply its own trace, so a
+reject-all verifier cannot pass by construction. The game carries explicit
+completeness (`Complete`, with `honest_sig_accepted` proving honest signatures
+are accepted and are not forgeries) and an exact rational forgery bound over
+finite random tapes (`winProb`, `UFCMA`), with `reject_all_not_complete` and
+`reject_all_not_ufcma` as the negative controls that a trivial verifier fails
+both completeness and unforgeability. The structural ledger invariants of
+§10.3 are stated against this game.
 
-> **Definition 3 (PQC Unforgeability):** An adversary $\mathcal{A}$ with oracle access to signing oracle $\mathcal{O}$ cannot construct a valid PQC signature on an unqueried message:
-> $$\forall m, \quad m \notin \mathcal{Q}_{\text{queries}} \implies \text{Verify}(\text{pk}_{\text{pqc}}, m, \mathcal{A}^{\mathcal{O}}(m)) = \texttt{false}$$
+> **Definition 3 (UF-CMA, `UFCMAGame.lean`):** A signature scheme is
+> $(\epsilon)$-UF-CMA-secure if, for every adversary over a finite random
+> tape, the exact rational probability that it forges a valid signature on an
+> unqueried message is at most $\epsilon$ — where the queried messages are the
+> oracle-generated trace, and the scheme is required to be complete.
+
+**Negative control — the earlier formulation.** The previous game
+(`Theorem7PQCMigrationContinuity.lean`) stated unforgeability as
+`pqcUnforgeable`: no valid signature exists for *any* unqueried message, with
+no completeness requirement. `pqcUnforgeable_forces_reject_all` machine-checks
+that any scheme satisfying that definition rejects *every* signature — so the
+old reduction's hypothesis was satisfiable only by a useless scheme, and the
+reduction was vacuous as a security statement. The old `pqcUnforgeable`
+formulation is retained only as that negative control; it is not a live
+hypothesis anywhere in the development.
 
 ### 10.3 Machine-Checked Non-Hijack Invariants
 We model the ledger migration lifecycle through three explicit phases: `preEpoch`, `cutover`, and `postEpoch`. We define the safety predicate:
@@ -757,7 +823,7 @@ theorem ledger_cutoverToPost_requires_pqc_query
     auth.pqcSigned = true := by ...
 ```
 
-As proved above, `pqc_hardness_blocks_unwitnessed_acceptance` verifies that a compromise of legacy ECDSA keys cannot bypass post-epoch acceptance checks *within the formal model*; the invariant is conditional on UF-CMA hardness and on acceptance being witnessed.
+As proved above, `pqc_hardness_blocks_unwitnessed_acceptance` verifies that a compromise of legacy ECDSA keys cannot bypass post-epoch acceptance checks *within the formal model*; the invariant is conditional on UF-CMA hardness and on acceptance being witnessed. Read with the §10.2 negative control: the hardness hypothesis in the form stated here (`pqcUnforgeable`) is vacuous — the live content is the structural invariant (`ledger_cutoverToPost_requires_pqc_query`, which needs no hardness hypothesis) together with the `UFCMAGame` of §10.2, where completeness is explicit and reject-all fails.
 
 ---
 
@@ -803,6 +869,18 @@ reports only Mathlib's foundation (`propext`, `Classical.choice`,
 `Quot.sound`) — the eight laws appear as the theorem's explicit argument, not
 as axioms in its proof tree.
 
+Two further restrictions, machine-checked in PR #474, narrow what the bridge
+can say. First, the `lt_iff` bridge is restricted to the **four finite testbed
+scores**: it is not a bridge for arbitrary `Float` inputs. The negative control
+`unrestricted_lt_iff_uninhabited` proves why — `NaN` is incomparable with every
+score, so a semantics for `NaN` would have to equal both 5 and 2 at once, and
+the unrestricted bridge is uninhabited. Second, `FloatOrderLaws.le_antisymm`
+cannot distinguish $+0.0$ from $-0.0$ (`float_signed_zero_mutual_le`): the two
+signed zeroes are mutually `≤` without being equal. In practice the laws are
+applied only to sums of squared distances, which are non-negative finite
+values, so neither restriction bites the Multi-Krum use site — but neither may
+be dropped from the statement of the hypothesis.
+
 Under this single explicit assumption, we machine-check that our inductive
 Multi-Krum implementation selects the unique minimum score pair and matches
 the single-element argmin:
@@ -821,7 +899,7 @@ longer axioms.
 
 ## 12. Master Formal Traceability Matrix
 
-Every theoretical claim presented in this paper is tracked in our machine-readable formal traceability matrix (`FORMAL_TRACEABILITY_MATRIX.md`), which is the **authoritative** registry (47 main rows, each with its scope notes and negative controls). Table 4 presents the headline inventory connecting each claim to its Lean 4 module, core machine-checked theorems, Go implementation, runtime test evidence, and epistemic status; where a summary row and the matrix differ, the matrix wins.
+Every theoretical claim presented in this paper is tracked in our machine-readable formal traceability matrix (`FORMAL_TRACEABILITY_MATRIX.md`), which is the **authoritative** registry (49 main rows, each with its scope notes and negative controls). Table 4 presents the headline inventory connecting each claim to its Lean 4 module, core machine-checked theorems, Go implementation, runtime test evidence, and epistemic status; where a summary row and the matrix differ, the matrix wins.
 
 | # | Claim Description | Lean Module | Key Machine-Checked Theorems | Go Implementation / Test Suite | Epistemic Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -832,26 +910,28 @@ Every theoretical claim presented in this paper is tracked in our machine-readab
 | **5** | Constructivist Rational Log Bounds | `Refinement/RDPLogBound.lean` | `rdpLog_sandwich`, `rdpToApproxDP_bound`, `epsUpperRat` | `test/rdp_conversion_bound_test.go` | Fully Formalized (Rational Sandwich) |
 | **6** | Hierarchical Path Depth $O(d \log n)$ | `Theorem3Communication.lean` | `hierarchical_comm_complexity`, `theorem3_lower_bound_match` | `internal/federation/router.go` | `fully_formalized` as a **path-depth proxy**; total bytes remain model-dependent |
 | **7** | Wire Format Serialization Equivalence | `Refinement/Transport.lean` | `hierarchicalProtocol_totalBytes_eq`, `transport_impl_exact` | `test/transport_byte_size_test.go` | `fixed_vacuous_stub`; **formula-level** correspondence only — no machine-checked cross-language equality (Lean cannot invoke Go source) |
-| **8** | Redundancy & Correlated Stragglers | `Theorem4StragglerResilience.lean` | `correlated_recovers_independent`, `adversarial_cannot_fail` | `internal/straggler_resilience.go` | Model Verified |
+| **8** | Redundancy & Correlated Stragglers | `Theorem4StragglerResilience.lean` | `correlatedFailureProb`, `correlated_recovers_independent`, `adversarial_cannot_fail` | `internal/straggler_resilience.go` | Model Verified; PR #467 (F8) corrected the correlated-failure probability to $P(\text{all } r \text{ fail}) = \rho\cdot p + (1-\rho)\cdot p^r$, replacing $r\cdot p^r$ |
 | **9** | Probabilistic Liveness Chernoff Bounds | `Theorem4ChernoffBounds.lean` | `theorem4_chernoff_bounds`, `theorem4_union_bound` | `test/liveness_quorum_test.go` | `model_verified` — proved about an explicit probability model, not the deployed runtime |
 | **10** | Scale-Invariant Groth16 Verifier Cost | `Theorem5Cryptography.lean` | `theorem5_constant_ops`, `theorem5_verifier_soundness` | `internal/zksnark_verifier.go::VerifyProof` | `model_verified` — constant-operation **model**; `theorem5_verifier_soundness` is a structural statement about the toy `verify` function, **not** a Groth16 soundness proof |
-| **11** | MiMC Round Injectivity (general algebraic lemma) | `Theorem5MiMCFormalization.lean` | `pow_injective`, `mimcRound_injective` | `circuits/mimc.go::MiMCHash` | Conditional on `Nat.Prime p` / `Nat.Coprime e (p-1)`; only instantiated at p=7. **BN254 is not instantiated**; this is not a MiMC collision-resistance proof |
+| **11** | MiMC Round Injectivity (general algebraic lemma) | `Theorem5MiMCFormalization.lean` | `pow_injective`, `mimcRound_injective`, `mimcRound_bn254_injective` | `circuits/mimc.go::MiMCHash` | Conditional on `Nat.Prime p` / `Nat.Coprime e (p-1)`; instantiated at the BN254 scalar modulus (`mimcRound_bn254_injective`), with `Nat.Prime r` an explicit hypothesis and coprimality discharged concretely (the p=7 instance remains as a sanity check); this is not a MiMC collision-resistance proof |
 | **12** | Robbins-Siegmund Supermartingale Limit | `RobbinsSiegmundDeterministic.lean` | `robbins_siegmund_limit_zero` | `internal/convergence.go` | `measure_theoretic_verified` — deterministic limit lemma about nonnegative almost-supermartingales; stochastic convergence is a corollary under the model's conditions |
-| **13** | PQC Migration Dual-Signature Continuity | `Theorem7PQCMigrationContinuity.lean` | `theorem7_dual_signature_continuity`, `pqc_hardness_blocks` | `internal/token/migration_signatures.go` | Structural continuity; the separate hardness reduction (`pqc_hardness_blocks_unwitnessed_acceptance`) is sound **only when the acceptance bit is witnessed** |
+| **13** | PQC Migration Dual-Signature Continuity | `Theorem7PQCMigrationContinuity.lean` | `theorem7_dual_signature_continuity`, `pqc_hardness_blocks` | `internal/token/migration_signatures.go` | Structural continuity; the separate hardness reduction (`pqc_hardness_blocks_unwitnessed_acceptance`) is sound **only when the acceptance bit is witnessed**, and its `pqcUnforgeable` hypothesis is now a proved-vacuous negative control (`pqcUnforgeable_forces_reject_all`, §10.2) — the live game is `UFCMAGame` |
 | **14** | Post-Epoch Non-Hijack Invariant | `Theorem8DualSignatureNonHijack.lean` | `ledger_cutoverToPost_requires_pqc_query`, `theorem8_non_hijack` | `internal/token/settlement.go::SettlePayout` | Structural invariant; `theorem8_no_hijack_possible` is **definitionally vacuous** in its case analysis (see matrix row 9); the hardness reduction carries the same witnessed-acceptance caveat |
 | **15** | Float Multi-Krum Selection Equivalence | `Refinement/MultiKrum.lean` | `multiKrumSelectManyImpl_one_eq_multiKrumSelectImpl` | `test/multikrum_lean_correspondence_test.go` | `surrogate_verified` under the explicit `FloatOrderLaws` hypothesis (the eight former global axioms are now one structure, passed per theorem — #316) |
 | **16** | Multi-Krum aggregated SGD converges a.s. to the optimum under a Robbins-Monro diminishing step size | `MultiKrumConvergence.lean` | `mkAggregate`, `mkAggregate_deviation_sq_le`, `mkAggregate_deviation_sq_le_split`, `multikrum_descent_inequality`, `summable_diminishingStep_sq`, `not_summable_diminishingStep`, `multikrum_convergence_ae` | `internal/multikrum.go::MultiKrumAggregate` (definition-level correspondence; Lean cannot invoke Go) | `measure_theoretic_verified`; real a.s. convergence via `supermartingale_convergence_ae`; **not** a statement about the deployed binary |
 | **17** | Corrected hierarchical composition, and a probabilistic bound on the runtime's `n > 2f+2` precondition under a stated i.i.d. Bernoulli network model | `ProtocolSafety.lean` | `HTree.fractionSafe`, `HTree.fractionSafe_node_of_forall`, `hierarchical_counterexample_safeButFractionUnsafe`, `guardThreshold`, `guardThreshold_correct`, `multikrum_guard_failure_prob`, `multikrum_guard_failure_deployment_scale` | `internal/multikrum.go` (the `n <= 2f+2` rejection and `neighbors = n-f-2` derivation) | `fully_formalized` (counting) and `model_verified` (probabilistic) |
-| **18** | Proper reduction for the Schnorr/Ed25519 identification protocol: special soundness, HVZK, and a forger-implies-discrete-log reduction modulo an explicit forking step | `SchnorrReduction.lean` | `schnorrAccept`, `schnorr_completeness`, `schnorr_special_soundness`, `schnorr_hvzk_simulation`, `schnorr_hvzk_commitment_bijective`, `ForkingStep`, `forger_implies_dlog` | `proofs/DiscreteLogReduction.lean::recovery_yields_secret` (the same extractor for the Ed25519 nonce-reuse attack); `internal/zksnark_verifier.go` is a different, weaker construction | `fully_formalized` (group algebra); the forking step is an explicit hypothesis, not a theorem |
+| **18** | Proper reduction for the Schnorr/Ed25519 identification protocol: special soundness, HVZK, and a forger-implies-discrete-log reduction with the forking step now proved | `SchnorrReduction.lean`, `SchnorrForking.lean` | `schnorrAccept`, `schnorr_completeness`, `schnorr_special_soundness`, `schnorr_hvzk_simulation`, `schnorr_hvzk_commitment_bijective`, `ForkingStep`, `forger_implies_dlog`, `exists_fork_of_card`, `forking_extractor`, `fork_recovers_key` | `proofs/DiscreteLogReduction.lean::recovery_yields_secret` (the same extractor for the Ed25519 nonce-reuse attack); `internal/zksnark_verifier.go` is a different, weaker construction | `fully_formalized` (group algebra); the forking step is now a proved lemma, not a hypothesis (matrix row 25); the non-vacuous hardness framing runs through `DLPHardBound`, and row 25's security statement is still phrased under `SchnorrDLHard` |
 
-| **19** | Ed25519 UF-CMA, composed from four proved pieces | `Ed25519UF_CMASecurity.lean` | `ed25519_ufcma_security`, `verificationEquation_iff_ModEq`, `ed25519_two_equations_recover` | `proofs/Ed25519Test.lean` (RFC 8032 vectors), `internal/token/migration_signatures.go` | `fully_formalized` (capstone composition); the four curve group laws remain an **explicit hypothesis**, and each has a concrete violator |
+| **19** | Ed25519 UF-CMA, composed from four proved pieces | `Ed25519UF_CMASecurity.lean` | `ed25519_ufcma_security`, `verificationEquation_iff_ModEq`, `ed25519_two_equations_recover` | `proofs/Ed25519Test.lean` (RFC 8032 vectors), `internal/token/migration_signatures.go` | `fully_formalized` (capstone composition); the four curve group laws are now supplied by the concrete `AffinePointGroupLaws` instance (`canonicalGroupLaws_of_AffinePointGroupLaws`, PR #488), with `injective` restricted to canonical exponents $[0, L)$ — the unrestricted form is false for the 256-bit implementation; capstone hardness is now `DLPHardBoundAt`, not the unsatisfiable `SchnorrDLHard` |
 | **20** | Measure-theoretic Rényi divergence; the Gaussian bound **derived** | `RenyiDivergenceMeasure.lean` | `gaussianRDP_integral`, `gaussianRDPBound_measure` | `internal/rdp_accountant.go` | `α·Δ²/(2σ²)` **derived** from a proved completed-square integral; no residual hypothesis beyond `σ ≠ 0`, `α ≠ 1`. Supersedes the earlier existence witness / axiom bridge |
 | **21** | Rényi divergence over a product measure | `RenyiDivergenceCompose.lean` | `renyiDivergenceMeasure_prod`, `gaussianRDPMeasure_two_rounds` | `test/rdp_accountant_property_test.go` | `fully_formalized` (independent / product-measure composition); adaptive composition **not** covered |
 | **22** | Bounded-query programmed random oracle: rewind bound | `RenyiDivergenceBoundedRO.lean` | `roForkProb_ge`, `roCount_sum`, `sum_sq_div_card_le` | — (no runtime caller; a finite abstraction) | `fully_formalized` for a **fixed / non-adaptive** query schedule; adaptive query histories **not** modelled; not yet a statement about the Ed25519 UF-CMA game |
 | **23** | Diagonal multivariate Gaussian RDP | `RenyiDivergenceMultivariate.lean` | `gaussianRDPMeasure_diagonal` | `internal/rdp_accountant.go` | `fully_formalized` for **diagonal** `Σ` (independent coordinates); the general correlated case needs an affine change-of-variables lemma and is **not** implied |
-| **24** | Edwards→Montgomery→Weierstrass addition-law bridge and the concrete Ed25519 affine law | `EdwardsWeierstrassBridge.lean`, `EdwardsAdditionLaws.lean`, `MontgomeryEdwardsAdditionCompat.lean`, `Ed25519CurveGroupLaw.lean` | `edAdd_toMont_eq_montAdd`, `edwardsToMont_eq_montDouble`, `montgomery_tangent_double_v`, `montAdd_v_eq_zero_of_u_eq_zero`, `edwards_denoms_ne_zero`, `edwardsAddCompat_of_complete`, `edAddField_associative_of_complete`, `edAddField_associative_double_of_complete`, `affineAdd_assoc_identity_right`, `affineAdd_zmod_eq_edAddField_of_onCurve`, `affineAdd_associative_of_complete` | `proofs/Ed25519Test.lean` (RFC 8032 vectors) | `group_law_partially_formalized`: field-level secant/doubling compatibility, completeness, and conditional associativity (including the doubling and identity exceptional cases) are proved axiom-free; concrete associativity is conditional, **not** unconditional (§3.4, matrix row 47) |
+| **24** | Edwards→Montgomery→Weierstrass addition-law bridge and the concrete Ed25519 affine law | `EdwardsWeierstrassBridge.lean`, `EdwardsAdditionLaws.lean`, `MontgomeryEdwardsAdditionCompat.lean`, `Ed25519CurveGroupLaw.lean` | `edAdd_toMont_eq_montAdd`, `edwardsToMont_eq_montDouble`, `montgomery_tangent_double_v`, `montAdd_v_eq_zero_of_u_eq_zero`, `edwards_denoms_ne_zero`, `edwardsAddCompat_of_complete`, `edAddField_associative_of_complete`, `edAddField_associative_double_of_complete`, `affineAdd_assoc_identity_right`, `affineAdd_zmod_eq_edAddField_of_onCurve`, `affineAdd_associative_of_complete`, `affineAdd_assoc_onCurve` | `proofs/Ed25519Test.lean` (RFC 8032 vectors) | `group_law_partially_formalized`: field-level secant/doubling compatibility, completeness, and conditional associativity (including the doubling and identity exceptional cases) are proved sorry-free, with explicit hypotheses; concrete associativity is conditional, **not** unconditional (§3.4, matrix row 47). PR #488 wires 3 concrete group laws + 4 canonical-exponent laws into `CanonicalGroupLaws` via `affineAdd_associative_of_complete` on the on-curve domain (y≠1, x≠0); **track-2 (full Edwards group laws) is still open** |
+| **25** | Weight-update circuit (`WeightUpdateCircuit`, legacy) with public DP noise cap | `Theorem5Cryptography.lean`, `internal/zkweight_circuit.go` | `WeightStatement`, `WeightPublicInputs`, `deriveWeightStatement`, `theorem_weight_noise_norm_bound_out_of_range_rejected` | `results/zk/weight-proof-latest.json` (11,165 constraints, 1.703 ms verify, 55.5 ms prove); `zkweight_circuit_test.go` | `circuit_relation_modeled` (matrix row 21); `NoiseNormBound` is a public, circuit-verified witness, range-checked to 63 bits, with the circuit enforcing $\sum_i \mathtt{Noise}[i]^2 \le \mathtt{NoiseNormBound}^2$ (PR #490; Lean negative control + traceability row 21, PR #491). Honest-locus inhabitancy remains open pending the WeightRelation decomposition (Theorem 5C/D). Legacy circuit since #492 — kept as a compatibility API |
+| **26** | Private-seed weight-update circuit (`WeightUpdateCircuitSeeded`), the production path | `SeededWeightUpdate.lean`, `internal/zkweight_seeded_circuit.go` | `SeededWeightRelation`, `seededWeight_relation_of_derived`, `seededWeight_completeness`, `seededWeight_secret_commitment_determined` | `results/zk/weight-proof-seeded-latest.json` (20,981 constraints, 1.334 ms verify, 92.68 ms prove); seeded proof/verification tests, 9/9 | `circuit_relation_modeled` (matrix row 49); private `ClientSecret`/`NoiseSeed`, public `SecretCommit`/`RoundNonce`, noise derived in-circuit from `MiMC(ClientSecret, RoundNonce)` (PR #492 merged; Lean relation PR #493). **Limits:** dev-only setup (in-process MPC simulation); **no DP guarantee** (truncated-PRF noise is deterministic, centered 16-bit, not Gaussian/Laplace); Groth16 soundness is an external hypothesis |
 
-*Table 4: Headline Formal Traceability Matrix. The authoritative registry is `FORMAL_TRACEABILITY_MATRIX.md` (47 main rows), which carries the per-claim scope notes and negative controls.*
+*Table 4: Headline Formal Traceability Matrix. The authoritative registry is `FORMAL_TRACEABILITY_MATRIX.md` (49 main rows), which carries the per-claim scope notes and negative controls.*
 
 ---
 
@@ -914,11 +994,11 @@ We measure round completion latencies across scaled container swarm configuratio
 Total aggregation latency scales smoothly from 145 ms at 500 nodes to 373 ms at 1,500 nodes. Hierarchical distribution successfully prevents central bottlenecks, keeping total round completion well under the network synchrony bound $\Delta_2 = 150\text{ s}$.
 
 ### 13.5 Runtime Component Microbenchmarks
-Table 7 reports single-core microbenchmark timings measured on a dedicated AMD EPYC 7763 core. The Groth16 row is the exception: it is the measured cost of the real circuit from `results/zk/weight-proof-latest.json` (9 569 constraints, 164-byte proof, 200 verify iterations), not an EPYC microbenchmark.
+Table 7 reports single-core microbenchmark timings measured on a dedicated AMD EPYC 7763 core. The Groth16 row is the exception: it is the measured cost of the real circuit from `results/zk/weight-proof-latest.json` (11 165 constraints, 164-byte proof, 200 verify iterations), not an EPYC microbenchmark.
 
 | Runtime Operation | Mean Latency | Median | Throughput |
 | :--- | :--- | :--- | :--- |
-| **Groth16 Verification (BN254, 9 569 constraints)** | $0.675\text{ ms}$ | not recorded | $1{,}482\text{ ops/s}$ |
+| **Groth16 Verification (BN254, 11 165 constraints)** | $1.703\text{ ms}$ | not recorded | $587\text{ ops/s}$ |
 | **Multi-Krum Aggregation ($N=100$)** | $30.63\ \mu\text{s}$ | $25.20\ \mu\text{s}$ | $32,648\text{ ops/s}$ |
 | **Gradient Compression (1MB FP32)** | $995.70\ \mu\text{s}$ | $944.57\ \mu\text{s}$ | $1,004\text{ ops/s}$ |
 | **Hybrid KEX (ML-KEM-768)** | $142.10\ \mu\text{s}$ | $138.00\ \mu\text{s}$ | $7,037\text{ ops/s}$ |
@@ -926,7 +1006,7 @@ Table 7 reports single-core microbenchmark timings measured on a dedicated AMD E
 
 *Table 7: Production Runtime Component Microbenchmarks on AMD EPYC 7763.*
 
-Multi-Krum aggregation executes in just $30.63\ \mu\text{s}$ for $N=100$ vectors ($32,648\text{ ops/s}$), demonstrating that statistical filtering incurs negligible overhead in Go. Groth16 verification processes $94.8\text{ proofs/s}$ per dedicated CPU core.
+Multi-Krum aggregation executes in just $30.63\ \mu\text{s}$ for $N=100$ vectors ($32,648\text{ ops/s}$), demonstrating that statistical filtering incurs negligible overhead in Go. Groth16 verification processes about $587\text{ proofs/s}$ per dedicated CPU core (Table 7).
 
 ---
 
@@ -969,7 +1049,17 @@ We explicitly record technical limitations and open gaps:
    by a kernel-checked Jacobi-symbol computation (`norm_num` on `fastJacobiSym`).
    The concrete associativity theorem remains conditional on on-curve,
    canonical, branch and distinctness hypotheses, not a full
-   group law for the implementation.
+   group law for the implementation. PR #488 wires the concrete instance into
+   `CanonicalGroupLaws`, but **track-2 — the full Edwards group laws — is still
+   open**.
+7. **Seeded production circuit (§8.5):** the setup is dev-only (an in-process
+   MPC simulation; production needs a real MPC Phase-2 or a Universal SRS),
+   and the seeded circuit carries **no DP guarantee** — its truncated-PRF noise
+   is deterministic, centered 16-bit noise, not Gaussian/Laplace.
+8. **Float bridge scope (§11.3):** the `lt_iff` bridge is restricted to the four
+   finite testbed scores (the unrestricted bridge is machine-checked
+   uninhabited), and `le_antisymm` cannot distinguish $+0.0$ from $-0.0$;
+   the laws are applied only to sums of squared distances.
 
 ---
 
