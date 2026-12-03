@@ -201,19 +201,42 @@ func (c *WeightUpdateCircuit) Define(api frontend.API) error {
 	return nil
 }
 
+// weightFixedPointLimit is the exclusive upper bound on the magnitude of a
+// real-valued component, in real units. It is 2^31 exactly (a power of two, so
+// it is representable exactly in float64 and the comparison is exact).
+//
+// Scaling by 2^32 maps 2^31 to exactly 2^63, which is NOT a representable
+// int64 component: the circuit range-checks the component to
+// -2^63 <= component < 2^63, and int64(2^63) overflows to math.MinInt64.
+// Hence the representable real-valued range is the OPEN interval |v| < 2^31,
+// and both +2^31 and -2^31 must be rejected.
+const weightFixedPointLimit = 1 << 31
+
 // EncodeFixedPoint converts a real-valued gradient/noise component into a
 // signed Q32.32 fixed-point integer suitable for the circuit. NaN and infinities
-// are rejected; magnitudes beyond 2^31 are rejected because the circuit's
+// are rejected; magnitudes at or beyond 2^31 are rejected because the circuit's
 // 64-bit range check would fail.
+//
+// The bound is checked against 2^31 exactly rather than against
+// float64(math.MaxInt64): the latter rounds up to 2^63, so a comparison of
+// the form scaled > limit admits the overflowing boundary value 2^63 and
+// int64(2^63) wraps to math.MinInt64. The scaled value is then converted
+// losslessly through big.Float so the int64 range check is exact as well.
 func EncodeFixedPoint(v float64) (*big.Int, error) {
 	if math.IsNaN(v) || math.IsInf(v, 0) {
 		return nil, fmt.Errorf("fixed-point: non-finite value %v", v)
 	}
+	if v <= -weightFixedPointLimit || v >= weightFixedPointLimit {
+		return nil, fmt.Errorf("fixed-point: %v out of range: |v| must be < 2^31", v)
+	}
 	scaled := math.Round(v * float64(int64(1)<<WeightFixedPointShift))
-	if scaled > math.MaxInt64 || scaled < math.MinInt64 {
+	// scaled is integral, so the big.Float conversion is exact; this avoids
+	// the float64 rounding that makes a direct int64 comparison unsafe.
+	scaledInt, _ := new(big.Float).SetFloat64(scaled).Int(nil)
+	if scaledInt.Cmp(big.NewInt(math.MinInt64)) < 0 || scaledInt.Cmp(big.NewInt(math.MaxInt64)) > 0 {
 		return nil, fmt.Errorf("fixed-point: %v overflows int64 after scaling", v)
 	}
-	return big.NewInt(int64(scaled)), nil
+	return scaledInt, nil
 }
 
 // fieldElement canonicalizes v into [0, p). A nil component means zero, so a

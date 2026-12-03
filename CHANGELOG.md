@@ -17,6 +17,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Trace validators (RDPAccountant, HierarchicalBFT) verified on real traces.
 
 ## [Unreleased]
+### Security - Seeded ZK derivation fixed (see `docs/ZK_SEEDED_PRIVACY_ADVISORY.md`)
+- The seeded weight-update derivation was length-extendable: the public
+  `SecretCommit = MiMC(ClientSecret)` was exactly the MiMC chaining state of the
+  private `NoiseSeed = MiMC(ClientSecret, RoundNonce)`, so any observer of the
+  public proof envelope could reproduce the private noise seed. Replaced by
+  domain-separated, secret-last derivations
+  (`SecretCommit = MiMC(COMMIT_TAG, ClientSecret)`,
+  `NoiseSeed = MiMC(SEED_TAG, RoundNonce, ClientSecret)`,
+  `component_i = MiMC(COMPONENT_TAG, i, NoiseSeed)`).
+- Compatibility break: the seeded proof envelope version byte was bumped 1 -> 2.
+  Version-1 seeded proofs are **rejected**, not reinterpreted; they do not
+  verify against the current verifier.
+- Hybrid verifier hardening: the STARK back-end assurance class is explicit,
+  and the request-selected `ModeAny`/`ModePreferSNARK` policies can no longer
+  accept a proof set through a simulated hash-commitment STARK backend.
+- Legacy `genesisVK` verifier: fail-closed production guard
+  (`GenesisVKVerifierStatus().ValidateProduction()`).
+- `EncodeFixedPoint`: the `2^31` magnitude boundary is now rejected exclusively
+  and the conversion to `int64` is exact.
+
 ### Changed - Private-seed ZK production path
 
 - `internal/zkprover.GnarkProver` and `ProduceWeightProof` use the separate
@@ -28,16 +48,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and tests for private witness fields and public commitment/nonce binding.
 - The legacy `WeightUpdateCircuit` implementation and proof framing remain a
   separate compatibility API.
-- Remaining limits: development-only setup, and no Gaussian/Laplace or DP
-  guarantee from truncated PRF noise. The seeded Lean relation is now
-  formalized (`SeededWeightUpdate.lean`, matrix row 49; PR #493). External
-  review, production ceremony, and DP analysis remain open.
+- Remaining limits: development-only setup, a Lean seeded relation stated over
+  a SURROGATE hash model (structural statements about the tagged, secret-last
+  chains, with a negative control for the removed shape, but no hardness
+  hypothesis and therefore no machine-checked security proof for MiMC), and no
+  Gaussian/Laplace or DP guarantee from truncated PRF noise. External review,
+  production ceremony, and DP analysis remain open.
 
 ### Added - Lean formalization sync (Dec 3, 2026)
 
 - Seeded weight-update circuit relation in Lean 4 (`SeededWeightUpdate.lean`,
   matrix row 49; PR #493): 20,981 constraints, verify 1.334 ms, prove
-  92.68 ms, 9/9 tests, no sorry. Dev-only setup; no DP guarantee.
+  92.68 ms, 9/9 tests, no sorry. Dev-only setup; no DP guarantee. (Those
+  measurements are PR #493's snapshot of the pre-domain-separation circuit;
+  the tracked seeded benchmark artifact has since been regenerated for the
+  tagged derivation - see the security entry above.)
 - `NoiseNormBound` bound into the weight-update circuit as a public,
   circuit-verified witness, range-checked to 63 bits (PR #490); Lean negative
   control + traceability row 21 (PR #491). Circuit numbers updated to 11,165

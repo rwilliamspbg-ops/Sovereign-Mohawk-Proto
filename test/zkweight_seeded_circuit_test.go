@@ -51,7 +51,7 @@ func seededWeightFixture() (internal.WeightSeededPublicInputs, internal.WeightSe
 func seededProverFixture(t *testing.T) (zkprover.PublicInputs, zkprover.PrivateInputs, *big.Int) {
 	t.Helper()
 	secret := new(big.Int).Lsh(big.NewInt(1), 200)
-	commit, err := internal.MiMCFields(secret)
+	commit, err := internal.SeededSecretCommit(secret)
 	if err != nil {
 		t.Fatalf("derive SecretCommit: %v", err)
 	}
@@ -148,7 +148,7 @@ func TestWeightUpdateCircuitSeeded_SecretAndSeedArePrivate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("derive statement: %v", err)
 	}
-	seed, err := internal.MiMCFields(secret, in.RoundNonce)
+	seed, err := internal.SeededNoiseSeed(secret, in.RoundNonce)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -254,9 +254,9 @@ func TestDeriveWeightNoiseFromSeed_CenteredBitRange(t *testing.T) {
 //
 // What the circuit actually constrains (internal/zkweight_seeded_circuit.go):
 //
-//	raw_i     = MiMC(NoiseSeed, i)
+//	raw_i     = MiMC(COMPONENT_TAG, i, NoiseSeed)
 //	noise_i   = low16(raw_i) - 2^15          in [-2^15, 2^15-1]
-//	NoiseSeed = MiMC(ClientSecret, RoundNonce)
+//	NoiseSeed = MiMC(SEED_TAG, RoundNonce, ClientSecret)
 //	sum(noise_i^2) <= NoiseNormBound^2       (integer inequality, 63-bit cap)
 //
 // NoiseNormBound is a magnitude ceiling on the squared L2 norm of that
@@ -293,10 +293,10 @@ func TestWeightProofSeeded_DPBoundaryBoundStructure(t *testing.T) {
 		t.Fatalf("dataset commitment must be non-zero (circuit constraint)")
 	}
 
-	// The noise seed is MiMC(ClientSecret, RoundNonce), a different MiMC
-	// invocation from the public SecretCommit = MiMC(ClientSecret). The two
-	// chains must not coincide.
-	seed, err := internal.MiMCFields(secret, statement.RoundNonce)
+	// The noise seed is MiMC(SEED_TAG, RoundNonce, ClientSecret), a different
+	// MiMC invocation from the public SecretCommit =
+	// MiMC(COMMIT_TAG, ClientSecret). The two chains must not coincide.
+	seed, err := internal.SeededNoiseSeed(secret, statement.RoundNonce)
 	if err != nil {
 		t.Fatalf("derive seed: %v", err)
 	}
@@ -317,8 +317,8 @@ func TestWeightProofSeeded_DPBoundaryBoundStructure(t *testing.T) {
 			t.Fatalf("derive noise[%d]: %v", i, err)
 		}
 		// The exported helper must agree with the circuit's own in-circuit
-		// derivation: low16(MiMC(seed, i)) - 2^15.
-		raw, err := internal.MiMCFields(seed, big.NewInt(int64(i)))
+		// derivation: low16(MiMC(COMPONENT_TAG, i, seed)) - 2^15.
+		raw, err := internal.SeededNoiseComponent(seed, i)
 		if err != nil {
 			t.Fatalf("derive raw noise[%d]: %v", i, err)
 		}
@@ -444,7 +444,7 @@ func TestWeightProofSeeded_RejectsFreeFormNoise(t *testing.T) {
 	// An undersized client secret must be rejected by the secret-strength
 	// guard, which demands at least WeightSeededMinSecretBits of entropy.
 	weakSecret := big.NewInt(404)
-	weakCommit, err := internal.MiMCFields(weakSecret)
+	weakCommit, err := internal.SeededSecretCommit(weakSecret)
 	if err != nil {
 		t.Fatalf("derive SecretCommit: %v", err)
 	}
@@ -462,7 +462,7 @@ func TestWeightProofSeeded_RejectsFreeFormNoise(t *testing.T) {
 	// A non-canonical client secret (at or above the scalar modulus) must be
 	// rejected before it can be used as a field element.
 	modulus := new(big.Int).Set(fr.Modulus())
-	modCommit, err := internal.MiMCFields(modulus)
+	modCommit, err := internal.SeededSecretCommit(modulus)
 	if err != nil {
 		t.Fatalf("derive SecretCommit: %v", err)
 	}

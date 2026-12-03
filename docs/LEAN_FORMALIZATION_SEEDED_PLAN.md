@@ -19,14 +19,14 @@
 | Artifact | What it fixes |
 |---|---|
 | `internal/zkweight_seeded_circuit.go` | Public fields (9 field elements): `ModelHashBefore, ModelHashAfter, DatasetCommitment, GradNormBound, DPEpsilon, NoiseNormBound, UpdateHash, SecretCommit, RoundNonce`; private fields `Gradients[8]`, `TrainingSteps`, `ClientSecret`, `NoiseSeed`; all constraints in `Define`. |
-| `internal/zkweight_seeded_proof.go` | Envelope magic `SM...` (legacy-used magic `SMWD`?) — actual: `WeightSeededProofMagic = 'S','M','S','D'`; version 1; arity `WeightGradientCount` (2 bytes); **9 × 32-byte** field elements (`fr.Bytes`); header `4+1+2+9*fr.Bytes`. |
+| `internal/zkweight_seeded_proof.go` | Envelope magic `SM...` (legacy-used magic `SMWD`?) — actual: `WeightSeededProofMagic = 'S','M','S','D'`; **version 2** (version 1 is the pre-domain-separation generation and is rejected); arity `WeightGradientCount` (2 bytes); **9 × 32-byte** field elements (`fr.Bytes`); header `4+1+2+9*fr.Bytes`. |
 | `internal/zkweight_circuit.go` | Legacy pattern + constants: `WeightGradientCount = 8`, `WeightComponentBits = 64`, `WeightNormBoundBits = 63`, `weightSignOffset = 2^63`. |
-| `docs/ZK_FINALIZATION_PLAN.md` | Seeded circuit: 20,981 constraints, 459-byte envelope, measured prove/verify (95.131 ms mean proving, 1.4012 ms mean verification, 95.132 s setup); **dev-only in-process MPC setup** ("development key"); *"No Lean theorem yet"* for the seeded relation. |
+| `docs/ZK_FINALIZATION_PLAN.md` | Seeded circuit: 18,341 constraints (re-measured for the domain-separated derivation; the tracked artifact `results/zk/weight-proof-seeded-latest.json` has been regenerated for it), 459-byte envelope, measured prove/verify (see the tracked artifact; one sample was 80.19 ms mean proving, 0.902 ms mean verification, 131.7 s setup); **dev-only in-process MPC setup** ("development key"); the seeded relation *does* have a Lean transcription, re-transcribed for the tagged, secret-last chains over the surrogate hash model (structural statements, no hardness assumption). |
 | `proofs/LeanFormalization/Theorem5Cryptography.lean` | Legacy `WeightRelation`, `deriveWeightStatement`, `WeightHonestStatement`/`WeightLocusAccept`, and the completeness/binding/composition theorem family — the **pattern** for this plan. |
 | `proofs/LeanFormalization/Theorem5MiMCFormalization.lean` | `bn254Prime`, `mimcExponent`, `mimcRound`, `mimcRound_injective`, `mimcRound_bn254_injective`, `mimcHashOneBlock`, `mimcModelConstants`, `mimcEncrypt`, `mimcEncrypt_injective` — the reusable MiMC helpers. |
 | `proofs/LeanFormalization/Common.lean` | `global_scale`, `model_dimension`, `theorem_foundation`, `scale_is_large` (no cryptographic helpers). |
 
-Key constants from the Go code: `NoiseSeedBits = 16` (noise in `[-2^15, 2^15-1]`), `WeightSeededMinSecretBits = 128` (host-side minimum bit length check only), `WeightNormBoundBits = 63`, `fr.Modulus().BitLen() = 254` (BN254 scalar field), `MiMC(seed, index)` is derived inside the circuit as `MiMC(MiMC(ClientSecret, RoundNonce), i)` and then `value = (low 16 bits) − 2^15` — matching host-side `DeriveWeightNoiseFromSeed`.
+Key constants from the Go code: `NoiseSeedBits = 16` (noise in `[-2^15, 2^15-1]`), `WeightSeededMinSecretBits = 128` (host-side minimum bit length check only), `WeightNormBoundBits = 63`, `fr.Modulus().BitLen() = 254` (BN254 scalar field), `MiMC(seed, index)` is derived inside the circuit as `MiMC(COMPONENT_TAG, i, MiMC(SEED_TAG, RoundNonce, ClientSecret))` and then `value = (low 16 bits) − 2^15` — matching host-side `DeriveWeightNoiseFromSeed`. The seeded derivations are domain-separated: `COMMIT_TAG = "MOHAWK_SECRET_COMMIT_V2"`, `SEED_TAG = "MOHAWK_NOISE_SEED_V2"`, `COMPONENT_TAG = "MOHAWK_NOISE_COMPONENT_V2"`, each absorbing its private value last.
 
 ---
 
@@ -37,14 +37,14 @@ The Lean relation must be the constraint-by-constraint transcription of `WeightU
 ```
 SeededCircuitRelation (stmt : WeightSeededStatement) (w : WeightSeededWitness) : Prop :=
   // secret bind
-  stmt.SecretCommit = MiMC(w.ClientSecret) ∧                       // SecretCommit binding
-  stmt.NoiseSeed = MiMC(w.ClientSecret, stmt.RoundNonce) ∧        // NoiseSeed = MiMC(ClientSecret,RoundNonce)
+  stmt.SecretCommit = MiMC(COMMIT_TAG, w.ClientSecret) ∧         // SecretCommit binding
+  stmt.NoiseSeed = MiMC(SEED_TAG, stmt.RoundNonce, w.ClientSecret) ∧  // NoiseSeed, secret absorbed last
   // model hash chain
   stmt.ModelHashAfter = MiMC.chain ModelHashBefore / TrainingSteps / Gradients... ∧
   // update hash chain (noised gradients)
   stmt.UpdateHash = MiMC.chain DPEpsilon / TrainingSteps / (Gradients+Noise...) / DatasetCommitment ∧
   // noise: centered 16-bit truncated-PRF, deterministic in (ClientSecret, RoundNonce)
-  (∀ i < 8, noise_i = Center16(MiMC(stmt.NoiseSeed, i)) ∧ |noise_i| < 2^15) ∧
+  (∀ i < 8, noise_i = Center16(MiMC(COMPONENT_TAG, i, stmt.NoiseSeed)) ∧ |noise_i| < 2^15) ∧
   // norm/range guards (63-bit checks, noise-magnitude cap, dataset nonzero)
   stmt.DatasetCommitment ≠ 0 ∧
   stmt.GradNormBound < 2^63 ∧ stmt.NoiseNormBound < 2^63 ∧
@@ -53,7 +53,7 @@ SeededCircuitRelation (stmt : WeightSeededStatement) (w : WeightSeededWitness) :
 ```
 
 Notes:
-- `NoiseSeed` is a **private witness component** constrained by the circuit to equal `MiMC(ClientSecret, RoundNonce)`; the proof envelope does not carry it (it is implied). The relation therefore includes it as a witness component, exactly as the legacy relation includes the gradient/noise vectors.
+- `NoiseSeed` is a **private witness component** constrained by the circuit to equal `MiMC(SEED_TAG, RoundNonce, ClientSecret)`; the proof envelope does not carry it (it is implied). The relation therefore includes it as a witness component, exactly as the legacy relation includes the gradient/noise vectors.
 - The MiMC primitives are the 110-round keyed BN254 MiMC of `Theorem5MiMCFormalization.lean`; the block constants `cs` are a **parameter** of the relation (generic), because gnark-crypto's constants are derived by sha3 and not reproducible in Mathlib here. The theorems below are stated generically in `cs`; if a concrete constant list is ever needed, use `mimcModelConstants` (documented stand-in) rather than claiming it is gnark's.
 - The hash-chain blocks for the seeded circuit are:
   - Model chain (10 blocks): `[ModelHashBefore, TrainingSteps] + Gradients...`
@@ -84,7 +84,7 @@ theorem seeded_relation_of_derived
 ```
 
 ### S2 — SecretCommit and NoiseSeed binding
-States that the relation forces the public `SecretCommit` and the private `NoiseSeed` to be exactly the MiMC primitives of the witness. The first conjunct is `rfl`-close; the second is the `NoiseSeed = MiMC(ClientSecret, RoundNonce)` constraint. **Uniqueness direction** (a `SecretCommit` determines `ClientSecret` uniquely, and a `(ClientSecret, RoundNonce)` pair determines `NoiseSeed`) is **not** asserted here: it would need `MiMC.secret_injective` / `MiMC.seed_injective` lemmas for the one-block/110-round MiMC, which are **not yet in Mathlib** — recorded as an open subgoal in §7.
+States that the relation forces the public `SecretCommit` and the private `NoiseSeed` to be exactly the MiMC primitives of the witness. The first conjunct is `rfl`-close; the second is the `NoiseSeed = MiMC(SEED_TAG, RoundNonce, ClientSecret)` constraint. **Uniqueness direction** (a `SecretCommit` determines `ClientSecret` uniquely, and a `(ClientSecret, RoundNonce)` pair determines `NoiseSeed`) is **not** asserted here: it would need `MiMC.secret_injective` / `MiMC.seed_injective` lemmas for the one-block/110-round MiMC, which are **not yet in Mathlib** — recorded as an open subgoal in §7.
 
 ```
 theorem seeded_secret_seed_binding
@@ -93,7 +93,7 @@ theorem seeded_secret_seed_binding
     stmt.SecretCommit = MiMC.secret bn254Prime csS w.ClientSecret ∧
     stmt.NoiseSeed = MiMC.chain bn254Prime mimcExponent csS
       [w.ClientSecret, stmt.RoundNonce] := by
-  -- proof: rfl from the two relation conjuncts (SecretCommit binding + NoiseSeed = MiMC(ClientSecret, RoundNonce))
+  -- proof: rfl from the two relation conjuncts (SecretCommit binding + NoiseSeed = MiMC(SEED_TAG, RoundNonce, ClientSecret))
 ```
 
 ### S3 — Centered 16-bit truncated-PRF noise and hereditary norm guards
@@ -176,7 +176,7 @@ Matrix references to add: **row 22a** (private-seed circuit, already present in 
 3. **Differential privacy of the noise.** The seed noise is deterministic centered truncated-PRF (`[-2^15, 2^15-1]`), not Gaussian/Laplace. The repo's measure-theoretic RDP machinery (`RenyiDivergenceMeasure`, `GaussianApproxDP`) exists but is **not connected** to the seeded circuit; DP requires sensitivity, clipping, composition, and end-to-end analysis — out of scope.
 4. **Entropy and nonce uniqueness.** `WeightSeededMinSecretBits = 128` and nonzero-unique-round-nonce checks are runtime checks only; no entropy is measurable in Lean here.
 5. **Cross-round model-hash provenance.** `ModelHashBefore` is bound to the current round's gradients/model state inside the relation; its link to the previous round's `ModelHashAfter` is a protocol-level property.
-6. **Compiled constraint counts.** 20,981 (and the 95.132 s setup) are measured Go artifacts; Lean cannot recompute R1CS counts.
+6. **Compiled constraint counts.** 18,341 (and the setup duration) are measured Go artifacts for the domain-separated derivation, recorded in `results/zk/weight-proof-seeded-latest.json`; Lean cannot recompute R1CS counts.
 7. **Trusted setup.** In-process MPC simulation ("development key"); no ceremony claim.
 8. **WeightSignOffset encoding asymmetry** (open modeling item — see §7 item 2). Not a "not formalizable" item but a source of open subgoals.
 
@@ -214,11 +214,11 @@ structure WeightSeededWitness where
   gradients     : List (ZMod bn254Prime)          -- 8 components
   TrainingSteps : ZMod bn254Prime
   ClientSecret  : ZMod bn254Prime
-  NoiseSeed     : ZMod bn254Prime                 -- derived, not chosen: = MiMC(ClientSecret, RoundNonce)
+  NoiseSeed     : ZMod bn254Prime                 -- derived, not chosen: = MiMC(SEED_TAG, RoundNonce, ClientSecret)
 
 def SeededCircuitRelation (stmt : WeightSeededStatement) (w : WeightSeededWitness) : Prop :=
   stmt.SecretCommit = MiMC.secret ... w.ClientSecret ∧
-  stmt.NoiseSeed = MiMC.chain ... [w.ClientSecret, stmt.RoundNonce] ∧
+  stmt.NoiseSeed = MiMC.chain ... [SEED_TAG, stmt.RoundNonce, w.ClientSecret] ∧
   stmt.ModelHashAfter = MiMC.chain ... [stmt.ModelHashBefore, w.TrainingSteps] ++ w.gradients ∧
   stmt.UpdateHash = MiMC.chain ... [stmt.DPEpsilon, w.TrainingSteps] ++
     w.gradients.zipWith (·+·) (w.gradients.map noise) ++ [stmt.DatasetCommitment] ∧
@@ -240,7 +240,7 @@ The plan's four statement families from §3, in the repo's theorem-name style (`
 ## 6. Open subgoals checklist (work to do before the theorem is machine-checked)
 
 1. **MiMC injectivity lemmas (needed if S2's uniqueness is claimed).** `mimcHashOneBlock_injective` (one-block hash injective in the message) and, for the seed binding, injectivity of the 110-round MiMC in `ClientSecret`. Not in Mathlib; small but requires careful `ZMod` arguments. Either add these lemmas or drop the uniqueness direction from S2 and keep the `rfl`-style equality only.
-2. **Encoding reconciliation (active open item).** In-circuit gradient values are the offset encoding (`G − weightSignOffset`, 64-bit range-checked via `ToBinary`), while host-side `DeriveWeightSeededStatement` hashes the raw `G` and the seed noise is computed from `MiMC(ClientSecret, RoundNonce)` with the low-16-bit mask. The relation's hash conjuncts mirror the **host-side** chains; before the relation is connected to `VerifyWeightUpdateSeeded` (Groth16), the relation must be proved equivalent to circuit satisfaction **or** re-based to the circuit's internal values. The 64-bit range conjunct is the only currently visible binding contract; the exact offset convention is an open modeling decision.
+2. **Encoding reconciliation (active open item).** In-circuit gradient values are the offset encoding (`G − weightSignOffset`, 64-bit range-checked via `ToBinary`), while host-side `DeriveWeightSeededStatement` hashes the raw `G` and the seed noise is computed from `MiMC(SEED_TAG, RoundNonce, ClientSecret)` with the low-16-bit mask. The relation's hash conjuncts mirror the **host-side** chains; before the relation is connected to `VerifyWeightUpdateSeeded` (Groth16), the relation must be proved equivalent to circuit satisfaction **or** re-based to the circuit's internal values. The 64-bit range conjunct is the only currently visible binding contract; the exact offset convention is an open modeling decision.
 3. **Round constants.** The MiMC block constants `cs` are a parameter of the relation (generic in `cs`), but the hash-equation proofs must match the constants the circuit actually uses. Decide between: (a) keep the relation generic in `cs` (theorems are conditional on the concrete constants the Go circuit uses), or (b) import a concrete constant list (with an explicit "not gnark's constants" disclaimer, as `mimcModelConstants` does).
 4. **Honest-locus companion.** Define `SeededHonestStatement` / `SeededLocusAccept` (mirroring the legacy `WeightHonestStatement`/`WeightLocusAccept`) so `seeded_external_soundness_composition` is well-scoped; its statement is a required dependency for the composition theorem.
 5. **Traceability / docs.** Add the new row to the traceability matrix (mapping to `Theorem5SeededCircuit.lean`); update `FORMAL_CLAIM_BOUNDARY.md`; record the M4 formal-link step in `ZK_FINALIZATION_PLAN.md`. No Go change is required for this Lean plan (the Go side is already wired: gnark prover, `ProduceWeightProof`, versioned envelope).
@@ -263,5 +263,5 @@ The plan's four statement families from §3, in the repo's theorem-name style (`
 ## 8. Verification report (what I could / could not do)
 
 - **Read and extracted:** `Theorem5Cryptography.lean` (724 lines), `Theorem5MiMCFormalization.lean` (235), `Common.lean` (94), `zkweight_seeded_circuit.go` (349), `zkweight_seeded_proof.go` (124), `zkweight_circuit.go` (584), `docs/ZK_FINALIZATION_PLAN.md` (314), the traceability matrix rows 21/22a, and the `LeanFormalization.lean` import graph; root commit `c919620c9` confirmed via `git` (`feat/zk-private-seed-migration`).
-- **Verified locally:** branch, HEAD, all constants above, the relation's conjunct shape, the proof-envelope layout (9 field elements, versioned), and the measurement figures (20,981 constraints, 459-byte envelope, 95.131 ms mean proving / 1.4012 ms mean verification / 95.132 s setup).
+- **Verified locally:** branch, HEAD, all constants above, the relation's conjunct shape, the proof-envelope layout (9 field elements, versioned), and the measurement figures recorded in `results/zk/weight-proof-seeded-latest.json` (18,341 constraints, 459-byte envelope, and the artifact's prove/verify/setup means).
 - **Could NOT verify:** Lean compilation — the host has no `lean`/`lake` (Lean toolchain v4.30.0-rc2 + Mathlib cached in `proofs/.lake`, CI-validated only). No Lean file was compiled, and no theorem was type-checked; the statements in §3 are proposed **scopes**, not checked Lean code. CI (`lake build` + placeholder linter) is the required validation path.

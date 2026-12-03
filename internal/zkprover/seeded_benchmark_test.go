@@ -11,18 +11,18 @@ import (
 func seededBenchmarkInputs(b *testing.B) (PublicInputs, PrivateInputs) {
 	b.Helper()
 	secret := new(big.Int).Lsh(big.NewInt(1), 200)
-	secretCommit, err := internal.MiMCFields(secret)
+	secretCommit, err := internal.SeededSecretCommit(secret)
 	if err != nil {
 		b.Fatalf("derive SecretCommit: %v", err)
 	}
 	return PublicInputs{
-			ModelHashBefore: "0x65", DatasetCommitment: "0xca",
-			GradNormBound: 3, DPEpsilon: 3, NoiseNormBound: 0.001,
-			SecretCommit: "0x" + secretCommit.Text(16), RoundNonce: "0x12f",
-		}, PrivateInputs{
-			Gradients:    []float64{0.5, -0.25, 1, -1.5, 2, -0.75, 0.125, -0.5},
-			ClientSecret: "0x" + secret.Text(16), TrainingSteps: 7,
-		}
+		ModelHashBefore: "0x65", DatasetCommitment: "0xca",
+		GradNormBound: 3, DPEpsilon: 3, NoiseNormBound: 0.001,
+		SecretCommit: "0x" + secretCommit.Text(16), RoundNonce: "0x12f",
+	}, PrivateInputs{
+		Gradients:    []float64{0.5, -0.25, 1, -1.5, 2, -0.75, 0.125, -0.5},
+		ClientSecret: "0x" + secret.Text(16), TrainingSteps: 7,
+	}
 }
 
 // BenchmarkGnarkSeededProve measures the active production prover path after

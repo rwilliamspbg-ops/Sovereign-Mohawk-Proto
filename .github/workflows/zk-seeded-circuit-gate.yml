@@ -34,12 +34,66 @@ jobs:
       - name: Run seeded circuit and production-path tests
         env:
           GOTOOLCHAIN: local
-        run: go test ./internal/zkprover ./test -run '^(TestGnarkProver.*|TestProduceWeightProof.*|TestWeightProofSeeded_.*|TestWeightUpdateCircuitSeeded_.*|TestWeightSeededProof_.*|TestDeriveWeightNoiseFromSeed.*)$' -count=1
+        run: go test ./internal ./internal/zkprover ./test -run '^(TestSeeded.*|TestGnarkProver.*|TestProduceWeightProof.*|TestWeightProofSeeded_.*|TestWeightUpdateCircuitSeeded_.*|TestWeightSeededProof_.*|TestDeriveWeightNoiseFromSeed.*)$' -count=1
       - name: Measure seeded prover and verifier
         env:
           GITHUB_SHA: ${{ github.sha }}
           GOTOOLCHAIN: local
         run: go run ./cmd/zkweightseededbench -out results/zk
+      - name: Enforce seeded budget thresholds
+        env:
+          GOTOOLCHAIN: local
+        run: |
+          # The bench command already exits non-zero on a budget violation,
+          # but the thresholds are asserted here as well so the gate fails
+          # with an explicit message that names the breached budget rather
+          # than only a non-zero exit code.
+          python3 - <<'PY'
+          import json, os, sys
+
+          path = "results/zk/weight-proof-seeded-latest.json"
+          if not os.path.exists(path):
+              print(f"::error::missing seeded benchmark artifact {path}")
+              sys.exit(1)
+
+          with open(path, encoding="utf-8") as fh:
+              art = json.load(fh)
+
+          budgets = art.get("budgets") or {}
+          required = ("verify_mean_ms", "prove_mean_ms", "setup_ms")
+          missing = [k for k in required if k not in budgets]
+          if missing:
+              print(f"::error::seeded artifact has no explicit budgets; missing {missing}")
+              sys.exit(1)
+
+          checks = (
+              ("verify", art.get("verify", {}).get("mean_ms"), budgets["verify_mean_ms"]),
+              ("prove", art.get("prove", {}).get("mean_ms"), budgets["prove_mean_ms"]),
+              ("setup", art.get("setup", {}).get("mean_ms"), budgets["setup_ms"]),
+          )
+          failed = False
+          for name, measured, budget in checks:
+              if measured is None:
+                  print(f"::error::seeded artifact has no measured {name} value")
+                  failed = True
+                  continue
+              status = "OK" if measured <= budget else "OVER BUDGET"
+              print(f"{name}: measured={measured:.3f}ms budget={budget:.3f}ms {status}")
+              if measured > budget:
+                  failed = True
+
+          for violation in art.get("violations") or []:
+              print(f"::error::seeded budget violation: {violation}")
+              failed = True
+
+          if art.get("constraints", 0) <= 0:
+              print("::error::seeded artifact reports a non-positive constraint count")
+              failed = True
+
+          if failed:
+              sys.exit(1)
+          print("seeded budget thresholds satisfied")
+          PY
       - name: Upload seeded benchmark artifact
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

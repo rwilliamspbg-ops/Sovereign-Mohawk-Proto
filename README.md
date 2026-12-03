@@ -550,13 +550,18 @@ python -c "import mohawk; print(mohawk.__version__)"
 **Quick Python Example:**
 
 ```python
-from mohawk import MohawkNode
+from mohawk import MohawkNode, VerificationError
 
 node = MohawkNode()
 result = node.start(config_path="capabilities.json", node_id="node-001")
 
-proof = {"proof": "0x1234", "public_inputs": []}
-verification = node.verify_proof(proof)
+# Proof verification needs a real BN254 Groth16 proof (>= 128 bytes).
+# "0x1234" is a 2-byte placeholder, so this is EXPECTED to be rejected
+# (outside production mode: "invalid proof size: got 2 bytes, need 128"):
+try:
+    node.verify_proof({"proof": "0x1234"})
+except VerificationError as exc:
+    print("expected rejection:", exc)
 
 updates = [{"node_id": "n1", "gradient": [0.1, 0.2]}]
 aggregation = node.aggregate(updates)
@@ -590,6 +595,18 @@ transferred = node.transfer_utility_coin(
 ```
 
 See [sdk/python/README.md](sdk/python/README.md) for the complete API reference.
+
+`node.verify_proof(...)` forwards the payload to the Go verifier
+(`VerifyZKProof`). The proof must be a real BN254 Groth16 proof of at least
+128 bytes; outside production mode a short placeholder is rejected with
+`ProofTooShortError` (a `VerificationError`). The legacy path ignores any
+`public_inputs` field (the genesis verifying key has zero public inputs), so
+it attests to nothing about submitted data — it is a placeholder verifier,
+and in production mode (`MOHAWK_PRODUCTION_MODE=1`, or the `production` build
+tag) it fails closed and rejects the proof outright. Genuine, statement-bound
+proofs come from the weight-update flow (`internal/zkprover`) and are
+verified against the circuit-bound verifier; per-round data commitments use
+the `DataCommitmentCircuit` path (see `internal/zksnark_circuit_verifier.go`).
 
 ### Genesis Testnet
 

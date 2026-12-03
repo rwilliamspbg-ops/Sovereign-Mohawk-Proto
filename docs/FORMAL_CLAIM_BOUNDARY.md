@@ -49,7 +49,7 @@ Reading order: this boundary → [traceability matrix](../proofs/FORMAL_TRACEABI
 - Row 45 — **Ed25519 `affineScalarMulImpl`: base cases and produced-point invariants.** The double-and-add… — `Machine-checked (exact implementation terms; case analysis plus the row…`
 - Row 46 — **Ed25519 `affineAdd`: birational bridge to a Montgomery model.** `affineAdd`'s group law lives… — `bridge_partial (change of variables both ways proved; addition-law co…`
 - Row 47 — **Ed25519 affine addition law, field-level bridge**: the Edwards to Montgomery addition-law com… — `group_law_partially_formalized (field-level compatibility, completene…`
-- Row 49 — Production private-seed `WeightUpdateCircuitSeeded`: `NoiseSeed = MiMC(ClientSecret, RoundNonce… — `circuit_relation_modeled; formal seeded relation now in Lean (surrogate…`
+- Row 49 — Production private-seed `WeightUpdateCircuitSeeded`: `NoiseSeed = MiMC(SEED_TAG, RoundNonce, Cl… — `circuit_relation_modeled; formal seeded relation now in Lean (surrogate…`
 
 ## What is assumed
 
@@ -93,7 +93,7 @@ Rows with an assumed or conditional guarantee:
 - Row 46 — **Ed25519 `affineAdd`: birational bridge to a Montgomery model.** `affineAdd`'s group law lives… — assumed; conditional on invariants
 - Row 47 — **Ed25519 affine addition law, field-level bridge**: the Edwards to Montgomery addition-law com… — assumed; conditional on invariants; not proved / not unconditional; scope limit (not claimed/fo…
 - Row 48 — **Committee-selection bias model for the Chernoff repair**: arithmetic bias-monotonicity of the… — scope limit (not claimed/formalized/refined/recovered)
-- Row 49 — Production private-seed `WeightUpdateCircuitSeeded`: `NoiseSeed = MiMC(ClientSecret, RoundNonce… — scope limit (not claimed/formalized/refined/recovered)
+- Row 49 — Production private-seed `WeightUpdateCircuitSeeded`: `NoiseSeed = MiMC(SEED_TAG, RoundNonce, Cl… — scope limit (not claimed/formalized/refined/recovered)
 
 ## What is only tested
 

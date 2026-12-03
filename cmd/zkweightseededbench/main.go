@@ -23,6 +23,12 @@ type measurement struct {
 	MeanMs     float64 `json:"mean_ms"`
 }
 
+type budgets struct {
+	VerifyMeanMs float64 `json:"verify_mean_ms"`
+	ProveMeanMs  float64 `json:"prove_mean_ms"`
+	SetupMs      float64 `json:"setup_ms"`
+}
+
 type report struct {
 	GeneratedAt   string      `json:"generated_at"`
 	GitSHA        string      `json:"git_sha,omitempty"`
@@ -33,6 +39,8 @@ type report struct {
 	Prove         measurement `json:"prove"`
 	Verify        measurement `json:"verify"`
 	Setup         measurement `json:"setup"`
+	Budgets       budgets     `json:"budgets"`
+	Violations    []string    `json:"violations"`
 }
 
 func measure(iterations int, fn func() error) (measurement, error) {
@@ -57,7 +65,7 @@ func main() {
 	}
 
 	secret := new(big.Int).Lsh(big.NewInt(1), 200)
-	secretCommit, err := internal.MiMCFields(secret)
+	secretCommit, err := internal.SeededSecretCommit(secret)
 	if err != nil {
 		fatal("secret commitment", err)
 	}
@@ -113,11 +121,44 @@ func main() {
 	if err != nil {
 		fatal("decode warm proof", err)
 	}
+	// Seeded reference budgets. These are the legacy WeightUpdateCircuit
+	// budgets (see cmd/zkweightbench) reused as the initial seeded
+	// reference values, with one documented exception:
+	//
+	//   - verify 15 ms: the seeded verifier does the same Groth16 pairing
+	//     work as the legacy verifier.
+	//   - prove 5000 ms: the seeded circuit is larger, but prove cost is
+	//     still dominated by the same field arithmetic.
+	//   - setup 600000 ms: the seeded circuit's in-process
+	//     mpcSetupBN254 ceremony measured 131.7 s and 181.2 s on two
+	//     consecutive runs on a single host (see
+	//     results/zk/weight-proof-seeded-latest.json for the latest
+	//     sample), so the legacy 120 s budget would have been exceeded
+	//     outright, and a 300 s budget leaves only ~1.7x headroom over the
+	//     slower sample, which flakes on shared CI runners. 600 s keeps a
+	//     ~3.3x margin over the slower measured value while still failing
+	//     loudly if the setup path regresses by more than ~3x. It stays
+	//     well inside the 30-minute workflow timeout.
+	//
+	// These are budget ceilings, not performance claims: the artifact
+	// records the measured value next to the budget so the two can be
+	// compared.
+	b := budgets{VerifyMeanMs: 15, ProveMeanMs: 5000, SetupMs: 600000}
 	report := report{
 		GeneratedAt: time.Now().UTC().Format(time.RFC3339), GitSHA: os.Getenv("GITHUB_SHA"),
 		Mode:        "WeightUpdateCircuitSeeded (development setup; deterministic centered 16-bit truncated PRF noise)",
 		Constraints: constraints, ProofBytes: len(rawProof), EnvelopeBytes: len(warm.Bytes),
 		Prove: prove, Verify: verify, Setup: setup,
+		Budgets: b, Violations: []string{},
+	}
+	if verify.MeanMs > b.VerifyMeanMs {
+		report.Violations = append(report.Violations, fmt.Sprintf("verify mean %.3f ms exceeds budget %.3f ms", verify.MeanMs, b.VerifyMeanMs))
+	}
+	if prove.MeanMs > b.ProveMeanMs {
+		report.Violations = append(report.Violations, fmt.Sprintf("prove mean %.3f ms exceeds budget %.3f ms", prove.MeanMs, b.ProveMeanMs))
+	}
+	if setup.MeanMs > b.SetupMs {
+		report.Violations = append(report.Violations, fmt.Sprintf("setup %.3f ms exceeds budget %.3f ms", setup.MeanMs, b.SetupMs))
 	}
 	if err := os.MkdirAll(*outDir, 0o755); err != nil {
 		fatal("mkdir", err)
@@ -132,6 +173,12 @@ func main() {
 		}
 	}
 	fmt.Printf("seeded constraints=%d proof=%dB envelope=%dB setup=%.1fms prove=%.2fms/op verify=%.3fms/op\n", constraints, len(rawProof), len(warm.Bytes), setup.MeanMs, prove.MeanMs, verify.MeanMs)
+	if len(report.Violations) > 0 {
+		for _, v := range report.Violations {
+			fmt.Fprintf(os.Stderr, "BUDGET VIOLATION: %s\n", v)
+		}
+		os.Exit(1)
+	}
 }
 
 func fatal(label string, err error) {

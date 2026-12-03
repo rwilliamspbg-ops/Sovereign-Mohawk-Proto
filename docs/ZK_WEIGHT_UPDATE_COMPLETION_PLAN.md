@@ -4,15 +4,16 @@
 
 **Branch:** `feat/zk-private-seed-migration` (5 commits ahead of `origin`).
 
-**Measurement this plan is built on** (`results/zk/weight-proof-seeded-latest.json`, generated 2026-12-02T20:47:20Z):
+**Measurement this plan is built on** (single-host smoke, re-measured for the
+domain-separated, secret-last derivation; the tracked artifact
+`results/zk/weight-proof-seeded-latest.json`, regenerated for the
+domain-separated derivation):
 | Metric | Value |
 |---|---|
-| Constraints | 20,981 |
+| Constraints | 18,341 |
 | Raw Groth16 proof | 164 bytes |
 | Encoded envelope | 459 bytes |
-| Mean prove | 92.6827 ms (3 iterations, one-host) |
-| Mean verify | 1.3337 ms (50 iterations, one-host) |
-| Setup | 112,745.45 ms (single in-process run) |
+| Mean prove / mean verify / setup | recorded in `results/zk/weight-proof-seeded-latest.json` (one sample: 80.19 ms / 0.902 ms / 131,746 ms) |
 
 All prove/verify numbers are short-run smoke measurements, not stable baselines.
 
@@ -60,14 +61,14 @@ The seeded relation has a **two-layer** structure the Lean model must capture pr
 `ModelHashBefore`, `ModelHashAfter`, `DatasetCommitment`, `GradNormBound`, `DPEpsilon`, `NoiseNormBound`, `UpdateHash`, `SecretCommit`, `RoundNonce`.
 
 **Private witness**:
-`ClientSecret` (canonical field element, ≥128 bits), `NoiseSeed` (= `MiMC(ClientSecret, RoundNonce)`), `Gradients[8]` (offset-encoded, 64-bit range), `TrainingSteps` (uint32).
+`ClientSecret` (canonical field element, ≥128 bits), `NoiseSeed` (= `MiMC(SEED_TAG, RoundNonce, ClientSecret)`), `Gradients[8]` (offset-encoded, 64-bit range), `TrainingSteps` (uint32).
 
 **Constraint set**, one fact per circuit conjunct:
-1. `SecretCommit = MiMC(ClientSecret)`
-2. `NoiseSeed = MiMC(ClientSecret, RoundNonce)`
+1. `SecretCommit = MiMC(COMMIT_TAG, ClientSecret)`
+2. `NoiseSeed = MiMC(SEED_TAG, RoundNonce, ClientSecret)`
 3. `ModelHashAfter = MiMC(ModelHashBefore, TrainingSteps, g_0..g_7)` with `g_i = encoded_i - 2^63`
 4. `sum(g_i^2) ≤ GradNormBound^2` and `GradNormBound < 2^63`
-5. `raw_i = MiMC(NoiseSeed, i)`; `noise_i = low16(raw_i) - 2^15 ∈ [-2^15, 2^15 - 1]`
+5. `raw_i = MiMC(COMPONENT_TAG, i, NoiseSeed)`; `noise_i = low16(raw_i) - 2^15 ∈ [-2^15, 2^15 - 1]`
 6. `sum(noise_i^2) ≤ NoiseNormBound^2` and `NoiseNormBound < 2^63`
 7. `UpdateHash = MiMC(DPEpsilon, TrainingSteps, g_0+noise_0, ..., g_7+noise_7, DatasetCommitment)`
 8. `DatasetCommitment ≠ 0`
@@ -156,12 +157,12 @@ Mirror the proven names from `Theorem5Cryptography.lean` (`theorem_weight_*`) an
 **Binding / verifier structure**
 - `seededWeight_impl_accept_iff` — exact characterization of the acceptance predicate (analog of `weight_impl_accept_iff`): proof carries the statement's derived hashes, circuit VK, and non-zero `DatasetCommitment`.
 - `seededWeight_binding` — two proofs accepted against one statement carry the same hashes.
-- `seededWeight_roundNonce_bound` — `RoundNonce` is syntactically bound in the proof (the circuit constrains `NoiseSeed = MiMC(ClientSecret, RoundNonce)`); the statement's `RoundNonce` cannot be chosen freely by a verifier.
-- `seededWeight_secret_commitment_bound` — `SecretCommit = MiMC(ClientSecret)` is bound to the private witness (not existentially free).
+- `seededWeight_roundNonce_bound` — `RoundNonce` is syntactically bound in the proof (the circuit constrains `NoiseSeed = MiMC(SEED_TAG, RoundNonce, ClientSecret)`); the statement's `RoundNonce` cannot be chosen freely by a verifier.
+- `seededWeight_secret_commitment_bound` — `SecretCommit = MiMC(COMMIT_TAG, ClientSecret)` is bound to the private witness (not existentially free).
 
 **Negative controls (fail-closed)**
 - `seededWeight_noise_norm_bound_rejects_overbound` — a bound below the true noise norm is unsatisfiable (relation false).
-- `seededWeight_secret_commitment_rejects_wrong` — a statement whose `SecretCommit` does not equal `MiMC(ClientSecret)` is rejected.
+- `seededWeight_secret_commitment_rejects_wrong` — a statement whose `SecretCommit` does not equal `MiMC(COMMIT_TAG, ClientSecret)` is rejected.
 - `seededWeight_roundNonce_rejects_zero_or_noncanonical` — zero or non-canonical `RoundNonce` is rejected.
 - `seededWeight_framing_rejects_noncanonical_field_element` — public inputs ≥ `fr.Modulus()` rejected by the decoder.
 
@@ -262,4 +263,4 @@ Commit conventions from `CONTRIBUTING.md`: `feat(zkweight): ...` for the Lean re
 - Assumption: `mpcSetupBN254` (in-process MPC simulation) is **development-only** and must not be represented as a production ceremony anywhere in public docs.
 - Assumption: the seeded circuit will not claim DP until a separate analysis is machine-checked against the existing RDP accountant.
 - Residual risk: full MiMC collision-resistance and Groth16/q-SDH soundness are research-scale and are documented as outside the bounded Lean scope. They are not hidden; they are tracked as external-audit + future-work items.
-- Residual risk: prove/verify latencies are one-host short-run smoke values (92.68 ms / 1.33 ms) and are not stable baselines; the CI bench gate re-measures on every PR.
+- Residual risk: prove/verify latencies are one-host short-run smoke values (roughly 80-220 ms prove and 0.9-2.7 ms verify across consecutive runs on one host) and are not stable baselines; the CI bench gate re-measures on every PR.

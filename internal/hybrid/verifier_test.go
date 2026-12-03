@@ -283,6 +283,11 @@ func TestVerifyHybridModeMatrix(t *testing.T) {
 	validSNARK := internalpkg.GenesisProofBytes()
 	validSTARK := GenFRIProof([]byte("0123456789abcdef0123456789abcdef"))
 
+	// NOTE on the STARK column: validSTARK is a simulated_fri proof, i.e. a
+	// SHA-256 hash commitment over caller-chosen content. It "verifies" as a
+	// commitment, but it carries no proof of the statement, so it can never
+	// satisfy an acceptance policy on its own. A proof set whose only valid
+	// component is that simulated STARK is rejected under every mode.
 	cases := []struct {
 		name       string
 		mode       HybridMode
@@ -296,11 +301,12 @@ func TestVerifyHybridModeMatrix(t *testing.T) {
 		{"both valid, ModeBoth", ModeBoth, validSNARK, validSTARK, true, true, true, false},
 		{"both valid, ModeAny", ModeAny, validSNARK, validSTARK, true, true, true, false},
 		{"both valid, ModePreferSNARK", ModePreferSNARK, validSNARK, validSTARK, true, true, true, false},
-		{"only stark valid, ModeBoth", ModeBoth, nil, validSTARK, false, false, true, true},
-		{"only stark valid, ModeAny", ModeAny, nil, validSTARK, true, false, true, false},
-		{"only stark valid, ModePreferSNARK", ModePreferSNARK, nil, validSTARK, true, false, true, false},
+		{"only stark valid (simulated), ModeBoth", ModeBoth, nil, validSTARK, false, false, true, true},
+		{"only stark valid (simulated), ModeAny", ModeAny, nil, validSTARK, false, false, true, true},
+		{"only stark valid (simulated), ModePreferSNARK", ModePreferSNARK, nil, validSTARK, false, false, true, true},
 		{"only snark valid, ModeBoth", ModeBoth, validSNARK, nil, false, true, false, true},
 		{"only snark valid, ModeAny", ModeAny, validSNARK, nil, true, true, false, false},
+		{"only snark valid, ModePreferSNARK", ModePreferSNARK, validSNARK, nil, true, true, false, false},
 		{"both invalid, ModeAny", ModeAny, nil, nil, false, false, false, true},
 		{"default mode", "", validSNARK, validSTARK, true, true, true, false},
 	}
@@ -449,14 +455,19 @@ func TestVerifyHybridSNARKAcceleratorRouting(t *testing.T) {
 		defer RegisterSNARKAccelerator(nil)
 
 		res, err := VerifyHybrid(VerifyRequest{Mode: ModePreferSNARK, SNARKProof: []byte("opaque"), STARKProof: validSTARK})
-		if err != nil {
-			t.Fatalf("VerifyHybrid: %v", err)
+		if err == nil {
+			t.Fatalf("expected an error: a supplied but failing SNARK must not be downgraded to the STARK side, got result %+v", res)
 		}
 		if res.SNARKValid {
 			t.Error("SNARKValid = true, want false")
 		}
-		if !res.STARKValid || !res.Accepted {
-			t.Errorf("ModePreferSNARK with a valid STARK proof should still accept: %+v", res)
+		// The simulated STARK still "verifies" as a hash commitment, but it
+		// must not carry the proof set.
+		if !res.STARKValid {
+			t.Errorf("STARKValid = false, want the simulated commitment check to still report true")
+		}
+		if res.Accepted {
+			t.Errorf("Accepted = true, want false: ModePreferSNARK must not downgrade a failing SNARK to a simulated STARK")
 		}
 	})
 }

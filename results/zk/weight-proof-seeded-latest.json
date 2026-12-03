@@ -1,22 +1,28 @@
 {
-  "generated_at": "2026-12-02T20:47:20Z",
+  "generated_at": "2026-12-03T20:23:12Z",
   "mode": "WeightUpdateCircuitSeeded (development setup; deterministic centered 16-bit truncated PRF noise)",
-  "constraints": 20981,
+  "constraints": 18341,
   "proof_bytes": 164,
   "envelope_bytes": 459,
   "prove": {
     "iterations": 3,
-    "total_ms": 278.048,
-    "mean_ms": 92.68266666666666
+    "total_ms": 240.58,
+    "mean_ms": 80.19333333333334
   },
   "verify": {
     "iterations": 50,
-    "total_ms": 66.685,
-    "mean_ms": 1.3337
+    "total_ms": 45.118,
+    "mean_ms": 0.90236
   },
   "setup": {
     "iterations": 1,
-    "total_ms": 112745.45,
-    "mean_ms": 112745.45
-  }
+    "total_ms": 131746.089,
+    "mean_ms": 131746.089
+  },
+  "budgets": {
+    "verify_mean_ms": 15,
+    "prove_mean_ms": 5000,
+    "setup_ms": 600000
+  },
+  "violations": []
 }

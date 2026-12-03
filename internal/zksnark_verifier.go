@@ -133,8 +133,33 @@ func GenesisProofBytes() []byte {
 // Removal target: 2027-01-15. Until then this function is retained only so
 // existing callers (pyapi CGo exports, internal/hybrid, internal/batch) keep
 // working; migration is tracked in docs/ZK_FINALIZATION_PLAN.md.
+//
+// Production mode fails closed: genesisVK has setup_provenance
+// single_party_dev and no circuit behind it, so VerifyProof refuses to
+// accept any proof in production mode (MOHAWK_PRODUCTION_MODE=1 or the
+// `production` build tag). Outside production mode the check is a no-op.
 func VerifyProof(proof []byte, inputs []byte) (bool, error) {
 	start := time.Now()
+
+	// Production fail-closed guard. This path verifies against genesisVK, a
+	// fixed, content-free placeholder with no circuit and no trusted setup
+	// behind it, so a proof accepted here attests to nothing about the
+	// submitted data. Mirror the pattern in internal/hybrid/verifier.go:
+	// consult the shared provenance status and refuse outright in production
+	// mode instead of accepting a dev-only verifier. The guard lives INSIDE
+	// VerifyProof (not at a call site) so every externally reachable caller
+	// inherits it -- notably internal/pyapi/api.go's verifyProofPayload
+	// (VerifyZKProof / BatchVerifyProofs CGo exports, reachable from the
+	// Python SDK), which had no provenance check of its own.
+	//
+	// Outside production mode this is a no-op: GenesisVKVerifierStatus()
+	// reports setup_provenance=single_party_dev, which is a valid
+	// provenance, so ValidateProduction only fails when
+	// MOHAWK_PRODUCTION_MODE (or the `production` build tag) opts the
+	// process into production mode. Dev flows and tests are unaffected.
+	if err := GenesisVKVerifierStatus().ValidateProduction(); err != nil {
+		return false, err
+	}
 
 	if len(proof) < ProofBytes {
 		return false, fmt.Errorf(
