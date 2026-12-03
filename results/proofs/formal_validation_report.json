@@ -1,14 +1,15 @@
 {
   "claim_status": {
-    "claim_count": 6,
+    "claim_count": 7,
     "status_counts": {
       "fully_formalized": 2,
       "gaussian_rdp_derived": 1,
       "model_verified": 2,
+      "surrogate_verified": 1,
       "surrogate_verified_with_cast_bridge": 1
     }
   },
-  "input_merkle_root": "ee597078543d48f767004df0b39fdd3ac3ff973bdee3a93f253504783141d2d0",
+  "input_merkle_root": "6c1b2128bf5d5a35450de8ad048583b7c5ab4c9690059c3e3764e42f3ffa3734",
   "inputs": [
     {
       "path": "capabilities.json",
@@ -16,19 +17,35 @@
     },
     {
       "path": "go.mod",
-      "sha256": "40ecd770ec1edb89554a36b1c82612db7e6604ac29e416b8d0d23933e0bd70ab"
+      "sha256": "986a635b36ab2d7e4dc6d83567bdeff331e8b89d39a464ef1e7912f3e5cfec38"
     },
     {
       "path": "proofs/FORMAL_TRACEABILITY_MATRIX.md",
-      "sha256": "5b5e0e62876bd9bb90ae06f05aefc44f9c6d98ba9e686c72d4d51eb06d70929f"
+      "sha256": "6cefb2803bae0e89be5896477074bcee80d3c3644b7749ddda7fae370ae53dd2"
     },
     {
       "path": "proofs/LeanFormalization.lean",
-      "sha256": "a64c13c2e8e90f01e23668070b2ccf640fd3537fe57a1b3cd4211f5a76412d96"
+      "sha256": "e64114029cd6602d85d97e83567b494ff665ed5c89d68429820651126d059117"
+    },
+    {
+      "path": "proofs/LeanFormalization/CanonicalCapstoneInPlace.lean",
+      "sha256": "6b029e8fd68e457ddf895458a463d34f8d8e2700e7e83a1b43b84281eee9d33d"
+    },
+    {
+      "path": "proofs/LeanFormalization/CanonicalGroupLawMigration.lean",
+      "sha256": "aef0ffc4643403bd9fed3e3ee5709df115c9c1f34e6a85b87a75f4967903322c"
+    },
+    {
+      "path": "proofs/LeanFormalization/CanonicalGroupLaws.lean",
+      "sha256": "3f55b49b54b7ce13d8d29dd53dd3456ef8a37e0010a7d44df34e12cf7a345083"
+    },
+    {
+      "path": "proofs/LeanFormalization/CommitteeSelection.lean",
+      "sha256": "b03270dc1d0d08eb27a9da7f84c35cc7b37fa89890232f4b8b057e53986ecbed"
     },
     {
       "path": "proofs/LeanFormalization/Common.lean",
-      "sha256": "d74a408fa7b89fc6dcbc0d931279f643e053548751496ed96956ff107cc87e4b"
+      "sha256": "534fe3637791eeac032bc60f3203c17c50b0c8af178cd3a0a2d228c45a690179"
     },
     {
       "path": "proofs/LeanFormalization/ConditionalExpectationGradient.lean",
@@ -40,139 +57,167 @@
     },
     {
       "path": "proofs/LeanFormalization/DescentInequalityFull.lean",
-      "sha256": "88b3f9094a3f369879ae2a0ef21e078f1776c687484a275214b4cb34703cb06b"
+      "sha256": "6c2b39a9489f725fdb18ce40ca945b7714e93adabd20e20eaebdc8599ce9329b"
     },
     {
       "path": "proofs/LeanFormalization/DiscreteLogReduction.lean",
-      "sha256": "c96afcb55137e2be176a09703cd88985bdc8688af004e6b0fef68e594f03ffc3"
+      "sha256": "6bc980085a3a13c1307e63c716b6d97e7d4ab5a4d1004bc9c313d2f024456ecf"
+    },
+    {
+      "path": "proofs/LeanFormalization/Ed25519BridgeC.lean",
+      "sha256": "7c30e1aaee95262bc04e123cc0721852a698470a46d531f7bf8575fc46facf2c"
+    },
+    {
+      "path": "proofs/LeanFormalization/Ed25519CanonicalCapstone.lean",
+      "sha256": "a4fbfa04813f358a780ea9364415232b40e8b2a9e28a4c88e0aa3257e74e4db8"
     },
     {
       "path": "proofs/LeanFormalization/Ed25519CurveGroupLaw.lean",
-      "sha256": "8d34f93f0665c43ff8d1a340a9498f16919a88294030722b88de4fb42b8c0bb8"
+      "sha256": "7c60cb2fdf662270ca30ab74ddd3bfc855efc15262eebd0a240d1b5e82b40392"
     },
     {
       "path": "proofs/LeanFormalization/Ed25519FieldBridge.lean",
-      "sha256": "7354b890b124c8c8a013b5835e9d7db5b81c321cf69d40feef8ca3120c54d6d0"
+      "sha256": "624db5b06d8ed7d091dfa79462fc6b805ec6bdb04d9fe193f914f4ca101eea0e"
     },
     {
       "path": "proofs/LeanFormalization/Ed25519PrimeCert.lean",
-      "sha256": "acb7770647c5c3957084c45f7182255d0b1edfcd4dc2ccd7f50a020fb04551d5"
+      "sha256": "5fe39b3f47ed322ce0af601cdaa1828c060d7fde4ec043ec62784096e49f50dd"
     },
     {
       "path": "proofs/LeanFormalization/Ed25519ScalarMulStructure.lean",
-      "sha256": "8618c61e4ddd25595c1a86dc1e757c1585850527291492c70238f679a3bed329"
+      "sha256": "79cc442c21ec49dc101a0ce8b06862ded2f8702b7cc3e5a9de21d3ece1ebc546"
+    },
+    {
+      "path": "proofs/LeanFormalization/Ed25519UFCMAMigration.lean",
+      "sha256": "3754f596c87d2bc760d574351efb7d9f226948e34ff9378628cc7f8cc056ddaf"
     },
     {
       "path": "proofs/LeanFormalization/Ed25519UF_CMASecurity.lean",
-      "sha256": "bc1d23ed938abb64518fbd2a22ff1789298c41e07b350a91b81eb28c592575d6"
+      "sha256": "15357fbaf1f4cd66f4f25e7747688e73339a7e1d286eabc6edfd3efdf6f66ae7"
     },
     {
       "path": "proofs/LeanFormalization/Ed25519VerificationEquation.lean",
-      "sha256": "6303d90af7ca10e612a35402500fabf87579c63bbc5e91b8a83fc66e9cd45390"
+      "sha256": "115309b03a368fb459e7743cbf790c434aa75686601348dc407446e6f09403d1"
     },
     {
       "path": "proofs/LeanFormalization/EdwardsAdditionLaws.lean",
-      "sha256": "452e27b48a8e40a553c1cd030b73cdb8b171e064e9acaa0b5aad2c264eba0b41"
+      "sha256": "ec93b5b418c310b76dc05f84bb27b58de926b89c3ec27dcc591da634d8ab6c13"
     },
     {
       "path": "proofs/LeanFormalization/EdwardsWeierstrassBridge.lean",
-      "sha256": "3624ab881c52f03e96161113a9fc1192e1bec83544251ed20ee08e8273d17b5b"
+      "sha256": "091775c3f2513ceb4926df75b010fa39cc6f1bb120281954ef1243ce49634819"
     },
     {
       "path": "proofs/LeanFormalization/Filtration.lean",
-      "sha256": "bb6ddd2490a7307cf08e36d7472b8e939896bf85b462b1fe7c752a33d92fe7ea"
+      "sha256": "16abf170f4f9544829efb328ee165c21bdb8d5a28f53ae0ff5db39512801e907"
+    },
+    {
+      "path": "proofs/LeanFormalization/FullInfoCounterexample.lean",
+      "sha256": "256920217f0b0ddb686463b5f05af94012bfdc1d6e1a9a912ac530b8bf540e89"
     },
     {
       "path": "proofs/LeanFormalization/HypothesisNecessity.lean",
-      "sha256": "ab893ac7f02c9df964f9e368212e9101698b9732bd9bcbe95e8dd80ad0ceb00c"
+      "sha256": "d4e2290ad5d91fce5b5e268fb301a08c7501a7057bedc579495ce14aa4498081"
     },
     {
       "path": "proofs/LeanFormalization/KrumSelection.lean",
-      "sha256": "d530841950f6fccef4a8d7b94f20459e3fd9e8b1298b19aa5515ab9618a546c7"
+      "sha256": "3747a55f77f1fa8eb34027cb244160842ad80b79840120e514b8b6134e09970f"
     },
     {
       "path": "proofs/LeanFormalization/KrumSelectionAdversarial.lean",
-      "sha256": "12a274af16c1c7f579faa0a45495f9805e45679447b917cfd062826516fc5452"
+      "sha256": "8bae46752c952c9a817638bdd4f18e2ad19377333ef11f5609dfc249912285de"
     },
     {
       "path": "proofs/LeanFormalization/Measurability.lean",
-      "sha256": "90ca52667ecc50c08c97e4500e8b1fdf3ab646cc51661c11e95535998aae78dc"
+      "sha256": "c30874a07688d9b675b5d15018208e214b9a2412961d56507f413b2f93d2c95a"
     },
     {
       "path": "proofs/LeanFormalization/MontgomeryEdwardsAdditionCompat.lean",
-      "sha256": "ad276fa6e16ba89a310e513dbbe2259a1d502c5c08b04ef663c8aa11695d623c"
+      "sha256": "8a6fb4473d1a45274e708ac7f56a7a16ee1c6233e5fcee28670cf6393000c5ab"
     },
     {
       "path": "proofs/LeanFormalization/MultiKrumConvergence.lean",
-      "sha256": "6c14b4388c28bdd7e4f7c86251ef2a5db180aa4b60b1e2dd0054b03138751b72"
+      "sha256": "000eecdf8c77c0d4347e9925f383931b9b440881ff69a87ab70b57ac375f5ad7"
     },
     {
       "path": "proofs/LeanFormalization/MultiKrumConvergenceBias.lean",
-      "sha256": "a29fb106e67346f7b6e51c3de7bf009b2862a54f85b5c993f90c0dead301a167"
+      "sha256": "7b88286e0567b6c5fd2266eb36520e8b17655942e888e92f4c532fcd94f050d4"
+    },
+    {
+      "path": "proofs/LeanFormalization/ProbabilityBoundedDLHardness.lean",
+      "sha256": "bb1ec601f5932d68554ef9b303377036155cbf96859122db8fe64ac9566e2d64"
     },
     {
       "path": "proofs/LeanFormalization/ProtocolSafety.lean",
-      "sha256": "85193b31730b90a167639ad586318eb41b1bee2e12732fca4a5ab4c2080b49cf"
+      "sha256": "e58e8b93713ed1bb836d73a49d4e223b6f0149262d4d663f001c6c0b57071b67"
     },
     {
       "path": "proofs/LeanFormalization/RenyiDivergenceAdaptiveRO.lean",
-      "sha256": "9355de8e7a35317e7474261ff247140211e227be3dbc070616f5bdd7ce5a31d9"
+      "sha256": "12d4df74399ec19acc65a368b1a2b4fab01c9dfde60178d2ea066cf8a873a488"
     },
     {
       "path": "proofs/LeanFormalization/RenyiDivergenceBoundedRO.lean",
-      "sha256": "85b1b3ad2759b208fb616f874741c26d0db4df1855dd6d14e88d4544cea62913"
+      "sha256": "99f7fa1ae3c4bef11b71805dedccf3e4a0a3833c26a98467acf0948ed0a9016e"
     },
     {
       "path": "proofs/LeanFormalization/RenyiDivergenceCompose.lean",
-      "sha256": "5fa6346009523e2612e0f5aa72ba133e918031dc2993441cdc6b1f495b3a4a90"
+      "sha256": "159265c1870506e7591ceaef093757184aa35312e3340e87c7930f77843b4356"
     },
     {
       "path": "proofs/LeanFormalization/RenyiDivergenceMeasure.lean",
-      "sha256": "cb2e9637a9ce9b0e3ddadcc7612e6806f64fc7563b738b1dada7aad4204f0309"
+      "sha256": "ab96311200cff7e373c79800ddac2af1b079d4765a2beb210256c639c0f212a8"
     },
     {
       "path": "proofs/LeanFormalization/RenyiDivergenceMultivariate.lean",
-      "sha256": "13136ca0f99e53840f34859cc78453b7c554b4041c29c367bb3018233eceb3a5"
+      "sha256": "bfdc852ec43bb4aa9427c398ecc340f77cc9b4174b13946154a01cc10d419f6f"
     },
     {
       "path": "proofs/LeanFormalization/RenyiDivergenceMultivariateCovariance.lean",
-      "sha256": "9810d81fb0a79ebcd51795288a910276b09dbd49b446fe223da783b4947ddb3d"
+      "sha256": "aeca8b674a54d5233f775c7190411e44bdedc678d54fb66dad367096c9e49ef5"
     },
     {
       "path": "proofs/LeanFormalization/RobbinsSiegmund.lean",
-      "sha256": "6086ac74ccceb2381c36d82d9c8e2e324a4c7af7705fba09c4a48eb0ca247cb2"
+      "sha256": "97e3f81ba53c971c8c3ecd182c7e5eb65a663d363a2868e5d6cd12d54766cbc2"
     },
     {
       "path": "proofs/LeanFormalization/RobbinsSiegmundDeterministic.lean",
-      "sha256": "1e33cdf7ce5ced963ae21f6d6994ca86f405366e9792434d22ef1cc1c6140b1c"
+      "sha256": "a3cae320cf8097be3f16c7daa59a3d663deee738b2ea84fd04f787ee2547f52c"
     },
     {
       "path": "proofs/LeanFormalization/SchnorrForking.lean",
-      "sha256": "255bd94af65d7efdf0c7ba2b22cb03ec796df96e08ea92d6daf5e719b1a67253"
+      "sha256": "de5f4c9eccadaaebd6189ea4283fe180573057151638c3568dd62e83aa0ac5a9"
+    },
+    {
+      "path": "proofs/LeanFormalization/SchnorrHardnessMigration.lean",
+      "sha256": "d7e45837a1ea0ef4f90d43419ef7dbe2f334e538ef7725f1d46f65841ce2af05"
     },
     {
       "path": "proofs/LeanFormalization/SchnorrReduction.lean",
-      "sha256": "b009509fa2304e6d40134d3065c6a5ea78430ae49fc40dab59fbcd6bf5b3133b"
+      "sha256": "d3822574383dc90e0506416dfdd9236e18787ca1d50665179438e6e3384c8dda"
     },
     {
       "path": "proofs/LeanFormalization/SchnorrUF_CMA.lean",
-      "sha256": "4a0b4fe02c5b309778618395186c51e5fc005328938bc9424ef4a27c9a1f8eee"
+      "sha256": "9ee5202a633ec83306e1e151054a98dc59aa8a105bd055a43fd9d6eb0cd26822"
     },
     {
       "path": "proofs/LeanFormalization/SchnorrUF_CMAWithOracle.lean",
-      "sha256": "8869bd9ca807d14f4c4b92188ef397f80d27c494867ab4a555916404db53c774"
+      "sha256": "9a6332d8983bdedc1dff9c57e61d0aee35b81fa7f1da90d1e0a75e5d93859eea"
+    },
+    {
+      "path": "proofs/LeanFormalization/SeededWeightUpdate.lean",
+      "sha256": "b6da416188c80ca4a57414c5ba09e4c90a94ead13d7c326ed361325eeda08ade"
     },
     {
       "path": "proofs/LeanFormalization/SupermartingaleConvergence.lean",
-      "sha256": "17a4c3dfc4979ab94e56fb69564253515c42c99f0ef32c797cd2474e4217147a"
+      "sha256": "3a3dcbf64193a145d4d1df94ae2a3f564922ae69a28604821a27c2feeb0ad0c1"
     },
     {
       "path": "proofs/LeanFormalization/Theorem1BFT.lean",
-      "sha256": "6663fc4b7ddcf55b0a6ea89d5318b39f406103d437181d7a8a8e848e02d46d64"
+      "sha256": "8ded51a81f7d827e25d6059363ef76030ad28e9a2488d244819f1cd36e377f41"
     },
     {
       "path": "proofs/LeanFormalization/Theorem2RDP.lean",
-      "sha256": "e59834bd4c87188b65e41cc07ca136b6603293fb4afc8767604df5e37ad84008"
+      "sha256": "590a3bde18de0f8775327a7139c48c6724fac18876921701093a76ac4cbe61d7"
     },
     {
       "path": "proofs/LeanFormalization/Theorem3Communication.lean",
@@ -188,15 +233,15 @@
     },
     {
       "path": "proofs/LeanFormalization/Theorem4StragglerResilience.lean",
-      "sha256": "391e921497400f0897d4d592a9dc96df0b160b74df241ed1336bb83bc5f7b334"
+      "sha256": "76641f748d5ba8c6c485cf6a8524be30d0d0a575f1ef6e3cad66bdae72cc9b0c"
     },
     {
       "path": "proofs/LeanFormalization/Theorem5Cryptography.lean",
-      "sha256": "200bed9c6e97165172c2397be419fd3e91aa92f0c0fbb836b16a5fb1b52180a5"
+      "sha256": "a52d94cf3953534c40b05fc179cd8534834a894ad4d0738a9ddb982423a44b85"
     },
     {
       "path": "proofs/LeanFormalization/Theorem5MiMCFormalization.lean",
-      "sha256": "95877006a3309087efd1aa106f8bf97b3f247d0f27539fab66efa7649da071cd"
+      "sha256": "5767ede56e0c4a21f65a77f20584ef45f8691af2f99565796948f45427d815f1"
     },
     {
       "path": "proofs/LeanFormalization/Theorem6Convergence.lean",
@@ -208,31 +253,39 @@
     },
     {
       "path": "proofs/LeanFormalization/Theorem6MeasureTheoreticConvergence.lean",
-      "sha256": "bcceffb7eccc72e55c4db4d32011003bb1469e8fbdf6a35fc3fd7af7cc47990f"
+      "sha256": "779378156d0a2fb7a135b08e2fe989c25b9564924a5545636430cad88ea37e80"
     },
     {
       "path": "proofs/LeanFormalization/Theorem6StochasticConvergence.lean",
-      "sha256": "805e5f3930e0657ceb56e72482829b61aec27341bd25680f45c71e1ee9037385"
+      "sha256": "aca2d1231430f8eaeb93c9d7442c6c86fd796351cf4e7f8625eff74445c1b8fa"
     },
     {
       "path": "proofs/LeanFormalization/Theorem7PQCMigrationContinuity.lean",
-      "sha256": "ddf1d1a24242e2a39e708d51a8aed91930ccc864365651dd2d280ca0c1394844"
+      "sha256": "bad40c410c2047da2c0d13bee5edac35b3b818dd8de2576267781eece6a25862"
     },
     {
       "path": "proofs/LeanFormalization/Theorem8DualSignatureNonHijack.lean",
-      "sha256": "36b0ceddf915d3be4247dbc2f7cc465512811c9ca196a1b8c2288d5f3d4a59dd"
+      "sha256": "03b4d1c6b230c686db8088074cd5291d2c59107fca09f74e0289265de1dba3d5"
     },
     {
       "path": "proofs/LeanFormalization/TheoremUF_CMA_Ed25519.lean",
-      "sha256": "d2540e2903db1cf5ce631914862459ea0aa9045a3ff9dbba7f32b1de1f4178cd"
+      "sha256": "832bc7114a3e593af7219269902eb6b2ffdc80de8d089ab87338ccfc619175ae"
     },
     {
       "path": "proofs/LeanFormalization/TheoremUF_CMA_Ed25519_example.lean",
-      "sha256": "6306b976e493b7388c600820d9dc1a8074ed28d8cd825dff3de5e2b1211c4314"
+      "sha256": "5360993c4566df468f3c589a7318b62c5ee3f6e0eb1b4549e6d56ca7343416b5"
+    },
+    {
+      "path": "proofs/LeanFormalization/UFCMAGame.lean",
+      "sha256": "ed142f93be01eea898a8a7a0a30aae4b2b259c377b9995daf14e589bfa88213d"
+    },
+    {
+      "path": "proofs/LeanFormalization/UFCMAMigrationSecurity.lean",
+      "sha256": "912ad128c56a7515e823a8d27fb67200e99cff7800c51bfb8676a96479514f40"
     },
     {
       "path": "proofs/lakefile.lean",
-      "sha256": "3b0b04d66a7ed458e275f0bf494a2726c574d4d558b697f54eb6fb07c47bc1ea"
+      "sha256": "5a24245e9820352923d76f5bff881ef0b394834a77995251eb2dd2bcd82d3030"
     },
     {
       "path": "proofs/lean-toolchain",
@@ -240,10 +293,60 @@
     },
     {
       "path": "proofs/theorem_claims.json",
-      "sha256": "7b0fbf969b15a1bf5d46e924cf135f4d15be17ea4a1f8f20f522e8de006d17cf"
+      "sha256": "65e266ec3e90ffea7a31d6da256e38e65e48c531ad1281063a4cdaba5f595b40"
     }
   ],
   "lean_modules": [
+    {
+      "file": "proofs/LeanFormalization/CanonicalCapstoneInPlace.lean",
+      "module": "LeanFormalization.CanonicalCapstoneInPlace",
+      "symbol_count": 6,
+      "symbols": [
+        "migrated_ed25519Accept_iff_schnorrAccept",
+        "migrated_ed25519Forges_iff_ufcmaForges",
+        "migrated_ed25519SuccessProbability_eq",
+        "migrated_ed25519_fork_recovers",
+        "migrated_ed25519_ufcma_security",
+        "migrated_schnorrAccept_at"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/CanonicalGroupLawMigration.lean",
+      "module": "LeanFormalization.CanonicalGroupLawMigration",
+      "symbol_count": 5,
+      "symbols": [
+        "VerEq",
+        "ed25519Accept_iff_schnorrAccept",
+        "ed25519_two_equations_recover",
+        "verificationEquation_iff_ModEq",
+        "verificationEquation_iff_ModEq_abstract"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/CanonicalGroupLaws.lean",
+      "module": "LeanFormalization.CanonicalGroupLaws",
+      "symbol_count": 6,
+      "symbols": [
+        "canonical_group_laws_nonempty",
+        "fixedWidthSmul",
+        "fixedWidth_addMul_false",
+        "fixedWidth_mulMul_false",
+        "zmodSmul",
+        "zmod_canonical_group_laws"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/CommitteeSelection.lean",
+      "module": "LeanFormalization.CommitteeSelection",
+      "symbol_count": 5,
+      "symbols": [
+        "bias_breaks_unbiased_chernoff_bound",
+        "biased_union_bound",
+        "biased_union_bound_requires_tail_bound",
+        "chernoffBoundZ_mono_bias",
+        "chernoff_bound_negative_bias_control"
+      ]
+    },
     {
       "file": "proofs/LeanFormalization/Common.lean",
       "module": "LeanFormalization.Common",
@@ -281,9 +384,10 @@
     {
       "file": "proofs/LeanFormalization/DescentInequalityFull.lean",
       "module": "LeanFormalization.DescentInequalityFull",
-      "symbol_count": 2,
+      "symbol_count": 3,
       "symbols": [
-        "descent_inequality_derived",
+        "descent_inequality_derived_ambient",
+        "full_info_unbias_forces_gradient",
         "sgd_step_expand"
       ]
     },
@@ -299,6 +403,46 @@
         "recovery_sanity_example",
         "recovery_yields_secret",
         "scalarModInv"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/Ed25519BridgeC.lean",
+      "module": "LeanFormalization.Ed25519BridgeC",
+      "symbol_count": 18,
+      "symbols": [
+        "Ed25519_uf_cma",
+        "Ed25519_uf_cma_legacy",
+        "Ed25519_uf_cma_pqcUnforgeable",
+        "Ed25519_uf_cma_reject_all_excluded",
+        "Faithful",
+        "MsgInRange",
+        "RepresentableQueries",
+        "SigInRange",
+        "bridgeDecodeMsg",
+        "bridgeDecodeMsg_injective",
+        "bridgeDecodeSig",
+        "bridgeDecodeSig_encodeSig",
+        "bridgeDecodeSig_injective",
+        "bridgeEncodeSig",
+        "bridgePickMsg_spec",
+        "faithful_rejectAll_forces_reject",
+        "representableQueries_of_forall",
+        "tape_not_mem_of_decoded_not_mem"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/Ed25519CanonicalCapstone.lean",
+      "module": "LeanFormalization.Ed25519CanonicalCapstone",
+      "symbol_count": 8,
+      "symbols": [
+        "ed25519ForgesC",
+        "migrated_dlp_nonce_reuse_recovers",
+        "migrated_ed25519Forges_iff_ufcmaForges",
+        "migrated_ed25519SuccessProbability_eq",
+        "migrated_ed25519_fork_recovers",
+        "migrated_ed25519_ufcma_security",
+        "migrated_schnorrAccept_at",
+        "ufcma_security_of_prefix_hard"
       ]
     },
     {
@@ -444,6 +588,24 @@
       ]
     },
     {
+      "file": "proofs/LeanFormalization/Ed25519UFCMAMigration.lean",
+      "module": "LeanFormalization.Ed25519UFCMAMigration",
+      "symbol_count": 11,
+      "symbols": [
+        "Faithful",
+        "RepresentableQueries",
+        "SigInRange",
+        "bridgeDecodeMsg",
+        "bridgeDecodeSig",
+        "bridgeDecodeSig_encodeSig",
+        "bridgeEncodeSig",
+        "migrated_Ed25519_uf_cma",
+        "migrated_Ed25519_uf_cma_legacy",
+        "migrated_Ed25519_uf_cma_reject_all_excluded",
+        "tape_not_mem_of_decoded_not_mem"
+      ]
+    },
+    {
       "file": "proofs/LeanFormalization/Ed25519UF_CMASecurity.lean",
       "module": "LeanFormalization.Ed25519UF_CMASecurity",
       "symbol_count": 8,
@@ -529,6 +691,25 @@
         "federated_filtration_le",
         "federated_filtration_monotone",
         "gradient_condExp_stronglyMeasurable"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/FullInfoCounterexample.lean",
+      "module": "LeanFormalization.FullInfoCounterexample",
+      "symbol_count": 12,
+      "symbols": [
+        "ae_bool_iff",
+        "boolMeasure",
+        "boolMeasure_singleton",
+        "boolPMF",
+        "boolPMF_toReal",
+        "condExp_top_gsign",
+        "gsign",
+        "gsign_integrable",
+        "gsign_weighted_sum_zero",
+        "integral_gsign_zero",
+        "no_full_info_unbias_for_const_gradient",
+        "top_hunbias_contradiction"
       ]
     },
     {
@@ -708,6 +889,26 @@
       ]
     },
     {
+      "file": "proofs/LeanFormalization/ProbabilityBoundedDLHardness.lean",
+      "module": "LeanFormalization.ProbabilityBoundedDLHardness",
+      "symbol_count": 13,
+      "symbols": [
+        "DLPHardBound",
+        "DLPHardBoundAt",
+        "DLPSolver",
+        "SchnorrDLHard",
+        "dlogSolver_succeeds_iff",
+        "dlpProb_forger_eq",
+        "dlpSuccessProbAt_forger_eq_one_of_extracts",
+        "dlp_hardness_nonvacuous",
+        "forger_success_le_forking_plus_hardness",
+        "pkOfSecret",
+        "publicKeyEquiv",
+        "publicKey_card",
+        "success_card_le_of_dl_hard"
+      ]
+    },
+    {
       "file": "proofs/LeanFormalization/ProtocolSafety.lean",
       "module": "LeanFormalization.ProtocolSafety",
       "symbol_count": 6,
@@ -830,8 +1031,16 @@
         "exists_fork_of_card",
         "fork_recovers_key",
         "forking_extractor",
-        "success_card_le_of_dl_hard",
+        "schnorrDLHard_unsat",
         "tightness_witness_not_forked"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/SchnorrHardnessMigration.lean",
+      "module": "LeanFormalization.SchnorrHardnessMigration",
+      "symbol_count": 1,
+      "symbols": [
+        "successProbability_le_forking_plus_hardness_at"
       ]
     },
     {
@@ -890,6 +1099,52 @@
       ]
     },
     {
+      "file": "proofs/LeanFormalization/SeededWeightUpdate.lean",
+      "module": "LeanFormalization.SeededWeightUpdate",
+      "symbol_count": 39,
+      "symbols": [
+        "SeededHostPreconditions",
+        "SeededWeightRelation",
+        "deriveSeededStatement",
+        "int_low16_window",
+        "int_low16_window_aux",
+        "seededCircuitDescription",
+        "seededCircuitVK",
+        "seededCircuitVK_ne_weightCircuitVK",
+        "seededField",
+        "seededHash",
+        "seededHost_low_entropy_secret_rejected",
+        "seededHost_zero_nonce_rejected",
+        "seededImplProve",
+        "seededImplVerify",
+        "seededLow16",
+        "seededNoiseComponent",
+        "seededNoiseComponent_window",
+        "seededNoiseVector",
+        "seededNoiseVector_window",
+        "seededSumSq",
+        "seededWeight_completeness",
+        "seededWeight_grad_norm_bound_out_of_range_rejected",
+        "seededWeight_grad_norm_violation_rejected",
+        "seededWeight_gradient_out_of_range_rejected",
+        "seededWeight_length_mismatch_rejected",
+        "seededWeight_noise_determined",
+        "seededWeight_noise_norm_bound_out_of_range_rejected",
+        "seededWeight_noise_norm_violation_rejected",
+        "seededWeight_noise_seed_determined",
+        "seededWeight_relation_of_derived",
+        "seededWeight_secret_commitment_determined",
+        "seededWeight_update_hash_determined",
+        "seededWeight_zero_dataset_rejected",
+        "seeded_impl_accept_iff",
+        "seeded_impl_binding",
+        "seeded_impl_complete",
+        "seeded_impl_rejects_legacy_vk",
+        "seeded_impl_rejects_wrong_round_nonce",
+        "seeded_impl_rejects_wrong_secret_commit"
+      ]
+    },
+    {
       "file": "proofs/LeanFormalization/SupermartingaleConvergence.lean",
       "module": "LeanFormalization.SupermartingaleConvergence",
       "symbol_count": 2,
@@ -938,13 +1193,16 @@
     {
       "file": "proofs/LeanFormalization/Theorem2RDP.lean",
       "module": "LeanFormalization.Theorem2RDP",
-      "symbol_count": 30,
+      "symbol_count": 33,
       "symbols": [
         "RDP_adaptive_composition",
         "RDP_alpha_constraint",
         "RDP_indicator_divergence_disjoint_eq_zero",
         "RDP_sequential_composition",
+        "RenyiDivergence_at_one_eq_kl",
+        "RenyiDivergence_continuousAt_one",
         "RenyiDivergence_limit_KL",
+        "RenyiDivergence_limit_KL_left",
         "RenyiDivergence_nonneg",
         "RenyiDivergence_product_add",
         "RenyiDivergence_sum_le_of_bound",
@@ -1026,13 +1284,15 @@
     {
       "file": "proofs/LeanFormalization/Theorem4StragglerResilience.lean",
       "module": "LeanFormalization.Theorem4StragglerResilience",
-      "symbol_count": 9,
+      "symbol_count": 11,
       "symbols": [
         "adversarialFailureProb",
         "adversarial_cannot_fail_if_budget_less",
         "adversarial_monotone_in_budget",
         "adversarial_total_failure_if_budget_enough",
         "correlatedFailureProb",
+        "correlated_le_marginal",
+        "correlated_perfect_is_marginal",
         "correlated_recovers_independent",
         "correlated_worst_case_guard",
         "correlation_increases_failure",
@@ -1042,7 +1302,7 @@
     {
       "file": "proofs/LeanFormalization/Theorem5Cryptography.lean",
       "module": "LeanFormalization.Theorem5Cryptography",
-      "symbol_count": 64,
+      "symbol_count": 65,
       "symbols": [
         "CircuitBoundRelation",
         "GenesisIdentityVK",
@@ -1092,6 +1352,7 @@
         "theorem_weight_gradient_out_of_range_rejected",
         "theorem_weight_length_mismatch_rejected",
         "theorem_weight_no_witness_not_honest",
+        "theorem_weight_noise_norm_bound_out_of_range_rejected",
         "theorem_weight_noise_out_of_range_rejected",
         "theorem_weight_norm_bound_out_of_range_rejected",
         "theorem_weight_norm_guard",
@@ -1217,11 +1478,12 @@
     {
       "file": "proofs/LeanFormalization/Theorem7PQCMigrationContinuity.lean",
       "module": "LeanFormalization.Theorem7PQCMigrationContinuity",
-      "symbol_count": 16,
+      "symbol_count": 17,
       "symbols": [
         "goPostEpochAccept",
         "goVerifyMigrationSignatureBundle",
         "pqcSignedWitnessed",
+        "pqcUnforgeable_forces_reject_all",
         "pqc_hardness_blocks_unwitnessed_acceptance",
         "pqc_hardness_blocks_unwitnessed_post_epoch_accept",
         "pqc_unforgeable_no_valid_sig_for_unqueried",
@@ -1272,13 +1534,58 @@
       "symbols": [
         "Ed25519_uf_cma_no_win"
       ]
+    },
+    {
+      "file": "proofs/LeanFormalization/UFCMAGame.lean",
+      "module": "LeanFormalization.UFCMAGame",
+      "symbol_count": 16,
+      "symbols": [
+        "Complete",
+        "UFCMA",
+        "complete_implies_ufcma_one",
+        "generatedTrace",
+        "honest_sig_accepted",
+        "honest_sig_not_forgery",
+        "oracle",
+        "queriedMsgs",
+        "rejectAll",
+        "reject_all_not_complete",
+        "reject_all_not_ufcma",
+        "tapeCount",
+        "winCount",
+        "winProb",
+        "winProb_le_one",
+        "wins"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/UFCMAMigrationSecurity.lean",
+      "module": "LeanFormalization.UFCMAMigrationSecurity",
+      "symbol_count": 15,
+      "symbols": [
+        "acceptAllScheme",
+        "acceptAllScheme_complete",
+        "constForgeryAdversary",
+        "constForgeryAdversary_winProb",
+        "defaultKey",
+        "migrated_rejectAll_not_ufcma",
+        "ufcmaSignedWitnessed",
+        "ufcma_blocks_unwitnessed_acceptance",
+        "ufcma_blocks_unwitnessed_hijack_safety",
+        "ufcma_blocks_unwitnessed_post_epoch_accept",
+        "ufcma_dual_signature_continuity",
+        "ufcma_epsilon_lt_one_is_load_bearing",
+        "ufcma_honest_sig_accepted",
+        "ufcma_no_valid_sig_for_unqueried",
+        "ufcma_not_rejectAll"
+      ]
     }
   ],
   "schema_version": "formal_validation_report.v1",
   "summary": {
-    "input_file_count": 58,
-    "module_count": 51,
-    "theorem_symbol_count": 672
+    "input_file_count": 71,
+    "module_count": 64,
+    "theorem_symbol_count": 835
   },
   "toolchain_lock": {
     "go_version": "1.27.4",

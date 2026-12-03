@@ -70,6 +70,7 @@ func GenesisVKVerifierStatus() zkprovenance.Status {
 func ZKVerifierStatuses() []zkprovenance.Status {
 	return []zkprovenance.Status{
 		WeightVerifierStatus(),
+		WeightSeededVerifierStatus(),
 		DataCommitmentVerifierStatus(),
 		GenesisVKVerifierStatus(),
 	}

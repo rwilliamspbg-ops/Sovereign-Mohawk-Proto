@@ -1,4 +1,6 @@
+-- Seeded weight-update circuit relation: deterministic integrity/binding relation, two-layer witness, fail-closed.
 import LeanFormalization.Common
+import LeanFormalization.SeededWeightUpdate
 import LeanFormalization.Theorem1BFT
 import LeanFormalization.CommitteeSelection
 import LeanFormalization.Theorem2RDP

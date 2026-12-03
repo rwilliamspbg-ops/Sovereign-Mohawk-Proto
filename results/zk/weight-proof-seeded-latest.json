@@ -1,21 +1,22 @@
 {
-  "generated_at": "2026-12-01T17:54:17Z",
+  "generated_at": "2026-12-02T20:47:20Z",
   "mode": "WeightUpdateCircuitSeeded (development setup; deterministic centered 16-bit truncated PRF noise)",
   "constraints": 20981,
-  "proof_bytes": 459,
+  "proof_bytes": 164,
+  "envelope_bytes": 459,
   "prove": {
-    "iterations": 2,
-    "total_ms": 190.262,
-    "mean_ms": 95.131
+    "iterations": 3,
+    "total_ms": 278.048,
+    "mean_ms": 92.68266666666666
   },
   "verify": {
-    "iterations": 10,
-    "total_ms": 14.012,
-    "mean_ms": 1.4012
+    "iterations": 50,
+    "total_ms": 66.685,
+    "mean_ms": 1.3337
   },
   "setup": {
     "iterations": 1,
-    "total_ms": 95132.186,
-    "mean_ms": 95132.186
+    "total_ms": 112745.45,
+    "mean_ms": 112745.45
   }
 }

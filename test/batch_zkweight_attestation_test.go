@@ -61,6 +61,25 @@ func TestBatchAggregator_ZKWeightCircuitAttestation(t *testing.T) {
 // TestBatchAggregator_ZKWeightProof_ByzantineMix runs the same prove-and-verify
 // path under a 10% Byzantine mix: the proof still has to verify before the round
 // is accepted, and the Byzantine count is still filtered.
+func TestBatchAggregator_ZKWeightSeededProof(t *testing.T) {
+	skipWeightProofInRace(t)
+	in, witness, secret := seededWeightFixture()
+	encoded, seededStatement, err := internalpkg.ProveWeightUpdateSeeded(in, witness, secret)
+	if err != nil {
+		t.Fatalf("ProveWeightUpdateSeeded: %v", err)
+	}
+	statement := internalpkg.WeightStatement(seededStatement)
+	agg := batch.NewAggregator(weightAggregatorConfig())
+	agg.WeightProof = encoded
+	agg.WeightStatement = &statement
+	if err := agg.ProcessRound(batch.ModeHonest); err != nil {
+		t.Fatalf("ProcessRound with seeded proof: %v", err)
+	}
+	if !agg.Verified {
+		t.Fatal("expected seeded proof to verify in aggregator")
+	}
+}
+
 func TestBatchAggregator_ZKWeightProof_ByzantineMix(t *testing.T) {
 	skipWeightProofInRace(t)
 	in, w := honestWeightFixture()

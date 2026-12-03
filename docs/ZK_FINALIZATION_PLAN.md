@@ -52,9 +52,9 @@ development-only. Client secrets require CSPRNG generation and secure storage;
 the implementation checks a minimum bit length and nonzero nonce but cannot
 prove entropy or global nonce uniqueness.
 
-The first one-host benchmark sample is `results/zk/weight-proof-seeded-latest.json`:
-20,981 constraints, 459-byte envelope, 95.131 ms mean proving, 1.4012 ms mean
-verification, and 95.132 s setup. It used 2 prove and 10 verify iterations and
+The latest one-host benchmark sample is `results/zk/weight-proof-seeded-latest.json`:
+20,981 constraints, a 459-byte envelope, 118.183 ms mean proving, 1.8737 ms mean
+verification, and 98.875 s setup. It used 3 prove and 50 verify iterations and
 is preliminary, not a stable baseline. Regenerate it with
 `go run ./cmd/zkweightseededbench -out results/zk`; the dedicated CI workflow
 uploads the seeded report separately from the legacy benchmark artifact.
