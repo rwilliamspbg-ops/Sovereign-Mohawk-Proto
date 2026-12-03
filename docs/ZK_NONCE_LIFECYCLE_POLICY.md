@@ -1,6 +1,6 @@
 # Nonce Lifecycle & Replay-Protection Operational Policy
 
-**Status:** v1.0 (policy document). Companion to `docs/ZK_WEIGHT_UPDATE_CIRCUIT_SPEC_REPORT.md` blocker 4: the circuit proves a statement about the supplied `RoundNonce`, not its uniqueness or replay status across accepted rounds.
+**Status:** v1.1 (implementation; multi-host/WAN evidence pending). The control is implemented in `internal/zknonce` (`nonce.go`, `store.go`, `guard.go`) with tests; the policy below remains normative. Companion to `docs/ZK_WEIGHT_UPDATE_CIRCUIT_SPEC_REPORT.md` blocker 4: the circuit proves a statement about the supplied `RoundNonce`, not its uniqueness or replay status across accepted rounds.
 
 ---
 
@@ -87,11 +87,59 @@ Goals: (1) prove the seeded flow works across hosts, (2) prove nonce lifecycle e
 
 ---
 
-## 6. Residual risks
+## 6. Implementation status (v1.1)
 
-- The replay table is an operational control: a lost/reloaded host resets nonce state and can accept a replayed nonce after restart unless the table is persisted (or an epoch bound is used). Persist the table or bound reuse to a short epoch window.
-- A per-client nonce namespace requires the host to know the client before issuing a nonce; for anonymous clients, fall back to a global namespace with stricter rotation.
+The control is implemented in `internal/zknonce` (`nonce.go`, `store.go`, `guard.go`) and exercised by unit, concurrency, persistence, and envelope-format tests. This section records what is shipped, what it guarantees, and what it does not.
+
+### 6.1 Control map
+
+| Concern | Implementation |
+|---|---|
+| Nonce generation and field conversion | `Generate`, `NonceFromField`, `FieldFromNonce`, `Key.Valid` (`nonce.go`) |
+| Atomic per-key admission | `Store.Reserve` (`MemoryStore`, `FileStore`) |
+| Durable append-only ledger | `FileStore` (JSONL, fsync per mutation, reload/validate on open) |
+| Reserve/commit/reject lifecycle | `Guard`, `Token` (`guard.go`) |
+| Envelope binding | `TestNonceLedgerIntegrationWithSeededEnvelope` decodes the real `SMSD` v2 envelope and extracts `RoundNonce` |
+
+### 6.2 Semantics
+
+- `Reserve` is atomic: exactly one caller wins a `(ClientID, Epoch, Nonce)`; all others get `ErrReplay`. A released nonce is **not** reusable; a retry must mint a fresh nonce and produce a fresh proof because the seeded noise is derived from the nonce.
+- `Commit` binds a 32-byte proof hash. Committing the same hash twice is idempotent; committing a different hash is a replay. A committed proof cannot be released.
+- `Release` is for a definitive verification/failure path. It is idempotent but terminal for the nonce. A forgotten reservation stays in the ledger and blocks replay (fail closed).
+- `FileStore` appends and fsyncs each mutation before acknowledging; a corrupt or out-of-order log fails closed at open. It is single-writer/single-host. `MemoryStore` is for tests and ephemeral use only.
+- No eviction is implemented. A bounded store fails closed with `ErrFull`; unbounded log growth is a follow-up GC/compaction task.
+
+### 6.3 Integration contract
+
+1. Authenticate the client and take `ClientID` from the session, never from the envelope.
+2. Decode the seeded envelope, extract `RoundNonce`, and call `Guard.Begin` **before** pairing verification.
+3. Verify with `VerifyWeightProofAgainst` (or the equivalent production verifier). On accept, `Token.Commit(SHA-256(encoded proof))`. On a definitive rejection, `Token.Release(reason)`.
+4. Never commit on a timeout, ambiguous I/O, or "probably valid". If the process crashes between reserve and commit, the reservation blocks replay until retention/GC; that is the intended fail-closed behavior.
+5. The ledger records acceptance, not validity: the caller must ensure the preceding verification actually succeeded.
+
+### 6.4 Metrics
+
+`Guard.Stats()` returns `Reserved`, `Committed`, `Released`, `Replays`, `Errors`, and `Size`. Map these to Prometheus counters/gauge and alert on `replays > 0`, `errors > 0`, and unbounded size growth. The package does not emit metrics itself.
+
+### 6.5 Tests / evidence
+
+- `go test ./internal/zknonce -count=1` — PASS: nonce generation/parsing, memory lifecycle, release terminality, 100-goroutine single-winner replay, bounded store, invalid input, file persistence/restart, corrupt/malformed log rejection, idempotent commit, guard flows, and stats.
+- `go test ./test -run '^TestNonceLedgerIntegrationWithSeededEnvelope$' -count=1 -v` — PASS: envelope decode + guard commit/replay, including a different nonce accepted as a new key.
+- `go vet ./internal/zknonce ./test` — PASS.
+- Race detector: **not run locally** (CGO/gcc unavailable on this Windows host). `go test -race` is the CI gate; the 100-goroutine test is written for it. `NOT-YET-MEASURED` here.
+- Multi-host/WAN: **NOT-YET-MEASURED.** `FileStore` is single-host; the two-host/WAN run in section 5 remains outstanding.
+
+## 7. Residual risks
+
+- `FileStore` is single-writer/single-host. Two hosts with independent stores can both accept the same nonce. Multi-host production requires a linearizable shared ledger (etcd/Consul/Redis transaction/consensus KV) or a single authoritative writer per client; this is a deployment requirement, not something the file store provides.
+- The ledger is only as durable as its storage. A lost host loses its local file store unless it is replicated/backed up; restart replay protection then depends on the external store or an epoch bound.
+- No GC/compaction: the append-only log grows without bound in v1.1. A retention/GC policy must be added before high-volume production use, and GC must never remove a record for a nonce that can still be accepted.
+- The ledger trusts the caller's commit decision. A caller that commits without a successful verification, or releases after a successful but uncommitted acceptance, breaks the guarantee.
+- Client identity must be authenticated. A client can choose its own `ClientID`; the ledger prevents nonce reuse within a claimed identity, not identity spoofing.
+- Released nonces require fresh proofs; this is a utility cost of fail-closed replay protection. The circuit derives noise from the nonce, so reusing it would also reuse the same noise.
 - The policy does not itself prove global nonce uniqueness; that is a deployment assurance, verified only by the multi-host evidence run.
+- The replay table is an operational control: the `FileStore` persists and fsyncs, but a lost host's local copy is still lost unless the external store is durable. Persist the table or bound reuse to a short epoch window.
+- A per-client nonce namespace requires the host to know the client before issuing a nonce; for anonymous clients, fall back to a global namespace with stricter rotation.
 - The seeded mode still requires a high-entropy CSPRNG client secret. The public commitment is not hiding against a low-entropy guesser, and the host-side bit-length floor is not an entropy proof.
 - The circuit proves facts about a **supplied** nonce. It does not enforce that the nonce is unused, and it does not enforce uniqueness across accepted rounds.
 - The domain-separated derivation (`NoiseSeed = MiMC(SEED_TAG, RoundNonce, ClientSecret)`) removes the length-extension break in the seed keying. It is an engineering fix with a byte-exact reproduction, not a formal security proof of the construction. See `docs/ZK_SEEDED_PRIVACY_ADVISORY.md`.
