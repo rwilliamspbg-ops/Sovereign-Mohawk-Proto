@@ -144,18 +144,57 @@ func (a *RDPAccountant) GetShardEpsilonRat(shardID string) *big.Rat {
 	return new(big.Rat).Set(v)
 }
 
-// RecordGaussianStepRDP records one Gaussian mechanism step using the standard
-// RDP composition formula epsilon(alpha) = alpha/(2*sigma^2).
+// RecordGaussianStepRDP records one Gaussian mechanism step with unit L2
+// sensitivity using the standard RDP composition formula
+// epsilon(alpha) = alpha/(2*sigma^2).
 func (a *RDPAccountant) RecordGaussianStepRDP(sigma float64) error {
+	return a.RecordGaussianStepRDPWithSensitivity(sigma, 1.0)
+}
+
+// RecordGaussianStepRDPWithSensitivity records one Gaussian mechanism step
+// with L2 sensitivity sensitivity and absolute noise standard deviation
+// sigma. The RDP cost is alpha*sensitivity^2/(2*sigma^2), matching the
+// Gaussian mechanism with sensitivity-scaled noise.
+func (a *RDPAccountant) RecordGaussianStepRDPWithSensitivity(sigma, sensitivity float64) error {
 	if !(sigma > 0) || !isFiniteRDPFloat(sigma) {
 		return fmt.Errorf("sigma must be finite and positive, got %g", sigma)
 	}
-	epsilon := a.Alpha / (2.0 * sigma * sigma)
+	if !(sensitivity > 0) || !isFiniteRDPFloat(sensitivity) {
+		return fmt.Errorf("sensitivity must be finite and positive, got %g", sensitivity)
+	}
+	epsilon := a.Alpha * sensitivity * sensitivity / (2.0 * sigma * sigma)
 	if !(epsilon > 0) || !isFiniteRDPFloat(epsilon) {
-		return fmt.Errorf("computed RDP cost is not finite and positive (sigma=%g, alpha=%g)", sigma, a.Alpha)
+		return fmt.Errorf("computed RDP cost is not finite and positive (sigma=%g, sensitivity=%g, alpha=%g)", sigma, sensitivity, a.Alpha)
 	}
 	a.RecordStep(epsilon)
 	return nil
+}
+
+// CanRecordRDP reports whether recording an additional RDP cost would keep
+// the accountant within its budget, and returns the projected converted
+// epsilon. It does not mutate the ledger. A zero total with a zero step
+// returns (true, 0), matching GetCurrentEpsilon.
+func (a *RDPAccountant) CanRecordRDP(stepRDP float64) (bool, float64) {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+
+	if math.IsNaN(stepRDP) || math.IsInf(stepRDP, 0) || stepRDP < 0 {
+		return false, math.Inf(1)
+	}
+	if a.Alpha <= 1 || a.TargetDelta <= 0 || a.TargetDelta >= 1 {
+		return false, math.Inf(1)
+	}
+	total := new(big.Rat).Add(a.TotalEpsilon, ratFromFloat64(stepRDP))
+	if total.Sign() == 0 {
+		return true, 0
+	}
+	conversion := math.Log(1.0/a.TargetDelta) / (a.Alpha - 1.0)
+	projectedFloat, _ := total.Float64()
+	projected := projectedFloat + conversion
+	if !isFiniteRDPFloat(projected) {
+		return false, math.Inf(1)
+	}
+	return projected <= a.MaxBudgetFloat(), projected
 }
 
 // GetCurrentEpsilon converts cumulative RDP to standard (ε, δ)-DP.
@@ -163,14 +202,18 @@ func (a *RDPAccountant) RecordGaussianStepRDP(sigma float64) error {
 func (a *RDPAccountant) GetCurrentEpsilon() float64 {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
+	return a.epsilonForRDP(a.TotalEpsilon)
+}
 
-	if a.TotalEpsilon.Sign() == 0 {
+// epsilonForRDP converts a cumulative RDP ledger to the converted epsilon at
+// the accountant's alpha and target delta. The caller must hold a.mu.
+func (a *RDPAccountant) epsilonForRDP(total *big.Rat) float64 {
+	if total == nil || total.Sign() == 0 {
 		return 0
 	}
-
 	conversion := math.Log(1.0/a.TargetDelta) / (a.Alpha - 1.0)
-	total, _ := a.TotalEpsilon.Float64()
-	return total + conversion
+	value, _ := total.Float64()
+	return value + conversion
 }
 
 // GetCurrentEpsilonRat returns the current epsilon as a rational value derived

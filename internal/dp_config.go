@@ -27,11 +27,20 @@ const (
 	defaultDPDelta         = 1e-5
 	defaultDPMinEpsilon    = 0.2
 	defaultDPMaxEpsilon    = 2.0
+	defaultDPSensitivity   = 1.0
 )
 
 // DPConfig defines the single runtime source of truth for DP-SGD privacy knobs.
+//
+// Sigma is the Gaussian noise multiplier (absolute noise standard deviation
+// is Sigma*Sensitivity). Sensitivity is the L2 sensitivity of the released
+// aggregate query; the default of 1.0 preserves the historical unit-
+// sensitivity behaviour, but integrators must set MOHAWK_DP_SENSITIVITY to
+// the exact L2 sensitivity of their clipping/aggregation rule. See
+// docs/ZK_DP_MECHANISM_ANALYSIS.md.
 type DPConfig struct {
 	Sigma         float64
+	Sensitivity   float64
 	TargetEpsilon float64
 	Delta         float64
 	Adaptive      bool
@@ -50,6 +59,7 @@ func LoadDPConfig() DPConfig {
 
 	return DPConfig{
 		Sigma:         envFloat("MOHAWK_DP_SIGMA", defaultDPSigma),
+		Sensitivity:   envFloat("MOHAWK_DP_SENSITIVITY", defaultDPSensitivity),
 		TargetEpsilon: defaultDPTargetEpsilon,
 		Delta:         envFloat("MOHAWK_DP_DELTA", defaultDPDelta),
 		Adaptive:      envBool("MOHAWK_DP_ADAPTIVE_ENABLED", false),
