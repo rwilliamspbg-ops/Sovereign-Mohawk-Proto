@@ -18,7 +18,7 @@ import (
 func produceFixture() (zkprover.PublicInputs, zkprover.PrivateInputs) {
 	secret := "0x10000000000000000000000000000000000000000000000000"
 	secretValue, _ := new(big.Int).SetString(secret[2:], 16)
-	commit, err := internal.MiMCFields(secretValue)
+	commit, err := internal.SeededSecretCommit(secretValue)
 	if err != nil {
 		panic(err)
 	}

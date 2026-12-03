@@ -28,7 +28,7 @@ func seededProverFixture(t *testing.T) (PublicInputs, PrivateInputs) {
 	t.Helper()
 	secret := "0x10000000000000000000000000000000000000000000000000"
 	secretValue, _ := new(big.Int).SetString(secret[2:], 16)
-	commit, err := internal.MiMCFields(secretValue)
+	commit, err := internal.SeededSecretCommit(secretValue)
 	if err != nil {
 		t.Fatal(err)
 	}

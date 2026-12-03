@@ -31,6 +31,11 @@ repository root: [`SECURITY.md`](../../SECURITY.md).
     from an MPC trusted setup). Treat as development/demo key (in-process
     simulation).
 - **Privacy accounting**: RDP, epsilon = 2.0 budget. `internal/rdp_accountant.go`.
+- **Hybrid SNARK/STARK**: `internal/hybrid/verifier.go`. The STARK back-end
+  declares an explicit assurance class; simulated or undeclared back-ends
+  cannot satisfy an acceptance policy on their own.
+- **Seeded weight-update mode**: `internal/zkweight_seeded_derivation.go`.
+  Advisory: `docs/ZK_SEEDED_PRIVACY_ADVISORY.md`.
 - **Byzantine filtering**: Multi-Krum, guard `n > 2f+2`.
   `internal/hbft/simulator.go`, `internal/multikrum*`.
 
@@ -42,6 +47,11 @@ repository root: [`SECURITY.md`](../../SECURITY.md).
   `MOHAWK_ALLOW_INSECURE_WASM_FALLBACK=true` (CI/dev only).
 - Constrained-host transport profile: `MOHAWK_DISABLE_QUIC=true` falls back
   to authenticated TCP.
+- The legacy `genesisVK` verifier has a fail-closed production guard
+  (`GenesisVKVerifierStatus().ValidateProduction()`).
+- The hybrid verifier treats an undeclared STARK assurance class as unsound,
+  so registering a back-end cannot silently widen what a proof set needs in
+  order to be accepted.
 
 ## 4. Formal verification status
 

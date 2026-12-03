@@ -51,7 +51,7 @@ func proveSimulatedUpdate() ([]byte, *internalpkg.WeightStatement, error) {
 		return nil, nil, fmt.Errorf("generate simulation round nonce: %w", err)
 	}
 	roundNonce := new(big.Int).SetBytes(nonceBytes)
-	secretCommit, err := internalpkg.MiMCFields(clientSecret)
+	secretCommit, err := internalpkg.SeededSecretCommit(clientSecret)
 	if err != nil {
 		return nil, nil, err
 	}

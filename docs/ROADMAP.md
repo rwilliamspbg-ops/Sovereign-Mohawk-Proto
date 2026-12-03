@@ -47,6 +47,10 @@ This roadmap tracks the gap between documented claims and runtime implementation
   parallel; fuzz gate added in #304.
 - ⏳ Replace simulated STARK backends (`simulated_fri`, `winterfell_mock` in
   `internal/hybrid/verifier.go`) with real implementations or remove claims.
+  Interim control: the STARK back-end declares an explicit assurance class,
+  and a simulated or undeclared back-end can no longer satisfy a hybrid
+  acceptance policy (`ModeAny` / `ModePreferSNARK`) on its own — the
+  simulation remains the CI/development path, not proof of the statement.
 - 🔄 Populate gradient/model commitments in production ZK verifier callers:
   `Aggregator.GradientCommitment` is verified when non-nil, but production
   callers must supply it; not yet wired end-to-end.

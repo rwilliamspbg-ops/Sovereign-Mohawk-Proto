@@ -54,10 +54,10 @@ The relation is transcribed constraint-by-constraint from `WeightUpdateCircuitSe
 
 | Theorem | Claim |
 |---|---|
-| `seededWeight_noise_determined` | Two witnesses of the same statement agreeing on the client secret carry the **same derived noise vector** — the noise is forced by `MiMC(ClientSecret, RoundNonce)`, not chosen |
+| `seededWeight_noise_determined` | Two witnesses of the same statement agreeing on the client secret carry the **same derived noise vector** — the noise is forced by `MiMC(SEED_TAG, RoundNonce, ClientSecret)`, not chosen |
 | `seededWeight_update_hash_determined` | Consequently the **noised update hash** is the same for two witnesses agreeing on secret + gradients + training steps |
 | `seededWeight_secret_commitment_determined` | `SecretCommit` is the hash of the private secret, not a free public field |
-| `seededWeight_noise_seed_determined` | `NoiseSeed` is the hash of `(ClientSecret, RoundNonce)`, not a free private field |
+| `seededWeight_noise_seed_determined` | `NoiseSeed` is the hash of `(SEED_TAG, RoundNonce, ClientSecret)`, not a free private field |
 
 **Completeness / derivation:**
 
@@ -112,10 +112,34 @@ The relation is transcribed constraint-by-constraint from `WeightUpdateCircuitSe
 - `scripts/ci/check_claim_transitions.py` → **passed** (1 transition, logged for Row 49)
 - `scripts/ci/validate_formal_traceability.sh` → **passed**
 - `lake build LeanFormalization Specification Refinement` → **green**
-- Measurement: 20,981 constraints / 459-byte envelope / 92.7 ms prove / 1.33 ms verify / 112.7 s setup (from prior spec report) — unchanged.
+- Measurement, re-measured for the domain-separated derivation: 18,341 constraints / 459-byte envelope, with the prove / verify / setup means recorded in the tracked artifact `results/zk/weight-proof-seeded-latest.json` (regenerated for this derivation). One sample was 80.19 ms prove / 0.902 ms verify / 131.7 s setup; consecutive runs on the same host spread across roughly 80-220 ms prove and 130-180 s setup, so read the artifact rather than a quoted number.
 
 ### Traceability placement
 The seeded relation is recorded on **existing matrix row 49** (the production private-seed circuit row), not as a new row: `proofs/FORMAL_TRACEABILITY_MATRIX.md` pins its row ids to exactly 1..49, and `tests/scripts/ci/test_claim_transitions.py` asserts that invariant. Row 49's Status changed, so the change is logged in `proofs/CLAIM_TRANSITIONS.md` under `### 2026-12-02 -- Row 49 (production private-seed weight circuit): formal seeded relation added` — which is exactly what `scripts/ci/check_claim_transitions.py` requires.
+
+### Derivation change after this formalization (2026-12-03)
+
+The seeded derivations were changed after this formalization was recorded. The
+circuit now uses domain-separated, secret-last chains:
+
+- `SecretCommit = MiMC(COMMIT_TAG, ClientSecret)`
+- `NoiseSeed = MiMC(SEED_TAG, RoundNonce, ClientSecret)`
+- `raw_i = MiMC(COMPONENT_TAG, i, NoiseSeed)`
+
+with `COMMIT_TAG = "MOHAWK_SECRET_COMMIT_V2"`, `SEED_TAG = "MOHAWK_NOISE_SEED_V2"`,
+`COMPONENT_TAG = "MOHAWK_NOISE_COMPONENT_V2"`. The previous untagged form was
+length-extendable: the public `SecretCommit = MiMC(ClientSecret)` was exactly
+the MiMC chaining state of the private `NoiseSeed = MiMC(ClientSecret, RoundNonce)`
+derivation, so an observer of the public proof envelope could reproduce the
+private seed. The seeded proof envelope version byte was bumped 1 -> 2 and
+version-1 seeded proofs are **rejected**.
+
+The Lean relation transcribed in `proofs/LeanFormalization/SeededWeightUpdate.lean`
+still describes the **pre-change** derivation. Re-transcribing it for the tagged
+chains is a separate, parallel workstream; until it lands, matrix row 49's Lean
+evidence describes the previous generation and must not be read as covering the
+domain-separated construction. Nothing here is a machine-checked security proof
+of the new derivation. See `docs/ZK_SEEDED_PRIVACY_ADVISORY.md`.
 
 ### Scope discipline (retained from plan)
 - Groth16/q-SDH soundness is an **explicit hypothesis** in the production composition, never a theorem.
@@ -181,4 +205,7 @@ feat/zk-private-seed-migration  (current)
 - `mpcSetupBN254` (in-process MPC simulation) is **development-only**; never represented as a production ceremony.
 - The seeded circuit will not claim DP until a separate analysis is machine-checked against the RDP accountant.
 - Full MiMC collision-resistance and Groth16/q-SDH soundness are research-scale and documented as out of bounded scope (external-audit + future-work items).
-- Prove/verify latencies are one-host short-run smoke values (92.7 ms / 1.33 ms) and are not stable baselines; the CI bench gate re-measures on every PR.
+- The seeded mode still requires a high-entropy CSPRNG client secret: the public commitment is not hiding against a low-entropy guesser, and the bit-length floor is not an entropy proof.
+- The circuit proves facts about a **supplied** nonce; it does not enforce global nonce uniqueness.
+- The domain-separated derivation removes the length-extension break; it is an engineering fix, not a formal security proof of the construction.
+- Prove/verify latencies are one-host short-run smoke values and are not stable baselines; the CI bench gate re-measures on every PR.

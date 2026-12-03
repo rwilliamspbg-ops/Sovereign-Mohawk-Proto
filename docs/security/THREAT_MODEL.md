@@ -22,6 +22,11 @@ Key components:
 - **Attestation**: `internal/tpm/` (TPM-backed identity, XMSS).
 - **ZK**: `internal/zksnark_verifier.go` (legacy genesisVK),
   `internal/zksnark_circuit_verifier.go` (circuit-derived VK + MPC setup).
+- **Hybrid verifier**: `internal/hybrid/verifier.go` (SNARK + STARK
+  acceptance policies, with an explicit STARK assurance class).
+- **Seeded weight-update mode**: `internal/zkweight_seeded_derivation.go`,
+  `internal/zkweight_seeded_circuit.go`, `internal/zkweight_seeded_proof.go`.
+  See `docs/ZK_SEEDED_PRIVACY_ADVISORY.md`.
 - **Privacy**: `internal/rdp_accountant.go` (RDP, epsilon = 2.0 budget).
 - **Formal proofs**: `proofs/` (Lean 4).
 
@@ -73,6 +78,14 @@ Key components:
 | Insecure verifier fallback | Fail-closed by default; `MOHAWK_ALLOW_INSECURE_WASM_FALLBACK` must be explicitly set (CI/dev only) |
 | Privilege escalation via orchestrator | RBAC / auth layer (`internal/auth/`); see `docs/AUTH_LAYER_IMPLEMENTATION_GUIDE.md` |
 
+### 2.7 Verifier assurance (hybrid and legacy paths)
+
+| Threat | Mitigation | Residual |
+|---|---|---|
+| A placeholder back-end satisfies an acceptance policy | The STARK back-end declares an explicit assurance class (`sound`, `external`, `simulated`, `unspecified`). A simulated hash-commitment back-end (`simulated_fri`, `winterfell_mock`) and an undeclared back-end can never satisfy a hybrid acceptance policy on their own; undeclared assurance fails closed | The default STARK back-ends are still development simulations, not real zk-STARK verification |
+| An invalid SNARK is downgraded to the STARK side | `ModeAny` / `ModePreferSNARK` never accept a supplied-but-invalid SNARK through the STARK fallback; `ModePreferSNARK` decides on the SNARK result when a SNARK proof was supplied | `ModeBoth` still requires a STARK back-end to report the proof valid, which a simulated back-end reports on a hash commitment |
+| Legacy `genesisVK` used in production | The legacy verifier carries a fail-closed production guard (`GenesisVKVerifierStatus().ValidateProduction()`); production use is refused rather than silently accepted | The placeholder remains in the tree for compatibility and is scheduled for removal |
+
 ## 3. What the Lean formal artifacts cover (and do not)
 
 Covered (see `proofs/FORMAL_TRACEABILITY_MATRIX.md` and `proofs/theorem_claims.json`):
@@ -89,6 +102,7 @@ NOT covered (honest scope limits):
 - Real IEEE-754 floating point (axiomatized ordering; see `Refinement/MultiKrum.lean`).
 - Per-round gradient commitment wiring (caller must supply `Aggregator.GradientCommitment`).
 - Production MPC ceremony (in-process simulation only).
+- The seeded weight-update derivation as shipped (domain-separated, secret-last chains). The Lean seeded relation now transcribes the tagged, secret-last chains over the SURROGATE hash model and proves the removed shape was length-extendable, but it is not a machine-checked security proof for MiMC; see `docs/ZK_SEEDED_PRIVACY_ADVISORY.md`.
 
 ## 4. Trust boundaries
 

@@ -6,6 +6,14 @@
 // ClientSecret and the derived NoiseSeed private, exposes SecretCommit and
 // RoundNonce, and derives bounded centered PRF noise inside the circuit.
 // It does not claim Gaussian/Laplace noise or, by itself, differential privacy.
+//
+// The seeded derivations are domain separated and absorb the private secret
+// last (see zkweight_seeded_derivation.go). The previous derivation
+// (SecretCommit = MiMC(ClientSecret), NoiseSeed = MiMC(ClientSecret,
+// RoundNonce)) was structurally broken: the public SecretCommit was exactly the
+// MiMC chaining state of the private seed derivation, so any observer holding
+// the public proof envelope could length-extend it and reproduce the private
+// NoiseSeed. That derivation is no longer used.
 package internal
 
 import (
@@ -56,21 +64,28 @@ type WeightUpdateCircuitSeeded struct {
 	NoiseSeed     frontend.Variable
 }
 
-// Define constrains the optional private-seed noise mode. The seed is
-// MiMC(ClientSecret, RoundNonce), and SecretCommit is MiMC(ClientSecret).
+// Define constrains the optional private-seed noise mode.
+//
+//	SecretCommit = MiMC(COMMIT_TAG, ClientSecret)
+//	NoiseSeed    = MiMC(SEED_TAG, RoundNonce, ClientSecret)
+//	component_i  = MiMC(COMPONENT_TAG, i, NoiseSeed)
+//
+// Each derivation uses its own domain tag and absorbs the private value last,
+// so no public value is a chaining state of a private derivation and no
+// public value can be length-extended into one.
 func (c *WeightUpdateCircuitSeeded) Define(api frontend.API) error {
 	secretCommitter, err := mimc.NewMiMC(api)
 	if err != nil {
 		return fmt.Errorf("construct secret commitment hasher: %w", err)
 	}
-	secretCommitter.Write(c.ClientSecret)
+	secretCommitter.Write(seededCommitmentTag(), c.ClientSecret)
 	api.AssertIsEqual(secretCommitter.Sum(), c.SecretCommit)
 
 	seedHasher, err := mimc.NewMiMC(api)
 	if err != nil {
 		return fmt.Errorf("construct noise seed hasher: %w", err)
 	}
-	seedHasher.Write(c.ClientSecret, c.RoundNonce)
+	seedHasher.Write(seededNoiseSeedTag(), c.RoundNonce, c.ClientSecret)
 	api.AssertIsEqual(seedHasher.Sum(), c.NoiseSeed)
 	noiseSeed := c.NoiseSeed
 
@@ -100,7 +115,7 @@ func (c *WeightUpdateCircuitSeeded) Define(api frontend.API) error {
 		if err != nil {
 			return fmt.Errorf("construct bounded noise hasher %d: %w", i, err)
 		}
-		noiseHasher.Write(noiseSeed, i)
+		noiseHasher.Write(seededNoiseComponentTag(), i, noiseSeed)
 		bits := api.ToBinary(noiseHasher.Sum(), fr.Modulus().BitLen())
 		noiseValues[i] = api.Sub(api.FromBinary(bits[:NoiseSeedBits]...), 1<<(NoiseSeedBits-1))
 		noiseNormSq = api.Add(noiseNormSq, api.Mul(noiseValues[i], noiseValues[i]))
@@ -198,21 +213,28 @@ func WeightSeededCircuitConstraintCount() (int, error) {
 
 // MiMCFields is the exported host-side MiMC helper shared by optional-mode
 // callers and compatibility tests.
+//
+// It is a raw MiMC digest over the supplied elements with no domain separation.
+// It must not be used to derive the seeded secret commitment or the seeded
+// noise seed: use SeededSecretCommit / SeededNoiseSeed instead, which
+// domain separate and absorb the secret last.
 func MiMCFields(values ...*big.Int) (*big.Int, error) {
 	return mimcFields(values...)
 }
 
 // DeriveWeightNoiseFromSeed returns the exact centered low-bit mapping used by
-// the seeded circuit, where seed = MiMC(clientSecret, roundNonce).
+// the seeded circuit, where
+// seed = MiMC(SEED_TAG, roundNonce, clientSecret) and
+// component = MiMC(COMPONENT_TAG, index, seed).
 func DeriveWeightNoiseFromSeed(clientSecret, roundNonce *big.Int, index int) (*big.Int, error) {
 	if index < 0 || index >= WeightGradientCount {
 		return nil, fmt.Errorf("noise index %d out of range", index)
 	}
-	seed, err := mimcFields(clientSecret, roundNonce)
+	seed, err := SeededNoiseSeed(clientSecret, roundNonce)
 	if err != nil {
 		return nil, err
 	}
-	h, err := mimcFields(seed, big.NewInt(int64(index)))
+	h, err := SeededNoiseComponent(seed, index)
 	if err != nil {
 		return nil, err
 	}
@@ -244,7 +266,7 @@ func DeriveWeightSeededStatement(in WeightSeededPublicInputs, w WeightSeededWitn
 		NoiseNormBound:    fieldElement(in.NoiseNormBound),
 		RoundNonce:        fieldElement(in.RoundNonce),
 	}
-	secretCommit, err := mimcFields(clientSecret)
+	secretCommit, err := SeededSecretCommit(clientSecret)
 	if err != nil {
 		return WeightSeededStatement{}, fmt.Errorf("derive secret commitment: %w", err)
 	}
@@ -290,7 +312,7 @@ func ProveWeightUpdateSeeded(in WeightSeededPublicInputs, w WeightSeededWitness,
 	for i := range gradients {
 		gradients[i] = seededSignedComponentEncoding(w.Gradients[i])
 	}
-	noiseSeed, err := mimcFields(clientSecret, st.RoundNonce)
+	noiseSeed, err := SeededNoiseSeed(clientSecret, st.RoundNonce)
 	if err != nil {
 		return nil, WeightSeededStatement{}, fmt.Errorf("derive private noise seed: %w", err)
 	}

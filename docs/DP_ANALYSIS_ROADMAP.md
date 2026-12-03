@@ -16,15 +16,23 @@ For a fixed update, the circuit derives a single 128-bit secret key and a per-ro
 `NoiseSeed`:
 
 ```
-seed      = MiMC(ClientSecret, RoundNonce)      // key derivation
-noise[i]  = ( low16( MiMC(seed, i) )            // 16-bit slice of the BN254 field output
-            - 2^15 )                            // centered sign
-          ∈ [-2^15, 2^15 - 1]                    // [-32768, 32767], 65536 atoms
+seed      = MiMC(SEED_TAG, RoundNonce, ClientSecret)   // key derivation
+noise[i]  = ( low16( MiMC(COMPONENT_TAG, i, seed) )    // 16-bit slice of the BN254 field output
+            - 2^15 )                                  // centered sign
+          ∈ [-2^15, 2^15 - 1]                          // [-32768, 32767], 65536 atoms
 ```
+
+The domain tags are protocol constants: `COMMIT_TAG = "MOHAWK_SECRET_COMMIT_V2"`,
+`SEED_TAG = "MOHAWK_NOISE_SEED_V2"`, `COMPONENT_TAG = "MOHAWK_NOISE_COMPONENT_V2"`.
+The previous construction (`seed = MiMC(ClientSecret, RoundNonce)`) was
+length-extendable from the public commitment and has been replaced; see
+`docs/ZK_SEEDED_PRIVACY_ADVISORY.md`. The change is to the *keying* of the
+derivation, not to the shape of the noise: the distribution discussion below is
+unchanged.
 
 - `MiMC` is instantiated over BN254 (`fr.Modulus()`).
 - `DeriveWeightNoiseFromSeed` is the exact host-side replica of the in-circuit
-  derivation: in-circuit, `noiseHasher.Write(noiseSeed, i)` followed by
+  derivation: in-circuit, `noiseHasher.Write(COMPONENT_TAG, i, noiseSeed)` followed by
   `api.ToBinary(..., 16 bits)` then `FromBinary(...)` minus `1<<(NoiseSeedBits-1)`.
 - The witness `WeightSeededWitness` carries **no** noise field: noise is derived,
   not provided. A prover cannot choose it independently of the secret.
@@ -49,7 +57,7 @@ noise[i]  = ( low16( MiMC(seed, i) )            // 16-bit slice of the BN254 fie
 
 ### 1.3 Joint distribution across the 8 components
 
-- `MiMC(seed, i)` is a permutation over the field, so outputs at distinct `i` are
+- `MiMC(COMPONENT_TAG, i, seed)` is a permutation over the field, so outputs at distinct `i` are
   distinct (with overwhelming probability). The 8 components are therefore **not
   independent**; they are pairwise-distinct pseudorandom values derived from one
   PRF key `seed`. DP depends on the *joint* distribution, so this structure is
@@ -225,7 +233,10 @@ from `MiMC` being a PRF alone. This is the single largest open item for the
   in full (only `scaleVector`, Krum, trim, and quorum), so the closed-form
   `Δ₂/Δ∞` statement is not yet certified.
 - The MiMC PRF-security instantiation at BN254 for this exact seed chain (and the
-  dependent bit-slice lemma) is not yet a Lean theorem in the repo.
+  dependent bit-slice lemma) is not yet a Lean theorem in the repo. The
+  domain-separated, secret-last derivation removes the length-extension break in
+  the seed keying; it is not a machine-checked security proof of the
+  construction.
 - `ClientSecret` entropy, CSPRNG usage, and global nonce uniqueness are not
   provable from the code; `ProduceWeightProof` fails closed but the development
   path remains non-production-secure.

@@ -6,11 +6,14 @@ artifact `results/zk/weight-proof-seeded-latest.json` (2026-12-02T20:47:20Z).
 
 **Branch:** `feat/zk-private-seed-migration` (5 commits ahead of `origin`).
 
-**Circuit facts this plan relies on** (measured, single-host smoke):
-- Constraints: **20,981**
+**Circuit facts this plan relies on** (measured, single-host smoke). The
+figures below are re-measured for the domain-separated, secret-last derivation;
+the tracked artifact still holds the older pre-change sample:
+- Constraints: **18,341**
 - Raw Groth16 proof: **164 bytes**; encoded envelope **459 bytes**
-- Mean prove: **92.68 ms** (3 iter, smoke); mean verify: **1.33 ms** (50 iter, smoke)
-- Setup: **112,745 ms** (single in-process `mpcSetupBN254` run)
+- Mean prove / mean verify / setup: recorded in `results/zk/weight-proof-seeded-latest.json`
+  (one sample was 80.19 ms / 0.902 ms / 131,746 ms; see the artifact for the
+  current values)
 
 **All prove/verify numbers are short-run, one-host smoke values — NOT stable baselines.**
 
@@ -73,16 +76,16 @@ trusted-setup backend. Item 4 needs multi-host infra and an owner. Item 5 needs 
 `NoiseNormBound`, `UpdateHash`, `SecretCommit`, `RoundNonce`.
 
 **Private witness:** `ClientSecret` (canonical field element, ≥128 bits), `NoiseSeed`
-(=`MiMC(ClientSecret, RoundNonce)`), `Gradients[8]` (offset-encoded, 64-bit range),
+(=`MiMC(SEED_TAG, RoundNonce, ClientSecret)`), `Gradients[8]` (offset-encoded, 64-bit range),
 `TrainingSteps` (uint32).
 
 **Constraint set**, one fact per circuit conjunct (thirteen conjuncts, flat so each is
 destructurable):
-1. `SecretCommit = MiMC(ClientSecret)`
-2. `NoiseSeed = MiMC(ClientSecret, RoundNonce)`
+1. `SecretCommit = MiMC(COMMIT_TAG, ClientSecret)`
+2. `NoiseSeed = MiMC(SEED_TAG, RoundNonce, ClientSecret)`
 3. `ModelHashAfter = MiMC(ModelHashBefore, TrainingSteps, g_0..g_7)`, `g_i = encoded_i - 2^63`
 4. `sum(g_i^2) ≤ GradNormBound^2` and `0 ≤ GradNormBound < 2^63`
-5. `raw_i = MiMC(NoiseSeed, i)`; `noise_i = low16(raw_i) - 2^15 ∈ [-2^15, 2^15-1]`
+5. `raw_i = MiMC(COMPONENT_TAG, i, NoiseSeed)`; `noise_i = low16(raw_i) - 2^15 ∈ [-2^15, 2^15-1]`
 6. `sum(noise_i^2) ≤ NoiseNormBound^2` and `0 ≤ NoiseNormBound < 2^63`
 7. `UpdateHash = MiMC(DPEpsilon, TrainingSteps, g_0+noise_0, ..., g_7+noise_7, DatasetCommitment)`
 8. `DatasetCommitment ≠ 0`
@@ -90,7 +93,15 @@ destructurable):
 
 This is modeled as a single relation:
 `SeededWeightRelation (stmt : SeededWeightStatement) (w : SeededWeightWitness) : Prop`,
-analogous to the legacy `WeightRelation` but with the two-layer witness and the two MiMC chains.
+analogous to the legacy `WeightRelation` but with the two-layer witness and the domain-separated MiMC chains.
+
+The three seeded derivations carry distinct protocol tags
+(`MOHAWK_SECRET_COMMIT_V2`, `MOHAWK_NOISE_SEED_V2`, `MOHAWK_NOISE_COMPONENT_V2`)
+and absorb the private secret last, so no public value is a chaining state of a
+private derivation. The earlier untagged form was length-extendable from the
+public commitment and was replaced; seeded proof version 1 -> 2, and
+version-1 seeded proofs are rejected. See
+`docs/ZK_SEEDED_PRIVACY_ADVISORY.md`.
 
 ### 3.2 File-level plan (execution)
 
@@ -217,5 +228,6 @@ boundary; `ci`: formal-proofs gate. Branch names: `feat/zk-<topic>`.
   semantics live in `Theorem5MiMCFormalization` and are *not* formalized here.
 - Residual risk: full MiMC collision-resistance and Groth16/q-SDH soundness are research-scale and
   remain documented as outside the bounded Lean scope (external audit + future-work items).
-- Residual risk: prove/verify latencies are one-host short-run smoke values (92.68 ms / 1.33 ms);
-  the CI bench gate re-measures on every PR.
+- Residual risk: prove/verify latencies are one-host short-run smoke values whose
+  spread across consecutive runs on the same host was roughly 80-220 ms prove and
+  0.9-2.7 ms verify; the CI bench gate re-measures on every PR.

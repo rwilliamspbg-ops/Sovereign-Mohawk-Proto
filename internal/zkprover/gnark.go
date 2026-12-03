@@ -77,7 +77,7 @@ func (GnarkProver) Prove(_ context.Context, pub PublicInputs, priv PrivateInputs
 	if err != nil {
 		return Proof{}, err
 	}
-	secretCommit, err := internal.MiMCFields(secret)
+	secretCommit, err := internal.SeededSecretCommit(secret)
 	if err != nil {
 		return Proof{}, fmt.Errorf("derive SecretCommit: %w", err)
 	}

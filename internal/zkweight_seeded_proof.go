@@ -12,7 +12,26 @@ import (
 
 var weightSeededProofMagic = [4]byte{'S', 'M', 'S', 'D'}
 
-const weightSeededProofVersion = byte(1)
+// weightSeededProofVersion is the current seeded envelope version.
+//
+// Version 1 used the pre-domain-separation derivation
+// (SecretCommit = MiMC(ClientSecret), NoiseSeed = MiMC(ClientSecret,
+// RoundNonce)). That derivation was structurally broken: the public
+// SecretCommit was exactly the MiMC chaining state of the private seed
+// derivation, so any holder of the public proof envelope could length-extend
+// it and reproduce the private NoiseSeed. Version 2 uses the domain-separated,
+// secret-last derivation in zkweight_seeded_derivation.go.
+//
+// Version 1 envelopes are rejected explicitly: they are not silently
+// reinterpreted under the new derivation, because the two derivations produce
+// different statements for the same inputs.
+const weightSeededProofVersion = byte(2)
+
+// weightSeededProofVersionLegacy is the rejected pre-domain-separation
+// version. It is recognised only so the decoder can refuse it with a precise
+// reason instead of a generic "unsupported version" error.
+const weightSeededProofVersionLegacy = byte(1)
+
 const weightSeededProofHeader = 4 + 1 + 2 + 9*fr.Bytes
 
 // EncodeWeightSeededProof frames a seeded proof with its public statement.
@@ -47,7 +66,11 @@ func DecodeWeightSeededProof(raw []byte) ([]byte, WeightSeededStatement, error) 
 	if !bytes.Equal(raw[:4], weightSeededProofMagic[:]) {
 		return nil, st, errors.New("seeded proof has wrong magic")
 	}
-	if raw[4] != weightSeededProofVersion {
+	switch raw[4] {
+	case weightSeededProofVersion:
+	case weightSeededProofVersionLegacy:
+		return nil, st, fmt.Errorf("seeded proof version 1 uses the vulnerable pre-domain-separation derivation and is rejected; regenerate the proof with version %d", weightSeededProofVersion)
+	default:
 		return nil, st, fmt.Errorf("unsupported seeded proof version %d", raw[4])
 	}
 	if n := binary.BigEndian.Uint16(raw[5:7]); int(n) != WeightGradientCount {

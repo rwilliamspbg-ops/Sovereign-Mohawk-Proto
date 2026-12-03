@@ -39,23 +39,48 @@ top of `[Unreleased]` points at them.
 envelope to the seeded verifier. The legacy `WeightUpdateCircuit` and proof
 framing remain a separate compatibility API. The seeded mode keeps
 `ClientSecret` and `NoiseSeed` private, constrains
-`NoiseSeed = MiMC(ClientSecret, RoundNonce)`, and exposes
-`SecretCommit = MiMC(ClientSecret)` and `RoundNonce` publicly. Noise is the
-centered low 16 bits of `MiMC(NoiseSeed, index)`, in `[-2^15, 2^15-1]`.
+`NoiseSeed = MiMC(SEED_TAG, RoundNonce, ClientSecret)`, and exposes
+`SecretCommit = MiMC(COMMIT_TAG, ClientSecret)` and `RoundNonce` publicly. Noise
+is the centered low 16 bits of `MiMC(COMPONENT_TAG, index, NoiseSeed)`, in
+`[-2^15, 2^15-1]`.
+
+The previous derivation (`SecretCommit = MiMC(ClientSecret)` public,
+`NoiseSeed = MiMC(ClientSecret, RoundNonce)` private) was length-extendable:
+MiMC is a zero-IV Miyaguchi-Preneel Merkle-Damgard chain whose `Sum()` output
+is the chaining state for the next element, so the public commitment *was* the
+chaining state of the private seed derivation and any observer of the public
+proof envelope could reproduce the private `NoiseSeed` exactly. The derivations
+now use per-derivation protocol tags and absorb the private secret last, so no
+public value is a chaining state of a private derivation. The seeded proof
+envelope version byte was bumped 1 -> 2 and **version-1 seeded proofs are
+rejected**, not reinterpreted: they encode the broken derivation and do not
+verify against the current verifier. See
+`docs/ZK_SEEDED_PRIVACY_ADVISORY.md`.
 
 This proves deterministic centered truncated-PRF noise only. It is uniform-ish,
 not Gaussian or Laplace, and does not by itself establish differential privacy.
 Any DP guarantee requires separate analysis of the sampling distribution,
 sensitivity/clipping, composition, and end-to-end implementation. The seeded
-relation has no Lean theorem yet, and the in-process setup remains
-development-only. Client secrets require CSPRNG generation and secure storage;
+relation does have a Lean transcription
+(`LeanFormalization/SeededWeightUpdate.lean`), now re-transcribed for the
+tagged, secret-last chains: the module states that each private element is
+the final absorbed message, that the public commitment chain is not a
+chaining-state prefix of either private chain, and -- as a negative control
+-- that the REMOVED shape WAS length-extendable. Those statements are over the
+SURROGATE hash model and use no hardness assumption, so they establish the
+structural shape of the fix, not a security proof for MiMC.
+The in-process setup remains development-only. Client secrets require CSPRNG generation and secure storage;
 the implementation checks a minimum bit length and nonzero nonce but cannot
 prove entropy or global nonce uniqueness.
 
-The latest one-host benchmark sample is `results/zk/weight-proof-seeded-latest.json`:
-20,981 constraints, a 459-byte envelope, 118.183 ms mean proving, 1.8737 ms mean
-verification, and 98.875 s setup. It used 3 prove and 50 verify iterations and
-is preliminary, not a stable baseline. Regenerate it with
+The seeded benchmark artifact is `results/zk/weight-proof-seeded-latest.json`. The
+tracked copy has been regenerated for the current (domain-separated) circuit:
+**18,341 constraints**, a 459-byte envelope, and the artifact's recorded prove /
+verify / setup means. These are preliminary one-host smoke values, not stable
+baselines: consecutive runs on the same host moved the setup between roughly
+130 s and 180 s and the mean prove between roughly 80 ms and 220 ms, so read
+the artifact rather than any number quoted in prose.
+Regenerate the tracked artifact with
 `go run ./cmd/zkweightseededbench -out results/zk`; the dedicated CI workflow
 uploads the seeded report separately from the legacy benchmark artifact.
 

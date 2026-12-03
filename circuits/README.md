@@ -60,8 +60,14 @@ separate framed proof format to the seeded verifier. The legacy
 `WeightUpdateCircuit` implementation and proof format remain available as a
 separate low-level compatibility API. The seeded circuit keeps `ClientSecret`
 and `NoiseSeed` private and constrains
-`NoiseSeed = MiMC(ClientSecret, RoundNonce)`. Public inputs include
-`SecretCommit = MiMC(ClientSecret)` and `RoundNonce`.
+`NoiseSeed = MiMC(SEED_TAG, RoundNonce, ClientSecret)`. Public inputs include
+`SecretCommit = MiMC(COMMIT_TAG, ClientSecret)` and `RoundNonce`. Each
+derivation carries its own protocol tag (`MOHAWK_SECRET_COMMIT_V2`,
+`MOHAWK_NOISE_SEED_V2`, `MOHAWK_NOISE_COMPONENT_V2`) and absorbs the private
+secret last, so no public value can be length-extended into a private
+derivation. The earlier untagged form was length-extendable from the public
+commitment; see `docs/ZK_SEEDED_PRIVACY_ADVISORY.md`. The seeded envelope
+version byte was bumped 1 -> 2 and version-1 seeded proofs are rejected.
 
 The optional mode truncates each MiMC-derived noise PRF output to its low 16
 bits and centers it in `[-2^15, 2^15-1]`. It proves only deterministic centered
@@ -76,12 +82,15 @@ ceremony. Client secrets must come from a CSPRNG and be stored securely; the
 prover checks only a minimum bit length and nonzero nonce, not entropy or global
 nonce uniqueness.
 
-The initial local seeded benchmark (`results/zk/weight-proof-seeded-latest.json`)
-recorded 20,981 constraints, 459-byte encoded proof, 95.131 ms mean proving,
-1.4012 ms mean verification, and 95.132 s setup. This sample used two prove and
-ten verify iterations on one host; it is not a stable baseline. Regenerate via
-`go run ./cmd/zkweightseededbench -out results/zk` or the dedicated seeded CI
-gate.
+The tracked seeded benchmark artifact is
+`results/zk/weight-proof-seeded-latest.json`. It has been regenerated for the
+domain-separated derivation: **18,341 constraints**, a 459-byte encoded
+envelope, with the prove / verify / setup means recorded in the artifact (one
+sample: 80.19 ms mean proving, 0.902 ms mean verification, 131.7 s setup).
+These samples used a handful of prove and a few tens of verify iterations on
+one host; they are not stable baselines.
+Regenerate via `go run ./cmd/zkweightseededbench -out results/zk` or the
+dedicated seeded CI gate.
 
 ## Verification
 
