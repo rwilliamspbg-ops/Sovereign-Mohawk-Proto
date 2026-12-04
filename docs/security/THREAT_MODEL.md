@@ -1,6 +1,6 @@
 # Threat Model — Sovereign Mohawk
 
-**Status**: Real content as of 2026-12-04; reconciled with [Claim Boundary v1](../../CLAIM_BOUNDARY_V1.md) and [Assurance Status](../../AUDIT_ASSURANCE_STATUS.md). This is a research-prototype threat model, not an audit. Reviewed against commit `d057ee280` plus the claim-surface and assurance pass.
+**Status**: Real content as of 2026-12-04; reconciled with [Claim Boundary v1](../CLAIM_BOUNDARY_V1.md) and [Assurance Status](../AUDIT_ASSURANCE_STATUS.md). This is a research-prototype threat model, not an audit. Reviewed against commit `d057ee280` plus the claim-surface and assurance pass.
 **Audience**: Security reviewers, external auditors, contributors.
 
 This document expands the high-level threat model in root `SECURITY.md` into a

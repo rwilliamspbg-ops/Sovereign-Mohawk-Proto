@@ -30,13 +30,13 @@ Also change the **Strength** cells in `docs/DoD_Alignment_Addendum.md`:
 Before:
 
 ```text
-Start with the [one-page Formal Claim Boundary](docs/FORMAL_CLAIM_BOUNDARY.md), then the [traceability matrix](proofs/FORMAL_TRACEABILITY_MATRIX.md)
+Start with the [one-page Formal Claim Boundary](../../../docs/FORMAL_CLAIM_BOUNDARY.md), then the [traceability matrix](../../../proofs/FORMAL_TRACEABILITY_MATRIX.md)
 ```
 
 After:
 
 ```text
-Start with [Claim Boundary v1](docs/CLAIM_BOUNDARY_V1.md) (the authoritative claim surface), then the [formal claim boundary](docs/FORMAL_CLAIM_BOUNDARY.md) and the [traceability matrix](proofs/FORMAL_TRACEABILITY_MATRIX.md)
+Start with [Claim Boundary v1](../../../docs/CLAIM_BOUNDARY_V1.md) (the authoritative claim surface), then the [formal claim boundary](../../../docs/FORMAL_CLAIM_BOUNDARY.md) and the [traceability matrix](../../../proofs/FORMAL_TRACEABILITY_MATRIX.md)
 ```
 
 ## P-02 — README.md:514
@@ -58,13 +58,13 @@ This release closes the 2026–2027 PQC readiness program from migration scaffol
 Before:
 
 ```text
-* [CERTIK_AUDIT_SUMMARY.md](docs/CERTIK_AUDIT_SUMMARY.md) - Redacted external-audit findings and mitigation summary
+* [CERTIK_AUDIT_SUMMARY.md](../../../docs/CERTIK_AUDIT_SUMMARY.md) - Redacted external-audit findings and mitigation summary
 ```
 
 After:
 
 ```text
-* [CERTIK_AUDIT_SUMMARY.md](docs/CERTIK_AUDIT_SUMMARY.md) - CertiK audit handoff package; final external findings and remediation sign-off are pending, not a completed audit
+* [CERTIK_AUDIT_SUMMARY.md](../../../docs/CERTIK_AUDIT_SUMMARY.md) - CertiK audit handoff package; final external findings and remediation sign-off are pending, not a completed audit
 ```
 
 ## P-04 — SECURITY.md:24
