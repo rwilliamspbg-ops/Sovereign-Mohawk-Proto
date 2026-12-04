@@ -82,6 +82,25 @@ func TestGuardTokenSingleShot(t *testing.T) {
 	}
 }
 
+func TestGuardTokenCommitIdempotentSameHash(t *testing.T) {
+	ctx := context.Background()
+	g := NewGuard(NewMemoryStore())
+	tok, err := g.Begin(ctx, "node-b2", 1, nonceByte(0x52))
+	if err != nil {
+		t.Fatal(err)
+	}
+	hash := sha256.Sum256([]byte("same-proof"))
+	if err := tok.Commit(ctx, hash); err != nil {
+		t.Fatalf("first commit: %v", err)
+	}
+	if err := tok.Commit(ctx, hash); err != nil {
+		t.Fatalf("idempotent same-hash commit: %v", err)
+	}
+	if err := tok.Commit(ctx, sha256.Sum256([]byte("different"))); !errors.Is(err, ErrInvalidState) {
+		t.Fatalf("different-hash commit: got %v, want ErrInvalidState", err)
+	}
+}
+
 func TestGuardForgottenReservationBlocksReplay(t *testing.T) {
 	ctx := context.Background()
 	g := NewGuard(NewMemoryStore())

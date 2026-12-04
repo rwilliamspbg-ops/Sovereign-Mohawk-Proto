@@ -73,6 +73,9 @@ func (t *Token) Commit(ctx context.Context, proofHash [32]byte) error {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if t.done {
+		if t.record.Status == StatusCommitted && t.record.ProofHash == proofHash {
+			return nil
+		}
 		return ErrInvalidState
 	}
 	rec, err := t.guard.store.Commit(ctx, t.key, proofHash)
@@ -94,8 +97,7 @@ func (t *Token) Release(ctx context.Context, reason string) error {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if t.done {
-		// If the token was released, this is a duplicate release; treat it as
-		// already done rather than an error. Commit takes the same lock and is
+		// A released token is idempotent. Commit takes the same lock and is
 		// the only path that can set done with a committed record.
 		if t.record.Status == StatusReleased {
 			return nil

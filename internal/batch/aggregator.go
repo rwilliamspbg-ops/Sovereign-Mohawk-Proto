@@ -3,6 +3,7 @@
 package batch
 
 import (
+	"context"
 	"fmt"
 	"math/big"
 	"os"
@@ -13,6 +14,7 @@ import (
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/metrics"
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/proofs"
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/tpm"
+	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/zknonce"
 )
 
 type Mode int
@@ -35,6 +37,11 @@ type Aggregator struct {
 	Verified      bool // Restored for simulation tracking
 	FilteredCount int  // Restored for simulation tracking
 
+	// nonceVerified is set by ProcessRoundWithNonce after the nonce gate has
+	// reserved, verified, and committed the proof, so the bookkeeping pass can
+	// skip re-verification. It is not part of the public/serialized state.
+	nonceVerified bool
+
 	// WeightProof, when non-nil, makes ProcessRound verify the round's
 	// WeightUpdateCircuit proof (internal.VerifyWeightProof[Against]) —
 	// a Groth16 proof bound to the model hashes, dataset commitment, norm
@@ -50,6 +57,11 @@ type Aggregator struct {
 	// not the update.
 	GradientCommitment *big.Int
 	GradientProof      []byte
+
+	// NonceStore, when non-nil, requires seeded proofs to go through
+	// ProcessRoundWithNonce. The caller supplies the authenticated client ID
+	// and epoch to that method; the aggregator never infers identity.
+	NonceStore zknonce.Store
 }
 
 // NewAggregator initializes the aggregator for the simulation.
@@ -60,8 +72,16 @@ func NewAggregator(cfg *Config) *Aggregator {
 	}
 }
 
-// ProcessRound validates the cryptographic proof and updates tracking stats.
-func (a *Aggregator) ProcessRound(mode Mode) (err error) {
+// ProcessRound is the legacy compatibility entry point. When a nonce store is
+// configured and a seeded proof is present, it fails closed and requires
+// ProcessRoundWithNonce.
+func (a *Aggregator) ProcessRound(mode Mode) error {
+	return a.ProcessRoundContext(context.Background(), mode)
+}
+
+// ProcessRoundContext is ProcessRound with a request context for the nonce
+// ledger. It preserves the legacy behavior when NonceStore is nil.
+func (a *Aggregator) ProcessRoundContext(ctx context.Context, mode Mode) (err error) {
 	start := time.Now()
 	scenario := fedAvgScenarioLabel(mode)
 	tier := fedAvgTierLabel(a.Config.TotalNodes)
@@ -90,6 +110,10 @@ func (a *Aggregator) ProcessRound(mode Mode) (err error) {
 	a.Verified = false
 	a.FilteredCount = 0
 
+	if a.NonceStore != nil && a.WeightProof != nil && !a.nonceVerified {
+		return fmt.Errorf("batch: seeded proof requires ProcessRoundWithNonce when a nonce store is configured")
+	}
+
 	// Export the honest setup provenance of each zk verifier every round.
 	// This is a setup-story label (single_party_dev today, never a claimed
 	// ceremony), not a latency or soundness measurement.
@@ -113,26 +137,10 @@ func (a *Aggregator) ProcessRound(mode Mode) (err error) {
 	// compiled R1CS). Otherwise fall back to the legacy SHA-256-of-empty
 	// baseline check, preserving existing behavior.
 	if a.WeightProof != nil {
-		weightStatus := internalpkg.WeightVerifierStatus()
-		if len(a.WeightProof) >= 4 && string(a.WeightProof[:4]) == "SMSD" {
-			weightStatus = internalpkg.WeightSeededVerifierStatus()
-		}
-		if err := weightStatus.ValidateProduction(); err != nil {
-			metrics.ObserveZKSetupRejection(weightStatus.Verifier, weightStatus.SetupProvenance)
+		if a.nonceVerified {
+			// The nonce gate verified and committed the proof.
+		} else if err := a.verifyWeightProof(); err != nil {
 			return err
-		}
-		var ok bool
-		var err error
-		proofStart := time.Now()
-		if a.WeightStatement != nil {
-			ok, err = internalpkg.VerifyWeightProofAgainst(a.WeightProof, *a.WeightStatement)
-		} else {
-			ok, err = internalpkg.VerifyWeightProof(a.WeightProof)
-		}
-		metrics.ObserveProofVerification("weight-update-circuit", err == nil && ok,
-			float64(time.Since(proofStart).Microseconds())/1000.0)
-		if err != nil || !ok {
-			return fmt.Errorf("zk weight circuit attestation failure: %v", err)
 		}
 	} else if a.GradientCommitment != nil {
 		commitStatus := internalpkg.DataCommitmentVerifierStatus()
