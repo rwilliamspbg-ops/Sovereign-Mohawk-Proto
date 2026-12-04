@@ -275,29 +275,29 @@ func isPositiveFinite(v float64) bool {
 // one step.
 type Step struct {
 	// Sensitivity is the L2 sensitivity of the released query.
-	Sensitivity float64
+	Sensitivity float64 `json:"sensitivity"`
 
 	// NoiseMultiplier is sigma / sensitivity.
-	NoiseMultiplier float64
+	NoiseMultiplier float64 `json:"noise_multiplier"`
 
 	// Rate is the Poisson subsampling rate. Zero means 1.0.
-	Rate float64
+	Rate float64 `json:"rate"`
 
 	// Participation is the fixed roster size n.
-	Participation int
+	Participation int `json:"participation"`
 
 	// InputCount is the number of updates actually supplied.
-	InputCount int
+	InputCount int `json:"input_count"`
 
 	// ClippedCount is the number of updates whose norm exceeded ClipNorm.
-	ClippedCount int
+	ClippedCount int `json:"clipped_count"`
 
 	// Adjacency is the adjacency relation used for the sensitivity.
-	Adjacency string
+	Adjacency string `json:"adjacency"`
 
 	// Selection is the selection policy. It must be SelectionNone for the
 	// DP path.
-	Selection string
+	Selection string `json:"selection"`
 }
 
 // CheckResult is the non-mutating answer to Precheck.
