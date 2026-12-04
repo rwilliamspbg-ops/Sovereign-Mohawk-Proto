@@ -2,7 +2,7 @@
 
 **Index:** `EVIDENCE_INDEX.md` (32 entries)
 **Prepared:** 2026-12-04 (America/Vancouver)
-**Commit audited:** `38955441fd5ceebd5cfae10d589fee277f781379` (`audit/readiness-v1`)
+**Commit audited:** `38955441fd5ceebd5cfae10d589fee277f781379` (`audit/readiness-v1`); follow-up `b516ea9a6` integrated P1/P2 and the paper/go-live corrections.
 **Scope:** every artifact path and regeneration command cited by `EVIDENCE_INDEX.md`,
 plus the key control-document citations that the index relies on.
 
@@ -18,9 +18,10 @@ This file separates three different problems, because they need different fixes:
    reproduced from the checkout.
 
 No frozen control document was edited. No file outside this report and
-`EVIDENCE_INDEX.md` was created or modified. `results/refinement/` and
-`reports/refinement_coverage.md` are owned by another agent and are referenced
-as pending, not created.
+`EVIDENCE_INDEX.md` was created or modified by the audit itself. The two
+files P1–P2 name were delivered after the audit by the main agent and are
+marked delivered in §5; they are the only files created outside this audit
+as a result of this review.
 
 ## 1. Summary
 
@@ -29,7 +30,7 @@ as pending, not created.
 | Broken / mismatched citations (path missing or numbers differ) | 9 | G1–G9 |
 | Non-regenerable citations (exists, no generator) | 9 | N1–N9 |
 | Unverifiable from this checkout (real artifact, missing host/run metadata) | 5 | U1–U5 |
-| Pending files owned elsewhere (not broken, not created) | 2 | P1–P2 |
+| Pending files owned elsewhere (resolved after audit) | 2 | P1–P2 (delivered 2026-12-04) |
 
 The single most consequential problem is **G1**: the control documents cite
 `results/zk/weight-proof-latest.json` for the 0.675 ms / 38 ms / 9,569-constraint
