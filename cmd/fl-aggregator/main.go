@@ -50,9 +50,25 @@ func authorizeRequest(r *http.Request) bool {
 }
 
 func main() {
-	http.HandleFunc("/fl/submit", handleSubmit)
+	mux := http.NewServeMux()
+	mux.HandleFunc("/fl/submit", handleSubmit)
+	if svc, _, cfg, err := startDPWiring(); err != nil {
+		// Fail closed: never serve a DP-disabled endpoint while
+		// FL_DP_ENABLED=1 with an unusable ledger.
+		log.Fatalf("FL DP wiring: %v", err)
+	} else if svc != nil {
+		// The ledger is fsynced per release; the OS closes it at
+		// process exit. There is no in-flight-release cleanup.
+		registerDPWiring(mux, svc)
+		log.Printf("DP release wiring enabled: POST /fl/dp/release (roster=%d dimension=%d clip=%g budget=%g ledger=%s)",
+			len(cfg.Roster), cfg.Dimension, cfg.ClipNorm, cfg.Budget, cfg.LedgerPath)
+		if cfg.Sensitivity != 0 {
+			log.Printf("DP release wiring WARNING: explicit sensitivity override %g is trusted and must be justified", cfg.Sensitivity)
+		}
+	}
 	server := &http.Server{
 		Addr:              ":8090",
+		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      15 * time.Second,
