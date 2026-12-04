@@ -236,6 +236,64 @@ var (
 		[]string{"reason"},
 	)
 
+	// DP observability ---------------------------------------------------------
+	dpStepsTotal = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Name: "mohawk_dp_steps_total",
+			Help: "Total DP mechanism steps by scope, tier, and result.",
+		},
+		[]string{"scope", "tier", "result"},
+	)
+	dpEpsilonUsed = prometheus.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Name: "mohawk_dp_epsilon_used",
+			Help: "Current composed DP epsilon for a scope/tier.",
+		},
+		[]string{"scope", "tier"},
+	)
+	dpEpsilonBudget = prometheus.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Name: "mohawk_dp_epsilon_budget",
+			Help: "Configured DP epsilon budget for a scope/tier.",
+		},
+		[]string{"scope", "tier"},
+	)
+	dpEpsilonRemaining = prometheus.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Name: "mohawk_dp_epsilon_remaining",
+			Help: "Remaining DP epsilon budget for a scope/tier (clamped at zero).",
+		},
+		[]string{"scope", "tier"},
+	)
+	dpBudgetExhaustedTotal = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Name: "mohawk_dp_budget_exhausted_total",
+			Help: "Total DP budget-exhaustion rejections by scope/tier.",
+		},
+		[]string{"scope", "tier"},
+	)
+	dpNoiseMultiplier = prometheus.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Name: "mohawk_dp_noise_multiplier",
+			Help: "Configured Gaussian noise multiplier (sigma/sensitivity).",
+		},
+		[]string{"scope"},
+	)
+	dpSensitivity = prometheus.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Name: "mohawk_dp_sensitivity",
+			Help: "Configured L2 sensitivity of the released aggregate.",
+		},
+		[]string{"scope"},
+	)
+	dpSamplingRate = prometheus.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Name: "mohawk_dp_sampling_rate",
+			Help: "Configured Poisson subsampling rate (1.0 for fixed participation).",
+		},
+		[]string{"scope"},
+	)
+
 	// formalCommunicationCostObserved records the current communication-cost
 	// proxy used by the runtime aggregation path.
 	formalCommunicationCostObserved = prometheus.NewHistogramVec(
@@ -523,6 +581,14 @@ func init() {
 		formalRDPCompositionCurrent,
 		nonceLifecycleTotal,
 		nonceReleaseTotal,
+		dpStepsTotal,
+		dpEpsilonUsed,
+		dpEpsilonBudget,
+		dpEpsilonRemaining,
+		dpBudgetExhaustedTotal,
+		dpNoiseMultiplier,
+		dpSensitivity,
+		dpSamplingRate,
 		formalCommunicationCostObserved,
 		formalLivenessSuccessProbability,
 		pqcPolicyEnabled,
@@ -752,6 +818,60 @@ func ObserveNonceLifecycle(result string) {
 // as "verification_failed"; it is never derived from proof or secret material.
 func ObserveNonceRelease(reason string) {
 	nonceReleaseTotal.WithLabelValues(sanitizeLabel(reason, "unknown")).Inc()
+}
+
+// ObserveDPSteps records one DP mechanism step by scope, tier, and result.
+// result is "ok", "rejected", or "budget_exhausted".
+func ObserveDPSteps(scope, tier, result string) {
+	dpStepsTotal.WithLabelValues(
+		sanitizeLabel(scope, "unknown"),
+		sanitizeLabel(tier, "unknown"),
+		sanitizeLabel(result, "unknown"),
+	).Inc()
+}
+
+// ObserveDPBudget records the used/configured/remaining epsilon for a scope.
+// used is not clamped: the metric exposes a violation if used > budget.
+func ObserveDPBudget(scope, tier string, used, budget float64) {
+	scope = sanitizeLabel(scope, "unknown")
+	tier = sanitizeLabel(tier, "unknown")
+	if used < 0 {
+		used = 0
+	}
+	if budget < 0 {
+		budget = 0
+	}
+	remaining := budget - used
+	if remaining < 0 {
+		remaining = 0
+	}
+	dpEpsilonUsed.WithLabelValues(scope, tier).Set(used)
+	dpEpsilonBudget.WithLabelValues(scope, tier).Set(budget)
+	dpEpsilonRemaining.WithLabelValues(scope, tier).Set(remaining)
+}
+
+// ObserveDPBudgetExhausted counts a budget-exhaustion rejection.
+func ObserveDPBudgetExhausted(scope, tier string) {
+	dpBudgetExhaustedTotal.WithLabelValues(
+		sanitizeLabel(scope, "unknown"),
+		sanitizeLabel(tier, "unknown"),
+	).Inc()
+}
+
+// ObserveDPConfig exposes the configured noise multiplier, sensitivity, and
+// sampling rate for a scope. Non-positive values are left unset rather than
+// recorded as zero, which would be a misleading configuration.
+func ObserveDPConfig(scope string, noiseMultiplier, sensitivity, samplingRate float64) {
+	scope = sanitizeLabel(scope, "unknown")
+	if noiseMultiplier > 0 {
+		dpNoiseMultiplier.WithLabelValues(scope).Set(noiseMultiplier)
+	}
+	if sensitivity > 0 {
+		dpSensitivity.WithLabelValues(scope).Set(sensitivity)
+	}
+	if samplingRate > 0 {
+		dpSamplingRate.WithLabelValues(scope).Set(samplingRate)
+	}
 }
 
 // ObserveFormalCommunicationCost records the observed communication-cost proxy.

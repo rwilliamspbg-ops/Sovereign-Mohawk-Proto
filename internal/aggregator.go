@@ -151,10 +151,20 @@ func (a *Aggregator) ProcessUpdates(activeNodes int, totalNodes int, gradNorm fl
 	metrics.ObserveFormalLivenessSuccessProbability(scope, a.Liveness.CalculateSuccessProbability(activeNodes, 0.5))
 
 	// Active Guard: Theorem 2 (Privacy Budget)
+	noiseMultiplier := 0.0
+	if a.Sensitivity > 0 {
+		noiseMultiplier = a.DPSigma / a.Sensitivity
+	}
+	metrics.ObserveDPConfig(scope, noiseMultiplier, a.Sensitivity, 1.0)
 	if err := a.Accountant.RecordGaussianStepRDPWithSensitivity(a.DPSigma*a.Sensitivity, a.Sensitivity); err != nil {
+		metrics.ObserveDPSteps(scope, "all", "rejected")
 		return fmt.Errorf("privacy accounting failed: %w", err)
 	}
+	metrics.ObserveDPSteps(scope, "all", "ok")
+	metrics.ObserveDPBudget(scope, "all", a.Accountant.GetCurrentEpsilon(), a.Accountant.MaxBudgetFloat())
 	if err := a.Accountant.CheckBudget(); err != nil {
+		metrics.ObserveDPBudgetExhausted(scope, "all")
+		metrics.ObserveDPSteps(scope, "all", "budget_exhausted")
 		return fmt.Errorf("privacy guard triggered: %w", err)
 	}
 	metrics.ObserveFormalRDPComposition(scope, a.Accountant.GetCurrentEpsilon())
