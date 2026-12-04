@@ -217,7 +217,7 @@ standing in for unproven lemmas, and (c) `sorry` placeholders.
    - **Verification keys are structural now:** `circuitVK`/`weightCircuitVK`
      are `deriveVK` of a `CircuitDescription` (public-input count, witness
      arity, and the **measured** constraint count — 331 for
-     `DataCommitmentCircuit`, 9,569 for `WeightUpdateCircuit` at the 2026-11-20 inspection; the current committed artifact is 11,165), and
+     `DataCommitmentCircuit`, 9,569 for `WeightUpdateCircuit` at the 2026-11-20 inspection; the legacy compatibility artifact is 11,165, and the optional seeded `WeightUpdateCircuitSeeded` (PR #496) is 18,341), and
      `deriveVK_injective` proves distinct circuits have distinct keys. The
      previous magic constants are gone.
    - The MiMC round injectivity is now stated at the BN254 scalar modulus

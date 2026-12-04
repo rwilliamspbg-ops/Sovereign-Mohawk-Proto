@@ -1,6 +1,6 @@
 # Claim Boundary v1
 
-> **Frozen 2026-12-04; corrected 2026-12-04 (v1.1).** The v1.1 correction changes only the ZK cost artifact citation/numbers to the current `weight-proof-latest.json` (11,165 constraints; 1.703 ms verify / 55.5 ms prove). No claim was strengthened. This is the authoritative claim surface for Sovereign
+> **Frozen 2026-12-04; corrected 2026-12-04 (v1.1 legacy ZK figure; v1.2 seeded circuit).** The v1.1 correction changed the legacy ZK cost citation/numbers to the current `weight-proof-latest.json` (11,165 constraints; 1.703 ms verify / 55.5 ms prove). v1.2 adds the optional seeded `WeightUpdateCircuitSeeded` from PR #496: 18,341 constraints; 0.902 ms verify / 80.19 ms prove / ~131.7 s development setup (`results/zk/weight-proof-seeded-latest.json`). The 11,165 figures are the legacy compatibility circuit, not the only current circuit. No claim was strengthened. This is the authoritative claim surface for Sovereign
 > Mohawk Proto. If any public document (README, SECURITY.md, website, paper,
 > badges, release notes, chat/attestation text) asserts something not supported
 > here, the conflicting text is out of scope and must be narrowed or removed.
@@ -44,7 +44,7 @@ Go binary, and it does not mean independent of the formalization assumptions.
 | Go↔Lean correspondence checks (pinned vectors, replayed traces; Multi-Krum, RDP accountant, ZK circuit constraints) | The Go implementation agrees with the Lean model on the exercised inputs. | A machine-checked cross-language equality; Lean cannot invoke Go. Coverage is bounded by the pinned cases. |
 | 500-node TPM-gated FL scale test (2026-02-23; 100/250/500 tiers, 5 rounds, 15% Byzantine injection; 217 ms/round at 500) | A large single-host-style scale test of the TPM-gated FL path completed. | A production deployment, a WAN, or a general scaling law. The manifest is a commit record with captured results; see the artifact. |
 | 500-pod single-host Kind cluster; 1,500-node CI swarm profile; 1,000-node local simulator; 10k synthetic smoke | Runtime profiles and smoke paths work at those sizes in the tested environment. | No 10k deployment, no 10M-node deployment, no multi-host or WAN inference. CI "pass" is not assurance. |
-| ZK cost artifact: 1.703 ms verify / 55.5 ms prove (11,165 constraints; 2026-12-01 capture) | Point-in-time measurements on the stated circuit and machine. | Production verifier latency, hardware-independent cost, or knowledge soundness. No 10 ms verifier is claimed. |
+| ZK cost artifacts: legacy compatibility `WeightUpdateCircuit` 1.703 ms verify / 55.5 ms prove (11,165 constraints; 2026-12-01); optional seeded `WeightUpdateCircuitSeeded` 0.902 ms verify / 80.19 ms prove / ~131.7 s development setup (18,341 constraints; 2026-12-03, PR #496) | Point-in-time measurements on the stated circuit and machine; the seeded mode is optional, not the default, and its setup is an in-process development ceremony. | Production verifier latency, hardware-independent cost, a real trusted setup, or knowledge soundness. No 10 ms verifier is claimed. |
 | Transport, partition, and congestion probes | Single-host impairment simulation shows the probe paths work. | Real network partition behaviour, WAN latency, or attacker resistance. |
 
 ## 3. Explicit non-claims

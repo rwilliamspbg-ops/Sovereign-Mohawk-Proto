@@ -72,13 +72,7 @@ in the path named by `docs/CLAIM_BOUNDARY_V1.md` and
   `git_sha`/pinned-commit metadata to the bench output so the revision is
   identifiable. Do not silently relabel `weight-proof-latest.json` as 9,569.
 
-**Resolution (2026-12-04):** the control docs, README, quick reference, white
-paper, protocol analysis, and cryptography notes now cite the current
-11,165-constraint capture (1.703 ms / 55.5 ms / 76.8 s). The 9,569/0.675/38
-figures remain only in dated historical notes (CHANGELOG, MAJOR_WIN_PLAN,
-ZK_FINALIZATION_PLAN) with a supersession marker. The remaining action is to
-add `git_sha`/pinned-commit metadata to bench output so the revision is
-identifiable in future.
+**Resolution (2026-12-04):** the control docs, README, quick reference, white paper, protocol analysis, and cryptography notes now distinguish the legacy 11,165-constraint compatibility circuit (1.703 ms / 55.5 ms / 76.8 s) from the optional 18,341-constraint seeded circuit from PR #496 (0.902 ms / 80.19 ms / ~131.7 s development setup), with 2026-12-04 re-runs recorded in `results/zk/`. The 9,569/0.675/38 figures remain only in dated historical notes (CHANGELOG, MAJOR_WIN_PLAN, ZK_FINALIZATION_PLAN) with a supersession marker. The remaining action is to add `git_sha`/pinned-commit metadata to bench output so the revision is identifiable in future.
 
 ### G2 — 30.63 µs Multi-Krum has a claim but no committed measurement — **Medium**
 

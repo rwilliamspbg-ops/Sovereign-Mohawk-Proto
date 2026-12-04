@@ -425,17 +425,19 @@ the 500-pod artifact.
   quote — **except that the control docs cite `weight-proof-latest.json` rather
   than this dated file** (see G1).
 
-### Z2 — `results/zk/weight-proof-latest.json` (current circuit: 11,165 constraints, 1.703125 ms / 55.5 ms / 76.81 s)
+### Z2 — `results/zk/weight-proof-latest.json` (legacy compatibility circuit: 11,165 constraints, 1.703125 ms / 55.5 ms / 76.81 s)
 
 - **Artifact:** `results/zk/weight-proof-latest.json`
   (and the identical `results/zk/weight-proof-2026-12-01T01-37-34Z.json`):
   11,165 constraints, 200 verify iterations (total 340.625 ms, mean
   1.703125 ms), 20 prove iterations (total 1,110 ms, mean 55.5 ms), setup
   76,811.333 ms, 164-byte proof, 395-byte encoding, budgets 15/5,000/120,000 ms,
-  no violations.
-- **What it shows:** the current measured cost of the current circuit revision.
-  This is the correct artifact for any "current ZK cost" statement, and it is
-  what `docs/ACADEMIC_PAPER.md` Table 7 uses (1.703 ms, 587 ops/s).
+  no violations. The 2026-12-04 re-run
+  `results/zk/weight-proof-2026-12-04T16-20-43Z.json` records the same
+  constraints/proof/encoding/budgets with 20 prove iterations (total 789.461 ms,
+  mean 39.47305 ms), 200 verify iterations (total 144.651 ms, mean 0.723255 ms),
+  setup 44,642.571 ms, no violations.
+- **What it shows:** the measured cost of the legacy compatibility circuit revision. This is the correct artifact for that circuit's cost, not for the optional seeded circuit (see Z3), and it is what `docs/ACADEMIC_PAPER.md` Table 7 uses (1.703 ms, 587 ops/s).
 - **Regenerate:** `go run ./cmd/zkweightbench -out results/zk` (CI:
   `.github/workflows/zk-circuit-gate.yml`, path filter on
   `internal/zkweight_circuit.go`, `cmd/zkweightbench/**`, and tests). It writes
@@ -444,23 +446,22 @@ the 500-pod artifact.
   set.
 - **Environment:** host bench; the JSON records arity 8 and constraints but not
   the host, OS, Go version, or circuit source revision.
-- **Does not prove:** knowledge soundness, a real trusted setup, or production
-  latency. The current circuit is 11,165 constraints, not 9,569; mixing the two
-  is the error documented in G1.
-- **Citation status:** file exists. It is **not** the artifact that supports
-  the 0.675/38 figures quoted in `docs/CLAIM_BOUNDARY_V1.md` and
-  `docs/AUDIT_ASSURANCE_STATUS.md`.
+- **Does not prove:** knowledge soundness, a real trusted setup, or production latency. The legacy compatibility circuit is 11,165 constraints, not the 9,569 in the older capture; the optional seeded circuit is 18,341 (Z3). Mixing the legacy and seeded figures is the error to avoid; the 9,569/0.675/38 capture is historical.
+- **Citation status:** file exists. It supports the legacy compatibility circuit, not the 9,569/0.675/38 historical capture or the 18,341 seeded circuit.
 
-### Z3 — Seeded circuit: 18,341 constraints, 0.90236 ms verify / 80.19333 ms prove / 131.746 s setup
+### Z3 — Seeded circuit (optional mode, development setup): 18,341 constraints, 0.90236 ms verify / 80.19333 ms prove / 131.746 s setup
 
 - **Artifact:** `results/zk/weight-proof-seeded-latest.json`
-  (and `weight-proof-seeded-2026-12-03T20-23-12Z.json`):
-  18,341 constraints, 50 verify iterations (total 45.118 ms, mean 0.90236 ms),
-  3 prove iterations (total 240.58 ms, mean 80.19333 ms), setup 131,746.089 ms,
-  164-byte proof / 459-byte envelope, budgets 15/5,000/600,000 ms, no violations.
-- **What it shows:** the development-mode seeded circuit (`WeightUpdateCircuitSeeded`,
-  deterministic centered 16-bit truncated PRF noise) at a larger constraint
-  count. It is explicitly a development setup, not a production ceremony.
+  (and `weight-proof-seeded-2026-12-03T20-23-12Z.json`, plus the independent
+  2026-12-04 re-run `weight-proof-seeded-2026-12-04T16-15-58Z.json`):
+  the 2026-12-03 file records 18,341 constraints, 50 verify iterations
+  (total 45.118 ms, mean 0.90236 ms), 3 prove iterations (total 240.58 ms,
+  mean 80.19333 ms), setup 131,746.089 ms, 164-byte proof / 459-byte
+  envelope, budgets 15/5,000/600,000 ms, no violations. The 2026-12-04
+  re-run records the same constraints/proof/envelope/budgets with 3 prove
+  iterations (total 197.449 ms, mean 65.816333 ms), 50 verify iterations
+  (total 36.958 ms, mean 0.73916 ms), setup 95,418.322 ms, no violations.
+- **What it shows:** the development-mode seeded circuit (`WeightUpdateCircuitSeeded`, deterministic centered 16-bit truncated PRF noise) at a larger constraint count. It is explicitly a development setup, not a production ceremony, and it is the production private-seed path only when that optional mode is enabled; it is not the default mode.
 - **Regenerate:** `go run ./cmd/zkweightseededbench -out results/zk` (CI:
   `.github/workflows/zk-seeded-circuit-gate.yml`, which also runs the
   seeded/production-path Go tests and enforces the budget fields). It writes

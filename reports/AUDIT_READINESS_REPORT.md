@@ -105,12 +105,7 @@ multi-host production.
 
 ### 2.6 ZK figure correction
 
-The 9,569-constraint / 0.675 ms / 38 ms figures were a prior circuit capture.
-The current `results/zk/weight-proof-latest.json` is 11,165 constraints /
-1.703 ms verify / 55.5 ms prove / 76.8 s setup. README, the quick reference,
-the white paper, the assurance table, the claim boundary, the protocol analysis,
-and the cryptography notes now use the current figures; historical notes carry
-supersession markers. This was a correction, not a strengthening.
+The 9,569-constraint / 0.675 ms / 38 ms figures were a prior circuit capture. The legacy compatibility `WeightUpdateCircuit` is 11,165 constraints / 1.703 ms verify / 55.5 ms prove / 76.8 s setup. The optional seeded `WeightUpdateCircuitSeeded` from PR #496 is 18,341 constraints / 0.902 ms verify / 80.19 ms prove / ~131.7 s development setup; a 2026-12-04 re-run gave 0.739 / 65.82 / 95.4 s. README, the quick reference, the white paper, the assurance table, the claim boundary (v1.2), the evidence index, the protocol analysis, and the cryptography notes now distinguish the two; historical notes carry supersession markers. This was a correction, not a strengthening.
 
 ## 3. What remains open
 

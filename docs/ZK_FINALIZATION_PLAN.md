@@ -13,7 +13,7 @@ and replace the unbacked zk performance figures with measured artifacts.
 | --- | --- | --- |
 || M1 sound binding | **done** | `internal/zkweight_circuit.go`; `test/zkweight_circuit_test.go` (honest round-trip, distinct-witness binding, tampered statement, over-bound, zero dataset, tampered proof); 11,165 constraints; `NoiseNormBound` (DP noise-magnitude cap) range-checked to 63 bits and `Sum(Noise[i]^2) <= NoiseNormBound^2` enforced in-circuit |
 || M2 production wiring | **done** | `internal/zkprover/gnark.go`; **`internal/zkprover/produce.go` (`ProduceWeightProof`, added 2026-11-20)**; `internal/batch/aggregator.go`; `test/batch_zkweight_attestation_test.go`; `test/zkweight_produce_test.go`. **Gap 1 (CLOSED 2026-11-21 by deletion):** `zkprover.ProduceWeightProof` is the node-side production producer — it runs any `Prover`, returns the `(encoded proof, WeightStatement)` pair the aggregator consumes, and self-verifies the proof against its own embedded statement before returning it. `cmd/simulate` uses it. The other half of this gap, `computeproof.Trace`, was **removed** rather than wired: a sweep found no production caller (no `GradientUpdate{` construction site exists anywhere in the tree), its commitment fields duplicated `WeightStatement`'s, and its `Verifier` was a SHA-256 challenge-response with no circuit behind it. Wiring it would have meant inventing the caller and the data, which this plan refuses to do. **Gap 2 (now mechanically guarded):** because `ProduceWeightProof` refuses any produced proof that does not verify against its embedded statement, `MockProver` / `CLIProver` placeholders cannot reach a production proof path through it. `SelectProver` can still return them, so callers must still not select them. |
-|| M3 real evidence | **done** | `cmd/zkweightbench`, `.github/workflows/zk-circuit-gate.yml`, `results/zk/weight-proof-latest.json` (verify 1.703 ms, prove 55.50 ms, setup 76.8 s, 11,165 constraints, proof 164 B / encoded 395 B). **Figure retraction done 2026-11-18** — see §0.2 |
+|| M3 real evidence | **done** | `cmd/zkweightbench`, `.github/workflows/zk-circuit-gate.yml`, `results/zk/weight-proof-latest.json` (verify 1.703 ms, prove 55.50 ms, setup 76.8 s, 11,165 constraints, proof 164 B / encoded 395 B; the optional seeded circuit is 18,341 constraints / 0.902 ms verify / 80.19 ms prove / ~131.7 s setup in `results/zk/weight-proof-seeded-latest.json` (PR #496). **Figure retraction done 2026-11-18** — see §0.2 |
 || M4 formal link + docs | **done** | `Theorem5Cryptography.lean` `WeightUpdateCircuit` section (with `WeightRelation` noise-norm conjunct); `proofs/FORMAL_TRACEABILITY_MATRIX.md` row 21; `docs/FORMAL_CLAIM_BOUNDARY.md`; `circuits/README.md` corrected; `GOLD_STANDARD_PLAN.md` status |
 | M5 decision record | **done** | §1 below |
 
@@ -77,9 +77,9 @@ The seeded benchmark artifact is `results/zk/weight-proof-seeded-latest.json`. T
 tracked copy has been regenerated for the current (domain-separated) circuit:
 **18,341 constraints**, a 459-byte envelope, and the artifact's recorded prove /
 verify / setup means. These are preliminary one-host smoke values, not stable
-baselines: consecutive runs on the same host moved the setup between roughly
-130 s and 180 s and the mean prove between roughly 80 ms and 220 ms, so read
-the artifact rather than any number quoted in prose.
+baselines: the 2026-12-03 capture is 131.7 s setup / 80.19 ms prove and the
+2026-12-04 re-run is 95.4 s / 65.82 ms, so read the artifact rather than any
+number quoted in prose.
 Regenerate the tracked artifact with
 `go run ./cmd/zkweightseededbench -out results/zk`; the dedicated CI workflow
 uploads the seeded report separately from the legacy benchmark artifact.
