@@ -150,10 +150,13 @@ type Config struct {
 	NoiseMultiplier float64
 
 	// Rate is the Poisson subsampling rate used by the sampled-Gaussian
-	// accountant. Zero selects 1.0 (no subsampling). The roster size and the
-	// denominator n do not change: when Rate < 1, a random subset of roster
-	// slots is included and the missing slots contribute zero, so the
-	// denominator stays the fixed n.
+	// accountant. Zero selects 1.0 (no subsampling). This package does NOT
+	// perform the sampling: the curator/coordinator must have already
+	// selected a subset of roster slots independently of the update values
+	// and must pass only those updates. Missing slots contribute zero, so
+	// the denominator stays the fixed n. Supplying the full roster with
+	// Rate < 1 makes the accountant understate the privacy cost; that
+	// caller error is not detectable from the batch.
 	Rate float64
 
 	// Rand supplies the Gaussian randomness. It must be cryptographically

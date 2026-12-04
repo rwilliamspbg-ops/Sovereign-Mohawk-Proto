@@ -287,7 +287,10 @@ func conversionTerm(alpha, delta float64) float64 {
 	return math.Log(1/delta) / (alpha - 1)
 }
 
-func TestAggregateDPSampledGaussianRate(t *testing.T) {
+// The curator pre-sampled a 2-of-4 subset independently of the update
+// values; ReleaseWithDP does not sample. Passing the full roster here
+// would record a sampled-Gaussian RDP for a full-roster release.
+func TestAggregateDPSampledGaussianRateUsesPreSampledSubset(t *testing.T) {
 	ledger, err := NewAccountantLedger(LedgerConfig{MaxEpsilon: 100, Delta: 1e-5})
 	if err != nil {
 		t.Fatalf("NewAccountantLedger: %v", err)
@@ -295,7 +298,7 @@ func TestAggregateDPSampledGaussianRate(t *testing.T) {
 	cfg := meanConfig()
 	cfg.Rate = 0.5
 
-	res, err := AggregateDP(context.Background(), ledger, cfg, [][]float64{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}, {0, 0, 0}})
+	res, err := AggregateDP(context.Background(), ledger, cfg, [][]float64{{1, 0, 0}, {0, 1, 0}})
 	if err != nil {
 		t.Fatalf("AggregateDP: %v", err)
 	}

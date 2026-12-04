@@ -62,7 +62,7 @@ The integrator must use the exact sensitivity of the query actually released. Th
 - **Noise multiplier:** `sigma / sensitivity`, where `sigma` is the absolute standard deviation per coordinate. The mechanism must sample independently per coordinate and per release.
 - **RDP order (`alpha`):** the ledger fixes it (default 10). The accountant evaluates the mechanism at one consistent order and converts once. Non-integer or `alpha > 1024` uses the documented loose unamplified Gaussian fallback; production should use integer alpha where the exact sampled-Gaussian formula applies.
 - **Delta:** fixed per ledger, strictly between 0 and 1. The converted epsilon includes `log(1/delta)/(alpha-1)` even at zero steps; the budget is checked against the converted total including this floor.
-- **Sampling rate (`rate`):** allowed only when the roster is fixed and the subsampling is independent of the update values (for example, a curator-chosen random subset of slots). The denominator remains `n`; missing slots contribute zero. Data-dependent sampling is not permitted.
+- **Sampling rate (`rate`):** allowed only when the roster is fixed and the subsampling is independent of the update values (for example, a curator-chosen random subset of slots). The denominator remains `n`; missing slots contribute zero. Data-dependent sampling is not permitted. The releaser does not perform or verify this sampling; the curator must enforce it before the updates reach the DP endpoint.
 - **Composition:** one ledger step per released query. Sequential composition is the accountant's job; do not release multiple statistics for one step and count them as one.
 
 ---
