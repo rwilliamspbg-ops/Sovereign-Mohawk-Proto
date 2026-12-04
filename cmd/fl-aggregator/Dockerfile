@@ -7,11 +7,12 @@ ENV GOTOOLCHAIN=go1.27.4+auto
 ENV GODEBUG=http2client=0
 WORKDIR /src
 COPY ../../ ./
+# Build the fl-aggregator package, not just main.go: dp_wiring.go defines
+# startDPWiring/registerDPWiring and must be linked into the binary.
 RUN (go mod tidy \
       || (sleep 10 && go mod tidy) \
       || (sleep 20 && go mod tidy)) && \
-    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /bin/app ./cmd/orchestrator
-RUN go build -o main ./cmd/fl-aggregator/main.go
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-w -s" -o /bin/app ./cmd/fl-aggregator
 # runtime stage
 FROM gcr.io/distroless/base-debian12
 COPY --from=build /bin/app /bin/app
