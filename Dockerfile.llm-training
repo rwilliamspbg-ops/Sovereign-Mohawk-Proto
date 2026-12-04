@@ -19,7 +19,9 @@ RUN go mod download \
 
 COPY . .
 
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-w -s" -o fl-aggregator ./cmd/fl-aggregator/main.go
+# Build the package: main.go alone omits dp_wiring.go (startDPWiring,
+# registerDPWiring).
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-w -s" -o fl-aggregator ./cmd/fl-aggregator
 
 # Stage 2: Final runtime image
 FROM alpine:3.24
