@@ -393,7 +393,7 @@ func TestFileLedgerRecordMetadataIsComplete(t *testing.T) {
 	if rec.Seq != 1 || !closeEnough(rec.RDP, res.RDP, 1e-12) || !closeEnough(rec.Epsilon, res.Epsilon, 1e-12) {
 		t.Fatalf("record = %+v, result = %+v", rec, res)
 	}
-	if rec.Sensitivity != 0.5 || rec.NoiseMultiplier != 1 || rec.Participation != 4 ||
+	if rec.Sensitivity != 0.5 || rec.NoiseMultiplier != 1 || rec.Rate != 1 || rec.Participation != 4 ||
 		rec.InputCount != 4 || rec.ClippedCount != 2 || rec.Adjacency != "replace-one" || rec.Selection != "none" {
 		t.Fatalf("record metadata = %+v", rec)
 	}
@@ -405,7 +405,7 @@ func TestFileLedgerRecordMetadataIsComplete(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read ledger: %v", err)
 	}
-	for _, want := range []string{`"max_epsilon"`, `"delta"`, `"alpha"`, `"seq"`, `"rdp"`, `"epsilon"`, `"participation"`, `"input_count"`, `"clipped_count"`, `"adjacency"`, `"selection"`} {
+	for _, want := range []string{`"max_epsilon"`, `"delta"`, `"alpha"`, `"seq"`, `"rdp"`, `"epsilon"`, `"participation"`, `"input_count"`, `"clipped_count"`, `"adjacency"`, `"rate"`, `"selection"`} {
 		if !strings.Contains(string(data), want) {
 			t.Errorf("ledger file missing %s", want)
 		}
@@ -419,6 +419,35 @@ func TestFileLedgerRecordMetadataIsComplete(t *testing.T) {
 		if !strings.Contains(recordLine, want) {
 			t.Errorf("audit record line missing %s: %s", want, recordLine)
 		}
+	}
+}
+
+func TestFileLedgerRecordsRate(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "dp-ledger.jsonl")
+	cfg := testFileLedgerConfig(1000, 0)
+	ledger := openTestFileLedger(t, path, cfg)
+
+	releaseCfg := meanConfig()
+	releaseCfg.Rate = 0.5
+	if _, err := AggregateDP(context.Background(), ledger, releaseCfg,
+		[][]float64{{1, 0, 0}, {0, 1, 0}}); err != nil {
+		t.Fatalf("release: %v", err)
+	}
+	if got := ledger.Records(); len(got) != 1 || got[0].Rate != 0.5 {
+		t.Fatalf("records = %+v, want one record with Rate 0.5", got)
+	}
+	if err := ledger.Close(); err != nil {
+		t.Fatalf("close: %v", err)
+	}
+
+	// Reopen to exercise replay's projection of the same field.
+	reopened, err := NewFileLedger(path, cfg)
+	if err != nil {
+		t.Fatalf("reopen: %v", err)
+	}
+	defer reopened.Close()
+	if got := reopened.Records(); len(got) != 1 || got[0].Rate != 0.5 {
+		t.Fatalf("reopened records = %+v, want one record with Rate 0.5", got)
 	}
 }
 

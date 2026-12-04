@@ -90,6 +90,13 @@ outside this wiring.
 | `FL_DP_SENSITIVITY` | no | derived | Explicit sensitivity override; trusted and logged as a warning. |
 | `FL_DP_MAX_RECORDS` | no | `1000000` | Audit-record cap; when reached, releases fail closed. |
 | `FL_DP_MAX_BODY_BYTES` | no | `8 MiB` | Maximum HTTP request body. |
+| `FL_DP_LEDGER_CREATE` | no | `0` | Create the ledger when absent; with the default, an absent ledger path is a startup failure. |
+
+`FL_DP_ENABLED=1` also requires a non-empty `FL_AGGREGATOR_AUTH_TOKEN`;
+`startDPWiring` fails closed otherwise. `FL_DP_LEDGER_CREATE=1` (default
+`0`) permits the ledger path to be created at startup; with the default,
+an absent path is a startup failure, preventing an accidental new ledger
+from being used for an existing run.
 
 `FL_DP_ENABLED=0` (the default) leaves the binary behavior unchanged:
 `/fl/dp/release` is not mounted and `/fl/submit` is untouched. A malformed
@@ -123,9 +130,16 @@ Q(D) = (1/n) * sum_{i=1..n} clip(g_i),   ||clip(g_i)|| <= C
 with `n` fixed by the roster and missing slots contributing zero. Under
 replace-one adjacency the L2 sensitivity is exactly `2C/n`; under add/remove
 it is `C/n`. The service defaults to replace-one. The mechanism is one
-Gaussian (or Poisson-sampled-Gaussian when `FL_DP_RATE < 1`) step with
+Gaussian step with
 `sigma = noise_multiplier * sensitivity`, sampled independently per coordinate
-from `crypto/rand`. The ledger records exactly one RDP step at the configured
+from `crypto/rand`, with the sampled-Gaussian accountant applied when the
+curator has pre-sampled a subset at `FL_DP_RATE < 1`. The releaser does not
+perform or verify the Poisson subsampling itself: the coordinator must have
+selected a subset of roster slots independently of the update values and pass
+only those updates. The denominator remains the fixed roster `n` and missing
+slots contribute zero. Passing the full roster with `Rate < 1` makes the
+recorded sampled-Gaussian RDP understate the cost; the service cannot detect
+that from the batch. The ledger records exactly one RDP step at the configured
 `alpha` and converts once to `(epsilon, delta)`. The conversion floor
 `log(1/delta)/(alpha-1)` is included in the budget at all times, including a
 fresh ledger.
@@ -271,10 +285,10 @@ Metrics are exposed at `/metrics` when `FL_DP_ENABLED=1`, using the
 - `mohawk_dp_wire_epsilon_composed`, `mohawk_dp_wire_epsilon_budget`,
   `mohawk_dp_wire_steps`, `mohawk_dp_wire_ledger_records` — authoritative
   ledger state (after each attempt).
-- `mohawk_dp_wire_clipped_fraction` — per-release clipped fraction.
 
 Labels are fixed strings; release IDs and client identifiers are never
-metric labels (unbounded cardinality). Logs are emitted per attempt with
+metric labels (unbounded cardinality). Rejection and validation responses do
+not echo client identifiers or node IDs. Logs are emitted per attempt with
 `release_id`, result, `record_seq`, `steps`, `epsilon`, `sensitivity`,
 `noise_multiplier`, `rate`, `participation`, `input_count`,
 `clipped_count`, and duration. They do **not** include gradients, norms,
@@ -348,7 +362,9 @@ The wiring adds production-harness coverage:
   env -> durable ledger -> service -> HTTP, bearer auth, metrics route,
   budget exhaustion, restart/replay, run-config change fail closed,
   Multi-Krum rejection, corrupt-ledger fail closed, disabled-feature
-  behavior, and missing-config fail closed.
+  behavior, missing-config fail closed, missing-ledger fail closed with and
+  without `FL_DP_LEDGER_CREATE`, and the required-auth-token startup
+  guard.
 
 Run with:
 
@@ -400,6 +416,14 @@ go test ./internal/dpwire/ ./internal/ ./cmd/fl-aggregator/
   loss, disk corruption, or a compromised host. There is no replication and
   no tamper evidence. A lost ledger loses budget state and the audit trail;
   fail closed on ambiguity rather than restarting with an empty ledger.
+- The releaser does not perform or verify Poisson subsampling. When
+  `FL_DP_RATE < 1`, the curator must have selected a subset of roster slots
+  independently of the update values and pass only that subset; the
+  denominator remains the fixed roster `n`. The service cannot distinguish a
+  correctly pre-sampled batch from a full-roster batch that is merely
+  labeled with a lower rate, so a misconfigured client can understate the
+  privacy cost. Sampling is therefore an operational precondition, not
+  something this wiring enforces.
 - The mechanism/accountant assumptions are those of the spike: trusted
   CSPRNG, the declared sensitivity/delta/alpha/rate, and the RDP-to-DP
   conversion. The sampled-Gaussian non-integer/large-alpha fallback is the

@@ -304,9 +304,6 @@ func (s *Service) HandleRelease(w http.ResponseWriter, r *http.Request) {
 
 	dpWireReleasesTotal.WithLabelValues("success").Inc()
 	dpWireReleaseDuration.Observe(time.Since(start).Seconds())
-	if len(updates) > 0 {
-		dpWireClippedFraction.Observe(float64(res.ClippedCount) / float64(len(updates)))
-	}
 	s.logger.Printf(
 		"dp_release result=success release_id=%s record_seq=%d steps=%d epsilon=%g sensitivity=%g noise_multiplier=%g rate=%g participation=%d input_count=%d clipped_count=%d duration_ms=%d",
 		req.ReleaseID, res.RecordSeq, res.Steps, res.Epsilon, res.Sensitivity, res.NoiseMultiplier, res.Rate,
@@ -349,10 +346,10 @@ func (s *Service) normalizeUpdates(in []releaseUpdate) ([][]float64, error) {
 			return nil, fmt.Errorf("update %d has an empty node_id", i)
 		}
 		if _, ok := roster[u.NodeID]; !ok {
-			return nil, fmt.Errorf("update %d names node %q, which is not in the fixed roster", i, u.NodeID)
+			return nil, fmt.Errorf("update %d names a node that is not in the fixed roster", i)
 		}
 		if _, dup := seen[u.NodeID]; dup {
-			return nil, fmt.Errorf("node %q appears more than once", u.NodeID)
+			return nil, fmt.Errorf("a node appears more than once")
 		}
 		seen[u.NodeID] = struct{}{}
 		if len(u.Grads) != s.cfg.Dimension {

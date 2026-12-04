@@ -41,20 +41,21 @@ import (
 // single-writer ledger is the sole budget authority.
 
 const (
-	dpEnabledEnv     = "FL_DP_ENABLED"
-	dpLedgerEnv      = "FL_DP_LEDGER"
-	dpRosterEnv      = "FL_DP_ROSTER"
-	dpDimEnv         = "FL_DP_DIM"
-	dpClipEnv        = "FL_DP_CLIP"
-	dpNoiseEnv       = "FL_DP_NOISE_MULTIPLIER"
-	dpSensitivityEnv = "FL_DP_SENSITIVITY"
-	dpBudgetEnv      = "FL_DP_BUDGET"
-	dpDeltaEnv       = "FL_DP_DELTA"
-	dpAlphaEnv       = "FL_DP_ALPHA"
-	dpAdjacencyEnv   = "FL_DP_ADJACENCY"
-	dpRateEnv        = "FL_DP_RATE"
-	dpMaxRecordsEnv  = "FL_DP_MAX_RECORDS"
-	dpMaxBodyEnv     = "FL_DP_MAX_BODY_BYTES"
+	dpEnabledEnv      = "FL_DP_ENABLED"
+	dpLedgerEnv       = "FL_DP_LEDGER"
+	dpLedgerCreateEnv = "FL_DP_LEDGER_CREATE"
+	dpRosterEnv       = "FL_DP_ROSTER"
+	dpDimEnv          = "FL_DP_DIM"
+	dpClipEnv         = "FL_DP_CLIP"
+	dpNoiseEnv        = "FL_DP_NOISE_MULTIPLIER"
+	dpSensitivityEnv  = "FL_DP_SENSITIVITY"
+	dpBudgetEnv       = "FL_DP_BUDGET"
+	dpDeltaEnv        = "FL_DP_DELTA"
+	dpAlphaEnv        = "FL_DP_ALPHA"
+	dpAdjacencyEnv    = "FL_DP_ADJACENCY"
+	dpRateEnv         = "FL_DP_RATE"
+	dpMaxRecordsEnv   = "FL_DP_MAX_RECORDS"
+	dpMaxBodyEnv      = "FL_DP_MAX_BODY_BYTES"
 
 	defaultDPDelta      = 1e-5
 	defaultDPAlpha      = 10.0
@@ -66,6 +67,7 @@ const (
 type dpWiringConfig struct {
 	Enabled         bool
 	LedgerPath      string
+	CreateLedger    bool
 	Roster          []string
 	Dimension       int
 	ClipNorm        float64
@@ -95,6 +97,10 @@ func loadDPWiringConfig() (dpWiringConfig, error) {
 	}
 
 	ledgerPath, err := envRequired(dpLedgerEnv)
+	if err != nil {
+		return dpWiringConfig{}, err
+	}
+	createLedger, err := envBool(dpLedgerCreateEnv)
 	if err != nil {
 		return dpWiringConfig{}, err
 	}
@@ -162,6 +168,7 @@ func loadDPWiringConfig() (dpWiringConfig, error) {
 	cfg := dpWiringConfig{
 		Enabled:         true,
 		LedgerPath:      ledgerPath,
+		CreateLedger:    createLedger,
 		Roster:          roster,
 		Dimension:       dimension,
 		ClipNorm:        clipNorm,
@@ -260,6 +267,14 @@ func newDPWiring(cfg dpWiringConfig) (*dpwire.Service, *dpwire.FileLedger, error
 	// clip, noise, sensitivity, adjacency, or rate changes while the ledger
 	// is reused, startup fails closed instead of silently composing a
 	// different query under the old budget.
+	if !cfg.CreateLedger {
+		if _, err := os.Stat(cfg.LedgerPath); err != nil {
+			if os.IsNotExist(err) {
+				return nil, nil, fmt.Errorf("open durable DP ledger: %w; create it with %s=1 or pass an existing ledger path", err, dpLedgerCreateEnv)
+			}
+			return nil, nil, fmt.Errorf("open durable DP ledger: %w", err)
+		}
+	}
 	ledger, err := dpwire.NewFileLedgerWithRun(cfg.LedgerPath, dpwire.LedgerConfig{
 		MaxEpsilon: cfg.Budget,
 		Delta:      cfg.Delta,
@@ -299,6 +314,9 @@ func startDPWiring() (*dpwire.Service, *dpwire.FileLedger, dpWiringConfig, error
 	if !cfg.Enabled {
 		return nil, nil, cfg, nil
 	}
+	if strings.TrimSpace(os.Getenv("FL_AGGREGATOR_AUTH_TOKEN")) == "" {
+		return nil, nil, dpWiringConfig{}, fmt.Errorf("FL_DP_ENABLED=1 requires a non-empty FL_AGGREGATOR_AUTH_TOKEN")
+	}
 	svc, ledger, err := newDPWiring(cfg)
 	if err != nil {
 		return nil, nil, cfg, err
@@ -311,10 +329,9 @@ func startDPWiring() (*dpwire.Service, *dpwire.FileLedger, dpWiringConfig, error
 // not part of the DP perimeter.
 func registerDPWiring(mux *http.ServeMux, svc *dpwire.Service) {
 	mux.Handle("/fl/dp/release", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// The DP route must not bypass the existing FL aggregator auth
-		// gate. Without a configured token the gate allows all callers,
-		// matching /fl/submit's existing behavior (an authentication
-		// risk, not a DP property).
+		// startDPWiring requires FL_AGGREGATOR_AUTH_TOKEN when DP is
+		// enabled, so this gate always has a configured token in DP mode;
+		// the gate still fails closed if the token is missing.
 		if !authorizeRequest(r) {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusUnauthorized)

@@ -32,6 +32,7 @@ func setDPWiringEnv(t *testing.T, dir, budget string) {
 	t.Helper()
 	t.Setenv(dpEnabledEnv, "1")
 	t.Setenv(dpLedgerEnv, filepath.Join(dir, "ledger.jsonl"))
+	t.Setenv(dpLedgerCreateEnv, "1")
 	t.Setenv(dpRosterEnv, "c1,c2,c3,c4")
 	t.Setenv(dpDimEnv, "3")
 	t.Setenv(dpClipEnv, "1")
@@ -40,6 +41,50 @@ func setDPWiringEnv(t *testing.T, dir, budget string) {
 	t.Setenv(dpDeltaEnv, "1e-5")
 	t.Setenv(dpAlphaEnv, "10")
 	t.Setenv("FL_AGGREGATOR_AUTH_TOKEN", "test-token")
+}
+
+func TestDPWiringMissingLedgerFailsClosed(t *testing.T) {
+	setDPWiringEnv(t, t.TempDir(), "1000")
+	t.Setenv(dpLedgerEnv, filepath.Join(t.TempDir(), "missing", "ledger.jsonl"))
+	t.Setenv(dpLedgerCreateEnv, "0")
+
+	_, _, _, err := startDPWiring()
+	if err == nil {
+		t.Fatal("startDPWiring succeeded with a missing ledger and no create flag")
+	}
+	if !strings.Contains(err.Error(), dpLedgerCreateEnv) {
+		t.Fatalf("error = %v, want create-flag guidance", err)
+	}
+}
+
+func TestDPWiringMissingLedgerCreateFlagAllowsNewRun(t *testing.T) {
+	setDPWiringEnv(t, t.TempDir(), "1000")
+	t.Setenv(dpLedgerCreateEnv, "1")
+
+	svc, ledger, _, err := startDPWiring()
+	if err != nil {
+		t.Fatalf("startDPWiring: %v", err)
+	}
+	if svc == nil || ledger == nil {
+		t.Fatal("startDPWiring returned a nil service or ledger")
+	}
+	if err := ledger.Close(); err != nil {
+		t.Fatalf("close: %v", err)
+	}
+}
+
+func TestDPWiringRequiresAuthTokenWhenEnabled(t *testing.T) {
+	setDPWiringEnv(t, t.TempDir(), "1000")
+	t.Setenv("FL_AGGREGATOR_AUTH_TOKEN", "")
+	t.Setenv(dpLedgerCreateEnv, "1")
+
+	_, _, _, err := startDPWiring()
+	if err == nil {
+		t.Fatal("startDPWiring succeeded with DP enabled but no auth token")
+	}
+	if !strings.Contains(err.Error(), "FL_AGGREGATOR_AUTH_TOKEN") {
+		t.Fatalf("error = %v, want auth-token guidance", err)
+	}
 }
 
 func startTestServer(t *testing.T) (*httptest.Server, *dpwire.FileLedger) {

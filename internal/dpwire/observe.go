@@ -66,13 +66,6 @@ var (
 			Help: "Number of append-only audit records in the durable ledger.",
 		},
 	)
-	dpWireClippedFraction = prometheus.NewHistogram(
-		prometheus.HistogramOpts{
-			Name:    "mohawk_dp_wire_clipped_fraction",
-			Help:    "Fraction of roster updates whose norm exceeded the clip bound, per release.",
-			Buckets: []float64{0, 0.01, 0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.99, 1},
-		},
-	)
 )
 
 var registerMetricsOnce sync.Once
@@ -88,7 +81,6 @@ func registerMetrics() {
 			dpWireEpsilonBudget,
 			dpWireSteps,
 			dpWireLedgerRecords,
-			dpWireClippedFraction,
 		)
 	})
 }
