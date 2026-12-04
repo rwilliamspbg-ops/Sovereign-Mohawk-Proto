@@ -10,7 +10,7 @@
 
 The production `zkprover.GnarkProver` proves the seeded circuit. The prover receives gradients and a private client secret; it does not accept caller-supplied noise. Inside the circuit, the client secret and public round nonce derive a private seed, and indexed MiMC outputs are truncated to centered 16-bit values. The public statement binds the model transition, norm bounds, DP epsilon, dataset commitment, update hash, secret commitment, and round nonce.
 
-This proves a deterministic relation. It does **not** prove that the generated noise is sampled from a Gaussian or Laplace distribution, and it does **not** establish a differential-privacy guarantee. The Groth16 setup currently uses an in-process development simulation rather than an independent-party ceremony. The seeded circuit relation is modeled in Lean (see `docs/ZK_WEIGHT_UPDATE_COMPLETION_PLAN_FINAL.md`), and that formalization has been re-transcribed for the domain-separated, secret-last chains; it is stated over a SURROGATE hash model with no hardness assumption, so it is not a machine-checked security proof of the current construction.
+This proves a deterministic relation. It does **not** prove that the generated noise is sampled from a Gaussian or Laplace distribution, and it does **not** establish a differential-privacy guarantee. A separate DP mechanism analysis (`docs/ZK_DP_MECHANISM_ANALYSIS.md`) specifies the Gaussian/sampled-Gaussian mechanism and its accounting; it does not change the circuit's deterministic noise model or its lack of a DP proof. The Groth16 setup currently uses an in-process development simulation rather than an independent-party ceremony. The seeded circuit relation is modeled in Lean (see `docs/ZK_WEIGHT_UPDATE_COMPLETION_PLAN_FINAL.md`), and that formalization has been re-transcribed for the domain-separated, secret-last chains; it is stated over a SURROGATE hash model with no hardness assumption, so it is not a machine-checked security proof of the current construction.
 
 ## Scope and implementation map
 
@@ -189,11 +189,12 @@ The Go test benchmarks also expose `BenchmarkGnarkSeededProve` and
 - **Formal scope:** Lean row 49 records a formal seeded relation re-transcribed for the tagged, secret-last chains, with a negative control proving the removed shape was length-extendable. It is stated over a SURROGATE hash model with no collision-resistance or hardness assumption, so it establishes the structural shape of the fix and NOT a machine-checked security proof for MiMC. The legacy Theorem 5 relation still covers the legacy circuit only.
 - **Cryptographic soundness:** Groth16/q-SDH knowledge soundness for this compiled R1CS remains an external assumption, not a Lean theorem.
 - **No independent audit or WAN evidence:** neither is created by local unit tests or benchmarks.
+- **The DP mechanism is a separate layer, implemented but not production-wired.** `docs/ZK_DP_MECHANISM_ANALYSIS.md` specifies the Gaussian/sampled-Gaussian mechanism, the RDP accountant, calibration, and the tier-level/global accounting; `internal/dpmechanism` is implemented and tested, and `TestPrototypeEndToEndAccounting` passes with plan and accountant epsilon equal at `1.999999999997224` (50 steps, target 2.0, alpha 10, q 0.2, delta 1e-5). The production training/aggregation wiring, independent audit, and multi-host evidence remain. The circuit's seeded 16-bit noise is unchanged and is still not DP.
 
 ## Remaining release blockers
 
 1. External security audit and independent penetration test.
 2. Production-grade independent-party setup ceremony or an approved alternative.
-3. Separate DP mechanism analysis and end-to-end accounting validation.
+3. Separate DP mechanism analysis and end-to-end accounting validation — **in progress (this PR)**: analysis, mechanism, prototype, and tests are implemented; remaining: production wiring, independent audit, and multi-host evidence.
 4. Multi-host/WAN deployment evidence and replay/nonce-lifecycle operational policy.
 5. Re-transcription of the Lean seeded relation for the domain-separated, secret-last derivation, so the formal evidence covers the shipped construction.

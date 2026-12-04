@@ -47,17 +47,23 @@ const (
 
 // Aggregator coordinates the verification and synthesis of model updates.
 type Aggregator struct {
-	Tier                 Tier
-	Accountant           *RDPAccountant
-	DPSigma              float64
+	Tier       Tier
+	Accountant *RDPAccountant
+	DPSigma    float64
+	// Sensitivity is the L2 sensitivity of the released aggregate. The
+	// absolute Gaussian noise scale is DPSigma*Sensitivity. Integrators
+	// must set this to the exact sensitivity of their clipping/aggregation
+	// rule; the zero value would make the noise scale zero, so the
+	// constructor fills it from DPConfig.Sensitivity.
+	Sensitivity          float64
 	Liveness             *StragglerMonitor
 	Convergence          *ConvergenceMonitor
 	MeshPlan             hva.Plan
 	recentRoundLatencyMs float64
 	// TEE (optional): when set, aggregation can be run inside an enclave.
-	TEEProvider  tee.TEEProvider
-	TEETrusted   *tee.TrustedMeasurements
-	TEEBinary    []byte
+	TEEProvider tee.TEEProvider
+	TEETrusted  *tee.TrustedMeasurements
+	TEEBinary   []byte
 }
 
 // BatchProcessingOptions controls optional Byzantine filtering for gradient batches.
@@ -116,6 +122,7 @@ func NewAggregator(t Tier) *Aggregator {
 		Tier:        t,
 		Accountant:  NewRDPAccountant(dp.TargetEpsilon, dp.Delta),
 		DPSigma:     dp.Sigma,
+		Sensitivity: dp.Sensitivity,
 		Liveness:    NewStragglerMonitor(),
 		Convergence: NewConvergenceMonitor(0.1, 0.01),
 		MeshPlan:    meshPlan,
@@ -144,7 +151,7 @@ func (a *Aggregator) ProcessUpdates(activeNodes int, totalNodes int, gradNorm fl
 	metrics.ObserveFormalLivenessSuccessProbability(scope, a.Liveness.CalculateSuccessProbability(activeNodes, 0.5))
 
 	// Active Guard: Theorem 2 (Privacy Budget)
-	if err := a.Accountant.RecordGaussianStepRDP(a.DPSigma); err != nil {
+	if err := a.Accountant.RecordGaussianStepRDPWithSensitivity(a.DPSigma*a.Sensitivity, a.Sensitivity); err != nil {
 		return fmt.Errorf("privacy accounting failed: %w", err)
 	}
 	if err := a.Accountant.CheckBudget(); err != nil {
