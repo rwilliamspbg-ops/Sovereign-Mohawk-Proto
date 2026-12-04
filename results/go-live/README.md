@@ -9,10 +9,19 @@ This directory stores machine-readable go-live evidence and attestation state.
   - Overall pass/fail plus detailed checks, warnings, and failures
   - Includes `host_preflight_mode` (`strict` or `advisory`)
 
-Latest strict snapshot (2026-04-17):
+Latest available strict snapshot (2026-03-28):
 
-- `evidence/go_live_gate_strict_2026-04-17.json`
-  - Strict host preflight PASS after target-host sysctl tuning
+- `evidence/go_live_gate_strict_2026-03-28.json`
+  - `ok: false`; `host_network_tuning_ok: false`; failure:
+    "host UDP/sysctl tuning preflight failed".
+  - The 2026-04-17 strict file is absent. Do not treat this directory as
+    containing a passing strict gate.
+
+Latest advisory snapshot (2026-03-28):
+
+- `evidence/go_live_gate_advisory_2026-03-28.json`
+  - `ok: true` in advisory mode, with the host UDP/sysctl tuning warning.
+    This is not a strict pass.
 
 ## Attestations
 

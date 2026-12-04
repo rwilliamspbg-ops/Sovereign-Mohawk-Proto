@@ -1,0 +1,26 @@
+{
+  "inputs": {
+    "secret_decimal": "1606938044258990275541962092341162602522202993782792835301376",
+    "secret_hex": "0x0100000000000000000000000000000000000000000000000000",
+    "nonce_decimal": "3735928559",
+    "nonce_hex": "0xdeadbeef"
+  },
+  "golden": {
+    "secret_commit_hex": "2457bd457f3596f53587407fd55e86d327abb61af462fcd73793a85181131902",
+    "noise_seed_hex": "0a06c60615af6a53ce4a8e32886570598e24ffb33efec256f14715219227b202",
+    "component_3_full_hex": "2bd2c82128f96ec37ad666b4e0b3f566a646cacc8d7af4191d4508817aed046e",
+    "component_3_centered": -31634
+  },
+  "centred_noise_components_0_to_7": {
+    "0": -22217,
+    "1": -10569,
+    "2": -27922,
+    "3": -31634,
+    "4": -12169,
+    "5": -12258,
+    "6": 22312,
+    "7": 25978
+  },
+  "all_centred_components_in_16_bit_window": true,
+  "seed_changes_with_nonce": true
+}

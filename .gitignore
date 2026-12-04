@@ -79,9 +79,12 @@ results/**
 !results/go-live/evidence/docker_transport_topology_2026-08-10.json
 
 # ZK circuit measurement artifact (cmd/zkweightbench). The stable
-# snapshot is committed; timestamped runs stay local.
+# snapshot is committed; timestamped runs stay local unless recorded as a
+# verification re-run (the two 2026-12-04 re-runs below are committed).
 !results/zk/
 !results/zk/weight-proof-latest.json
+!results/zk/weight-proof-2026-12-04T16-20-43Z.json
+!results/zk/weight-proof-seeded-2026-12-04T16-15-58Z.json
 !results/go-live/evidence/transport_performance_metrics_2026-08-10.json
 !results/go-live/evidence/transport_benchmark_sweep_2026-08-10.json
 !results/go-live/evidence/transport_impairment_probe_2026-08-10.json
@@ -97,6 +100,10 @@ results/**
 !results/proofs/formal-verification-bundle/
 !results/proofs/formal-verification-bundle/bundle_manifest.json
 !results/proofs/formal-verification-bundle.tar.gz
+
+# Refinement evidence packages (review cycle 2026-12-04)
+!results/refinement/
+!results/refinement/**
 testnet-gui
 # Local build artifacts
 pyapi.exe

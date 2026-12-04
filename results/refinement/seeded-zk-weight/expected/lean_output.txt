@@ -1,0 +1,31 @@
+LeanFormalization.seededDomainTags_pairwiseDistinct :
+  seededCommitmentTag ≠ seededNoiseSeedTag ∧
+    seededNoiseSeedTag ≠ seededNoiseComponentTag ∧ seededCommitmentTag ≠ seededNoiseComponentTag
+'LeanFormalization.seededDomainTags_pairwiseDistinct' does not depend on any axioms
+LeanFormalization.mimcNewNoiseSeed_absorbsSecretLast (p e : ℕ) (cs : List (ZMod p)) (init tag nonce secret : ZMod p) :
+  mimcHashChain p e cs init [tag, nonce, secret] = mimcCompress p e (mimcHashChain p e cs init [tag, nonce]) cs secret
+'LeanFormalization.mimcNewNoiseSeed_absorbsSecretLast' depends on axioms: [propext, Quot.sound]
+LeanFormalization.seededNoiseSeed_notResumableFromPublicState (nonce secret : ℤ) (s : List SeededElement)
+  (hpub : ∀ e ∈ s, e.IsPublic) : ¬publiclyResumes (seededNoiseSeedElements nonce secret) s
+'LeanFormalization.seededNoiseSeed_notResumableFromPublicState' depends on axioms: [propext]
+LeanFormalization.seededWeight_noise_seed_determined (stmt : SeededWeightStatement) (w : SeededWeightWitness)
+  (hrel : SeededWeightRelation stmt w) : w.noiseSeed = seededNoiseSeed stmt.roundNonce w.clientSecret
+'LeanFormalization.seededWeight_noise_seed_determined' depends on axioms: [propext]
+LeanFormalization.seeded_impl_accept_iff (stmt : SeededWeightStatement) (p : SeededWeightProof) :
+  seededImplVerify stmt p = true ↔
+    p.modelHashAfter = stmt.modelHashAfter ∧
+      p.updateHash = stmt.updateHash ∧
+        p.secretCommit = stmt.secretCommit ∧
+          p.roundNonce = stmt.roundNonce ∧ p.vkBinding = seededCircuitVK ∧ stmt.datasetCommitment ≠ 0
+'LeanFormalization.seeded_impl_accept_iff' depends on axioms: [propext]
+LeanFormalization.seeded_impl_complete (stmt : SeededWeightStatement) (p : SeededWeightProof)
+  (h : p.modelHashAfter = stmt.modelHashAfter) (h2 : p.updateHash = stmt.updateHash)
+  (h3 : p.secretCommit = stmt.secretCommit) (h4 : p.roundNonce = stmt.roundNonce) (h5 : p.vkBinding = seededCircuitVK)
+  (h6 : stmt.datasetCommitment ≠ 0) : seededImplVerify stmt p = true
+'LeanFormalization.seeded_impl_complete' depends on axioms: [propext]
+LeanFormalization.seeded_impl_binding (stmt : SeededWeightStatement) (p1 p2 : SeededWeightProof)
+  (h1 : seededImplVerify stmt p1 = true) (h2 : seededImplVerify stmt p2 = true) :
+  p1.modelHashAfter = p2.modelHashAfter ∧
+    p1.updateHash = p2.updateHash ∧ p1.secretCommit = p2.secretCommit ∧ p1.roundNonce = p2.roundNonce
+'LeanFormalization.seeded_impl_binding' depends on axioms: [propext]
+'LeanFormalization.seededNoiseComponent_window' depends on axioms: [propext, Quot.sound]

@@ -1,4 +1,4 @@
-name: Security Audit Gate
+name: Dependency CVE Scan
 
 on:
   workflow_dispatch:

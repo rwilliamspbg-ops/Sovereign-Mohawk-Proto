@@ -62,8 +62,7 @@ reporting only `propext`, `Classical.choice`, `Quot.sound` — no
    Start with every row *not* marked `fully_formalized`.
 2. §3 of this document — the four highest-priority review targets.
 3. `results/zk/weight-proof-latest.json` — measured cost of the real circuit
-   (verify 0.675 ms, prove 38.0 ms, setup 41.3 s, 9 569 constraints, 164-byte
-   proof). Every zk latency claim in the repo should resolve to this file.
+   (verify 1.703 ms, prove 55.5 ms, setup 76.8 s, 11 165 constraints, 164-byte proof). Every zk latency claim in the repo should resolve to this file.
 
 **Step 3 — confirm one refinement bridge by hand (~10 min)**
 
@@ -218,7 +217,7 @@ standing in for unproven lemmas, and (c) `sorry` placeholders.
    - **Verification keys are structural now:** `circuitVK`/`weightCircuitVK`
      are `deriveVK` of a `CircuitDescription` (public-input count, witness
      arity, and the **measured** constraint count — 331 for
-     `DataCommitmentCircuit`, 9,569 for `WeightUpdateCircuit`), and
+     `DataCommitmentCircuit`, 9,569 for `WeightUpdateCircuit` at the 2026-11-20 inspection; the legacy compatibility artifact is 11,165, and the optional seeded `WeightUpdateCircuitSeeded` (PR #496) is 18,341), and
      `deriveVK_injective` proves distinct circuits have distinct keys. The
      previous magic constants are gone.
    - The MiMC round injectivity is now stated at the BN254 scalar modulus

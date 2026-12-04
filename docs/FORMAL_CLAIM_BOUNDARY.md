@@ -113,7 +113,7 @@ Checked-in artifacts behind the empirical and cost claims above. These are repos
 
 Probe artifacts are point-in-time captures from 2026-08-10 and are not re-measured by CI.
 
-- WeightUpdateCircuit proof artifact: [`../results/zk/weight-proof-latest.json`](../results/zk/weight-proof-latest.json) — real gnark Groth16 circuit (9569 constraints), measured prove/verify costs; not a knowledge-soundness proof
+- WeightUpdateCircuit proof artifacts: [`../results/zk/weight-proof-latest.json`](../results/zk/weight-proof-latest.json) (legacy compatibility circuit, 11165 constraints) and [`../results/zk/weight-proof-seeded-latest.json`](../results/zk/weight-proof-seeded-latest.json) (optional seeded circuit, 18341 constraints; PR #496) — real gnark Groth16 circuits, measured prove/verify costs; not knowledge-soundness proofs
 - Byzantine partition probe: [`../results/go-live/evidence/partition_probe_2026-08-10.json`](../results/go-live/evidence/partition_probe_2026-08-10.json) — empirical BFT partition evidence, not a machine-checked claim
 - Transport congestion probe: [`../results/go-live/evidence/transport_congestion_probe_2026-08-10.json`](../results/go-live/evidence/transport_congestion_probe_2026-08-10.json) — empirical transport impairment evidence
 - Transport delay probe: [`../results/go-live/evidence/transport_delay_probe_2026-08-10.json`](../results/go-live/evidence/transport_delay_probe_2026-08-10.json) — empirical transport impairment evidence

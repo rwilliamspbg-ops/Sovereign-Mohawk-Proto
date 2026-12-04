@@ -1,0 +1,33 @@
+LeanFormalization.PQCOracleMigration.blocks_unwitnessed_acceptance (pqc : PQCSig) (oracle : SignOracle) (n m k : ℕ)
+  (ε : ℚ) (h_secure : UFCMA.UFCMA (PQCOracleMigration.oracleTraceScheme pqc oracle n m k) ε) (hε : ε < 1)
+  (auth : MigrationAuth) (queries : List (List UInt8)) (msg : List UInt8) (sig : ℕ)
+  (hqueries : ∃ encQ, List.map PQCOracleMigration.pqcDecodeMsg encQ = queries)
+  (hmsg : ∃ mv, PQCOracleMigration.pqcDecodeMsg mv = msg) (hsig : ∃ sv, PQCOracleMigration.pqcDecodeSig sv = sig)
+  (h_witness : pqcSignedWitnessed pqc auth msg sig) (h_fresh : msg ∉ queries) : auth.pqcSigned = false
+'LeanFormalization.PQCOracleMigration.blocks_unwitnessed_acceptance' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+LeanFormalization.PQCOracleMigration.blocks_unwitnessed_post_epoch_accept (pqc : PQCSig) (oracle : SignOracle)
+  (n m k : ℕ) (ε : ℚ) (h_secure : UFCMA.UFCMA (PQCOracleMigration.oracleTraceScheme pqc oracle n m k) ε) (hε : ε < 1)
+  (auth : MigrationAuth) (queries : List (List UInt8)) (msg : List UInt8) (sig : ℕ)
+  (hqueries : ∃ encQ, List.map PQCOracleMigration.pqcDecodeMsg encQ = queries)
+  (hmsg : ∃ mv, PQCOracleMigration.pqcDecodeMsg mv = msg) (hsig : ∃ sv, PQCOracleMigration.pqcDecodeSig sv = sig)
+  (h_witness : pqcSignedWitnessed pqc auth msg sig) (h_fresh : msg ∉ queries) : ¬postEpochAccepts auth
+'LeanFormalization.PQCOracleMigration.blocks_unwitnessed_post_epoch_accept' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+LeanFormalization.PQCOracleMigration.blocks_unwitnessed_hijack_safety (pqc : PQCSig) (oracle : SignOracle) (n m k : ℕ)
+  (ε : ℚ) (h_secure : UFCMA.UFCMA (PQCOracleMigration.oracleTraceScheme pqc oracle n m k) ε) (hε : ε < 1)
+  (auth : MigrationAuth) (queries : List (List UInt8)) (msg : List UInt8) (sig : ℕ)
+  (hqueries : ∃ encQ, List.map PQCOracleMigration.pqcDecodeMsg encQ = queries)
+  (hmsg : ∃ mv, PQCOracleMigration.pqcDecodeMsg mv = msg) (hsig : ∃ sv, PQCOracleMigration.pqcDecodeSig sv = sig)
+  (h_witness : pqcSignedWitnessed pqc auth msg sig) (h_fresh : msg ∉ queries) : ¬hijackSafe auth
+'LeanFormalization.PQCOracleMigration.blocks_unwitnessed_hijack_safety' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+LeanFormalization.PQCOracleMigration.oracleTraceScheme (pqc : PQCSig) (oracle : SignOracle) (n m k : ℕ) :
+  UFCMA.SigScheme n m k
+'LeanFormalization.PQCOracleMigration.oracleTraceScheme' depends on axioms: [propext]
+LeanFormalization.PQCOracleMigration.pqcDecodeSig_encodeSig (m sig : ℕ) (h : sig < 2 ^ m) :
+  PQCOracleMigration.pqcDecodeSig (PQCOracleMigration.pqcEncodeSig m sig) = sig
+'LeanFormalization.PQCOracleMigration.pqcDecodeSig_encodeSig' depends on axioms: [propext, Quot.sound]

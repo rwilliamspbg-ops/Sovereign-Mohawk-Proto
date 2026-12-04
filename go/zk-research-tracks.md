@@ -57,7 +57,8 @@ Goal B adds an **opt-in** sampling-based consistency check on top of the default
 
 | Quantity | Value | Tag | Evidence |
 |---|---|---|---|
-| Default circuit `WeightUpdateCircuit` constraints | 11,165 | MEASURED | `results/zk/weight-proof-latest.json` |
+| Legacy compatibility circuit `WeightUpdateCircuit` constraints | 11,165 | MEASURED | `results/zk/weight-proof-latest.json` |
+| Optional seeded circuit `WeightUpdateCircuitSeeded` constraints (PR #496) | 18,341 | MEASURED | `results/zk/weight-proof-seeded-latest.json` |
 | Goal B added R1CS constraints | 0 | MEASURED (structural: off-circuit) | package is pure Go crypto; verified by `go build` + vet + test pass |
 | Goal B round-trip CPU cost (Make + Verify, `s=4`) | 4,110 ns/op (1,808 B/op, 72 allocs/op) | MEASURED | `results/zk/goal_b_benchmark.md` |
 | Goal B per-sample CPU cost | ~1.03 µs/sample | MEASURED (derived) | `results/zk/goal_b_benchmark.md` |

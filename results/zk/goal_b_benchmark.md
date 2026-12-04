@@ -27,4 +27,4 @@ go test ./internal/optional/sampledcheck/ -bench=BenchmarkRoundTripPerSample -be
 
 - Goal B added R1CS cost: **0** (off-circuit Go crypto; `go build`/`vet` pass, `go test` pass).
 - Goal B CPU/GD cost: **MEASURED** — see figures above.
-- Default circuit `WeightUpdateCircuit` unchanged: 11,165 constraints (MEASURED, `results/zk/weight-proof-latest.json`).
+- Default circuit `WeightUpdateCircuit` unchanged: 11,165 constraints (MEASURED, `results/zk/weight-proof-latest.json`, legacy compatibility circuit).

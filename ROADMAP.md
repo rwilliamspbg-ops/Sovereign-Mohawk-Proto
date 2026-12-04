@@ -22,7 +22,7 @@ Sovereign-Mohawk has moved from early SDK bring-up into **mainnet-readiness gate
 ### Phase Tracker
 
 - [x] **Phase 1 — Core Runtime & Verification:** COMPLETE
-- [x] **Phase 2 — Mainnet-Readiness Gating:** COMPLETE
+- [x] **Phase 2 — Research-Readiness Gating:** COMPLETE
 - [ ] **Phase 3 — v1.0.0 GA Closure:** IN PROGRESS
 
 ---
@@ -35,10 +35,10 @@ Sovereign-Mohawk has moved from early SDK bring-up into **mainnet-readiness gate
 
 **Target:** Q2 2026 (historical target; exit criteria below remain authoritative)
 
-### A0. Mainnet-Readiness CI Gates (Merged)
+### A0. Research-Readiness CI Gates (Merged)
 
-- [x] Mainnet readiness gate workflow (`.github/workflows/mainnet-readiness-gate.yml`) active
-- [x] Mainnet chaos gate workflow (`.github/workflows/mainnet-chaos-gate.yml`) active
+- [x] Research readiness gate workflow (filename retained: `.github/workflows/mainnet-readiness-gate.yml`) active
+- [x] Research chaos gate workflow (filename retained: `.github/workflows/mainnet-chaos-gate.yml`) active
 - [x] Weekly readiness digest workflow (`.github/workflows/weekly-readiness-digest.yml`) active
 - [x] CI monitoring smoke check in build/test workflow (`.github/workflows/build-test.yml`) active
 - [x] PR build/test workflow narrowed to correctness-only Python SDK tests; benchmark-heavy suites run in `performance-gate.yml`

@@ -75,7 +75,7 @@ Formal validation artifact trail:
 | :--- | :--- | :--- |
 | **Active Nodes** | 500/500 | [Scale Test Results](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/tree/main/results) |
 | **BFT Resilience** | Concrete 5/9 profile guard | [Theorem 1](https://www.kimi.com/preview/19c56c2b-c9e2-85fa-8000-0518f5fdf88c#691) |
-| **Proof Verify** | 0.675 ms (measured, `results/zk/weight-proof-latest.json`) | [Performance Gate](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/performance-gate.yml/badge.svg) |
+| **Proof Verify** | 1.703 ms (measured, `results/zk/weight-proof-latest.json`) | [Performance Gate](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/performance-gate.yml/badge.svg) |
 
 ## 🥇 Contributor Leaderboard (Points)
 
@@ -163,7 +163,7 @@ If unset, the workflow still completes normally and publishes digest artifacts.
 Recent reliability hardening in CI:
 
 * `Integrity Guard - Linter` uses Go `1.25.x` to match `go.mod` toolchain requirements.
-* `Mainnet Readiness Gate` now retries target-health and metric-name checks to absorb Prometheus cold-start scrape convergence.
+* `Research Readiness Gate` now retries target-health and metric-name checks to absorb Prometheus cold-start scrape convergence.
 
 If readiness fails unexpectedly, first inspect scrape target state:
 
