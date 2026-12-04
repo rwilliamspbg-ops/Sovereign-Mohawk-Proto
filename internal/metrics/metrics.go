@@ -219,6 +219,23 @@ var (
 		[]string{"scope"},
 	)
 
+	// Seeded nonce lifecycle observability. Labels are fixed result/reason
+	// values; client IDs, nonces, and proof hashes are never used as labels.
+	nonceLifecycleTotal = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Name: "mohawk_nonce_lifecycle_total",
+			Help: "Seeded nonce lifecycle outcomes by result.",
+		},
+		[]string{"result"},
+	)
+	nonceReleaseTotal = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Name: "mohawk_nonce_release_total",
+			Help: "Seeded nonce releases by reason.",
+		},
+		[]string{"reason"},
+	)
+
 	// formalCommunicationCostObserved records the current communication-cost
 	// proxy used by the runtime aggregation path.
 	formalCommunicationCostObserved = prometheus.NewHistogramVec(
@@ -504,6 +521,8 @@ func init() {
 		zkSetupProductionRejections,
 		formalBFTResilienceEstimate,
 		formalRDPCompositionCurrent,
+		nonceLifecycleTotal,
+		nonceReleaseTotal,
 		formalCommunicationCostObserved,
 		formalLivenessSuccessProbability,
 		pqcPolicyEnabled,
@@ -721,6 +740,18 @@ func ObserveFormalRDPComposition(scope string, epsilon float64) {
 		epsilon = 0
 	}
 	formalRDPCompositionCurrent.WithLabelValues(scope).Set(epsilon)
+}
+
+// ObserveNonceLifecycle records one seeded nonce lifecycle outcome. result is
+// "committed", "idempotent", "rejected", or "replay".
+func ObserveNonceLifecycle(result string) {
+	nonceLifecycleTotal.WithLabelValues(sanitizeLabel(result, "unknown")).Inc()
+}
+
+// ObserveNonceRelease records a nonce release. reason is a fixed category such
+// as "verification_failed"; it is never derived from proof or secret material.
+func ObserveNonceRelease(reason string) {
+	nonceReleaseTotal.WithLabelValues(sanitizeLabel(reason, "unknown")).Inc()
 }
 
 // ObserveFormalCommunicationCost records the observed communication-cost proxy.

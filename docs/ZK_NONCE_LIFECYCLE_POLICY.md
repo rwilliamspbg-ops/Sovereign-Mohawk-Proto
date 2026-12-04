@@ -129,7 +129,34 @@ The control is implemented in `internal/zknonce` (`nonce.go`, `store.go`, `guard
 - Race detector: **not run locally** (CGO/gcc unavailable on this Windows host). `go test -race` is the CI gate; the 100-goroutine test is written for it. `NOT-YET-MEASURED` here.
 - Multi-host/WAN: **NOT-YET-MEASURED.** `FileStore` is single-host; the two-host/WAN run in section 5 remains outstanding.
 
-## 7. Residual risks
+## 7. Production wiring (v1.1 integration)
+
+### 7.1 Integration map
+
+- **Producer.** `zkprover.ProduceWeightProof` returns `(encoded proof, WeightStatement)`. The statement carries the seeded public inputs, including `RoundNonce` and `SecretCommit`; it is the aggregator's expected statement. The producer only produces and self-checks the proof; it does not reserve or commit a nonce.
+- **Aggregator acceptance.** `batch.Aggregator` with `NonceStore` configured exposes `ProcessRoundWithNonce(ctx, authenticatedClientID, epoch, mode)`. That method calls `SeededNonceGate.Accept` and then the existing round bookkeeping. The legacy `ProcessRound` fails closed when a nonce store is configured and a seeded proof is present; it is not a bypass. The unguarded path remains available only when no nonce store is configured (legacy/test).
+- **Gate.** `SeededNonceGate.Accept` decodes the `SMSD` envelope, extracts `RoundNonce`, builds `zknonce.Key{ClientID, Epoch, Nonce}` from the **authenticated** client ID and epoch, performs an idempotent lookup, reserves before verification, verifies the proof with the existing repository verifier, commits `SHA-256(encoded proof)`, and runs the bookkeeping. On verification/commit failure it releases with `verification_failed`; a released nonce is not reusable. A repeat of the same committed proof is idempotent (lookup committed with the same hash); a different proof for the same key is rejected before verification.
+- **Identity/epoch source.** The client ID must come from the authenticated RPC/transport identity (the production caller's authenticated session/`SourceNodeID` after authentication), and the epoch from the authenticated request. The aggregator does not infer them from the proof, the remote address, or an unauthenticated `SourceNodeID`. Missing/empty client ID or zero epoch is a fail-closed configuration error. The `cmd/fl-aggregator` currently accepts gradients, not weight proofs, and `rpc_handler.go` does not consume `GradientMessage.Proof` as a seeded weight proof; this wiring is at the `batch.Aggregator` acceptance boundary. Connecting a future RPC proof endpoint to `ProcessRoundWithNonce` is the remaining production integration.
+- **Observability.** `mohawk_nonce_lifecycle_total{result}` (`committed`, `idempotent`, `rejected`, `replay`) and `mohawk_nonce_release_total{reason}` (`verification_failed`, `error`). Labels are fixed values. Logs use a SHA-256 prefix of the client ID and truncated nonce/proof hashes; no client secret, raw nonce, or raw proof is logged.
+- **Tests.** Duplicate nonce rejection, idempotent commit, failure release, reserve-before-verify/bypass, identity/seeded-proof fail-closed, token commit idempotence, and `TestSeededNonceGate_RealProof` (tagged `zkintegration`; real Groth16 proof, ~65s including one-time setup). The tagged test exercises both the gate and `ProcessRoundWithNonce`.
+
+### 7.2 Store requirements
+
+- `Reserve` must be atomic and durable enough that a restart cannot silently forget a reservation. `Commit`/`Release` must be durable before they return.
+- `FileStore` is an append-only, fsynced, single-writer/single-host ledger. It is suitable for a single authoritative writer. It is not a multi-host consensus store.
+- `MemoryStore` is for tests and single-process ephemeral use only; it must not be the only replay protection in production.
+- Multi-host deployments need an external linearizable store (etcd/Consul/consensus KV/DB unique constraint) or a single authoritative writer per client. Two independent stores can both accept the same nonce; this is the remaining multi-host gap.
+
+### 7.3 Crash-recovery order
+
+`Reserve` (durable) -> `Verify` -> `Commit` (durable) -> `Ack`.
+
+- Crash after `Reserve` before `Commit`: the entry is reserved. A restart rejects the same key (fail-closed). Do not auto-release while a verification may be in flight; an operator must confirm no in-flight attempt, or the client mints a fresh nonce and proof. Auto-releasing a reservation could reopen a replay window.
+- Crash after `Commit` before `Ack`: the entry is committed with the proof hash. A retry with the same encoded proof is idempotent (lookup committed same hash). A retry with a different proof for the same key is rejected as replay. If the client lost the proof/statement, mint a fresh nonce and produce a fresh proof.
+- The idempotent lookup is the retry path; it does not re-verify or re-reserve for the same committed proof hash.
+- A lost/reloaded host with a local-only `FileStore` loses its nonce state; the multi-host gap above applies. Persist the ledger or bind reuse to an epoch window with an external store.
+
+## 8. Residual risks
 
 - `FileStore` is single-writer/single-host. Two hosts with independent stores can both accept the same nonce. Multi-host production requires a linearizable shared ledger (etcd/Consul/Redis transaction/consensus KV) or a single authoritative writer per client; this is a deployment requirement, not something the file store provides.
 - The ledger is only as durable as its storage. A lost host loses its local file store unless it is replicated/backed up; restart replay protection then depends on the external store or an epoch bound.
