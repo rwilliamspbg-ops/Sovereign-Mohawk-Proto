@@ -1,4 +1,4 @@
-name: Mainnet Chaos Gate
+name: Research Chaos Gate
 
 on:
   workflow_dispatch:

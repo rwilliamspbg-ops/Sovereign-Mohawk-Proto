@@ -24,7 +24,7 @@ README benchmark rows, `internal/zksnark_verifier.go`, `internal/batch/batch.go`
 `demo_sovereign_mohawk.sh`, `docs/HARDWARE_COMPATIBILITY.md`,
 `docs/DoD_Alignment_Addendum.md`, `DASHBOARD.md`, `docs/ACADEMIC_PAPER.md` and
 `docs/EVIDENCE_PACKAGE.md` now cite `results/zk/weight-proof-latest.json`
-(verify 0.675 ms, prove 38.0 ms, setup 41.3 s, 9 569 constraints) or state that the
+(verify 0.675 ms, prove 38.0 ms, setup 41.3 s, 9 569 constraints; superseded on 2026-12-01 by the 11,165-constraint capture: 1.703 ms verify / 55.5 ms prove / 76.8 s setup) or state that the
 10 ms envelope is a target rather than a measurement. Historical CHANGELOG entries
 are left as the record of what was claimed at the time; a retraction notice at the
 top of `[Unreleased]` points at them.

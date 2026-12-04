@@ -1,0 +1,116 @@
+# CODEOWNERS — proposed (release hardening, branch audit/readiness-v1)
+#
+# STATUS: PROPOSED. This file is a proposal, not an active control. Nothing here
+# is enforced until (a) GitHub resolves this file as the repository CODEOWNERS
+# file and (b) branch protection is configured to require code-owner review.
+#
+# IMPORTANT — resolve the duplicate-location question before enabling:
+#   `.github/CODEOWNERS` already exists in this repository and is narrower
+#   (performance files + /results/sdk_optimization_report.json + workflows).
+#   GitHub can resolve more than one location (root, .github/, src/); keeping
+#   both means two different ownership answers for the same path. Decide once,
+#   merge this content into the file GitHub actually uses, and delete the other.
+#   This proposal does not edit `.github/CODEOWNERS` (out of scope for this task).
+#
+# IMPORTANT — CODEOWNERS does not enforce anything by itself. It only names
+# owners. Enforcement requires a branch protection / ruleset rule
+# "Require review from Code Owners" on the protected branch. Until then this
+# file is documentation of who should review what.
+#
+# Owners: the only account currently present in the repository is
+# @rwilliamspbg-ops. Replace the placeholder teams below with real team slugs;
+# an unresolvable owner is ignored by GitHub with a warning, which silently
+# weakens the rule. Suggested teams (commented, not active):
+#   @rwilliamspbg-ops/crypto-review
+#   @rwilliamspbg-ops/aggregation-review
+#   @rwilliamspbg-ops/attestation-review
+#   @rwilliamspbg-ops/lean-review
+#   @rwilliamspbg-ops/release-review
+#
+# GitHub uses the LAST matching pattern, so the default catch-all is first and
+# more specific paths come last. Do not reorder sections by importance.
+
+# ---------------------------------------------------------------------------
+# Default
+# ---------------------------------------------------------------------------
+*                                         @rwilliamspbg-ops
+
+# ---------------------------------------------------------------------------
+# Lean claims and formalization evidence
+# A change to a proof, a model, or the generated claim boundary is a claim
+# change, not a code change. These paths need a Lean/formal reviewer.
+# ---------------------------------------------------------------------------
+/proofs/                                          @rwilliamspbg-ops
+/proofs/FORMAL_TRACEABILITY_MATRIX.md             @rwilliamspbg-ops
+/docs/FORMAL_CLAIM_BOUNDARY.md                    @rwilliamspbg-ops
+/docs/CLAIM_BOUNDARY_V1.md                        @rwilliamspbg-ops
+/docs/AUDIT_ASSURANCE_STATUS.md                   @rwilliamspbg-ops
+/docs/FORMALIZATION_GAP_CLOSURE_PLAN.md           @rwilliamspbg-ops
+/scripts/ci/lint_formal_proof_claims.py           @rwilliamspbg-ops
+/scripts/ci/check_no_unsafe_placeholders.py       @rwilliamspbg-ops
+/scripts/ci/check_theorem_runtime_consistency.py  @rwilliamspbg-ops
+/scripts/check_refinement.py                      @rwilliamspbg-ops
+/scripts/ci/generate_formal_validation_report.py  @rwilliamspbg-ops
+/scripts/ci/build_formal_verification_bundle.py   @rwilliamspbg-ops
+/scripts/ci/verify_formal_verification_bundle.py  @rwilliamspbg-ops
+/Makefile                                        @rwilliamspbg-ops
+
+# ---------------------------------------------------------------------------
+# Cryptography
+# ---------------------------------------------------------------------------
+/internal/crypto/                                @rwilliamspbg-ops
+/internal/zksnark_verifier.go                    @rwilliamspbg-ops
+/internal/proofs/                                @rwilliamspbg-ops
+/internal/zkprover/                              @rwilliamspbg-ops
+/circuits/                                       @rwilliamspbg-ops
+/proofs/Refinement/DLP.lean                      @rwilliamspbg-ops
+/proofs/Refinement/ZKCircuit.lean                @rwilliamspbg-ops
+/proofs/LeanFormalization/Theorem5Cryptography.lean @rwilliamspbg-ops
+
+# ---------------------------------------------------------------------------
+# Aggregation
+# ---------------------------------------------------------------------------
+/internal/multikrum.go                           @rwilliamspbg-ops
+/internal/multikrum*.go                          @rwilliamspbg-ops
+/internal/aggregator.go                          @rwilliamspbg-ops
+/internal/convergence.go                         @rwilliamspbg-ops
+/internal/dpmechanism/                           @rwilliamspbg-ops
+/internal/hbft/                                  @rwilliamspbg-ops
+/internal/cluster/                               @rwilliamspbg-ops
+/cmd/aggregator/                                 @rwilliamspbg-ops
+/cmd/fl-aggregator/                              @rwilliamspbg-ops
+/cmd/orchestrator/                               @rwilliamspbg-ops
+
+# ---------------------------------------------------------------------------
+# Attestation and supply chain
+# Anything that decides what may be called "signed", "provenanced", or "SBOM'd"
+# needs a second owner who is not the person pressing the release button.
+# ---------------------------------------------------------------------------
+/.github/workflows/                              @rwilliamspbg-ops
+/.github/actions/                                @rwilliamspbg-ops
+/.github/CODEOWNERS                              @rwilliamspbg-ops
+/CODEOWNERS                                      @rwilliamspbg-ops
+/scripts/ci/check_workflow_action_pins.py         @rwilliamspbg-ops
+/scripts/enforce_ga_tag_safety.py                 @rwilliamspbg-ops
+/scripts/manage_artifacts.sh                     @rwilliamspbg-ops
+/go.mod                                          @rwilliamspbg-ops
+/go.sum                                          @rwilliamspbg-ops
+/Dockerfile                                      @rwilliamspbg-ops
+/deploy/                                         @rwilliamspbg-ops
+/docs/SUPPLY_CHAIN_SECURITY.md                    @rwilliamspbg-ops
+/docs/VERIFY_RELEASE.md                           @rwilliamspbg-ops
+/docs/release_policy_proposal.md                  @rwilliamspbg-ops
+
+# ---------------------------------------------------------------------------
+# Release policy and frozen control documents
+# ---------------------------------------------------------------------------
+/docs/release_policy_proposal.md                 @rwilliamspbg-ops
+/docs/AUDIT_ASSURANCE_STATUS.md                   @rwilliamspbg-ops
+/docs/CLAIM_BOUNDARY_V1.md                        @rwilliamspbg-ops
+/docs/FORMAL_CLAIM_BOUNDARY.md                    @rwilliamspbg-ops
+/docs/VERIFY_RELEASE.md                           @rwilliamspbg-ops
+
+# ---------------------------------------------------------------------------
+# Python SDK and its distribution path (PyPI + sdk-v* release track)
+# ---------------------------------------------------------------------------
+/sdk/python/                                     @rwilliamspbg-ops

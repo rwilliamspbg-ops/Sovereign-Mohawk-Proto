@@ -21,7 +21,7 @@ Our security architecture, detailed in [Theorem 1 (BFT Resilience)](./proofs/bft
 
 We enforce security through **Proof-Driven Design**. The following "guards" are active in the codebase:
 
-1. **Byzantine Guard (`internal/multikrum.go`):** Enforces $n > 2f + 2$ at every Multi-Krum aggregation tier.
+1. **Byzantine Guard (`internal/multikrum.go`):** Enforces $n > 2f + 2$ at each Multi-Krum aggregation tier. This is a per-tier precondition; it does not establish global Byzantine tolerance under hierarchical composition (see the disproved-composition result in the traceability matrix).
 2. **Privacy Guard (`internal/rdp_accountant.go`):** Prevents membership inference attacks by strictly enforcing the $\epsilon = 2.0$ budget.
 3. **Succinct Verification (`internal/zkprover/produce.go`):** Circuit-bound Groth16 proofs are verified against statements derived from `WeightUpdateCircuit`. The fixed `genesisVK` in `internal/zksnark_verifier.go` is a **deprecated commitment-less fallback**, not the production weight-update key; it does not bind a proof to model-weight content. See `internal/zkprover/produce.go`'s embedded-statement self-check and `proofs/cryptography.md`.
 

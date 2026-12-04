@@ -4,22 +4,22 @@
 
 ## MOHAWK: Mobile Offloading Heterogenous Adaptive Weights for Knowledge
 
-**Research-first scope.** This is a formal-methods research prototype, not a certified or production-hardened system: the Lean development is axiom-free and sorry-free, but its theorems hold for stated models and hypotheses, and the Go↔Lean correspondence is empirical. Start with the [one-page Formal Claim Boundary](docs/FORMAL_CLAIM_BOUNDARY.md), then the [traceability matrix](proofs/FORMAL_TRACEABILITY_MATRIX.md) for per-claim status. We do **not** claim end-to-end theorem-proved security, Groth16/q-SDH knowledge soundness, or EU AI Act certification. No 10 ms verifier is claimed — measured ZK costs are 0.675 ms verify / 38 ms prove ([results/zk/weight-proof-latest.json](results/zk/weight-proof-latest.json)).
+**Research-first scope.** This is a formal-methods research prototype, not a certified or production-hardened system: the Lean development is axiom-free and sorry-free, but its theorems hold for stated models and hypotheses, and the Go↔Lean correspondence is empirical. Start with [Claim Boundary v1](docs/CLAIM_BOUNDARY_V1.md) (the authoritative claim surface), then the [formal claim boundary](docs/FORMAL_CLAIM_BOUNDARY.md) and the [traceability matrix](proofs/FORMAL_TRACEABILITY_MATRIX.md) for per-claim status. We do **not** claim end-to-end theorem-proved security, Groth16/q-SDH knowledge soundness, or EU AI Act certification. No 10 ms verifier is claimed — measured ZK costs are 1.703 ms verify / 55.5 ms prove ([results/zk/weight-proof-latest.json](results/zk/weight-proof-latest.json)).
 
 [![Latest Tag](https://img.shields.io/github/v/release/rwilliamspbg-ops/Sovereign-Mohawk-Proto?display_name=tag&label=Latest%20Tag)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/releases)
 [![Build](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/build-test.yml/badge.svg)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/build-test.yml)
 [![Go Test](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/go-test.yml/badge.svg)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/go-test.yml)
 [![Go Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Frwilliamspbg-ops%2FSovereign-Mohawk-Proto%2Fbadges%2Fgo_coverage_badge.json)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/go-test.yml)
 [![CodeQL](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/codeql-analysis.yml/badge.svg)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/codeql-analysis.yml)
-[![Security Audit Gate](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/security-audit-gate.yml/badge.svg)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/security-audit-gate.yml)
+[![Dependency CVE Scan](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/security-audit-gate.yml/badge.svg)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/security-audit-gate.yml)
 [![Security Supply Chain](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/security-supply-chain.yml/badge.svg)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/security-supply-chain.yml)
 [![Simulator Scale Smoke](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/simulator-scale-smoke.yml/badge.svg)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/simulator-scale-smoke.yml)
 [![Verify Proofs](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/verify-proofs.yml/badge.svg)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/verify-proofs.yml)
 [![Action Pin Check](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/workflow-action-pin-check.yml/badge.svg)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/workflow-action-pin-check.yml)
 [![Performance Gate](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/performance-gate.yml/badge.svg)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/performance-gate.yml)
 [![Latest Release Performance Gate](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/badges/results/metrics/latest_release_performance_badge.json)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/release-performance-evidence.yml)
-[![Mainnet Readiness Gate](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/mainnet-readiness-gate.yml/badge.svg)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/mainnet-readiness-gate.yml)
-[![Mainnet Chaos Gate](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/mainnet-chaos-gate.yml/badge.svg)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/mainnet-chaos-gate.yml)
+[![Research Readiness Gate](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/mainnet-readiness-gate.yml/badge.svg)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/mainnet-readiness-gate.yml)
+[![Research Chaos Gate](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/mainnet-chaos-gate.yml/badge.svg)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/mainnet-chaos-gate.yml)
 [![GA Tag Safety](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/ga-tag-safety.yml/badge.svg)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/ga-tag-safety.yml)
 [![Go Version](https://img.shields.io/github/go-mod/go-version/rwilliamspbg-ops/Sovereign-Mohawk-Proto)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/blob/main/go.mod)
 [![Python SDK](https://img.shields.io/pypi/v/mohawk?label=Python%20SDK)](https://pypi.org/project/mohawk/)
@@ -33,7 +33,7 @@
 [![Multi-Tier Federation](https://img.shields.io/badge/Federation-Regional→Continental→Global-blueviolet)](internal/federation)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE.md)
 
-**Badge scope:** every workflow badge above reports only the status of its named CI job, not an independent audit or certification. In particular, *Security Audit Gate* runs `govulncheck ./...` (a dependency CVE scan), and *Mainnet Readiness Gate* checks monitoring/tokenomics invariants (target health and minimum proof/hybrid verification counts) on a CI-hosted Docker stack — neither asserts production readiness. Go-live attestations are self-attested in-repo JSON (`self_attested`, `independent_review: false`), not independently audited.
+**Badge scope:** every workflow badge above reports only the status of its named CI job, not an independent audit or certification. In particular, *Dependency CVE Scan* runs `govulncheck ./...` (a dependency CVE scan), and *Research Readiness Gate* checks monitoring/tokenomics invariants (target health and minimum proof/hybrid verification counts) on a CI-hosted Docker stack — neither asserts production readiness. Go-live attestations are self-attested in-repo JSON (`self_attested`, `independent_review: false`), not independently audited.
 
 Sovereign Mohawk Proto is a federated-learning **runtime** with **modeled** Byzantine resilience, RDP privacy accounting, TPM-backed attestation, and deployable observability. It is a research prototype: the Lean development is axiom-free and sorry-free, but its theorems are about stated **models**, not a machine-checked proof of the Go binary, and the Go↔Lean correspondence is empirical. The contribution includes a documented **negative result** — deterministic hierarchical Multi-Krum composition is false, with a machine-checked counterexample — a **probabilistic repair** under a stated i.i.d. Bernoulli sampling model, and a **claim-hygiene workflow** that keeps status labels tied to evidence. Start with the [per-claim traceability matrix](proofs/FORMAL_TRACEABILITY_MATRIX.md) and the two short notes: [the hierarchical Multi-Krum negative result](docs/NEGATIVE_RESULT_HIERARCHICAL_KRUM.md) and [the claim-hygiene method](docs/CLAIM_HYGIENE_METHOD.md). Read each row's Notes column: "proved" here always means "proved under the row's stated hypotheses and scope". The "10M" figure is a Lean theorem parameter, not a deployed scale; see [Scale, honestly stated](#scale-honestly-stated).
 
@@ -460,7 +460,7 @@ Watch the short walkthrough showing MOHAWK orchestration + PySyft-style FL flow:
   not a machine-checked cross-language equality.
   A full walkthrough is in [docs/NEGATIVE_RESULT_HIERARCHICAL_KRUM.md](docs/NEGATIVE_RESULT_HIERARCHICAL_KRUM.md).
 * 🐌 **Straggler Resilience:** redundancy/liveness guard claims are tracked in [internal/stragglers.md](internal/stragglers.md) and formalized as surrogate checks in [proofs/LeanFormalization/Theorem4Liveness.lean](proofs/LeanFormalization/Theorem4Liveness.lean).
-* ✅ **Circuit-bound verifier (not "instant"):** the per-update Groth16 verifier in [`internal/zkweight_circuit.go`](internal/zkweight_circuit.go) binds the model hashes, dataset commitment, norm bound, DP epsilon and update hash in a `WeightStatement`; its VK is compiled from a real R1CS. The legacy `genesisVK` verifier is a **placeholder** — a fixed pairing identity with no circuit — and is not evidence of verifiability. Cost model tracked in [proofs/cryptography.md](proofs/cryptography.md) and [proofs/LeanFormalization/Theorem5Cryptography.lean](proofs/LeanFormalization/Theorem5Cryptography.lean); measured 0.675 ms verify / 38 ms prove ([results/zk/weight-proof-latest.json](results/zk/weight-proof-latest.json)). Setup provenance is `single_party_dev` (in-process simulation, no real trusted setup ceremony); production mode fails closed.
+* ✅ **Circuit-bound verifier (not "instant"):** the per-update Groth16 verifier in [`internal/zkweight_circuit.go`](internal/zkweight_circuit.go) binds the model hashes, dataset commitment, norm bound, DP epsilon and update hash in a `WeightStatement`; its VK is compiled from a real R1CS. The legacy `genesisVK` verifier is a **placeholder** — a fixed pairing identity with no circuit — and is not evidence of verifiability. Cost model tracked in [proofs/cryptography.md](proofs/cryptography.md) and [proofs/LeanFormalization/Theorem5Cryptography.lean](proofs/LeanFormalization/Theorem5Cryptography.lean); measured 1.703 ms verify / 55.5 ms prove ([results/zk/weight-proof-latest.json](results/zk/weight-proof-latest.json)). Setup provenance is `single_party_dev` (in-process simulation, no real trusted setup ceremony); production mode fails closed.
 * 🔏 **Ed25519 UF-CMA Formalization (experimental):** an experimental, unaudited Ed25519-style verifier (field arithmetic, twisted-Edwards point operations, SHA-512) is in [proofs/LeanFormalization/Ed25519.lean](proofs/LeanFormalization/Ed25519.lean), with the UF-CMA security statement in [proofs/LeanFormalization/TheoremUF_CMA_Ed25519.lean](proofs/LeanFormalization/TheoremUF_CMA_Ed25519.lean) (conditional on an explicit discrete-log hardness hypothesis). **Not** a verified production implementation; message encoding and group law are simplified and unaudited.
 * 🐍 **Python SDK v2:** Accelerator, gradient, hybrid-proof, and utility-ledger helpers in the `mohawk` package.
 * 🔀 **Hybrid Proof Policies:** Runtime selection for SNARK-only, STARK-backed, or hybrid verification modes.
@@ -511,7 +511,7 @@ Reference docs:
 
 ### PQC Readiness Overhaul (Major Release)
 
-This release closes the 2026–2027 PQC readiness program from migration scaffolding to production enforcement:
+This release closes the 2026–2027 PQC readiness program from migration scaffolding to default deployment-profile enforcement (release-candidate scope; not a production-hardening guarantee):
 
 Full release notes: [RELEASE_NOTES_PQC_OVERHAUL.md](docs/RELEASE_NOTES_PQC_OVERHAUL.md)
 
@@ -970,7 +970,7 @@ Attestation inputs (must be `"status": "self_attested"` with `"independent_revie
 * `results/go-live/attestations/incident_escalation_drill.json`
 * `results/go-live/attestations/runbook_published.json`
 
-### One-Click Mainnet + PQC Contract Readiness
+### One-Click Research Readiness + PQC Contract Check
 
 Run the full one-click pipeline (PQC config defaults, capability + contract policy gate, build/tests, strict auth, readiness gate, chaos drill, digest):
 
@@ -1273,7 +1273,7 @@ Sovereign-Mohawk-Proto/
 * Exported Go bridge now includes proof batching, hybrid verification, bridge transfer, device info, gradient compression, and utility-ledger operations.
 * Python package version: `2.1.0`.
 * Strict CI gates: build/test, linter, performance gate, capability sync, proof audit, and pages deploy.
-* Benchmarked SDK mean latencies: 30.63 us aggregate, 995.70 us compression. (The 10.55 ms verify figure was a `time.sleep` mock and is retracted; measured zk verification is 0.675 ms — `results/zk/weight-proof-latest.json`.)
+* Benchmarked SDK mean latencies: 30.63 us aggregate, 995.70 us compression. (The 10.55 ms verify figure was a `time.sleep` mock and is retracted; measured zk verification is 1.703 ms — `results/zk/weight-proof-latest.json`.)
 
 📚 **Documentation:**
 
@@ -1321,7 +1321,7 @@ status.
 * [HARDWARE_COMPATIBILITY.md](docs/HARDWARE_COMPATIBILITY.md) - TPM/HSM compatibility matrix and proof-validation latency criteria
 * [EDGE_LITE_RESOURCE_PROFILE.md](docs/EDGE_LITE_RESOURCE_PROFILE.md) - Lite node resource floors and profiling guidance
 * [COMPLIANCE_MAPPING.md](docs/COMPLIANCE_MAPPING.md) - HIPAA/GDPR control mapping for healthcare deployments
-* [CERTIK_AUDIT_SUMMARY.md](docs/CERTIK_AUDIT_SUMMARY.md) - Redacted external-audit findings and mitigation summary
+* [CERTIK_AUDIT_SUMMARY.md](docs/CERTIK_AUDIT_SUMMARY.md) - CertiK audit handoff package; final external findings and remediation sign-off are pending, not a completed audit
 * [DEPLOYMENT_GUIDE_GENESIS_TO_PRODUCTION.md](docs/archive/root-cleanup-2026-07/DEPLOYMENT_GUIDE_GENESIS_TO_PRODUCTION.md) - Genesis-to-production rollout guide
 * [RELEASE_CHECKLIST_v1.0.0_RC.md](docs/archive/root-cleanup-2026-07/RELEASE_CHECKLIST_v1.0.0_RC.md) - v1.0.0 release candidate sign-off checklist
 * [proofs/HUMAN_READABLE_PROOFS.md](proofs/HUMAN_READABLE_PROOFS.md) - Operator-focused proof interpretation workflow

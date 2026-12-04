@@ -1,6 +1,6 @@
 # Threat Model — Sovereign Mohawk
 
-**Status**: Real content as of 2026-11-04; verified against commit `9d9181a22`.
+**Status**: Real content as of 2026-12-04; reconciled with [Claim Boundary v1](../../CLAIM_BOUNDARY_V1.md) and [Assurance Status](../../AUDIT_ASSURANCE_STATUS.md). This is a research-prototype threat model, not an audit. Reviewed against commit `d057ee280` plus the claim-surface and assurance pass.
 **Audience**: Security reviewers, external auditors, contributors.
 
 This document expands the high-level threat model in root `SECURITY.md` into a
@@ -44,9 +44,9 @@ Key components:
 
 | Threat | Mitigation | Residual |
 |---|---|---|
-| Gradient poisoning / model backdoor | Multi-Krum filtering (`internal/multikrum*`); Byzantine guard `n > 2f+2` (`internal/hbft/simulator.go`) | Single-tier Multi-Krum is formalized; hierarchical composition is a surrogate |
+| Gradient poisoning / model backdoor | Multi-Krum filtering (`internal/multikrum*`); Byzantine guard `n > 2f+2` (`internal/multikrum.go:23-29`; mirrored in `internal/hbft/simulator.go`) | Single-tier Multi-Krum is formalized; hierarchical composition is a surrogate |
 | Aggregate tampering in transit | MRC multi-path spraying + authenticated transport | MRC provides availability, not confidentiality beyond TLS |
-| Tampered proof bytes | `VerifyDataCommitmentProof` rejects (tested in `test/zksnark_circuit_verifier_test.go`) | none |
+| Tampered proof bytes | `VerifyDataCommitmentProof` rejects (tested in `test/zksnark_circuit_verifier_test.go`) | Circuit relation is modelled; Groth16 knowledge soundness and the setup remain external assumptions |
 
 ### 2.3 Repudiation
 
@@ -61,7 +61,7 @@ Key components:
 |---|---|---|
 | Membership inference on training data | RDP accountant enforces epsilon = 2.0 (`internal/rdp_accountant.go`) | RDP is an accounting surrogate; not a full DP proof of the aggregation |
 | Gradient leakage across tiers | Tier isolation + transport encryption | Cross-tier metadata may leak round counts |
-| ZK proof reveals preimage | Circuit proves knowledge only; commitment is public | Commitment = MiMC(preimage); preimage privacy holds under MiMC collision resistance (axiomatized) |
+| ZK proof reveals preimage | Circuit proves knowledge only; commitment is public | Commitment = MiMC(preimage); preimage privacy holds under MiMC collision resistance (explicit hypothesis, not proved here) |
 
 ### 2.5 Denial of service
 
@@ -118,7 +118,15 @@ NOT covered (honest scope limits):
 - Social engineering of operators.
 - Upstream vulnerabilities in Mathlib / gnark / Go stdlib (tracked via dependabot/govulncheck).
 
-## 6. Cross-references
+## 6. Residual risks and explicit non-claims
+
+**Residual risks.** (1) Global Byzantine tolerance is not established: the per-tier guard is enforced, but hierarchical deterministic composition is disproved and the probabilistic repair assumes i.i.d. committee sampling that production does not implement. (2) Privacy is an accounting model: the RDP ledger enforces a budget on the checked path, but end-to-end DP depends on noise, participation, and data-processing assumptions. (3) Cryptographic soundness is external: Groth16/q-SDH knowledge soundness and a real trusted setup are not proved; the seeded circuit has no DP guarantee. (4) Attestation is platform-dependent: TPM is stubbed/abstracted on some platforms; the production build tag requires hardware, but a deployment that does not use it has no such bound. (5) Release assurance is incomplete: CI controls and a CertiK handoff exist, but there is no completed external audit or reviewed signed GA release. (6) Operator misuse and supply-chain compromise are not prevented by role gates or CI alone.
+
+**Explicit non-claims.** This model does not claim that the system is secure, audited, production-hardened, or compliant; a universal Byzantine bound; a proven DP guarantee for the Go runtime; Groth16 soundness; TPM independence from the host; or protection against a compromised operator or malicious dependency. Physical, side-channel, and WAN-scale adversary models are out of scope.
+
+**Coverage gaps to close before an external review.** PQC migration (dual-signature bundle and witnessed acceptance are partially mapped; the Go equivalence is not machine-checked), ledger replay/nonce and admin abuse, supply-chain/release provenance (no signed GA release), and a red-team pass over the control plane and ZK verifier. See `reports/security_critical_paths.md` when available and `docs/AUDIT_ASSURANCE_STATUS.md` for the assurance summary.
+
+## 7. Cross-references
 
 - Incident response: `docs/security/INCIDENT_RESPONSE.md`
 - Supply chain: `docs/security/SUPPLY_CHAIN_SECURITY.md`

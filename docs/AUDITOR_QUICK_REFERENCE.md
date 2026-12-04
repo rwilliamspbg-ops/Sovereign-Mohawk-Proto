@@ -394,7 +394,7 @@ runtime.
 | `proofs/Refinement/ZKCircuit.lean` | the Lean acceptance relation it refines |
 | `proofs/LeanFormalization/Theorem5Cryptography.lean` (`WeightUpdateCircuit` section) | the cost/soundness-scope model |
 | `proofs/LeanFormalization/Theorem5MiMCFormalization.lean` | MiMC round injectivity, stated at the BN254 modulus |
-| `results/zk/weight-proof-latest.json` | measured cost — **verify 0.675 ms, prove 38.0 ms, setup 41.3 s, 9 569 constraints, 164-byte proof** |
+| `results/zk/weight-proof-latest.json` | measured cost — **verify 1.703 ms, prove 55.5 ms, setup 76.8 s, 11 165 constraints, 164-byte proof** |
 
 Review question: does the Lean circuit model match the gnark circuit actually
 compiled? `weight_impl_accept_iff` (matrix row 22) is the exact acceptance

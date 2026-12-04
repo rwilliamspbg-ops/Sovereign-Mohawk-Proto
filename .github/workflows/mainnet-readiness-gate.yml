@@ -1,4 +1,4 @@
-name: Mainnet Readiness Gate
+name: Research Readiness Gate
 
 on:
   workflow_dispatch:
@@ -17,7 +17,7 @@ env:
 
 jobs:
   readiness-gate:
-    name: Mainnet Readiness Invariants
+    name: Research Readiness Invariants
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

@@ -106,7 +106,7 @@ suggested next steps, reviewed against the tree as of 2026-11-18 (post PR #348).
 - [x] New §8.4: `WeightUpdateCircuit` — the six-element statement, the four
       constrained relations (model hash chain, range+norm bound, update hash chain,
       dataset binding), the measured cost (verify 0.675 ms, prove 38 ms, 9 569
-      constraints, 164 B proof, 41.4 s one-time setup), and the explicit caveats
+      constraints, 164 B proof, 41.4 s one-time setup) — these figures were superseded on 2026-12-01 by the 11,165-constraint capture (1.703 ms verify / 55.5 ms prove / 76.8 s setup), and the explicit caveats
       (Lean proves the MiMC injectivity lemma, not this circuit; no q-SDH soundness;
       simulated ceremony). The old "surrogate hash" caveat was replaced: the circuit
       uses real gnark MiMC over BN254, so the caveat is now precise about *what* is
