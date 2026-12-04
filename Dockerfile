@@ -38,7 +38,8 @@ RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-w -s" -o aggregator ./cmd/aggre
 FROM alpine:3.24.4
 
 # Install runtime dependencies; --upgrade pulls the fixed OpenSSL revision
-RUN apk add --no-cache --upgrade ca-certificates tini 'zlib>=1.4-r0' 'openssl>=3.5.9-r1'
+# and the busybox CVE-2026-140044 fix (>=1.37.0-r32).
+RUN apk add --no-cache --upgrade ca-certificates tini 'zlib>=1.4-r0' 'openssl>=3.5.9-r1' 'busybox>=1.37.0-r32'
 
 # Create non-root user for enhanced security
 RUN addgroup -S appgroup && adduser -S -G appgroup appuser
