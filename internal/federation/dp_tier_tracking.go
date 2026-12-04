@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/dpmechanism"
+	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/metrics"
 )
 
 // DPTierTracker tracks differential privacy epsilon accounting per aggregation
@@ -78,9 +79,24 @@ func NewDPTierTracker(maxGlobalEpsilon float64, delta float64) *DPTierTracker {
 // samplingRate: Poisson subsampling rate in (0,1]
 // noiseMagnitude: absolute Gaussian noise standard deviation
 // sensitivity: L2 sensitivity of the released aggregate
-func (t *DPTierTracker) RecordAggregation(tierNodeID string, gradientCount int, samplingRate float64, noiseMagnitude float64, sensitivity float64) error {
+func (t *DPTierTracker) RecordAggregation(tierNodeID string, gradientCount int, samplingRate float64, noiseMagnitude float64, sensitivity float64) (err error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
+
+	result := "rejected"
+	defer func() {
+		if err == nil {
+			result = "ok"
+			metrics.ObserveDPBudget("global", "all", t.globalBudget.Epsilon(), t.globalBudget.MaxEpsilon())
+			if tier, ok := t.accountants[tierNodeID]; ok {
+				metrics.ObserveDPBudget("tier", tierNodeID, tier.Epsilon(), tier.MaxEpsilon())
+			}
+		} else if t.budgetExhausted {
+			result = "budget_exhausted"
+			metrics.ObserveDPBudgetExhausted("global", tierNodeID)
+		}
+		metrics.ObserveDPSteps("global", tierNodeID, result)
+	}()
 
 	if t.budgetExhausted {
 		return fmt.Errorf("DP budget exhausted for tier %s", tierNodeID)
