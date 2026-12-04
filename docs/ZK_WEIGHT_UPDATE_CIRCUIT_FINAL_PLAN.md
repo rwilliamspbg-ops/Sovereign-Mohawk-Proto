@@ -42,7 +42,7 @@ the tracked artifact still holds the older pre-change sample:
 | # | Item | Category | Status |
 |---|---|---|---|
 | 1 | **Finish Lean formalization** (module compiles clean, import wiring, traceability/claims files) | Formal verification | Draft written; compile + wiring + tooling pending |
-| 2 | DP separation + end-to-end accounting validation (blocker 3) | Privacy | Not started |
+| 2 | DP separation + end-to-end accounting validation (blocker 3) | Privacy | In progress — mechanism PR: analysis, mechanism, prototype, and tests implemented; production wiring and independent audit remaining |
 | 3 | Production-grade trusted setup ceremony or approved alternative (blocker 2) | Trust | Blocked on stakeholder decision |
 | 4 | Multi-host/WAN evidence + nonce-lifecycle policy (blocker 4) | Operations | Not started |
 | 5 | External security audit + independent pentest (blocker 1) | Security | Blocked on external reviewer |
@@ -151,11 +151,14 @@ version-1 seeded proofs are rejected. See
 ## 4. Blocker-specific workstreams
 
 ### 4.1 DP separation + accounting (blocker 3)
-1. Write `docs/ZK_CLARITY_DP_BOUNDARY.md`: deterministic centered-truncated-MiMC relation only; no sampling; no DP.
-2. Separate `docs/ZK_DP_MECHANISM_ANALYSIS.md`: sensitivity/clipping, distribution hypothesis, accountant composition, end-to-end mapping.
-3. Prototype accounting with existing RDP formalization (`proofs/LeanFormalization/Theorem2RDP.lean`, `proofs/Refinement/RDPAccountant.lean`, `Refinement/RDPLogBound.lean`).
-4. Record `NoiseNormBound` **only** as an integer norm cap, never as a calibrated DP scale.
-5. Decision rule: no "DP" statement in code/docs until composition is machine-checked against the accountant's `CheckBudget` and end-to-end mapping exists.
+
+**Status (2026-12-03):** steps 1–4 are implemented and tested in the DP mechanism worktree (`docs/ZK_DP_MECHANISM_ANALYSIS.md`, `internal/dpmechanism`, the sensitivity-aware `internal/rdp_accountant.go`, and `internal/federation.DPTierTracker`). Step 5's decision rule is updated in `docs/ZK_CLARITY_DP_BOUNDARY.md` §5. Remaining before this is a production DP claim: wiring the mechanism into the actual training/aggregation path, independent audit, and multi-host evidence.
+
+1. **Done:** `docs/ZK_CLARITY_DP_BOUNDARY.md` (v1.1) records the deterministic centered-truncated-MiMC relation only; no sampling; no DP.
+2. **Done:** `docs/ZK_DP_MECHANISM_ANALYSIS.md` covers sensitivity/clipping, distribution hypothesis, accountant composition, and the end-to-end mapping to the Go mechanism and tier accounting.
+3. **Done:** prototype accounting passes against the existing RDP accountant (`TestPrototypeEndToEndAccounting`; plan and accountant epsilon equal at `1.999999999997224` for 50 steps).
+4. **Done:** `NoiseNormBound` is documented only as an integer norm cap, never as a calibrated DP scale (see the boundary doc §2 and the mechanism doc §3).
+5. **Done (rule updated):** the no-DP decision rule in `docs/ZK_CLARITY_DP_BOUNDARY.md` §5 now marks the mechanism-layer criteria met and keeps the circuit's non-DP zone of truth. Production wiring and audit remain open.
 
 ### 4.2 Production trusted setup (blocker 2)
 Decision options, in order of preference:

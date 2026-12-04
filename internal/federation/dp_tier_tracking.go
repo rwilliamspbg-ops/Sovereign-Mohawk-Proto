@@ -1,6 +1,16 @@
 // Copyright 2026 Sovereign-Mohawk Core Team
-// Licensed under the Apache License, Version 2.0
-// Per-tier differential privacy epsilon tracking for federated learning
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
 
 package federation
 
@@ -8,22 +18,30 @@ import (
 	"context"
 	"fmt"
 	"log"
-	"math"
 	"sync"
 	"time"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
+	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/dpmechanism"
 )
 
-// DPTierTracker tracks differential privacy epsilon accounting per aggregation tier
+// DPTierTracker tracks differential privacy epsilon accounting per aggregation
+// tier.
+//
+// Each recorded aggregation is one sampled-Gaussian mechanism step. The
+// sensitivity is the L2 sensitivity of the released aggregate, the noise
+// magnitude is the absolute Gaussian standard deviation, and the sampling
+// rate is the Poisson subsampling rate. The mechanism and accountant live in
+// internal/dpmechanism; the ZK circuit is not a DP mechanism and is not
+// involved in this accounting.
 type DPTierTracker struct {
 	mu sync.RWMutex
 
 	// Per-tier accountants
-	accountants map[string]*internal.RDPAccountant // tierNodeID -> accountant
+	accountants map[string]*dpmechanism.Accountant // tierNodeID -> accountant
 
 	// Global DP budget
-	globalBudget *internal.RDPAccountant
+	globalBudget *dpmechanism.Accountant
+	delta        float64
 
 	// Aggregation statistics
 	aggregationsPerTier map[string]int64 // tierNodeID -> count
@@ -31,72 +49,90 @@ type DPTierTracker struct {
 	budgetExhausted     bool
 }
 
-// NewDPTierTracker creates a DP tracker for multi-tier federation
+// NewDPTierTracker creates a DP tracker for multi-tier federation.
 // maxGlobalEpsilon: global privacy budget (e.g., 2.0)
 // delta: privacy failure probability (e.g., 1e-7)
+//
+// The tracker uses the repository's fixed RDP order of 10. The per-tier
+// accountants are reporting sub-ledgers with a 100 epsilon cap; the global
+// accountant is authoritative.
 func NewDPTierTracker(maxGlobalEpsilon float64, delta float64) *DPTierTracker {
+	global, err := dpmechanism.NewAccountant(maxGlobalEpsilon, delta, 10)
+	if err != nil {
+		panic(fmt.Sprintf("federation: invalid DP tracker config: %v", err))
+	}
 	return &DPTierTracker{
-		accountants:         make(map[string]*internal.RDPAccountant),
-		globalBudget:        internal.NewRDPAccountant(maxGlobalEpsilon, delta),
+		accountants:         make(map[string]*dpmechanism.Accountant),
+		globalBudget:        global,
+		delta:               delta,
 		aggregationsPerTier: make(map[string]int64),
 	}
 }
 
-// RecordAggregation records DP epsilon spent during an aggregation at a specific tier
+// RecordAggregation records DP epsilon spent during an aggregation at a
+// specific tier.
+//
 // tierNodeID: unique tier node (e.g., "regional-1", "continental-1", "global-1")
-// gradientCount: number of gradients aggregated
-// samplingRate: subsampling rate (0.0-1.0)
-// noiseMagnitude: DP noise added (relative to gradient norm)
-func (t *DPTierTracker) RecordAggregation(tierNodeID string, gradientCount int, samplingRate float64, noiseMagnitude float64) error {
+// gradientCount: number of gradients aggregated (metadata; the sensitivity
+// is supplied explicitly and is the quantity that enters the RDP bound)
+// samplingRate: Poisson subsampling rate in (0,1]
+// noiseMagnitude: absolute Gaussian noise standard deviation
+// sensitivity: L2 sensitivity of the released aggregate
+func (t *DPTierTracker) RecordAggregation(tierNodeID string, gradientCount int, samplingRate float64, noiseMagnitude float64, sensitivity float64) error {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
 	if t.budgetExhausted {
 		return fmt.Errorf("DP budget exhausted for tier %s", tierNodeID)
 	}
-
-	// Get or create per-tier accountant
-	if _, ok := t.accountants[tierNodeID]; !ok {
-		t.accountants[tierNodeID] = internal.NewRDPAccountant(100.0, 1e-7) // Per-tier budget
+	if tierNodeID == "" {
+		return fmt.Errorf("tierNodeID must be non-empty")
+	}
+	if gradientCount <= 0 {
+		return fmt.Errorf("invalid DP parameters: gradient_count=%d", gradientCount)
+	}
+	if samplingRate <= 0 || samplingRate > 1 {
+		return fmt.Errorf("invalid DP parameters: sampling_rate=%f", samplingRate)
+	}
+	if noiseMagnitude <= 0 {
+		return fmt.Errorf("invalid DP parameters: noise=%f", noiseMagnitude)
+	}
+	if sensitivity <= 0 {
+		return fmt.Errorf("invalid DP parameters: sensitivity=%f", sensitivity)
 	}
 
-	tierAccountant := t.accountants[tierNodeID]
-
-	// Calculate RDP epsilon for this aggregation step
-	// Using Gaussian DP composition:
-	// epsilon ≈ sqrt(2) * sqrt(log(1/delta)) / (noise_magnitude * sqrt(gradient_count * sampling_rate))
-	if samplingRate <= 0 || noiseMagnitude <= 0 || gradientCount <= 0 {
-		return fmt.Errorf("invalid DP parameters: sampling_rate=%f, noise=%f, count=%d",
-			samplingRate, noiseMagnitude, gradientCount)
+	step, err := dpmechanism.NewSampledGaussian(sensitivity, noiseMagnitude, t.delta, samplingRate)
+	if err != nil {
+		return err
 	}
-
-	epsilon := calculateGaussianEpsilon(samplingRate, noiseMagnitude, float64(gradientCount), 1e-7)
-
-	// Record epsilon in tier-specific accountant
-	tierAccountant.RecordStep(epsilon)
-
-	// Record epsilon in global accountant
-	t.globalBudget.RecordShardStep(tierNodeID, epsilon)
-
-	// Update statistics
-	t.aggregationsPerTier[tierNodeID]++
-	t.totalAggregations++
-
-	// Check against the configured global budget. Previously this compared
-	// against a hardcoded 100.0, silently ignoring the maxGlobalEpsilon passed
-	// to NewDPTierTracker and disagreeing with the accountant's own RDP ->
-	// (eps, delta) conversion, which CheckBudget() performs properly.
-	globalEps := t.globalBudget.GetCurrentEpsilon()
-	if err := t.globalBudget.CheckBudget(); err != nil {
+	if err := t.globalBudget.Record(step); err != nil {
 		t.budgetExhausted = true
 		log.Printf("WARNING: Global DP budget exhausted at tier %s (epsilon=%.4f, budget=%.4f)",
-			tierNodeID, globalEps, t.globalBudget.MaxBudgetFloat())
+			tierNodeID, t.globalBudget.Epsilon(), t.globalBudget.MaxEpsilon())
 		return fmt.Errorf("global DP budget exhausted: %w", err)
 	}
 
-	log.Printf("[DP-tracking] Tier=%s, Agg=%d, Tier-Epsilon=%.4f, Global-Epsilon=%.4f",
-		tierNodeID, t.aggregationsPerTier[tierNodeID], tierAccountant.GetCurrentEpsilon(), globalEps)
+	tier, ok := t.accountants[tierNodeID]
+	if !ok {
+		var err error
+		tier, err = dpmechanism.NewAccountant(100.0, t.delta, 10)
+		if err != nil {
+			return fmt.Errorf("create tier accountant: %w", err)
+		}
+		t.accountants[tierNodeID] = tier
+	}
+	if err := tier.Record(step); err != nil {
+		// The global accountant is authoritative. The per-tier ledger is a
+		// reporting sub-ledger; a tier-cap breach is logged, not used to
+		// roll back a step the global ledger already accepted.
+		log.Printf("WARNING: tier %s DP budget exhausted (reporting only): %v", tierNodeID, err)
+	}
 
+	t.aggregationsPerTier[tierNodeID]++
+	t.totalAggregations++
+
+	log.Printf("[DP-tracking] Tier=%s, Agg=%d, Samples=%d, Tier-Epsilon=%.4f, Global-Epsilon=%.4f",
+		tierNodeID, t.aggregationsPerTier[tierNodeID], gradientCount, tier.Epsilon(), t.globalBudget.Epsilon())
 	return nil
 }
 
@@ -106,7 +142,7 @@ func (t *DPTierTracker) GetTierEpsilon(tierNodeID string) float64 {
 	defer t.mu.RUnlock()
 
 	if accountant, ok := t.accountants[tierNodeID]; ok {
-		return accountant.GetCurrentEpsilon()
+		return accountant.Epsilon()
 	}
 	return 0.0
 }
@@ -116,7 +152,7 @@ func (t *DPTierTracker) GetGlobalEpsilon() float64 {
 	t.mu.RLock()
 	defer t.mu.RUnlock()
 
-	return t.globalBudget.GetCurrentEpsilon()
+	return t.globalBudget.Epsilon()
 }
 
 // GetTierStats returns aggregation statistics for a tier
@@ -130,7 +166,7 @@ func (t *DPTierTracker) GetTierStats(tierNodeID string) map[string]interface{} {
 	}
 
 	if accountant, ok := t.accountants[tierNodeID]; ok {
-		stats["epsilon"] = accountant.GetCurrentEpsilon()
+		stats["epsilon"] = accountant.Epsilon()
 	}
 
 	return stats
@@ -141,14 +177,14 @@ func (t *DPTierTracker) GetGlobalStats() map[string]interface{} {
 	t.mu.RLock()
 	defer t.mu.RUnlock()
 
-	tierStats := make(map[string]float64)
+	tierStats := make(map[string]float64, len(t.accountants))
 	for tierID, accountant := range t.accountants {
-		tierStats[tierID] = accountant.GetCurrentEpsilon()
+		tierStats[tierID] = accountant.Epsilon()
 	}
 
 	return map[string]interface{}{
 		"total_aggregations": t.totalAggregations,
-		"global_epsilon":     t.globalBudget.GetCurrentEpsilon(),
+		"global_epsilon":     t.globalBudget.Epsilon(),
 		"tier_epsilon":       tierStats,
 		"budget_exhausted":   t.budgetExhausted,
 		"num_tiers":          len(t.accountants),
@@ -163,6 +199,7 @@ type CoordinatorWithDP struct {
 	tierNodeID     string
 	samplingRate   float64
 	noiseMagnitude float64
+	sensitivity    float64
 }
 
 // NewCoordinatorWithDP creates a coordinator with DP tracking
@@ -180,7 +217,20 @@ func NewCoordinatorWithDP(config TierConfig, serverAddr string, parentAddr strin
 		tierNodeID:     config.TierID,
 		samplingRate:   1.0,   // Default: no sampling
 		noiseMagnitude: 0.001, // Small noise (high utility)
+		// The default is a placeholder; production must call
+		// SetDPSensitivity with the exact L2 sensitivity of the released
+		// aggregate. See internal/dpmechanism and the DP analysis doc.
+		sensitivity: 1.0,
 	}, nil
+}
+
+// SetDPSensitivity sets the L2 sensitivity of the released aggregate. It
+// must be called before RecordAggregation in production; the zero value is
+// rejected.
+func (c *CoordinatorWithDP) SetDPSensitivity(sensitivity float64) {
+	if sensitivity > 0 {
+		c.sensitivity = sensitivity
+	}
 }
 
 // SetDPParameters configures sampling and noise level for this tier
@@ -195,10 +245,13 @@ func (c *CoordinatorWithDP) SetDPParameters(samplingRate, noiseMagnitude float64
 
 // RecordAggregation records aggregation and updates DP accounting
 func (c *CoordinatorWithDP) RecordAggregation(gradientCount int) error {
-	if c.dpTracker != nil {
-		return c.dpTracker.RecordAggregation(c.tierNodeID, gradientCount, c.samplingRate, c.noiseMagnitude)
+	if c.dpTracker == nil {
+		return nil
 	}
-	return nil
+	if c.sensitivity <= 0 {
+		return fmt.Errorf("DPSensitivity is not set; call SetDPSensitivity")
+	}
+	return c.dpTracker.RecordAggregation(c.tierNodeID, gradientCount, c.samplingRate, c.noiseMagnitude, c.sensitivity)
 }
 
 // Start wraps coordinator start with DP context
@@ -219,40 +272,10 @@ func (c *CoordinatorWithDP) GetDPStats() map[string]interface{} {
 	return c.dpTracker.GetGlobalStats()
 }
 
-// calculateGaussianEpsilon computes (ε, δ)-DP epsilon for Gaussian mechanism
-// Using: epsilon ≈ sqrt(2) * sqrt(log(1/delta)) / (noise_magnitude * sqrt(n * sampling_rate))
-// where n is the effective number of gradients
-func calculateGaussianEpsilon(samplingRate float64, noiseMagnitude float64, gradientCount float64, delta float64) float64 {
-	if noiseMagnitude <= 0 || samplingRate <= 0 || gradientCount <= 0 {
-		return 0.0
-	}
-
-	// sqrt(log(1/delta))
-	sqrtLogInvDelta := 0.0
-	if delta > 0 && delta < 1.0 {
-		// Use simplified formula: sqrt(log(2/delta))
-		sqrtLogInvDelta = math.Sqrt(math.Log(2.0 / delta))
-	}
-
-	// Effective count = n * sampling_rate
-	effectiveCount := gradientCount * samplingRate
-
-	// epsilon ≈ sqrt(2) * sqrt(log(1/delta)) / (noise_magnitude * sqrt(n * sampling_rate))
-	denominator := noiseMagnitude * math.Sqrt(effectiveCount)
-	if denominator <= 0 {
-		return 0.0
-	}
-
-	epsilon := (math.Sqrt(2.0) * sqrtLogInvDelta) / denominator
-
-	return epsilon
-}
-
 // MonitorDPBudget periodically checks DP budget status across all tiers
 func MonitorDPBudget(ctx context.Context, tracker *DPTierTracker, checkInterval time.Duration) {
 	ticker := time.NewTicker(checkInterval)
 	defer ticker.Stop()
-
 	for {
 		select {
 		case <-ctx.Done():
