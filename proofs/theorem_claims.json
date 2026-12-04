@@ -28,7 +28,7 @@
         {
           "path": "internal/rdp_accountant.go",
           "patterns": [
-            "epsilon := a\\.Alpha / \\(2\\.0 \\* sigma \\* sigma\\)",
+            "epsilon := a\\.Alpha \\* sensitivity \\* sensitivity / \\(2\\.0 \\* sigma \\* sigma\\)",
             "conversion := math\\.Log\\(1\\.0/a\\.TargetDelta\\) / \\(a\\.Alpha - 1\\.0\\)",
             "current\\.Add\\(current, ratFromFloat64\\(conversion\\)\\)"
           ]

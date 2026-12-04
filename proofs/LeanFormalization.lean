@@ -65,4 +65,5 @@ import LeanFormalization.CanonicalGroupLawMigration
 import LeanFormalization.Ed25519CanonicalCapstone
 import LeanFormalization.UFCMAGame
 import LeanFormalization.UFCMAMigrationSecurity
+import LeanFormalization.PQCOracleMigration
 import LeanFormalization.Ed25519BridgeC

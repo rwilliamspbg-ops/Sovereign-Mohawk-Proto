@@ -78,6 +78,16 @@ abstract group is connected to Ed25519's verification equation by row 26. |
 | Theorem7 | `PQCMigrationContinuity` | Dual-signature continuity (structural); legacy-compromise scenario is structurally handled but not hardness-dependent; **a real, separate PQC-hardness reduction now exists** (`pqc_hardness_blocks_unwitnessed_acceptance` — sound when the acceptance bit is witnessed, and that witness is now required by `LedgerTransition`, see Theorem8) | `internal/token/migration_signatures.go::verifyMigrationSignatureBundle`, `internal/token/settlement.go` post-epoch acceptance path | Workstream 4 (2026-2027) | Structural continuity complete; witnessed-hardness reduction added and wired into `LedgerTransition` | Includes `goVerifyMigrationSignatureBundle` and `goPostEpochAccept` refinement shims in Lean (still abstract Go-correspondence predicates, unaffected by the witnessing change) |
 | Theorem8 | `DualSignatureNonHijack` | Non-hijack safety (structural, and in `theorem8_no_hijack_possible`'s case definitionally vacuous — see row 9); `LedgerTransition` invariant preservation; **a real, separate PQC-hardness reduction now exists** (`pqc_hardness_blocks_unwitnessed_hijack_safety` — same witnessed-acceptance caveat as Theorem7) | `internal/token/settlement.go` payout path, plus migration-signature enforcement in `internal/token/migration_signatures.go` | Workstream 4 (2026-2027) | Structural non-hijack complete; witnessed-hardness reduction added **and now wired into `LedgerTransition`**: `cutoverToPost` requires `pqcSignedWitnessed`, and `ledger_cutoverToPost_requires_pqc_query` shows a forged cutover step is unconstructible under `pqcUnforgeable` | Includes `goSettleTaskPayoutSafe` refinement shim tying valid-proof gate to Lean safety predicate |
 
+### Workstream 4b — Oracle-trace migration of the generic PQC consumers (#470)
+
+`proofs/LeanFormalization/PQCOracleMigration.lean` bridges the abstract `PQCSig`/`SignOracle` used by the original Theorem7/8 files to the bit-tape `UFCMA` model and adds the migrated consumers:
+
+- `PQCOracleMigration.blocks_unwitnessed_acceptance` — a witnessed PQC acceptance bit for a message outside the generated query trace is false under `UFCMA scheme ε` with `ε < 1`.
+- `PQCOracleMigration.blocks_unwitnessed_post_epoch_accept` — the same forgery blocks `postEpochAccepts`.
+- `PQCOracleMigration.blocks_unwitnessed_hijack_safety` — the same forgery blocks `hijackSafe`.
+
+The new hypotheses are the oracle-trace `UFCMA scheme ε` (completeness plus the exact rational forgery bound) with `ε < 1`; `hqueries`/`hmsg`/`hsig` place the abstract query list/message/signature in the encoded window. The finite bit-tape scheme cannot cover the infinite `List UInt8`/`Nat` domains outside that window. The legacy `Common.pqcUnforgeable` consumers in `Theorem7...`/`Theorem8...` remain as superseded compatibility definitions; the migrated consumers are in the new module.
+
 ### Shared Supporting Definitions
 
 - `ufCmaWins`, `pqcUnforgeable`, `MigrationAuth`, `MigrationPhase`, `LedgerState`, `postEpochAccepts`, `hijackSafe`: centralized in `LeanFormalization/Common.lean`
