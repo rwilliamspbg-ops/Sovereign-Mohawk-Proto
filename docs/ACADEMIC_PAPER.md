@@ -984,7 +984,7 @@ To dissect the latency and accuracy contributions of each security primitive, we
 Table 5 confirms that differential privacy noise injection accounts for the vast majority of the 1.8% accuracy drop ($87.8\% \to 86.4\%$). In return, zero-knowledge Groth16 verification and hybrid ML-KEM-768 post-quantum key exchange add only 17 ms of total latency overhead per aggregation round.
 
 ### 13.4 Containerized Swarm Scale Benchmarks
-We measure round completion latencies across scaled container swarm configurations from 500 to 1,500 active container instances.
+The table below is a **modeled per-tier cost breakdown**, not a measured round completion. The repository contains no 373 ms artifact. The measured 1,500-node result is 5.17 ms/iteration safe and 5.25 ms/iteration edge for in-process profile logic (evidence index S3), not a containerized wall-clock round.
 
 | Active Nodes | Tier 1 (Edge Ingestion) | Tier 2 (Regional Krum) | Tier 3 (Continental zk) | Total Round Completion |
 | :--- | :--- | :--- | :--- | :--- |
@@ -992,9 +992,9 @@ We measure round completion latencies across scaled container swarm configuratio
 | **1,000** | 24 ms | 82 ms | 140 ms | 246 ms |
 | **1,500** | 38 ms | 125 ms | 210 ms | 373 ms |
 
-*Table 6: Containerized Swarm Latency Breakdown Across Tiers.*
+*Table 6: Modeled Containerized Swarm Latency Breakdown Across Tiers (not a measurement).*
 
-Total aggregation latency scales smoothly from 145 ms at 500 nodes to 373 ms at 1,500 nodes. Hierarchical distribution successfully prevents central bottlenecks, keeping total round completion well under the network synchrony bound $\Delta_2 = 150\text{ s}$.
+The modeled breakdown is illustrative and should not be read as a measured 145→373 ms scaling trend. The measured 1,500-node profile is 5.17–5.25 ms per iteration of in-process profile logic, with the topology and assumptions recorded in `test-results/swarm-runtime/scaled_swarm_benchmark_report.json` and `captured_artifacts/loaded_1500node_stress_capture_2026-04-13.md`. It is not a distributed deployment and does not establish a containerized round time.
 
 ### 13.5 Runtime Component Microbenchmarks
 Table 7 reports single-core microbenchmark timings measured on a dedicated AMD EPYC 7763 core. The Groth16 row is the exception: it is the measured cost of the real circuit from `results/zk/weight-proof-latest.json` (11 165 constraints, 164-byte proof, 200 verify iterations), not an EPYC microbenchmark.

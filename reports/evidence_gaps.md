@@ -249,8 +249,8 @@ in the path named by `docs/CLAIM_BOUNDARY_V1.md` and
 
 | ID | Path | Status |
 |---|---|---|
-| P1 | `results/refinement/` | Does not exist. `docs/AUDIT_ASSURANCE_STATUS.md` names it as the Go↔Lean index location and says the index is to follow in `EVIDENCE_INDEX.md`. Another agent owns this directory in the current review; `EVIDENCE_INDEX.md` references it as pending (entry R5) and does not create it. |
-| P2 | `reports/refinement_coverage.md` | Does not exist. Another agent owns it. This gap file does not depend on its contents; if it lands, cross-check its coverage claims against R1–R5 before treating the refinement row as complete. |
+| P1 | `results/refinement/` | Delivered 2026-12-04: four packages (`multikrum`, `rdp-accountant`, `seeded-zk-weight`, `pqc-oracle-trace`), `results/refinement/README.md`, and `reports/refinement_coverage.md`. | Use the index and coverage map; the Lean pins are package-reported, Go entrypoints were re-run. |
+| P2 | `reports/refinement_coverage.md` | Delivered 2026-12-04: maps matrix rows 8–9, 12, 13, 49 (21 as context) to the four packages and records the 44 rows without a dedicated package. | Cross-check the coverage map against the packages before treating the refinement row as closed. |
 
 ## 6. Path and link check performed
 

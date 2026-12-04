@@ -107,6 +107,22 @@ multi-host production.
 
 The 9,569-constraint / 0.675 ms / 38 ms figures were a prior circuit capture. The legacy compatibility `WeightUpdateCircuit` is 11,165 constraints / 1.703 ms verify / 55.5 ms prove / 76.8 s setup. The optional seeded `WeightUpdateCircuitSeeded` from PR #496 is 18,341 constraints / 0.902 ms verify / 80.19 ms prove / ~131.7 s development setup; a 2026-12-04 re-run gave 0.739 / 65.82 / 95.4 s. README, the quick reference, the white paper, the assurance table, the claim boundary (v1.2), the evidence index, the protocol analysis, and the cryptography notes now distinguish the two; historical notes carry supersession markers. This was a correction, not a strengthening.
 
+### 2.7 Evidence audit integration
+
+The evidence audit (`reports/evidence_gaps.md`, 32 entries) checked 88 path
+candidates: four brace/glob patterns expand correctly, four real missing
+paths (G4, G5, P2, and a CI-only upload), and six TPM evidence logs (G3).
+G1 is resolved by the ZK correction; G2–G9 remain open. P1
+(`results/refinement/`) and P2 (`reports/refinement_coverage.md`) were
+pending during the audit and are now delivered by the four refinement
+packages and the coverage map. The paper’s 145→373 ms Table 6 was a modeled
+per-tier breakdown, not a measurement; it is now labeled as such and the
+measured 1,500-node profile (5.17–5.25 ms per iteration) is cited with its
+caveats. The go-live README’s 2026-04-17 strict PASS was unsupported; it now
+points to the real 2026-03-28 strict `ok:false` snapshot and the advisory
+`ok:true` warning. Full register: 9 broken/mismatched (G1–G9), 9
+non-regenerable (N1–N9), 5 unverifiable (U1–U5), and P1/P2 now delivered.
+
 ## 3. What remains open
 
 | Open item | Why it matters | Current state / next step |
@@ -118,6 +134,12 @@ The 9,569-constraint / 0.675 ms / 38 ms figures were a prior circuit capture. Th
 | Refinement packages (4 bridges) | Delivered this cycle | `results/refinement/` contains `multikrum`, `rdp-accountant`, `seeded-zk-weight`, and `pqc-oracle-trace`, plus the index (`results/refinement/README.md`) and coverage map (`reports/refinement_coverage.md`). Go entrypoints were re-run and reproduced their pinned outputs byte-for-byte. Lean pins are B-reported (clean 8,328-job build, 0 Lean errors) but were not re-executed by the main agent; see the coverage map for limits. |
 | G2: 30.63 µs Multi-Krum has no committed measurement | A public number is not inspectable | Archive the CI benchmark output or demote to “reported by the performance gate”. |
 | G3: TPM per-platform evidence logs are cited but absent | The closure attestation is self-referential | Commit the per-platform logs/Go version files or regenerate the matrix from real runner output. |
+| G4: go-live README claims a 2026-04-17 strict pass that is absent | A public readiness claim with no supporting artifact | README now points to the real 2026-03-28 strict `ok:false` and the advisory `ok:true` warning; strict remains a GA blocker. |
+| G5: 1,024-node simulator result cites missing `phase6/flower-local-sim-1k.txt` and other phase6 artifacts | Throughput/accuracy claim is not inspectable | Mark 3,885.9 nodes/s unverified; capture stdout to a committed JSON or rewrite the LAN report. |
+| G6: paper’s 145→373 ms swarm table is modeled, not measured | Overstates measured scale latency by ~2 orders of magnitude | Table 6 relabeled modeled; measured 1,500-node profile is 5.17/5.25 ms/iteration with caveats. |
+| G7: 700-replica ceiling described two ways | Low if environment-qualified; high if aggregated | Add host qualifiers; no single max-replica claim. |
+| G8: chaos recovery times differ between summaries and the validation report | Readers compare different runs/thresholds | Record threshold/run ID or regenerate; cite the specific file. |
+| G9: recovery/fault-tolerance reports have no generator | Numbers unrepeatable from the checkout | Mark as model/synthetic commit records or add a generator. |
 | CODEOWNERS not active | Ownership is documentation only | Merge into the file GitHub uses, remove duplicates, enable “Require review from Code Owners”. |
 | Release policy not adopted | The gaps in `VERIFY_RELEASE.md` remain | Phase 1: manifest, publish gates, tight signing identity, aggregator digest, no moving `:latest` for releases. |
 
@@ -162,9 +184,12 @@ security of a production deployment.
 5. **Release assurance is incomplete.** No signed tag, no artifact-binding
    provenance, no complete manifest, no binary/wheel SBOM, no reviewed signed
    GA release.
-6. **Evidence gaps remain.** G2 (uncommitted 30.63 µs benchmark) and G3
-   (missing TPM per-platform logs) mean some public claims are not fully
-   inspectable from the checkout.
+6. **Evidence gaps remain.** G2–G9 mean some public claims are not fully
+   inspectable from the checkout: the 30.63 µs benchmark, TPM logs, the
+   go-live strict README, the 1,024-node simulator artifacts, the modeled
+   373 ms table, the 700-replica qualifiers, chaos recovery thresholds, and
+   the ungenerated recovery/fault-tolerance reports.
+   `reports/evidence_gaps.md` is the full register.
 7. **Operational misuse and supply-chain compromise** are not prevented by
    role gates or CI alone.
 
