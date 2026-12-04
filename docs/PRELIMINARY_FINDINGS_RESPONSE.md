@@ -15,7 +15,7 @@ must **not** be cited as an unconditional security or convergence result.
 
 | # | Finding | Verified status | Disposition |
 |---|---------|-----------------|-------------|
-| 1 | `SchnorrDLHard` is inconsistent / vacuous | Confirmed (counterexample machine-checked in Lean) | **Not fixed** — requires a new adversary/key model; see below |
+| 1 | `SchnorrDLHard` is inconsistent / vacuous | Confirmed (counterexample machine-checked in Lean) | **Fixed** — the claim is now the probability-bounded model `ProbabilityBoundedDLHardness`; #485 migrated the capstone theorems; legacy `SchnorrDLHard` remains only as a machine-checked unsatisfiable control. |
 | 2 | Fixed-width scalar mul contradicts `Ed25519GroupLaws.injective` | Confirmed | **Not fixed** — requires arbitrary-width scalar mul or reduction mod L; see below |
 | 3 | `pqcUnforgeable` implies reject-all verifiers | Confirmed | **Not fixed** — requires an oracle-generated query history |
 | 4 | `FloatOrderLaws` / Real bridge conflict with IEEE 754 | Confirmed (both parts) | **Not fixed** — requires domain restriction / tie-vs-equality split |
@@ -92,7 +92,8 @@ as open items rather than papered over.
    quantified success bound. A replacement model exists in
    `proofs/LeanFormalization/ProbabilityBoundedDLHardness.lean`, with a proved
    `1/N + ε` reduction and a non-vacuity witness; the legacy four consumers
-   have not been migrated, so `SchnorrDLHard` remains in use.
+   have been migrated (#485), so `SchnorrDLHard` remains only as a
+   machine-checked unsatisfiable control.
 
 2. **`affineScalarMulImpl`** inspects exactly 256 bits, so `0` and `2^256` are
    indistinguishable to it, while `Ed25519GroupLaws.injective` quantifies over
