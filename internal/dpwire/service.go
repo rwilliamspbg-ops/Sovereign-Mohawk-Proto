@@ -284,17 +284,15 @@ func (s *Service) HandleRelease(w http.ResponseWriter, r *http.Request) {
 		result := "internal_error"
 		status := http.StatusServiceUnavailable
 		switch {
+		// Fail closed on any ledger or internal error. The pre-
+		// validation above rejects malformed requests, so a
+		// non-ledger error here is not turned into a release.
 		case errors.Is(err, ErrBudgetExhausted):
 			result, status = "budget_exhausted", http.StatusConflict
 		case errors.Is(err, ErrLedgerFull):
 			result, status = "ledger_full", http.StatusServiceUnavailable
 		case errors.Is(err, ErrDataDependentSelection):
 			result, status = "data_dependent_selection", http.StatusBadRequest
-		default:
-			// Fail closed on any ledger or internal error. The pre-
-			// validation above rejects malformed requests, so a
-			// non-ledger error here is not turned into a release.
-			status = http.StatusServiceUnavailable
 		}
 		s.countResult(result)
 		s.logger.Printf("dp_release result=%s release_id=%q error=%v duration_ms=%d", result, req.ReleaseID, err, time.Since(start).Milliseconds())
