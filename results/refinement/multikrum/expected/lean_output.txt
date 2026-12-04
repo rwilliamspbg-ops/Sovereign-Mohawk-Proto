@@ -1,0 +1,41 @@
+Refinement.multiKrumSelectManyImpl_one_eq_multiKrumSelectImpl (L : FloatOrderLaws) (nodes : List Specification.Node)
+  (k : ℕ) (hnonempty : nodes ≠ [])
+  (hnf :
+    NonNegFiniteList
+      (List.map
+        (fun i =>
+          Specification.neighborScore (List.map Specification.Node.gradient nodes) i
+            (k.min ((List.map Specification.Node.gradient nodes).length - 1)))
+        (List.range (List.map Specification.Node.gradient nodes).length))) :
+  ∃ idx,
+    Specification.multiKrumSelectManyImpl nodes 1 k = [idx] ∧
+      Specification.multiKrumSelectImpl nodes k = Specification.getAt? (List.map Specification.Node.gradient nodes) idx
+'Refinement.multiKrumSelectManyImpl_one_eq_multiKrumSelectImpl' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Refinement.multiKrumSelectSafe_eq_impl (nodes : List Specification.Node) (f : ℕ) (h : nodes.length > 2 * f + 2) :
+  Specification.multiKrumSelectSafe nodes f = Specification.multiKrumSelectImpl nodes (nodes.length - f - 2)
+'Refinement.multiKrumSelectSafe_eq_impl' depends on axioms: [propext, Classical.choice]
+Refinement.multiKrumSelectSafe_none_outside_envelope (nodes : List Specification.Node) (f : ℕ)
+  (h : nodes.length ≤ 2 * f + 2) : Specification.multiKrumSelectSafe nodes f = none
+'Refinement.multiKrumSelectSafe_none_outside_envelope' depends on axioms: [propext, Classical.choice]
+Refinement.go_neighbors_valid (n f : ℕ) (h : n > 2 * f + 2) : 1 ≤ n - f - 2 ∧ n - f - 2 < n - 1
+'Refinement.go_neighbors_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+Refinement.go_neighbors_no_clamp (n f : ℕ) (h : n > 2 * f + 2) : (n - f - 2).min (n - 1) = n - f - 2
+'Refinement.go_neighbors_no_clamp' depends on axioms: [propext, Classical.choice, Quot.sound]
+Refinement.krumScore_eq_sum_k_nearest.{u_2, u_3} {E : Type u_2} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  {α : Type u_3} [DecidableEq α] [Fintype α] (g : α → E) (i : α) (k : ℕ) (hk : k ≤ (Finset.univ.erase i).card) :
+  LeanFormalization.krumScore g i k =
+    have s := Finset.univ.erase i;
+    have d := fun j => LeanFormalization.distSq g i j;
+    have le := fun a b => decide (d a ≤ d b);
+    have l := s.toList.mergeSort le;
+    (List.take k (List.map d l)).sum
+'Refinement.krumScore_eq_sum_k_nearest' depends on axioms: [propext, Classical.choice, Quot.sound]
+Refinement.krumScore_minimizer_iff_kNearestSqDistSum.{u_2, u_3} {E : Type u_2} [NormedAddCommGroup E]
+  [InnerProductSpace ℝ E] {α : Type u_3} [DecidableEq α] [Fintype α] (g : α → E) (i : α) (k : ℕ)
+  (hk : k ≤ (Finset.univ.erase i).card) :
+  (∀ (j : α), LeanFormalization.krumScore g i k ≤ LeanFormalization.krumScore g j k) ↔
+    ∀ (j : α), kNearestSqDistSum g i k ≤ kNearestSqDistSum g j k
+'Refinement.krumScore_minimizer_iff_kNearestSqDistSum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'pinned_testbed_scores' depends on axioms: [propext, Classical.choice, Quot.sound]

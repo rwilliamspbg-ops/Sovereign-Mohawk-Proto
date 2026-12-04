@@ -97,6 +97,10 @@ results/**
 !results/proofs/formal-verification-bundle/
 !results/proofs/formal-verification-bundle/bundle_manifest.json
 !results/proofs/formal-verification-bundle.tar.gz
+
+# Refinement evidence packages (review cycle 2026-12-04)
+!results/refinement/
+!results/refinement/**
 testnet-gui
 # Local build artifacts
 pyapi.exe

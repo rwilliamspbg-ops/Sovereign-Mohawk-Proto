@@ -1,0 +1,45 @@
+{
+  "conversion_gap": {
+    "name": "raw_under_budget_converted_over",
+    "total_epsilon": "13/25",
+    "converted_epsilon": 1.7992139405522476,
+    "conversion_term": 1.2792139405522476,
+    "check_budget": "exceeded: current ε=101286740402886299/56294995342131200 exceeds limit ε=5404319552844595/9007199254740992",
+    "can_record": {
+      "allowed": false,
+      "projected_epsilon": 1.7992139405522476
+    }
+  },
+  "empty_ledger": {
+    "name": "empty",
+    "total_epsilon": "0",
+    "converted_epsilon": 0,
+    "conversion_term": 0,
+    "check_budget": "ok"
+  },
+  "flat_ledger": {
+    "name": "flat_13_25",
+    "total_epsilon": "13/25",
+    "converted_epsilon": 1.7992139405522476,
+    "conversion_term": 1.2792139405522476,
+    "check_budget": "ok"
+  },
+  "gaussian_step": {
+    "name": "gaussian_sigma2_5_4",
+    "total_epsilon": "5/4",
+    "converted_epsilon": 2.5292139405522476,
+    "conversion_term": 1.2792139405522476,
+    "check_budget": "ok"
+  },
+  "shard_split": {
+    "name": "shard_split_13_25",
+    "total_epsilon": "13/25",
+    "shards": {
+      "shard-a": "1/4",
+      "shard-b": "27/100"
+    },
+    "converted_epsilon": 1.7992139405522476,
+    "conversion_term": 1.2792139405522476,
+    "check_budget": "ok"
+  }
+}
