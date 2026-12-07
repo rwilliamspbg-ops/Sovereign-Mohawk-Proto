@@ -1,9 +1,9 @@
-# Claim-Surface Patches — Proposed, Not Applied
+# Claim-Surface Patches — Applied and Verified 2026-12-07
 
-These are proposals for the orchestrator. Do not apply a patch without checking
-that the "before" string still exists exactly once; the repository uses CRLF in
-these files, and the strings below are chosen to be line-local so CRLF is
-preserved.
+These patches were applied in the audit series and verified in the working tree
+on 2026-12-07. Re-check the "before" string before editing; the repository uses
+CRLF in these files, and the strings below are chosen to be line-local so CRLF
+is preserved. The authoritative claim surface is `docs/CLAIM_BOUNDARY_V1.md`.
 
 | Patch | File | Classification | Why |
 |---|---|---|---|
@@ -160,7 +160,12 @@ Machine-checked Lean 4 results about stated models: single-tier Byzantine guard 
 
 ## Verification note
 
-Apply with the repository's existing line endings preserved. After applying, run
-the consistency check that every changed sentence is reflected in
-`docs/CLAIM_BOUNDARY_V1.md` and that no public document still contains
-"external CertiK audit completed" or "Redacted external-audit findings".
+Applied with the repository's existing line endings preserved. Verified 2026-12-07:
+
+- `README.md:7` contains the `Claim Boundary v1` pointer; `:514` contains the release-candidate scope phrase; `:1324` contains the audit-handoff wording.
+- `SECURITY.md:24` contains the per-tier caveat.
+- `docs/ACADEMIC_PAPER.md` has 0 occurrences of `industrial Go production runtime` and the P-05 replacement at line 50.
+- `docs/DoD_Alignment_Addendum.md:19,23,24` contain the P-07/P-08/P-09 text and the `Moderate` / `Moderate-to-Strong` strength cells.
+- No public document contains `external CertiK audit completed` or `Redacted external-audit findings`.
+
+Remaining gap: the patch manifests are documentation only; the claim surfaces are the deliverable. The ledger in `reports/proposal/claim_ledger.md` tracks the proposal-side review.
