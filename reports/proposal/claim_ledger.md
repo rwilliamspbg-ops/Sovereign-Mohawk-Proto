@@ -77,4 +77,4 @@ Intake checks:
 
 - **Proposal text not received** — the only input that unlocks section-by-section review.
 - **CB v1.3 draft (K-01)** — `reports/proposal/claim_boundary_v1_3.md` records the correction; v1.2 stays frozen. Matrix row 49 is authoritative: it calls the seeded circuit the production path and records `production_path_tested`; CB v1.2’s “optional, not the default” is stale. Apply v1.3 only with owner sign-off. Evidence: matrix row 49, `gnark.go:14`, `produce.go:10-24`, `cmd/simulate/main.go:68`, paper row 26.
-- **Branch reconciliation** — `audit/readiness-v1` is 3 commits behind `main` and still on `cross-spawn 7.1.0`; `main` has #512 (7.1.2), #509 (PDF rebuild), and #508 (claim freeze). Reconcile before using the tree for final claim wording.
+- **Branch reconciliation** — resolved 2026-12-07: `audit/readiness-v1` merged `origin/main` (merge `141f12777`), including PR #513 (`d99bd1c9c`) and the `cross-spawn 7.1.2` fix. The branch now differs from `main` only by the proposal ledger, the CB v1.3 draft, and the patch-manifest status.
