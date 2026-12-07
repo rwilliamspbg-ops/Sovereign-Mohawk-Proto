@@ -461,7 +461,7 @@ the 500-pod artifact.
   re-run records the same constraints/proof/envelope/budgets with 3 prove
   iterations (total 197.449 ms, mean 65.816333 ms), 50 verify iterations
   (total 36.958 ms, mean 0.73916 ms), setup 95,418.322 ms, no violations.
-- **What it shows:** the development-mode seeded circuit (`WeightUpdateCircuitSeeded`, deterministic centered 16-bit truncated PRF noise) at a larger constraint count. It is explicitly a development setup, not a production ceremony, and it is the production private-seed path only when that optional mode is enabled; it is not the default mode.
+- **What it shows:** the development-mode seeded circuit (`WeightUpdateCircuitSeeded`, deterministic centered 16-bit truncated PRF noise) at a larger constraint count. It is explicitly a development setup, not a production ceremony. It is the production private-seed path (`production_path_tested`), but not production-proven: the Lean relation is over a surrogate hash, Groth16/q-SDH soundness is not formalized, and there is no DP guarantee.
 - **Regenerate:** `go run ./cmd/zkweightseededbench -out results/zk` (CI:
   `.github/workflows/zk-seeded-circuit-gate.yml`, which also runs the
   seeded/production-path Go tests and enforces the budget fields). It writes
