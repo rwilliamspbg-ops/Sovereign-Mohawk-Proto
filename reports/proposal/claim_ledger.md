@@ -6,6 +6,8 @@
 
 **Rule:** Every formal claim must resolve to a matrix row; every number must also resolve to an `EVIDENCE_INDEX.md` entry. If a formal claim resolves to neither, it is a defect until reclassified. CB v1 remains frozen as the public claim surface, but it is subordinate to the matrix: this ledger proposes corrections to CB v1 (a v1.3), not edits to the matrix.
 
+**Matrix pin:** `proofs/FORMAL_TRACEABILITY_MATRIX.md` @ `5654dbc22`, blob `bb6ca598` — on `main`, identical to `HEAD`. The Dec 2 copies under `results/proofs/` are ignored build artifacts and predate the domain-separation and seeded-Lean changes; do not cite them.
+
 ## 1. Classes
 
 - **[STALE CLAIM]** — references pre-Dec 2026 architecture, a superseded circuit/figure, or a superseded artifact.
