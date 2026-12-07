@@ -716,7 +716,7 @@ Since PR #492 (merged 2026-12-02), `internal/zkprover.GnarkProver` and
 `ProduceWeightProof` use `WeightUpdateCircuitSeeded`, not the §8.4 circuit.
 The seed is private: the prover holds a `ClientSecret` and a per-round
 `NoiseSeed`, and publishes only a `SecretCommit` and a `RoundNonce`. The DP
-noise is derived *in-circuit* from `MiMC(ClientSecret, RoundNonce)` — caller-supplied
+noise is derived *in-circuit* from the domain-separated, secret-last `MiMC(SEED_TAG, RoundNonce, ClientSecret)` (envelope v2; v1 rejected) — caller-supplied
 noise is rejected — and seeded proofs travel in a distinct versioned envelope
 whose public inputs are the commitment and nonce, so aggregator verification
 dispatches by envelope.
@@ -1113,8 +1113,8 @@ Every theoretical claim presented in this paper is tracked in our machine-readab
     decomposition (Theorem 5C/D). Legacy circuit since \#492 --- kept as
     a compatibility API],
     [#strong[26];], [Private-seed weight-update circuit
-    (`Weight​Update​Circuit​Seeded`), the production path (optional mode,
-    not default)], [`Seeded​Weight​Update.​lean`,
+    (`Weight​Update​Circuit​Seeded`), the production path (`production_path_tested`);
+    not production-proven)], [`Seeded​Weight​Update.​lean`,
     `internal/​zkweight_​seeded_​circuit.​go`], [`Seeded​Weight​Relation`,
     `seeded​Weight_​relation_​of_​derived`, `seeded​Weight_​completeness`,
     `seeded​Weight_​secret_​commitment_​determined`], [`results/​zk/​weight-​proof-​seeded-​latest.​json`
