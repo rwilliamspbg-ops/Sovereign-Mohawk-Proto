@@ -11,8 +11,8 @@ import (
 	"time"
 
 	corehost "github.com/libp2p/go-libp2p/core/host"
-	ma "github.com/multiformats/go-multiaddr"
 	peer "github.com/libp2p/go-libp2p/core/peer"
+	ma "github.com/multiformats/go-multiaddr"
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/network"
 )
 
@@ -148,10 +148,10 @@ func probeListen(ctx context.Context) {
 	}
 
 	result := map[string]any{
-		"peer_id":      receiver.ID().String(),
-		"addresses":    addrs,
+		"peer_id":       receiver.ID().String(),
+		"addresses":     addrs,
 		"dialable_addr": dialableAddr,
-		"mode":         "listen",
+		"mode":          "listen",
 	}
 	payload, _ := json.Marshal(result)
 	fmt.Println(string(payload))
@@ -159,11 +159,11 @@ func probeListen(ctx context.Context) {
 	select {
 	case msg := <-received:
 		out := map[string]any{
-			"mode":      "listen",
-			"received":  true,
-			"node_id":   msg.NodeID,
-			"task_id":   msg.TaskID,
-			"round":     msg.Round,
+			"mode":           "listen",
+			"received":       true,
+			"node_id":        msg.NodeID,
+			"task_id":        msg.TaskID,
+			"round":          msg.Round,
 			"gradient_count": len(msg.Gradients),
 		}
 		payload, _ = json.Marshal(out)
@@ -252,12 +252,12 @@ func probeRelayFlow(ctx context.Context) {
 	}
 
 	var result struct {
-		RelayAddr       string `json:"relay_addr"`
-		Accepted        bool   `json:"accepted"`
-		Reason          string `json:"reason,omitempty"`
-		ReceiverAddrs   []string `json:"receiver_addrs"`
-		SenderAddrs     []string `json:"sender_addrs"`
-		RelayHostAddrs  []string `json:"relay_host_addrs"`
+		RelayAddr      string   `json:"relay_addr"`
+		Accepted       bool     `json:"accepted"`
+		Reason         string   `json:"reason,omitempty"`
+		ReceiverAddrs  []string `json:"receiver_addrs"`
+		SenderAddrs    []string `json:"sender_addrs"`
+		RelayHostAddrs []string `json:"relay_host_addrs"`
 	}
 	result.RelayAddr = relayAddr
 	result.Accepted = ack.Accepted

@@ -55,10 +55,10 @@ func TestTheorem3CommunicationComplexity(t *testing.T) {
 	nodeCount := 10_000_000
 	dimension := 100_000
 	numTiers := int(math.Log2(float64(nodeCount))) // ~24 tiers
-	
+
 	// O(d log n) theoretical bound: d * log₂(n) bits total across hierarchy
 	theoreticalbits := int64(dimension) * int64(numTiers)
-	
+
 	// Practical: each node sends to one aggregator per tier, aggregators compress with sparsity
 	// Realistic compression: ~1000 active dimensions per tier across 2^tier aggregators
 	activeDimsPerTier := int64(1000) // sparse representation
@@ -68,9 +68,9 @@ func TestTheorem3CommunicationComplexity(t *testing.T) {
 		// Total: 24 tiers * 1000 dims ≈ 24,000 dimensions across hierarchy
 		compressed += activeDimsPerTier * int64(math.Ceil(math.Log2(float64(activeDimsPerTier))))
 	}
-	
+
 	uncompressed := int64(nodeCount) * int64(dimension) // naive: 10M * 100K = 1T bits
-	
+
 	// Verify: compressed << uncompressed and ≈ O(d log n) = O(100K * 24) = O(2.4M) bits
 	compressionRatio := float64(uncompressed) / float64(compressed)
 	if compressed > theoreticalbits*10 { // Allow 10x constant factor
@@ -115,20 +115,20 @@ func TestTheorem4StraggerResilience(t *testing.T) {
 			// Straggler resilience: with r replicas and p dropout, what's P(>r/2 survive)?
 			// Using binomial: B(r, p_survive=1-p)
 			threshold := tc.redundancy / 2
-			mean := float64(tc.redundancy) * (1 - tc.dropoutProb)      // Expected survivors
+			mean := float64(tc.redundancy) * (1 - tc.dropoutProb) // Expected survivors
 			stddev := math.Sqrt(float64(tc.redundancy) * tc.dropoutProb * (1 - tc.dropoutProb))
 
 			// z-score approximation (normal approximation to binomial)
 			z := (mean - float64(threshold)) / stddev
 			// CDF of standard normal: 0.5 + 0.5*Erf(z/sqrt(2))
 			perClusterSuccess := 0.5 + 0.5*math.Erf(z/math.Sqrt(2))
-			
+
 			// Global availability (at least one cluster succeeds)
 			globalAvail := 1.0 - math.Pow(1-perClusterSuccess, float64(tc.numClusters))
 
 			t.Logf("✓ Resilience verified: r=%d, per-cluster %.1f%%, global %.4f%%",
 				tc.redundancy, perClusterSuccess*100, globalAvail*100)
-			
+
 			if perClusterSuccess < tc.expectedPerCluster-0.05 {
 				t.Errorf("Per-cluster success %.3f < expected %.3f",
 					perClusterSuccess, tc.expectedPerCluster)
