@@ -1,11 +1,19 @@
-import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { useCopilotAction } from '@copilotkit/react-core';
+import AgentWorkflowSurface from './components/AgentWorkflowSurface';
+import HealthStatus from './components/HealthStatus';
 import MetricsView from './components/MetricsView';
 import GrafanaDashboardView from './components/GrafanaDashboardView';
-import A2UIRenderer from './components/A2UIRenderer';
 import { buildApiUrl, getRuntimeConfig } from './config';
+import { fetchWithRetry } from './lib/retry';
 import { useAgUiStream } from './hooks/useAgUiStream';
-import { A2UiAction } from './types/protocol';
+import type {
+  AgUiEvent,
+  A2UiAction,
+  A2UiEnvelope,
+  AgentRole,
+  AgentWorkflow,
+} from './types/protocol';
 import '@copilotkit/react-ui/styles.css';
 import './styles/app.css';
 
@@ -32,7 +40,7 @@ const CopilotChat = lazy(() =>
  * Integrates CopilotKit chat, real-time metrics, and Grafana dashboards
  */
 
-type ViewType = 'chat' | 'metrics' | 'dashboards';
+type ViewType = 'chat' | 'metrics' | 'dashboards' | 'health';
 
 interface OpsSummary {
   status: 'healthy' | 'degraded' | 'down';
@@ -192,11 +200,10 @@ const ChatUnavailable: React.FC = () => (
     >
       <h3 style={{ marginTop: 0, fontSize: '1rem' }}>Chat is not configured</h3>
       <p style={{ marginBottom: '0.75rem' }}>
-        The assistant chat is provided by CopilotKit and needs either a CopilotKit
-        Cloud API key or a self-hosted CopilotKit runtime URL. This deployment
-        serves its own agent surface at <code>/api/agent/events</code> and{' '}
-        <code>/api/agent/intent</code>, but does not expose a CopilotKit runtime,
-        so chat is disabled by default.
+        The assistant chat is provided by CopilotKit and needs either a CopilotKit Cloud API key or
+        a self-hosted CopilotKit runtime URL. This deployment serves its own agent surface at{' '}
+        <code>/api/agent/events</code> and <code>/api/agent/intent</code>, but does not expose a
+        CopilotKit runtime, so chat is disabled by default.
       </p>
       <p style={{ marginBottom: '0.5rem' }}>To enable it, set either of these at build time:</p>
       <ul style={{ margin: 0, paddingLeft: '1.25rem' }}>
@@ -229,24 +236,38 @@ const App: React.FC<AppProps> = ({ chatEnabled = true }) => {
   const [summaryError, setSummaryError] = useState<string | null>(null);
   const [intentMessage, setIntentMessage] = useState<string | null>(null);
   const [busyIntent, setBusyIntent] = useState<string | null>(null);
+  const [workflow, setWorkflow] = useState<AgentWorkflow>('alert-triage');
+  const [role, setRole] = useState<AgentRole>('operator');
+  const [summaryTick, setSummaryTick] = useState(0);
 
   const runtimeConfig = useMemo(() => getRuntimeConfig(), []);
-  const { events, latestEnvelope, connectionStatus } = useAgUiStream();
+  const {
+    events,
+    latestEnvelope,
+    connectionStatus,
+    retryCount,
+    lastError,
+    surfaceError,
+    sessionId,
+    appendEvents,
+    replayLatest,
+    reconnect,
+  } = useAgUiStream({ workflow, role });
 
   // Register CopilotKit Actions
-  {/* CopilotKit actions are registered by <CopilotActions/>, mounted by main.tsx
-      only when a CopilotKit provider is available. See the note on that component. */}
+  {
+    /* CopilotKit actions are registered by <CopilotActions/>, mounted by main.tsx
+      only when a CopilotKit provider is available. See the note on that component. */
+  }
 
   useEffect(() => {
     let active = true;
 
     const fetchSummary = async () => {
       try {
-        const response = await fetch(buildApiUrl('/api/ops/summary'));
-        if (!response.ok) {
-          throw new Error(`Summary API returned ${response.status}`);
-        }
-
+        const response = await fetchWithRetry(buildApiUrl('/api/ops/summary'), undefined, {
+          retries: 2,
+        });
         const data = (await response.json()) as OpsSummary;
         if (active) {
           setSummary(data);
@@ -259,13 +280,19 @@ const App: React.FC<AppProps> = ({ chatEnabled = true }) => {
       }
     };
 
-    fetchSummary();
-    const interval = window.setInterval(fetchSummary, 15000);
+    void fetchSummary();
+    const interval = window.setInterval(() => {
+      void fetchSummary();
+    }, 15000);
 
     return () => {
       active = false;
       window.clearInterval(interval);
     };
+  }, [summaryTick]);
+
+  const refreshSummary = useCallback(() => {
+    setSummaryTick((current) => current + 1);
   }, []);
 
   const statusClass =
@@ -293,19 +320,45 @@ const App: React.FC<AppProps> = ({ chatEnabled = true }) => {
     try {
       setBusyIntent(action.intent);
       setIntentMessage(null);
-      const response = await fetch(buildApiUrl('/api/agent/intent'), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
+      const response = await fetchWithRetry(
+        buildApiUrl('/api/agent/intent'),
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            intent: action.intent,
+            sessionId,
+            workflow,
+            role,
+            context: { summary: summary ?? undefined },
+          }),
         },
-        body: JSON.stringify({ intent: action.intent }),
-      });
+        { retries: 2 }
+      );
 
-      const result = (await response.json()) as { message?: string; error?: string };
-      if (!response.ok) {
+      const result = (await response.json()) as {
+        success: boolean;
+        message?: string;
+        envelope?: A2UiEnvelope;
+        events?: AgUiEvent[];
+        error?: string;
+      };
+
+      if (!response.ok || !result.success) {
         throw new Error(result.error || result.message || 'Intent execution failed');
       }
 
+      if (result.events) {
+        appendEvents(result.events);
+      }
+      if (result.envelope?.workflow) {
+        setWorkflow(result.envelope.workflow);
+      }
+      if (result.envelope?.role) {
+        setRole(result.envelope.role);
+      }
       setIntentMessage(result.message || 'Intent completed.');
     } catch (error) {
       setIntentMessage(error instanceof Error ? error.message : 'Intent execution failed');
@@ -347,6 +400,14 @@ const App: React.FC<AppProps> = ({ chatEnabled = true }) => {
               <span className="nav-icon">📈</span>
               Dashboards
             </button>
+            <button
+              className={`nav-link ${activeView === 'health' ? 'active' : ''}`}
+              onClick={() => setActiveView('health')}
+              aria-label="System Health"
+            >
+              <span className="nav-icon">🩺</span>
+              Health
+            </button>
           </div>
         </div>
       </nav>
@@ -366,7 +427,7 @@ const App: React.FC<AppProps> = ({ chatEnabled = true }) => {
                       instructions="You are an expert network operations assistant. Help users monitor and analyze their infrastructure using real-time metrics from Prometheus and Grafana dashboards. Provide actionable insights and recommendations for system optimization."
                       labels={{
                         initial: "Hi! I'm your operations assistant. How can I help you today?",
-                        placeholder: "Ask about metrics, dashboards, or system health...",
+                        placeholder: 'Ask about metrics, dashboards, or system health...',
                       }}
                     />
                   </Suspense>
@@ -374,36 +435,41 @@ const App: React.FC<AppProps> = ({ chatEnabled = true }) => {
               ) : (
                 <ChatUnavailable />
               )}
-              <div className="agent-workflow-panel">
-                <div className="agent-workflow-header">
-                  <h3>Agent Workflow Surface</h3>
-                  <span className={`stream-status ${connectionStatus}`}>
-                    Stream: {connectionStatus}
-                  </span>
-                </div>
-                <A2UIRenderer
-                  envelope={latestEnvelope}
-                  busyIntent={busyIntent}
-                  onAction={handleA2UiAction}
-                />
-                {intentMessage && <p className="intent-message">{intentMessage}</p>}
-                <p className="event-count">AG-UI events received: {events.length}</p>
-              </div>
+              <AgentWorkflowSurface
+                envelope={latestEnvelope}
+                surfaceError={surfaceError}
+                busyIntent={busyIntent}
+                intentMessage={intentMessage}
+                connectionStatus={connectionStatus}
+                retryCount={retryCount}
+                lastError={lastError}
+                workflow={workflow}
+                role={role}
+                events={events}
+                onAction={handleA2UiAction}
+                onWorkflowChange={setWorkflow}
+                onRoleChange={setRole}
+                onReconnect={reconnect}
+                onReplayLatest={replayLatest}
+              />
             </div>
           )}
 
           {activeView === 'metrics' && (
             <div className="view-content metrics-view-wrapper">
-              <MetricsView
-                wsUrl={runtimeConfig.wsUrl}
-                pollInterval={5000}
-              />
+              <MetricsView wsUrl={runtimeConfig.wsUrl} pollInterval={5000} />
             </div>
           )}
 
           {activeView === 'dashboards' && (
             <div className="view-content dashboards-view-wrapper">
               <GrafanaDashboardView apiUrl={buildApiUrl('/api/grafana')} />
+            </div>
+          )}
+
+          {activeView === 'health' && (
+            <div className="view-content health-view-wrapper">
+              <HealthStatus />
             </div>
           )}
         </div>
@@ -429,7 +495,14 @@ const App: React.FC<AppProps> = ({ chatEnabled = true }) => {
                 </span>
               </div>
             </div>
-            {summaryError && <p className="panel-error">Summary sync error: {summaryError}</p>}
+            {summaryError && (
+              <>
+                <p className="panel-error">Summary sync error: {summaryError}</p>
+                <button type="button" className="secondary-button" onClick={refreshSummary}>
+                  Retry summary
+                </button>
+              </>
+            )}
           </div>
 
           <div className="sidebar-panel">
@@ -461,17 +534,23 @@ const App: React.FC<AppProps> = ({ chatEnabled = true }) => {
                 </div>
                 <div className="stat-item">
                   <span className="stat-label">Drift Score</span>
-                  <span className={`stat-value ${summary.federatedIntelligence.driftScore > 0.2 ? 'warning' : 'healthy'}`}>
+                  <span
+                    className={`stat-value ${summary.federatedIntelligence.driftScore > 0.2 ? 'warning' : 'healthy'}`}
+                  >
                     {(summary.federatedIntelligence.driftScore * 100).toFixed(1)}%
                   </span>
                 </div>
                 <div className="stat-item">
                   <span className="stat-label">Contributors</span>
-                  <span className="stat-value">{summary.federatedIntelligence.topContributors.length}</span>
+                  <span className="stat-value">
+                    {summary.federatedIntelligence.topContributors.length}
+                  </span>
                 </div>
                 <div className="stat-item">
                   <span className="stat-label">Anomalies</span>
-                  <span className={`stat-value ${summary.federatedIntelligence.anomalies.length ? 'warning' : 'healthy'}`}>
+                  <span
+                    className={`stat-value ${summary.federatedIntelligence.anomalies.length ? 'warning' : 'healthy'}`}
+                  >
                     {summary.federatedIntelligence.anomalies.length}
                   </span>
                 </div>

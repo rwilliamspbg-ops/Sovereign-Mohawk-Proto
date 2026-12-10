@@ -8,6 +8,19 @@ export type AgUiEventKind =
   | 'agent.ui.replace'
   | 'agent.state.changed';
 
+export const AGENT_WORKFLOWS = [
+  'alert-triage',
+  'metric-drilldown',
+  'runbook',
+  'incident-timeline',
+] as const;
+
+export type AgentWorkflow = (typeof AGENT_WORKFLOWS)[number];
+
+export const AGENT_ROLES = ['operator', 'viewer'] as const;
+
+export type AgentRole = (typeof AGENT_ROLES)[number];
+
 export interface A2UiComponent {
   id: string;
   kind: 'text' | 'metric' | 'table' | 'chart' | 'form' | 'timeline' | 'button';
@@ -29,6 +42,8 @@ export interface A2UiEnvelope {
     components: A2UiComponent[];
   };
   actions?: A2UiAction[];
+  workflow?: AgentWorkflow;
+  role?: AgentRole;
 }
 
 export interface AgUiEvent {
@@ -37,6 +52,7 @@ export interface AgUiEvent {
   timestamp: string;
   sessionId?: string;
   runId?: string;
+  sequence?: number;
   kind: AgUiEventKind;
   payload: Record<string, unknown>;
   meta?: Record<string, string | number | boolean | null>;

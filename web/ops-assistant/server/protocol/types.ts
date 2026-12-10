@@ -1,5 +1,22 @@
 import { z } from 'zod';
 
+export const AGENT_WORKFLOWS = [
+  'alert-triage',
+  'metric-drilldown',
+  'runbook',
+  'incident-timeline',
+] as const;
+
+export type AgentWorkflow = (typeof AGENT_WORKFLOWS)[number];
+
+export const AgentWorkflowSchema = z.enum(AGENT_WORKFLOWS);
+
+export const AGENT_ROLES = ['operator', 'viewer'] as const;
+
+export type AgentRole = (typeof AGENT_ROLES)[number];
+
+export const AgentRoleSchema = z.enum(AGENT_ROLES);
+
 export const AgUiEventKindSchema = z.enum([
   'agent.message.delta',
   'agent.message.final',
@@ -17,6 +34,7 @@ export const AgUiEventSchema = z.object({
   timestamp: z.string().datetime(),
   sessionId: z.string().optional(),
   runId: z.string().optional(),
+  sequence: z.number().int().optional(),
   kind: AgUiEventKindSchema,
   payload: z.record(z.string(), z.unknown()),
   meta: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),
@@ -43,7 +61,11 @@ export const A2UiEnvelopeSchema = z.object({
     components: z.array(A2UiComponentSchema),
   }),
   actions: z.array(A2UiActionSchema).optional(),
+  workflow: AgentWorkflowSchema.optional(),
+  role: AgentRoleSchema.optional(),
 });
 
 export type AgUiEvent = z.infer<typeof AgUiEventSchema>;
 export type A2UiEnvelope = z.infer<typeof A2UiEnvelopeSchema>;
+export type A2UiComponent = z.infer<typeof A2UiComponentSchema>;
+export type A2UiAction = z.infer<typeof A2UiActionSchema>;

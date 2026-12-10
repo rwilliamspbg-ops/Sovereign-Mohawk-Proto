@@ -10,20 +10,28 @@ import {
   getIntelligenceScoreboard,
   getRoundStatus,
 } from './federated-intelligence.js';
-import {
-  queryPrometheusHealth,
-  KEY_METRICS,
-} from './prometheus-client.js';
+import { queryPrometheusHealth, KEY_METRICS } from './prometheus-client.js';
 import http from 'http';
 import WebSocket, { WebSocketServer } from 'ws';
-import { AgUiEvent, AgUiEventSchema, A2UiEnvelope, A2UiEnvelopeSchema } from './protocol/types.js';
+import { AgUiEvent, AgUiEventSchema } from './protocol/types.js';
+import { appendAgentEvent, replayAgentEvents } from './agent-event-log.js';
+import {
+  buildInitialAgentEvents,
+  buildAgentSurface,
+  executeAgentIntent,
+  getRunbookStep,
+  parseAgentRole,
+  parseAgentWorkflow,
+  setRunbookStep,
+} from './agent-surfaces.js';
+import type { AgentSurfaceContext } from './agent-surfaces.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 /**
  * Enhanced CopilotKit Operations Assistant Server
  * Provides real-time metrics, Grafana integration, and advanced AI actions
- * 
+ *
  * Features:
  * - Unified authentication manager with credential lifecycle
  * - Automatic token refresh and 401 error recovery
@@ -73,28 +81,14 @@ const wss = new WebSocketServer({ server });
 // Grafana Client
 const grafanaClient = new GrafanaClient(grafanaUrl);
 
-
-function createAgUiEvent(
-  kind: AgUiEvent['kind'],
-  payload: Record<string, unknown>,
-  sessionId?: string
-): AgUiEvent {
-  return {
-    version: '1.0',
-    eventId: `evt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-    timestamp: new Date().toISOString(),
-    sessionId,
-    kind,
-    payload,
-  };
-}
-
-function emitSseEvent(res: Response, event: AgUiEvent) {
+function writeAgentEvent(res: Response, event: AgUiEvent) {
   const validated = AgUiEventSchema.safeParse(event);
   if (!validated.success) {
+    console.error('[AG-UI] Dropping invalid event:', validated.error.message);
     return;
   }
 
+  res.write(`id: ${validated.data.sequence}\n`);
   res.write(`event: ag-ui\n`);
   res.write(`data: ${JSON.stringify(validated.data)}\n\n`);
 }
@@ -359,17 +353,17 @@ app.get('/api/grafana/annotations', async (req: Request, res: Response) => {
   const { dashboardId, panelId, tags } = req.query;
 
   try {
-      const annotationTags =
-        typeof tags === 'string'
-          ? [tags]
-          : Array.isArray(tags)
-            ? tags.filter((tag): tag is string => typeof tag === 'string')
-            : undefined;
-      const annotations = await grafanaClient.getAnnotations(
-        dashboardId ? parseInt(dashboardId as string) : undefined,
-        panelId ? parseInt(panelId as string) : undefined,
-        annotationTags
-      );
+    const annotationTags =
+      typeof tags === 'string'
+        ? [tags]
+        : Array.isArray(tags)
+          ? tags.filter((tag): tag is string => typeof tag === 'string')
+          : undefined;
+    const annotations = await grafanaClient.getAnnotations(
+      dashboardId ? parseInt(dashboardId as string) : undefined,
+      panelId ? parseInt(panelId as string) : undefined,
+      annotationTags
+    );
     res.json({
       success: true,
       annotations,
@@ -415,30 +409,35 @@ app.get('/api/actions', (req: Request, res: Response) => {
 app.get('/api/ops/summary', async (_req: Request, res: Response) => {
   try {
     const federatedOverviewPromise = getFederatedOverview();
-    const [promHealthy, grafanaHealth, alertsResponse, uptimeResponse, errorRateResponse, federatedOverview] =
-      await Promise.all([
-        queryPrometheusHealth(),
-        grafanaClient.getHealth(),
-        grafanaClient.getAlerts(),
-        axios.get(`${prometheusUrl}/api/v1/query`, {
-          params: {
-            query: 'avg(up)',
-          },
-          timeout: 5000,
-        }),
-        axios.get(`${prometheusUrl}/api/v1/query`, {
-          params: {
-            query: 'sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m]))',
-          },
-          timeout: 5000,
-        }),
-        federatedOverviewPromise,
-      ]);
+    const [
+      promHealthy,
+      grafanaHealth,
+      alertsResponse,
+      uptimeResponse,
+      errorRateResponse,
+      federatedOverview,
+    ] = await Promise.all([
+      queryPrometheusHealth(),
+      grafanaClient.getHealth(),
+      grafanaClient.getAlerts(),
+      axios.get(`${prometheusUrl}/api/v1/query`, {
+        params: {
+          query: 'avg(up)',
+        },
+        timeout: 5000,
+      }),
+      axios.get(`${prometheusUrl}/api/v1/query`, {
+        params: {
+          query:
+            'sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m]))',
+        },
+        timeout: 5000,
+      }),
+      federatedOverviewPromise,
+    ]);
 
     const uptimeRaw = parseFloat(uptimeResponse.data?.data?.result?.[0]?.value?.[1] || '0');
-    const errorRateRaw = parseFloat(
-      errorRateResponse.data?.data?.result?.[0]?.value?.[1] || '0'
-    );
+    const errorRateRaw = parseFloat(errorRateResponse.data?.data?.result?.[0]?.value?.[1] || '0');
 
     const uptimePercent = Math.max(0, Math.min(100, uptimeRaw * 100));
     const errorRatePercent = Math.max(0, errorRateRaw * 100);
@@ -516,7 +515,9 @@ app.get('/api/fl/intelligence/scoreboard', async (_req: Request, res: Response) 
     res.json({ success: true, scoreboard });
   } catch (error) {
     console.error('[Server] FL scoreboard error:', error);
-    res.status(500).json({ success: false, error: 'Failed to build federated intelligence scoreboard' });
+    res
+      .status(500)
+      .json({ success: false, error: 'Failed to build federated intelligence scoreboard' });
   }
 });
 
@@ -541,137 +542,80 @@ app.get('/api/agent/events', async (req: Request, res: Response) => {
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
   res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders?.();
+  res.write('retry: 3000\n\n');
 
-  const sessionId = typeof req.query.sessionId === 'string' ? req.query.sessionId : undefined;
+  const sessionId =
+    typeof req.query.sessionId === 'string' && req.query.sessionId.trim()
+      ? req.query.sessionId.trim()
+      : 'default-session';
+  const workflow = parseAgentWorkflow(req.query.workflow) ?? 'alert-triage';
+  const role = parseAgentRole(req.query.role) ?? 'operator';
+  const lastEventHeader = req.headers['last-event-id'];
+  const lastEventValue = Array.isArray(lastEventHeader) ? lastEventHeader[0] : lastEventHeader;
+  const lastEventId =
+    Number.parseInt(String(req.query.lastEventId ?? lastEventValue ?? '0'), 10) || 0;
 
-  const summary = {
-    activeAlerts: 3,
-    errorBudgetBurnRate: 1.7,
-    impactedServices: ['api-gateway', 'orders-service'],
-  };
-
-  const triageEnvelope: A2UiEnvelope = {
-    version: '1.0',
-    surface: 'main',
-    layout: {
-      type: 'stack',
-      components: [
-        {
-          id: 'alert-triage-title',
-          kind: 'text',
-          props: {
-            title: 'Alert Triage Workflow',
-            body: 'Prioritize active alerts, identify blast radius, and execute first response.',
-          },
-        },
-        {
-          id: 'alert-triage-kpi',
-          kind: 'metric',
-          props: {
-            label: 'Active Alerts',
-            value: summary.activeAlerts,
-            trend: 'up',
-            severity: 'warning',
-          },
-        },
-        {
-          id: 'alert-triage-services',
-          kind: 'table',
-          props: {
-            columns: ['service', 'status', 'suggestedAction'],
-            rows: summary.impactedServices.map((service) => ({
-              service,
-              status: 'degraded',
-              suggestedAction: 'Open runbook and inspect latency panel',
-            })),
-          },
-        },
-      ],
-    },
-    actions: [
-      {
-        id: 'ack-alerts',
-        label: 'Acknowledge Alerts',
-        intent: 'alerts.acknowledge',
-        confirm: true,
-      },
-      {
-        id: 'open-dashboard',
-        label: 'Open Service Dashboard',
-        intent: 'dashboard.open.orders',
-      },
-    ],
-  };
-
-  const validEnvelope = A2UiEnvelopeSchema.safeParse(triageEnvelope);
-  if (!validEnvelope.success) {
-    res.status(500).end();
-    return;
+  for (const event of replayAgentEvents(sessionId, lastEventId)) {
+    writeAgentEvent(res, event);
   }
 
-  emitSseEvent(
-    res,
-    createAgUiEvent(
-      'agent.message.delta',
-      {
-        text: 'Collecting incident context and preparing triage surface...',
-      },
-      sessionId
-    )
-  );
-
-  const timers: NodeJS.Timeout[] = [];
-  timers.push(
-    setTimeout(() => {
-      emitSseEvent(
-        res,
-        createAgUiEvent(
-          'agent.ui.replace',
-          {
-            envelope: validEnvelope.data,
-          },
-          sessionId
-        )
-      );
-    }, 300)
-  );
-
-  timers.push(
-    setTimeout(() => {
-      emitSseEvent(
-        res,
-        createAgUiEvent(
-          'agent.state.changed',
-          {
-            phase: 'triage.ready',
-            errorBudgetBurnRate: summary.errorBudgetBurnRate,
-          },
-          sessionId
-        )
-      );
-      emitSseEvent(
-        res,
-        createAgUiEvent(
-          'agent.message.final',
-          {
-            text: 'Triage surface ready. Review impacted services and execute a response action.',
-          },
-          sessionId
-        )
-      );
-    }, 600)
-  );
+  const runbookStep = workflow === 'runbook' ? getRunbookStep(sessionId) : undefined;
+  const initial = buildInitialAgentEvents({
+    workflow,
+    role,
+    sessionId,
+    context: { runbookStep },
+  });
+  for (const event of initial) {
+    writeAgentEvent(res, appendAgentEvent(sessionId, event));
+  }
 
   const heartbeat = setInterval(() => {
-    res.write(`: keepalive\n\n`);
+    res.write(': keepalive\n\n');
   }, 15000);
 
   req.on('close', () => {
-    timers.forEach((timer) => clearTimeout(timer));
     clearInterval(heartbeat);
     res.end();
   });
+});
+
+/**
+ * Synchronous A2UI surface endpoint for direct context/role requests.
+ * The SSE route remains the live stream; this endpoint is useful for
+ * tooling, tests, and one-shot surface requests.
+ */
+app.get('/api/agent/ui', (req: Request, res: Response) => {
+  const workflow = parseAgentWorkflow(req.query.workflow) ?? 'alert-triage';
+  const role = parseAgentRole(req.query.role) ?? 'operator';
+  const sessionId =
+    typeof req.query.sessionId === 'string' && req.query.sessionId.trim()
+      ? req.query.sessionId.trim()
+      : 'default-session';
+
+  let context: AgentSurfaceContext | undefined;
+  if (typeof req.query.context === 'string' && req.query.context.trim()) {
+    try {
+      context = JSON.parse(req.query.context) as AgentSurfaceContext;
+    } catch {
+      res.status(400).json({ success: false, message: 'Invalid context JSON' });
+      return;
+    }
+  }
+
+  const runbookStep = workflow === 'runbook' ? getRunbookStep(sessionId) : undefined;
+  const surfaceContext = { ...context, runbookStep };
+  const envelope = buildAgentSurface({ workflow, role, context: surfaceContext });
+  const events = buildInitialAgentEvents({
+    workflow,
+    role,
+    sessionId,
+    context: surfaceContext,
+  }).map((event) => appendAgentEvent(sessionId, event));
+
+  res.json({ success: true, envelope, events });
 });
 
 /**
@@ -679,31 +623,47 @@ app.get('/api/agent/events', async (req: Request, res: Response) => {
  * Executes first response intents triggered from A2UI action buttons.
  */
 app.post('/api/agent/intent', (req: Request, res: Response) => {
-  const { intent } = req.body as { intent?: string };
+  const body = req.body as {
+    intent?: string;
+    sessionId?: string;
+    workflow?: string;
+    role?: string;
+    context?: AgentSurfaceContext;
+    runbookStep?: number;
+  };
 
-  if (!intent) {
-    return res.status(400).json({ error: 'Intent is required' });
+  if (!body.intent) {
+    return res.status(400).json({ success: false, message: 'Intent is required' });
   }
 
-  if (intent === 'alerts.acknowledge') {
-    return res.json({
-      success: true,
-      message: 'Alerts acknowledged and incident timer started.',
-      next: 'Run latency and dependency checks for impacted services.',
-    });
+  const sessionId = body.sessionId?.trim() || 'default-session';
+  const workflow = parseAgentWorkflow(body.workflow) ?? 'alert-triage';
+  const role = parseAgentRole(body.role) ?? 'operator';
+  const currentStep =
+    typeof body.runbookStep === 'number' ? body.runbookStep : getRunbookStep(sessionId);
+  const result = executeAgentIntent({
+    intent: body.intent,
+    workflow,
+    role,
+    sessionId,
+    context: body.context,
+    runbookStep: currentStep,
+  });
+
+  if (!result.success) {
+    return res.status(400).json(result);
   }
 
-  if (intent === 'dashboard.open.orders') {
-    return res.json({
-      success: true,
-      message: 'Orders service dashboard selected.',
-      dashboardUid: 'orders-overview',
-    });
+  const events = result.events.map((event) => appendAgentEvent(sessionId, event));
+  if (typeof result.nextRunbookStep === 'number') {
+    setRunbookStep(sessionId, result.nextRunbookStep);
   }
 
-  res.status(400).json({
-    success: false,
-    message: `Unsupported intent: ${intent}`,
+  res.json({
+    success: true,
+    message: result.message,
+    envelope: result.envelope,
+    events,
   });
 });
 
