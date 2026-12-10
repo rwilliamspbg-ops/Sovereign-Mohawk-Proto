@@ -7,11 +7,11 @@ import (
 
 func TestAggregationCallbackReceivesForwardableUpdate(t *testing.T) {
 	config := TierConfig{
-		TierID:               "regional-callback-test",
-		Level:                TierRegional,
-		MinQuorumSize:        2,
+		TierID:                 "regional-callback-test",
+		Level:                  TierRegional,
+		MinQuorumSize:          2,
 		ByzantineToleranceFrac: 0.33,
-		MaxBufferedGradients: 100,
+		MaxBufferedGradients:   100,
 	}
 	handler, err := NewRPCHandler(config, "")
 	if err != nil {

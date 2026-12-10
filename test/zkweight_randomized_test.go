@@ -20,7 +20,7 @@ func randomWeightWitness(rng *rand.Rand) (internal.WeightPublicInputs, internal.
 		DatasetCommitment: big.NewInt(int64(rng.Intn(1<<20)) + 1), // must be non-zero
 		GradNormBound:     big.NewInt(1 << 40),                    // true norm^2 <= 8 * 2^40 << 2^80
 		DPEpsilon:         big.NewInt(int64(rng.Intn(100))),
-		NoiseNormBound:    big.NewInt(1 << 32),                    // noise is <= 500 fixed-point units
+		NoiseNormBound:    big.NewInt(1 << 32), // noise is <= 500 fixed-point units
 	}
 	var w internal.WeightWitness
 	for i := range w.Gradients {

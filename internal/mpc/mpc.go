@@ -141,6 +141,7 @@ func VerifyPartialSum(received [][]float64, partial []float64) error {
 	}
 	return nil
 }
+
 // Coordinator runs an (n,n) additive MPC aggregation round.
 type Coordinator struct {
 	Parties []PartyID

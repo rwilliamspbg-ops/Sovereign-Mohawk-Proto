@@ -793,7 +793,6 @@ func newAttestorFromFiles(nodeID string, authority *Authority, certPath string, 
 	}, nil
 }
 
-
 // xmssStateFilePath returns the on-disk location of the node's next XMSS
 // signature index, or "" when MOHAWK_TPM_XMSS_STATE_DIR is unset (in-memory
 // counter, i.e. the pre-fix behaviour).

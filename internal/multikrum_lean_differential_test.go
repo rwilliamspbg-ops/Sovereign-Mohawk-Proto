@@ -146,7 +146,7 @@ func TestMultiKrumSelect_DifferentialAgainstLeanSpec(t *testing.T) {
 
 	for iter := 0; iter < *diffIterations; iter++ {
 		n := 3 + rng.Intn(10) // 3..12
-		f := rng.Intn((n - 3) / 2 + 1)
+		f := rng.Intn((n-3)/2 + 1)
 		if n <= 2*f+2 {
 			t.Fatalf("iter %d: generator produced n=%d f=%d outside the envelope", iter, n, f)
 		}
@@ -196,7 +196,7 @@ func TestMultiKrumSelect_DifferentialTieHeavy(t *testing.T) {
 
 	for iter := 0; iter < *diffIterations; iter++ {
 		n := 3 + rng.Intn(8)
-		f := rng.Intn((n - 3) / 2 + 1)
+		f := rng.Intn((n-3)/2 + 1)
 		updates := gridUpdates(rng, n, 1, 1)
 		m := 1 + rng.Intn(n)
 

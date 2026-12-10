@@ -435,15 +435,15 @@ func BenchmarkFederationBatchForwarding(b *testing.B) {
 
 	handler, _ := NewRPCHandler(
 		TierConfig{
-			TierID:                 "bench-batch-continental",
-			Level:                  TierContinental,
-			ChildNodeIDs:           []string{"bench-batch-regional"},
+			TierID:       "bench-batch-continental",
+			Level:        TierContinental,
+			ChildNodeIDs: []string{"bench-batch-regional"},
 			// Without this the overflow buffer is sized 0, so once the
 			// aggregation channel (10000) fills every subsequent gradient is
 			// dropped and the benchmark measures a path that aggregates
 			// nothing. Draining via AggregateLoop keeps the receiver keeping
 			// up so the number reflects encode/transport/decode.
-			MaxBufferedGradients:   100000,
+			MaxBufferedGradients: 100000,
 		},
 		":9202",
 	)

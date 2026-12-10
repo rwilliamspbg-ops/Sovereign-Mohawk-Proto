@@ -76,8 +76,8 @@ func (s *SimulatedProvider) Destroy(_ context.Context, _ EnclaveHandle) error { 
 type sgxProvider struct{ trusted *TrustedMeasurements }
 
 func NewSGXProvider(trusted *TrustedMeasurements) TEEProvider { return &sgxProvider{trusted: trusted} }
-func (p *sgxProvider) Platform() Platform                    { return PlatformSGX }
-func (p *sgxProvider) Available(_ context.Context) bool { return sgxAvailable() }
+func (p *sgxProvider) Platform() Platform                     { return PlatformSGX }
+func (p *sgxProvider) Available(_ context.Context) bool       { return sgxAvailable() }
 func (p *sgxProvider) CreateEnclave(context.Context, []byte) (EnclaveHandle, error) {
 	return EnclaveHandle{}, ErrNotAvailable
 }
@@ -92,8 +92,8 @@ func (p *sgxProvider) Destroy(context.Context, EnclaveHandle) error { return Err
 type sevProvider struct{ trusted *TrustedMeasurements }
 
 func NewSEVProvider(trusted *TrustedMeasurements) TEEProvider { return &sevProvider{trusted: trusted} }
-func (p *sevProvider) Platform() Platform                    { return PlatformSEVSNP }
-func (p *sevProvider) Available(_ context.Context) bool { return sevAvailable() }
+func (p *sevProvider) Platform() Platform                     { return PlatformSEVSNP }
+func (p *sevProvider) Available(_ context.Context) bool       { return sevAvailable() }
 func (p *sevProvider) CreateEnclave(context.Context, []byte) (EnclaveHandle, error) {
 	return EnclaveHandle{}, ErrNotAvailable
 }
@@ -110,7 +110,7 @@ type trustZoneProvider struct{ trusted *TrustedMeasurements }
 func NewTrustZoneProvider(trusted *TrustedMeasurements) TEEProvider {
 	return &trustZoneProvider{trusted: trusted}
 }
-func (p *trustZoneProvider) Platform() Platform                    { return PlatformTrustZone }
+func (p *trustZoneProvider) Platform() Platform               { return PlatformTrustZone }
 func (p *trustZoneProvider) Available(_ context.Context) bool { return trustZoneAvailable() }
 func (p *trustZoneProvider) CreateEnclave(context.Context, []byte) (EnclaveHandle, error) {
 	return EnclaveHandle{}, ErrNotAvailable

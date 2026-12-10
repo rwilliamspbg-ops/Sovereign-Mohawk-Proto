@@ -45,9 +45,9 @@ func TestBFT_Property_NewSimulatorRejectsUnsafeTopology(t *testing.T) {
 	// NodesPerCommittee=4, f=1 -> 4 <= 2*1+2=4, should be rejected.
 	cfg := SimulatorConfig{
 		Topology: TopologyConfig{
-			Tiers:              1,
-			CommitteesPerTier:  1,
-			NodesPerCommittee:  4,
+			Tiers:             1,
+			CommitteesPerTier: 1,
+			NodesPerCommittee: 4,
 		},
 		ByzantineRate: 0.1,
 		Adversary:     OutlierAdversary{},
@@ -62,9 +62,9 @@ func TestBFT_Property_NewSimulatorRejectsUnsafeTopology(t *testing.T) {
 func TestBFT_Property_NewSimulatorAcceptsSafeTopology(t *testing.T) {
 	cfg := SimulatorConfig{
 		Topology: TopologyConfig{
-			Tiers:              1,
-			CommitteesPerTier:  1,
-			NodesPerCommittee:  27,
+			Tiers:             1,
+			CommitteesPerTier: 1,
+			NodesPerCommittee: 27,
 		},
 		ByzantineRate: 0.1,
 		Adversary:     OutlierAdversary{},

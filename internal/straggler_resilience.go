@@ -25,10 +25,10 @@ import (
 
 // StragglerMonitor tracks node health to ensure liveness at 10M-node scale.
 type StragglerMonitor struct {
-	RedundancyFactor   int           // r = 10x
-	RegionalTimeout    time.Duration // 30s edge-regional
-	GlobalTimeout      time.Duration // 5min regional-continental
-	CorrelationFactor  float64       // rho in [0,1]; 0 = independent (default), 1 = perfectly correlated
+	RedundancyFactor  int           // r = 10x
+	RegionalTimeout   time.Duration // 30s edge-regional
+	GlobalTimeout     time.Duration // 5min regional-continental
+	CorrelationFactor float64       // rho in [0,1]; 0 = independent (default), 1 = perfectly correlated
 }
 
 // NewStragglerMonitor initializes a monitor based on Theorem 4 parameters

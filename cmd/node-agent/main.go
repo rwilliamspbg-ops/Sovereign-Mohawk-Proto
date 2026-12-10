@@ -276,18 +276,18 @@ func runSupervisedRound(rootCtx context.Context, conf Config, meshPlan hva.Plan,
 
 	if runner != nil {
 		mockProof := make([]byte, 0, 64+32+len(conf.NodeID))
-	{
-		pub, priv, err := ed25519.GenerateKey(rand.Reader)
-		if err != nil {
-			log.Printf("proof key generation failed: %v", err)
-		} else {
-			message := []byte(conf.NodeID)
-			signature := ed25519.Sign(priv, message)
-			mockProof = append(mockProof, signature...)
-			mockProof = append(mockProof, pub...)
-			mockProof = append(mockProof, message...)
+		{
+			pub, priv, err := ed25519.GenerateKey(rand.Reader)
+			if err != nil {
+				log.Printf("proof key generation failed: %v", err)
+			} else {
+				message := []byte(conf.NodeID)
+				signature := ed25519.Sign(priv, message)
+				mockProof = append(mockProof, signature...)
+				mockProof = append(mockProof, pub...)
+				mockProof = append(mockProof, message...)
+			}
 		}
-	}
 		proofStart := time.Now()
 		proofOK, proofErr := runner.Verify(roundCtx, mockProof, conf.WasmMaxMillis)
 		proofLatency := float64(time.Since(proofStart).Microseconds()) / 1000.0

@@ -30,9 +30,9 @@ func TestChernoffFailureBoundVacuous(t *testing.T) {
 func TestValidateChernoffBoundFailClosed(t *testing.T) {
 	cfg := SimulatorConfig{
 		Topology: TopologyConfig{
-			Tiers:              1,
-			CommitteesPerTier:  1,
-			NodesPerCommittee:  8,
+			Tiers:             1,
+			CommitteesPerTier: 1,
+			NodesPerCommittee: 8,
 		},
 		ByzantineRate: 0.5,
 		Adversary:     &OutlierAdversary{},
@@ -50,9 +50,9 @@ func TestValidateChernoffBoundFailClosed(t *testing.T) {
 func TestValidateChernoffBoundPasses(t *testing.T) {
 	cfg := SimulatorConfig{
 		Topology: TopologyConfig{
-			Tiers:              2,
-			CommitteesPerTier:  100,
-			NodesPerCommittee:  50,
+			Tiers:             2,
+			CommitteesPerTier: 100,
+			NodesPerCommittee: 50,
 		},
 		ByzantineRate: 0.1,
 		Adversary:     &OutlierAdversary{},

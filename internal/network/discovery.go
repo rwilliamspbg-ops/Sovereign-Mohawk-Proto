@@ -8,8 +8,8 @@ import (
 
 	corehost "github.com/libp2p/go-libp2p/core/host"
 	peer "github.com/libp2p/go-libp2p/core/peer"
-	ma "github.com/multiformats/go-multiaddr"
 	"github.com/libp2p/go-libp2p/p2p/discovery/mdns"
+	ma "github.com/multiformats/go-multiaddr"
 )
 
 // Discovery manages peer discovery for a libp2p host. It supports two modes:
@@ -21,11 +21,11 @@ import (
 // vulnerability (GO-2024-3218, no fix available), so it is intentionally
 // not used. Bootstrap + mDNS covers the common cases without that risk.
 type Discovery struct {
-	host            corehost.Host
-	bootstrapPeers  []string
-	mu              sync.Mutex
-	connectedPeers  map[peer.ID]time.Time
-	mdnsService     mdns.Service
+	host           corehost.Host
+	bootstrapPeers []string
+	mu             sync.Mutex
+	connectedPeers map[peer.ID]time.Time
+	mdnsService    mdns.Service
 }
 
 // NewDiscovery creates a discovery manager for the given host.

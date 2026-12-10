@@ -26,10 +26,10 @@ type RPCHandler struct {
 	gradientsAggregated int64
 
 	// Child tier management
-	childHealthMu sync.RWMutex
-	childHealth   map[string]FederationHealth // childNodeID -> health
-	childBuffers  map[string][]*GradientMessage
-	bufferMu      sync.Mutex
+	childHealthMu   sync.RWMutex
+	childHealth     map[string]FederationHealth // childNodeID -> health
+	childBuffers    map[string][]*GradientMessage
+	bufferMu        sync.Mutex
 	maxBufferSize   int
 	asyncMode       bool
 	stalenessWindow int

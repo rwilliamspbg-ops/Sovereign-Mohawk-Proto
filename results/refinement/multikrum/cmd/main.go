@@ -30,12 +30,12 @@ type vec struct {
 }
 
 type envCase struct {
-	Name      string `json:"name"`
-	Updates   [][]float64 `json:"updates"`
-	F         int         `json:"f"`
-	M         int         `json:"m"`
-	Selected  []int       `json:"selected"`
-	Err       string      `json:"error,omitempty"`
+	Name     string      `json:"name"`
+	Updates  [][]float64 `json:"updates"`
+	F        int         `json:"f"`
+	M        int         `json:"m"`
+	Selected []int       `json:"selected"`
+	Err      string      `json:"error,omitempty"`
 }
 
 func run(name string, u [][]float64, f, m int) vec {

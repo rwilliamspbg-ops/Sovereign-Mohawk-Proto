@@ -17,10 +17,10 @@ import (
 // instead of requiring a full quorum in a single round.
 func TestAsyncModeAggregatesAcrossRounds(t *testing.T) {
 	config := TierConfig{
-		TierID:             "async-tier",
-		MinQuorumSize:      2,
-		AsyncMode:          true,
-		StalenessWindow:    3,
+		TierID:               "async-tier",
+		MinQuorumSize:        2,
+		AsyncMode:            true,
+		StalenessWindow:      3,
 		MaxBufferedGradients: 1000,
 	}
 	handler, err := NewRPCHandler(config, ":0")

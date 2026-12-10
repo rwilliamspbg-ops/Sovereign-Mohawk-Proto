@@ -93,4 +93,3 @@ func (c *gradientBatchCollector) add(node, task string, round int, vector []floa
 		len(entries), c.f, c.m, len(indices), len(filteredNodes),
 		strings.Join(selectedNodes, ","), strings.Join(filteredNodes, ","))
 }
-

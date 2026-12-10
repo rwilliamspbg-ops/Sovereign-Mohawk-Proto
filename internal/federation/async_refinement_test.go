@@ -11,10 +11,10 @@ import (
 // per-round count plus the staleness window's worth of slack.
 func TestAsyncRefinementEnvelopeBound(t *testing.T) {
 	config := TierConfig{
-		TierID:              "async-refine-tier",
-		MinQuorumSize:       2,
-		AsyncMode:           true,
-		StalenessWindow:     3,
+		TierID:               "async-refine-tier",
+		MinQuorumSize:        2,
+		AsyncMode:            true,
+		StalenessWindow:      3,
 		MaxBufferedGradients: 1000,
 	}
 	handler, err := NewRPCHandler(config, ":0")
