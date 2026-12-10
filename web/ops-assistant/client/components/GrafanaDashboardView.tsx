@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { buildApiUrl } from '../config';
+import { withRetry } from '../lib/retry';
 import '../styles/grafana.css';
 
 /**
@@ -59,15 +60,19 @@ const GrafanaDashboardView: React.FC<GrafanaDashboardViewProps> = ({
       setError(null);
       console.log('[GrafanaDashboard] Fetching dashboards from:', `${apiUrl}/dashboards`);
 
-      const response = await axios.get(`${apiUrl}/dashboards`, {
-        timeout: 5000,
-      });
-      
+      const response = await withRetry(
+        () =>
+          axios.get(`${apiUrl}/dashboards`, {
+            timeout: 5000,
+          }),
+        { retries: 2 }
+      );
+
       console.log('[GrafanaDashboard] Response:', response.data);
-      
+
       // Handle both { dashboards: [...] } and { success: true, dashboards: [...] }
       const dashboardsData = response.data?.dashboards || response.data;
-      
+
       if (Array.isArray(dashboardsData)) {
         setDashboards(dashboardsData);
         console.log('[GrafanaDashboard] Loaded', dashboardsData.length, 'dashboards');
@@ -93,15 +98,19 @@ const GrafanaDashboardView: React.FC<GrafanaDashboardViewProps> = ({
     try {
       setLoading(true);
       console.log('[GrafanaDashboard] Fetching dashboard:', uid);
-      
-      const response = await axios.get(`${apiUrl}/dashboards/${uid}`, {
-        timeout: 5000,
-      });
-      
+
+      const response = await withRetry(
+        () =>
+          axios.get(`${apiUrl}/dashboards/${uid}`, {
+            timeout: 5000,
+          }),
+        { retries: 2 }
+      );
+
       console.log('[GrafanaDashboard] Dashboard response:', response.data);
-      
+
       const dashData = response.data?.dashboard || response.data;
-      
+
       if (dashData) {
         setDashboardDetail({
           title: dashData.title || 'Untitled',
@@ -146,14 +155,18 @@ const GrafanaDashboardView: React.FC<GrafanaDashboardViewProps> = ({
     try {
       setLoading(true);
       console.log('[GrafanaDashboard] Searching for:', query);
-      
-      const response = await axios.get(`${apiUrl}/search`, {
-        params: { query },
-        timeout: 5000,
-      });
-      
+
+      const response = await withRetry(
+        () =>
+          axios.get(`${apiUrl}/search`, {
+            params: { query },
+            timeout: 5000,
+          }),
+        { retries: 2 }
+      );
+
       console.log('[GrafanaDashboard] Search results:', response.data);
-      
+
       const results = response.data?.results || response.data;
       if (Array.isArray(results)) {
         setDashboards(results);
