@@ -1,7 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import {
+  LineChart,
+  Line,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+} from 'recharts';
 import { useWebSocket } from '../hooks/useWebSocket';
 import { getRuntimeConfig, buildApiUrl } from '../config';
+import { fetchWithRetry } from '../lib/retry';
 import '../styles/metrics.css';
 
 interface Metric {
@@ -26,6 +38,7 @@ const MetricsView: React.FC<MetricsViewProps> = ({
   const [selectedMetric, setSelectedMetric] = useState<Metric | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const { isConnected, subscribe, unsubscribe } = useWebSocket(wsUrl);
 
@@ -44,7 +57,10 @@ const MetricsView: React.FC<MetricsViewProps> = ({
   const updateMetric = (query: string, data: any, index: number): void => {
     const metricLabels = ['Request Rate', 'CPU Usage', 'Memory Available', 'Network Receive'];
     const metricTypes: Array<'cpu' | 'memory' | 'network' | 'latency' | 'requests'> = [
-      'requests', 'cpu', 'memory', 'network',
+      'requests',
+      'cpu',
+      'memory',
+      'network',
     ];
     const metricUnits = ['req/s', '%', 'MB', 'MB/s'];
 
@@ -76,25 +92,43 @@ const MetricsView: React.FC<MetricsViewProps> = ({
     const fetchMetricsFromApi = async () => {
       try {
         setLoading(true);
-        const response = await fetch(buildApiUrl('/api/test-metrics'));
+        const response = await fetchWithRetry(buildApiUrl('/api/test-metrics'), undefined, {
+          retries: 2,
+        });
         if (!response.ok) throw new Error(`API returned ${response.status}`);
         const data = await response.json();
 
         const apiMetrics: Metric[] = [
           {
-            name: 'Request Rate', value: data.metrics?.request_rate || 0, unit: 'req/s', type: 'requests', trend: 'stable',
+            name: 'Request Rate',
+            value: data.metrics?.request_rate || 0,
+            unit: 'req/s',
+            type: 'requests',
+            trend: 'stable',
             chartData: generateChartData(data.metrics?.request_rate || 0, 0),
           },
           {
-            name: 'CPU Usage', value: data.metrics?.cpu_usage || 0, unit: '%', type: 'cpu', trend: 'stable',
+            name: 'CPU Usage',
+            value: data.metrics?.cpu_usage || 0,
+            unit: '%',
+            type: 'cpu',
+            trend: 'stable',
             chartData: generateChartData(data.metrics?.cpu_usage || 0, 1),
           },
           {
-            name: 'Memory Available', value: data.metrics?.memory_usage || 0, unit: 'MB', type: 'memory', trend: 'stable',
+            name: 'Memory Available',
+            value: data.metrics?.memory_usage || 0,
+            unit: 'MB',
+            type: 'memory',
+            trend: 'stable',
             chartData: generateChartData(data.metrics?.memory_usage || 0, 2),
           },
           {
-            name: 'Network Latency', value: data.metrics?.network_latency || 0, unit: 'ms', type: 'latency', trend: 'stable',
+            name: 'Network Latency',
+            value: data.metrics?.network_latency || 0,
+            unit: 'ms',
+            type: 'latency',
+            trend: 'stable',
             chartData: generateChartData(data.metrics?.network_latency || 0, 3),
           },
         ];
@@ -125,10 +159,13 @@ const MetricsView: React.FC<MetricsViewProps> = ({
     // fallback
     fetchMetricsFromApi();
     apiInterval = setInterval(fetchMetricsFromApi, pollInterval);
-    return () => { if (apiInterval) clearInterval(apiInterval); };
-  }, [isConnected, subscribe, unsubscribe, pollInterval]);
+    return () => {
+      if (apiInterval) clearInterval(apiInterval);
+    };
+  }, [isConnected, subscribe, unsubscribe, pollInterval, reloadKey]);
 
-  if (loading && metrics.length === 0) return <div className="metrics-loading">Loading metrics...</div>;
+  if (loading && metrics.length === 0)
+    return <div className="metrics-loading">Loading metrics...</div>;
 
   return (
     <div className="metrics-view">
@@ -140,20 +177,45 @@ const MetricsView: React.FC<MetricsViewProps> = ({
         </div>
       </div>
 
-      {error && <div className="metrics-error">⚠️ {error}</div>}
+      {error && (
+        <div className="metrics-error">
+          ⚠️ {error}{' '}
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => setReloadKey((current) => current + 1)}
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       <div className="metrics-grid">
         {metrics.map((metric, idx) => (
-          <div key={idx} className={`metric-card ${(selectedMetric === metric) ? 'selected' : ''}`} onClick={() => setSelectedMetric(metric)}>
+          <div
+            key={idx}
+            className={`metric-card ${selectedMetric === metric ? 'selected' : ''}`}
+            onClick={() => setSelectedMetric(metric)}
+          >
             <div className="metric-header">
               <h3>{metric.name}</h3>
-              <span className={`trend ${metric.trend}`}>{metric.trend === 'up' ? '↑' : metric.trend === 'down' ? '↓' : '→'}</span>
+              <span className={`trend ${metric.trend}`}>
+                {metric.trend === 'up' ? '↑' : metric.trend === 'down' ? '↓' : '→'}
+              </span>
             </div>
-            <div className="metric-value">{metric.value.toFixed(2)} <span className="unit">{metric.unit}</span></div>
+            <div className="metric-value">
+              {metric.value.toFixed(2)} <span className="unit">{metric.unit}</span>
+            </div>
             {metric.chartData && (
               <ResponsiveContainer width="100%" height={80}>
                 <AreaChart data={metric.chartData}>
-                  <Area type="monotone" dataKey="value" stroke="#3b82f6" fill="#3b82f6" isAnimationActive={false} />
+                  <Area
+                    type="monotone"
+                    dataKey="value"
+                    stroke="#3b82f6"
+                    fill="#3b82f6"
+                    isAnimationActive={false}
+                  />
                 </AreaChart>
               </ResponsiveContainer>
             )}
