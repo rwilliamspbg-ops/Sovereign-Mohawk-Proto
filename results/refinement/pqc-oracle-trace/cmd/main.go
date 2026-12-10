@@ -13,10 +13,10 @@
 // legacy+PQC bundle and re-verifies both signatures over the canonical
 // token.MigrationSigningDigest. This program pins:
 //
-//   * the canonical digest for a fixed migration (domain separation + schema),
-//   * that a complete, correctly signed bundle is accepted,
-//   * that a mutated PQC leg is rejected by the PQC check,
-//   * that an incomplete bundle is rejected before any crypto.
+//   - the canonical digest for a fixed migration (domain separation + schema),
+//   - that a complete, correctly signed bundle is accepted,
+//   - that a mutated PQC leg is rejected by the PQC check,
+//   - that an incomplete bundle is rejected before any crypto.
 //
 // What this does NOT do: it does not run a UF-CMA game, and the Go "PQC"
 // algorithm is the repository's mldsa-ed25519-compat path (an Ed25519

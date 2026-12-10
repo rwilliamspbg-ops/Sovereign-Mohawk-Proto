@@ -5,7 +5,7 @@
 // partial sum is broadcast. The global aggregate is the sum of all partial
 // sums — no single party ever sees another party's plaintext update.
 //
-// SIMULATION ONLY — TRUSTED SETUP CAVEAT
+// # SIMULATION ONLY — TRUSTED SETUP CAVEAT
 //
 // This package implements an (n,n) additive secret-sharing aggregator that runs
 // ENTIRELY IN-PROCESS: all parties are goroutines/structs in a single process

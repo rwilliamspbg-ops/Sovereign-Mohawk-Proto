@@ -8,15 +8,16 @@ import (
 // ChernoffFailureBound computes the hierarchical Chernoff tail bound used
 // by proofs/LeanFormalization/Theorem1BFT.lean's chernoff_hierarchical_bound:
 //
-//   per-committee:  chernoffBoundZ(c, k, p, z) = (1 - p + p*z)^c / z^k
-//   hierarchical:   T * per-committee   (union bound over T committees)
+//	per-committee:  chernoffBoundZ(c, k, p, z) = (1 - p + p*z)^c / z^k
+//	hierarchical:   T * per-committee   (union bound over T committees)
 //
 // where:
-//   T = committees (tiers collapsed to a flat committee count for the bound)
-//   c = nodes per committee
-//   k = majority-breaking threshold (Byzantine count that breaks a committee)
-//   p = Byzantine rate
-//   z = Chernoff base (>= 1, typically 2)
+//
+//	T = committees (tiers collapsed to a flat committee count for the bound)
+//	c = nodes per committee
+//	k = majority-breaking threshold (Byzantine count that breaks a committee)
+//	p = Byzantine rate
+//	z = Chernoff base (>= 1, typically 2)
 //
 // This mirrors the deployment-scale proof
 // chernoff_hierarchical_bound_deployment_scale (T=200, c=50000, k=25000,
