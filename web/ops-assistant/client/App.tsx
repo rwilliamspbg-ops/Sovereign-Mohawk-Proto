@@ -7,13 +7,7 @@ import GrafanaDashboardView from './components/GrafanaDashboardView';
 import { buildApiUrl, getRuntimeConfig } from './config';
 import { fetchWithRetry } from './lib/retry';
 import { useAgUiStream } from './hooks/useAgUiStream';
-import type {
-  AgUiEvent,
-  A2UiAction,
-  A2UiEnvelope,
-  AgentRole,
-  AgentWorkflow,
-} from './types/protocol';
+import type { AgUiEvent, A2UiAction, A2UiEnvelope, AgentWorkflow } from './types/protocol';
 import '@copilotkit/react-ui/styles.css';
 import './styles/app.css';
 
@@ -237,7 +231,6 @@ const App: React.FC<AppProps> = ({ chatEnabled = true }) => {
   const [intentMessage, setIntentMessage] = useState<string | null>(null);
   const [busyIntent, setBusyIntent] = useState<string | null>(null);
   const [workflow, setWorkflow] = useState<AgentWorkflow>('alert-triage');
-  const [role, setRole] = useState<AgentRole>('operator');
   const [summaryTick, setSummaryTick] = useState(0);
 
   const runtimeConfig = useMemo(() => getRuntimeConfig(), []);
@@ -252,7 +245,7 @@ const App: React.FC<AppProps> = ({ chatEnabled = true }) => {
     appendEvents,
     replayLatest,
     reconnect,
-  } = useAgUiStream({ workflow, role });
+  } = useAgUiStream({ workflow });
 
   // Register CopilotKit Actions
   {
@@ -331,7 +324,6 @@ const App: React.FC<AppProps> = ({ chatEnabled = true }) => {
             intent: action.intent,
             sessionId,
             workflow,
-            role,
             context: { summary: summary ?? undefined },
           }),
         },
@@ -355,9 +347,6 @@ const App: React.FC<AppProps> = ({ chatEnabled = true }) => {
       }
       if (result.envelope?.workflow) {
         setWorkflow(result.envelope.workflow);
-      }
-      if (result.envelope?.role) {
-        setRole(result.envelope.role);
       }
       setIntentMessage(result.message || 'Intent completed.');
     } catch (error) {
@@ -444,11 +433,10 @@ const App: React.FC<AppProps> = ({ chatEnabled = true }) => {
                 retryCount={retryCount}
                 lastError={lastError}
                 workflow={workflow}
-                role={role}
+                role={latestEnvelope?.role ?? 'viewer'}
                 events={events}
                 onAction={handleA2UiAction}
                 onWorkflowChange={setWorkflow}
-                onRoleChange={setRole}
                 onReconnect={reconnect}
                 onReplayLatest={replayLatest}
               />

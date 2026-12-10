@@ -45,6 +45,7 @@ CORS_ORIGIN=http://localhost:3000       # Comma-separated browser origins allowe
 CORS_METHODS=GET,POST,OPTIONS           # Allowed CORS methods
 PORT=3000                                # Backend port
 NODE_ENV=production                      # Environment
+OPS_ASSISTANT_ROLE=viewer                 # Server-authoritative role: viewer (default, read-only) or operator (allows acknowledge/runbook intents). The client cannot override this. The bundled docker-compose sets operator to preserve the previous default.
 VITE_API_BASE_URL=http://localhost:3000  # Frontend API base URL (optional)
 VITE_WS_URL=ws://localhost:3000          # Frontend WebSocket URL (optional)
 ```
@@ -56,6 +57,14 @@ VITE_WS_URL=ws://localhost:3000          # Frontend WebSocket URL (optional)
 GET /api/health
 ```
 Returns system health status and Prometheus connectivity.
+
+### Agent Session
+```
+GET /api/agent/session
+```
+Returns the server-authoritative role (`viewer` or `operator`) used for A2UI
+surfaces and intents. Clients cannot override it; mutating intents require the
+server to be configured with `OPS_ASSISTANT_ROLE=operator`.
 
 ### Query Prometheus
 ```

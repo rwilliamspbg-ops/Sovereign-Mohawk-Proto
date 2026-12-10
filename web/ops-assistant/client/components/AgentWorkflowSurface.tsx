@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import '../styles/a2ui.css';
 import A2UIRenderer from './A2UIRenderer';
 import ReplayPanel from './ReplayPanel';
-import { AGENT_ROLES, AGENT_WORKFLOWS } from '../types/protocol';
+import { AGENT_WORKFLOWS } from '../types/protocol';
 import type {
   AgUiEvent,
   AgentRole,
@@ -37,7 +37,6 @@ interface AgentWorkflowSurfaceProps {
   events: AgUiEvent[];
   onAction: (action: A2UiAction) => void;
   onWorkflowChange: (workflow: AgentWorkflow) => void;
-  onRoleChange: (role: AgentRole) => void;
   onReconnect: () => void;
   onReplayLatest: () => void;
 }
@@ -55,7 +54,6 @@ const AgentWorkflowSurface: React.FC<AgentWorkflowSurfaceProps> = ({
   events,
   onAction,
   onWorkflowChange,
-  onRoleChange,
   onReconnect,
   onReplayLatest,
 }) => {
@@ -115,16 +113,9 @@ const AgentWorkflowSurface: React.FC<AgentWorkflowSurfaceProps> = ({
             </button>
           ))}
         </div>
-        <label className="role-picker">
-          Role
-          <select value={role} onChange={(event) => onRoleChange(event.target.value as AgentRole)}>
-            {AGENT_ROLES.map((candidate) => (
-              <option key={candidate} value={candidate}>
-                {ROLE_LABELS[candidate]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <span className="role-badge">
+          Role: {ROLE_LABELS[role]} <span className="role-badge-hint">(server)</span>
+        </span>
       </div>
 
       <A2UIRenderer

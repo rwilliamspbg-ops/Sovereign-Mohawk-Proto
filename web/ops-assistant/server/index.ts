@@ -20,10 +20,10 @@ import {
   buildAgentSurface,
   executeAgentIntent,
   getRunbookStep,
-  parseAgentRole,
   parseAgentWorkflow,
   setRunbookStep,
 } from './agent-surfaces.js';
+import { authorizeIntent, getServerRole } from './authz.js';
 import type { AgentSurfaceContext } from './agent-surfaces.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -551,7 +551,7 @@ app.get('/api/agent/events', async (req: Request, res: Response) => {
       ? req.query.sessionId.trim()
       : 'default-session';
   const workflow = parseAgentWorkflow(req.query.workflow) ?? 'alert-triage';
-  const role = parseAgentRole(req.query.role) ?? 'operator';
+  const role = getServerRole();
   const lastEventHeader = req.headers['last-event-id'];
   const lastEventValue = Array.isArray(lastEventHeader) ? lastEventHeader[0] : lastEventHeader;
   const lastEventId =
@@ -583,13 +583,21 @@ app.get('/api/agent/events', async (req: Request, res: Response) => {
 });
 
 /**
- * Synchronous A2UI surface endpoint for direct context/role requests.
- * The SSE route remains the live stream; this endpoint is useful for
- * tooling, tests, and one-shot surface requests.
+ * Effective server-side role for this deployment. The client cannot override
+ * it; the SSE stream, one-shot surfaces and intents all use getServerRole().
+ */
+app.get('/api/agent/session', (_req: Request, res: Response) => {
+  res.json({ success: true, role: getServerRole() });
+});
+
+/**
+ * Synchronous A2UI surface endpoint for direct context requests. Role is
+ * server-authoritative; the SSE route remains the live stream. This endpoint
+ * is useful for tooling, tests, and one-shot surface requests.
  */
 app.get('/api/agent/ui', (req: Request, res: Response) => {
   const workflow = parseAgentWorkflow(req.query.workflow) ?? 'alert-triage';
-  const role = parseAgentRole(req.query.role) ?? 'operator';
+  const role = getServerRole();
   const sessionId =
     typeof req.query.sessionId === 'string' && req.query.sessionId.trim()
       ? req.query.sessionId.trim()
@@ -627,31 +635,39 @@ app.post('/api/agent/intent', (req: Request, res: Response) => {
     intent?: string;
     sessionId?: string;
     workflow?: string;
-    role?: string;
     context?: AgentSurfaceContext;
-    runbookStep?: number;
   };
 
   if (!body.intent) {
     return res.status(400).json({ success: false, message: 'Intent is required' });
   }
 
+  // Authorization and runbook progress are server-authoritative. The request
+  // body must not be able to supply a role or a runbook cursor.
+  const role = getServerRole();
+  const auth = authorizeIntent(body.intent, role);
+  if (!auth.ok) {
+    return res.status(auth.status).json({
+      success: false,
+      code: auth.code,
+      message: auth.message,
+    });
+  }
+
   const sessionId = body.sessionId?.trim() || 'default-session';
   const workflow = parseAgentWorkflow(body.workflow) ?? 'alert-triage';
-  const role = parseAgentRole(body.role) ?? 'operator';
-  const currentStep =
-    typeof body.runbookStep === 'number' ? body.runbookStep : getRunbookStep(sessionId);
+  const currentStep = getRunbookStep(sessionId);
   const result = executeAgentIntent({
     intent: body.intent,
     workflow,
-    role,
+    role: auth.role,
     sessionId,
     context: body.context,
     runbookStep: currentStep,
   });
 
   if (!result.success) {
-    return res.status(400).json(result);
+    return res.status(result.status ?? 400).json(result);
   }
 
   const events = result.events.map((event) => appendAgentEvent(sessionId, event));

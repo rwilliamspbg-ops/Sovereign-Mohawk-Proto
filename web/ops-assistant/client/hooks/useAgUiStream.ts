@@ -2,13 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildApiUrl } from '../config';
 import { isAgUiEvent } from '../lib/agui';
 import { isA2UiEnvelope } from '../lib/a2ui';
-import type { AgUiEvent, AgentRole, AgentWorkflow } from '../types/protocol';
+import type { AgUiEvent, AgentWorkflow } from '../types/protocol';
 
 export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'closed';
 
 export interface UseAgUiStreamOptions {
   workflow?: AgentWorkflow;
-  role?: AgentRole;
   sessionId?: string;
 }
 
@@ -32,7 +31,7 @@ function withLastEventId(baseUrl: string, lastSequence: number): string {
 }
 
 export function useAgUiStream(options: UseAgUiStreamOptions = {}) {
-  const { workflow = 'alert-triage', role = 'operator' } = options;
+  const { workflow = 'alert-triage' } = options;
   const [sessionId] = useState<string>(() => options.sessionId ?? createSessionId());
   const [events, setEvents] = useState<AgUiEvent[]>([]);
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('connecting');
@@ -50,9 +49,8 @@ export function useAgUiStream(options: UseAgUiStreamOptions = {}) {
     const url = new URL(buildApiUrl('/api/agent/events'), window.location.href);
     url.searchParams.set('sessionId', sessionId);
     url.searchParams.set('workflow', workflow);
-    url.searchParams.set('role', role);
     return url.toString();
-  }, [sessionId, workflow, role]);
+  }, [sessionId, workflow]);
 
   const appendEvents = useCallback((incoming: AgUiEvent[], trackSequence = false) => {
     const fresh: AgUiEvent[] = [];

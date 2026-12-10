@@ -550,6 +550,12 @@ export interface IntentExecutionResult {
   envelope?: A2UiEnvelope;
   events: AgUiEvent[];
   nextRunbookStep?: number;
+  status?: number;
+  code?: string;
+}
+
+function failedIntent(status: number, code: string, message: string): IntentExecutionResult {
+  return { success: false, message, events: [], status, code };
 }
 
 interface RunIntentParams {
@@ -615,21 +621,43 @@ export function executeAgentIntent(params: {
   context?: AgentSurfaceContext;
   runbookStep?: number;
 }): IntentExecutionResult {
+  // `role` must be the server-authorized role (getServerRole()), never client
+  // input; the HTTP route authorizes before calling. `runbookStep` is the
+  // server's persisted cursor for the session, not a client-supplied value.
   const step = params.runbookStep ?? 0;
   const context = params.context ?? {};
+  const maxStep = DEFAULT_RUNBOOK_STEPS.length;
+
+  if (!Number.isInteger(step) || step < -1 || step > maxStep) {
+    return failedIntent(400, 'invalid_runbook_step', `Invalid runbook step: ${step}`);
+  }
 
   switch (params.intent) {
-    case 'alerts.acknowledge':
+    case 'alerts.acknowledge': {
+      if (step < 0) {
+        return failedIntent(
+          409,
+          'runbook_aborted',
+          'Cannot acknowledge alerts on an aborted runbook. Restart it first.'
+        );
+      }
+      if (step >= maxStep) {
+        return failedIntent(409, 'runbook_complete', 'Runbook is already complete.');
+      }
       return runIntent({
         intent: params.intent,
         nextWorkflow: 'runbook',
-        runbookStep: 0,
-        message: 'Alerts acknowledged. Starting the incident runbook.',
+        runbookStep: step,
+        message:
+          step === 0
+            ? 'Alerts acknowledged. Starting the incident runbook.'
+            : `Alerts acknowledged. Runbook resumed at step ${step + 1} of ${maxStep}.`,
         toolName: 'acknowledge_alerts',
         sessionId: params.sessionId,
         role: params.role,
-        context: { ...context, runbookStep: 0 },
+        context: { ...context, runbookStep: step },
       });
+    }
     case 'metrics.drilldown':
       return runIntent({
         intent: params.intent,
@@ -641,7 +669,14 @@ export function executeAgentIntent(params: {
         role: params.role,
         context,
       });
-    case 'runbook.start':
+    case 'runbook.start': {
+      if (step > 0 && step < maxStep) {
+        return failedIntent(
+          409,
+          'runbook_active',
+          'Runbook is already in progress. Approve or abort it before restarting.'
+        );
+      }
       return runIntent({
         intent: params.intent,
         nextWorkflow: 'runbook',
@@ -652,16 +687,27 @@ export function executeAgentIntent(params: {
         role: params.role,
         context: { ...context, runbookStep: 0 },
       });
+    }
     case 'runbook.approve': {
+      if (step < 0) {
+        return failedIntent(
+          409,
+          'runbook_aborted',
+          'Cannot approve an aborted runbook. Restart it first.'
+        );
+      }
+      if (step >= maxStep) {
+        return failedIntent(409, 'runbook_complete', 'Runbook is already complete.');
+      }
       const nextStep = step + 1;
       return runIntent({
         intent: params.intent,
         nextWorkflow: 'runbook',
         runbookStep: nextStep,
         message:
-          nextStep >= DEFAULT_RUNBOOK_STEPS.length
+          nextStep >= maxStep
             ? 'Runbook complete. All approvals recorded.'
-            : `Step ${nextStep} of ${DEFAULT_RUNBOOK_STEPS.length} approved.`,
+            : `Step ${nextStep} of ${maxStep} approved.`,
         toolName: 'approve_runbook_step',
         sessionId: params.sessionId,
         role: params.role,
@@ -669,6 +715,12 @@ export function executeAgentIntent(params: {
       });
     }
     case 'runbook.abort':
+      if (step < 0) {
+        return failedIntent(409, 'runbook_aborted', 'Runbook is already aborted.');
+      }
+      if (step >= maxStep) {
+        return failedIntent(409, 'runbook_complete', 'Runbook is already complete.');
+      }
       return runIntent({
         intent: params.intent,
         nextWorkflow: 'runbook',
@@ -705,11 +757,7 @@ export function executeAgentIntent(params: {
         },
       });
     default:
-      return {
-        success: false,
-        message: `Unsupported intent: ${params.intent}`,
-        events: [],
-      };
+      return failedIntent(400, 'unsupported_intent', `Unsupported intent: ${params.intent}`);
   }
 }
 
