@@ -13,8 +13,8 @@ func convergenceEnvelopeKT(k float64, t float64, zeta float64) float64 {
 // TestChernoffBound_Basic validates the basic chernoff bound calculation
 // for 12 copies with 90% fast node availability
 func TestChernoffBound_Basic(t *testing.T) {
-	alpha := 0.9       // 90% fast nodes
-	r := 12            // 12 redundant copies
+	alpha := 0.9        // 90% fast nodes
+	r := 12             // 12 redundant copies
 	base := 1.0 - alpha // 0.1
 
 	// Expected: (0.1)^12 ≈ 1e-12
@@ -170,8 +170,8 @@ func TestConvergenceEnvelope_DimensionIndependent(t *testing.T) {
 
 // TestConvergenceStrongConvexity validates convergence with strong convexity
 func TestConvergenceStrongConvexity(t *testing.T) {
-	mu := 0.01   // Strong convexity factor
-	T := 1000.0  // Rounds
+	mu := 0.01  // Strong convexity factor
+	T := 1000.0 // Rounds
 
 	// Convergence: 1/(μT)
 	convergence := 1.0 / (mu * T)

@@ -22,9 +22,9 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
-	"os"
 	"time"
 
 	corehost "github.com/libp2p/go-libp2p/core/host"
