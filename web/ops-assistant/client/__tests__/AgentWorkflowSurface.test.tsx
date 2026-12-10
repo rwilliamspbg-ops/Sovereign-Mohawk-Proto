@@ -102,7 +102,6 @@ function renderSurface(overrides: Partial<Parameters<typeof AgentWorkflowSurface
     events: [event],
     onAction: vi.fn(),
     onWorkflowChange: vi.fn(),
-    onRoleChange: vi.fn(),
     onReconnect: vi.fn(),
     onReplayLatest: vi.fn(),
     ...overrides,
@@ -116,18 +115,19 @@ describe('AgentWorkflowSurface', () => {
     cleanup();
   });
 
-  it('renders the workflow picker, role selector, stream status and runbook surface', () => {
+  it('renders the workflow picker, server role badge, stream status and runbook surface', () => {
     renderSurface();
 
     expect(screen.getByRole('heading', { name: 'Agent Workflow Surface' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Runbook' })).toHaveClass('active');
-    expect(screen.getByLabelText('Role')).toHaveValue('operator');
+    expect(document.querySelector('.role-badge')).toHaveTextContent('Role: Operator (server)');
+    expect(screen.queryByLabelText('Role')).not.toBeInTheDocument();
     expect(screen.getByText('Stream: Live')).toBeInTheDocument();
     expect(screen.getByText(/Step 2 of 4 is active/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Approve Step' })).toBeInTheDocument();
   });
 
-  it('reports workflow, role and reconnections to the parent', () => {
+  it('reports workflow changes and reconnections to the parent', () => {
     const { props } = renderSurface({
       connectionStatus: 'reconnecting',
       retryCount: 1,
@@ -136,9 +136,6 @@ describe('AgentWorkflowSurface', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Metric Drill-Down' }));
     expect(props.onWorkflowChange).toHaveBeenCalledWith('metric-drilldown');
-
-    fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'viewer' } });
-    expect(props.onRoleChange).toHaveBeenCalledWith('viewer');
 
     fireEvent.click(screen.getByRole('button', { name: 'Reconnect' }));
     expect(props.onReconnect).toHaveBeenCalled();

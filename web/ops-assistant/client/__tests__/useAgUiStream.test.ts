@@ -82,15 +82,13 @@ describe('useAgUiStream', () => {
   });
 
   it('opens the stream, appends events and exposes the latest envelope', () => {
-    const { result } = renderHook(() =>
-      useAgUiStream({ workflow: 'alert-triage', role: 'operator' })
-    );
+    const { result } = renderHook(() => useAgUiStream({ workflow: 'alert-triage' }));
 
     expect(result.current.connectionStatus).toBe('connecting');
     const source = MockEventSource.instances[0];
     expect(source.url).toContain('/api/agent/events');
     expect(source.url).toContain('workflow=alert-triage');
-    expect(source.url).toContain('role=operator');
+    expect(source.url).not.toContain('role=');
 
     act(() => source.open());
     expect(result.current.connectionStatus).toBe('open');
@@ -104,9 +102,7 @@ describe('useAgUiStream', () => {
   });
 
   it('resumes with Last-Event-ID after a reconnect and dedupes replayed events', () => {
-    const { result } = renderHook(() =>
-      useAgUiStream({ workflow: 'metric-drilldown', role: 'operator' })
-    );
+    const { result } = renderHook(() => useAgUiStream({ workflow: 'metric-drilldown' }));
 
     const first = MockEventSource.instances[0];
     act(() => first.open());
