@@ -3,8 +3,10 @@
 
 from __future__ import annotations
 
+import json
 import re
 import subprocess
+import urllib.request
 from pathlib import Path
 
 WORKFLOWS_DIR = Path(".github/workflows")
@@ -49,6 +51,23 @@ def validate_uses(value: str) -> str | None:
     return None
 
 
+def commit_exists_via_api(repo_slug: str, ref: str) -> bool:
+    """Resolve a commit SHA via the API (ls-remote omits untagged commits)."""
+    request = urllib.request.Request(
+        f"https://api.github.com/repos/{repo_slug}/commits/{ref}",
+        headers={
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "workflow-pin-check",
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            payload = json.load(response)
+        return payload.get("sha") == ref
+    except (OSError, ValueError):
+        return False
+
+
 def sha_exists_in_repo(repo_slug: str, ref: str, cache: dict[str, set[str] | None]) -> bool:
     if repo_slug not in cache:
         proc = subprocess.run(
@@ -71,9 +90,11 @@ def sha_exists_in_repo(repo_slug: str, ref: str, cache: dict[str, set[str] | Non
             cache[repo_slug] = commits
 
     commits_or_none = cache[repo_slug]
-    if commits_or_none is None:
-        return False
-    return ref in commits_or_none
+    if commits_or_none is None or ref not in commits_or_none:
+        # `git ls-remote` only advertises refs, not every commit SHA. Fall
+        # back to the API for commit-pinned actions that are not tagged.
+        return commit_exists_via_api(repo_slug, ref)
+    return True
 
 
 def main() -> int:
