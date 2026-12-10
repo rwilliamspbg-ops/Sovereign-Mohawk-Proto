@@ -1,0 +1,56 @@
+name: Ops Assistant Web Tests
+
+on:
+  pull_request:
+    paths:
+      - 'web/ops-assistant/**'
+      - '.github/workflows/ops-assistant-web-test.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'web/ops-assistant/**'
+      - '.github/workflows/ops-assistant-web-test.yml'
+
+concurrency:
+  group: ops-assistant-web-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
+jobs:
+  web-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/ops-assistant/package-lock.json
+
+      - name: Install dependencies
+        working-directory: web/ops-assistant
+        run: npm ci
+
+      - name: Lint
+        working-directory: web/ops-assistant
+        run: npm run lint
+
+      - name: Type-check
+        working-directory: web/ops-assistant
+        run: npm run type-check
+
+      - name: Test
+        working-directory: web/ops-assistant
+        run: npm test
+
+      - name: Build
+        working-directory: web/ops-assistant
+        run: npm run build
