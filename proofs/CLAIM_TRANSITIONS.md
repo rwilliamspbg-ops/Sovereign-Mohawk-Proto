@@ -421,4 +421,6 @@ Adds `LeanFormalization/CommitteeSelection.lean` with bias-monotonicity, a union
 
 Row 49 previously recorded that the production `WeightUpdateCircuitSeeded` had no formal relation. `LeanFormalization/SeededWeightUpdate.lean` now transcribes `WeightUpdateCircuitSeeded.Define` constraint-by-constraint as a flat 13-conjunct relation over the two-layer witness, with the noise *derived* from `MiMC(ClientSecret, RoundNonce)` instead of supplied. The load-bearing new content is `seededWeight_noise_determined` / `seededWeight_update_hash_determined`: the noise and hence the noised update hash are forced by the client secret and the round nonce, so a prover cannot select them independently -- the property the legacy `WeightUpdateCircuit` (whose `Noise` was a free witness array) did not have. **Scope is not widened:** the hash is a surrogate fold rather than the BN254 MiMC algebra, Groth16/q-SDH knowledge soundness is still NOT formalized (the pinned Mathlib has no pairing or hardness machinery), and the noise is deterministic truncated-PRF output, so this establishes no Gaussian/Laplace distribution and no differential-privacy guarantee. See the matrix row's own Notes cell for the full reasoning.
 
-- **PR:** #TBD
+The derivation in this entry is PR #493 as merged. The seeded length-extension break was repaired by PR #496 (2026-12-03), which changed the derivation to the tagged/secret-last form and updated row 49's Notes; the matrix Status did not change on that repair.
+
+- **PR:** #493

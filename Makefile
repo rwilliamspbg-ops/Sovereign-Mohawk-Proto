@@ -276,6 +276,7 @@ forensics-drill-down:
 
 validate-formal-tooling-tests:
 	@python3 tests/scripts/ci/test_claim_transitions.py
+	@python3 tests/scripts/ci/test_claim_transition_log.py
 	@python3 tests/scripts/ci/test_claim_counts.py
 	@python3 tests/scripts/ci/test_formal_validation_container_runner.py
 	@python3 tests/scripts/ci/test_formal_validation_report_e2e.py
@@ -290,12 +291,14 @@ validate-formal-tooling-tests:
 verify-formal-proofs:
 	@cd proofs && lake build LeanFormalization Specification Refinement
 	@python3 scripts/ci/lint_formal_proof_claims.py --repo-root .
+	@python3 scripts/ci/check_claim_transition_log.py
 
 # One-command audit-ready check for external reviewers.
 audit-ready-check:
 	@cd proofs && lake build LeanFormalization Specification Refinement
 	@python3 scripts/check_refinement.py --lean proofs/Specification/System.lean --go internal/
 	@python3 scripts/ci/check_theorem_runtime_consistency.py
+	@python3 scripts/ci/check_claim_transition_log.py
 	@echo "audit-ready-check: PASS"
 
 # One-command audit bundle for external reviewers: scope doc + top-4 Lean files +

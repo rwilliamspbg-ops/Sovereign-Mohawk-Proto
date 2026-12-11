@@ -38,13 +38,15 @@ can still pass it. That is precisely why the transition log in §2 exists.
    `bash scripts/ci/validate_formal_traceability.sh`,
    `python3 scripts/ci/check_claim_counts.py`,
    `python3 scripts/ci/check_markdown_links.py`, and
-   `python3 scripts/ci/check_claim_transitions.py`. The sources are
+   `python3 scripts/ci/check_claim_transitions.py`, and
+   `python3 scripts/ci/check_claim_transition_log.py`. The sources are
    [`lint_formal_proof_claims.py`](../scripts/ci/lint_formal_proof_claims.py),
    [`check_no_unsafe_placeholders.py`](../scripts/ci/check_no_unsafe_placeholders.py),
    [`validate_formal_traceability.sh`](../scripts/ci/validate_formal_traceability.sh),
    [`check_claim_counts.py`](../scripts/ci/check_claim_counts.py),
-   [`check_markdown_links.py`](../scripts/ci/check_markdown_links.py) and
-   [`check_claim_transitions.py`](../scripts/ci/check_claim_transitions.py).
+   [`check_markdown_links.py`](../scripts/ci/check_markdown_links.py),
+   [`check_claim_transitions.py`](../scripts/ci/check_claim_transitions.py) and
+   [`check_claim_transition_log.py`](../scripts/ci/check_claim_transition_log.py).
    `check_claim_counts.py` recomputes the `matrix-rows` and
    `standing-assumptions` markers from the matrix and re-checks the assumption
    name sets; hand-written counts are not trusted.
@@ -57,6 +59,10 @@ can still pass it. That is precisely why the transition log in §2 exists.
    [`scripts/ci/check_claim_transitions.py`](../scripts/ci/check_claim_transitions.py),
    part of the required `full-validation-fast` gate. The parser rejoins wrapped
    markdown rows so a long Notes cell cannot hide a Status change.
+
+   The PR-link requirement is enforced for entries dated on/after
+   2026-12-02; older entries predate the convention and are reported
+   as warnings by `check_claim_transition_log.py`.
 4. **Sync every inventory in the same commit:** the matrix Notes,
    [`proofs/theorem_claims.json`](../proofs/theorem_claims.json),
    [`proofs/FORMAL_VERIFICATION_GUIDE.md`](../proofs/FORMAL_VERIFICATION_GUIDE.md),
@@ -139,5 +145,7 @@ plus the transition log are what keep that boundary visible.
 - [ ] Status change has a new dated entry in `proofs/CLAIM_TRANSITIONS.md`.
 - [ ] `theorem_claims.json`, `FORMAL_VERIFICATION_GUIDE.md`, README and scope
       doc updated in the same commit; generated boundary doc regenerated.
+- [ ] Every transition entry cites a numeric PR; no `#TBD`/`#TODO`
+      placeholders.
 - [ ] No invented number or citation; every external reference is `TODO(citation)`.
 - [ ] Negative-result docs linked from README and the docs index.

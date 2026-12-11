@@ -10,7 +10,9 @@ marker, so the gate cannot silently stop checking.
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import tempfile
 from pathlib import Path
 
@@ -69,16 +71,22 @@ def test_gate_fails_on_a_stale_row_count() -> None:
     )
     if perturbed == text:
         raise SystemExit("FAIL: could not perturb the README marker for the negative control")
+    stderr = io.StringIO()
     with tempfile.TemporaryDirectory() as tmp:
         fake = Path(tmp) / "README.md"
         fake.write_text(perturbed, encoding="utf-8")
         original = module.README
         module.README = fake
         try:
-            rc = module.main()
+            with contextlib.redirect_stderr(stderr):
+                rc = module.main()
         finally:
             module.README = original
     check(rc == 1, f"gate exits 1 on a stale row count ({stale})")
+    check(
+        f"matrix-rows marker is {stale}" in stderr.getvalue(),
+        "stale count is named in the failure",
+    )
 
 
 if __name__ == "__main__":
