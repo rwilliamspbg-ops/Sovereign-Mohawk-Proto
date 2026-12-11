@@ -1398,6 +1398,8 @@ For a consolidated legal summary, see [NOTICE.md](NOTICE.md).
 
 * **GitHub:** [Sovereign-Mohawk-Proto](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto)
 * **Twitter/X:** [@RyanWill98382](https://twitter.com/RyanWill98382)
+* **Bluesky:** [@sovereignmohawk.bsky.social](https://bsky.app/profile/sovereignmohawk.bsky.social)
+* **Podcast:** [Deep Dive of rwilliamspbg-ops](https://open.spotify.com/show/5MrRgJoWqfOj3p68hIglo6) ([Spreaker](https://www.spreaker.com/show/7123568)) — deep dives into private infrastructure, plus *Security This Morning*, a daily briefing: headlines vs. what to actually do.
 * **Issues:** [Report a Bug](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues)
 * **Discussions:** [Community Forum](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/discussions)
 
