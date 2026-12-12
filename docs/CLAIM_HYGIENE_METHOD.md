@@ -1,4 +1,4 @@
-# Claim-hygiene method: lint + claim-transition log
+# Claim-hygiene method: lint, transitions, and coverage gates
 
 This is the reusable workflow this repository uses to keep what it *says*
 aligned with what it actually *proved*. It exists because a claim's headline
@@ -39,14 +39,18 @@ can still pass it. That is precisely why the transition log in §2 exists.
    `python3 scripts/ci/check_claim_counts.py`,
    `python3 scripts/ci/check_markdown_links.py`, and
    `python3 scripts/ci/check_claim_transitions.py`, and
-   `python3 scripts/ci/check_claim_transition_log.py`. The sources are
+   `python3 scripts/ci/check_claim_transition_log.py`,
+   `python3 scripts/ci/check_refinement_coverage.py --base-ref origin/main --fail-on-unmapped`,
+   and `python3 scripts/ci/check_claim_scope_citations.py`. The sources are
    [`lint_formal_proof_claims.py`](../scripts/ci/lint_formal_proof_claims.py),
    [`check_no_unsafe_placeholders.py`](../scripts/ci/check_no_unsafe_placeholders.py),
    [`validate_formal_traceability.sh`](../scripts/ci/validate_formal_traceability.sh),
    [`check_claim_counts.py`](../scripts/ci/check_claim_counts.py),
    [`check_markdown_links.py`](../scripts/ci/check_markdown_links.py),
    [`check_claim_transitions.py`](../scripts/ci/check_claim_transitions.py) and
-   [`check_claim_transition_log.py`](../scripts/ci/check_claim_transition_log.py).
+   [`check_claim_transition_log.py`](../scripts/ci/check_claim_transition_log.py),
+   [`check_refinement_coverage.py`](../scripts/ci/check_refinement_coverage.py) and
+   [`check_claim_scope_citations.py`](../scripts/ci/check_claim_scope_citations.py).
    `check_claim_counts.py` recomputes the `matrix-rows` and
    `standing-assumptions` markers from the matrix and re-checks the assumption
    name sets; hand-written counts are not trusted.
@@ -147,5 +151,10 @@ plus the transition log are what keep that boundary visible.
       doc updated in the same commit; generated boundary doc regenerated.
 - [ ] Every transition entry cites a numeric PR; no `#TBD`/`#TODO`
       placeholders.
+- [ ] Refinement coverage gate passes: every touched internal implementation is
+      classified, covered evidence is present, and no internal Go file is
+      unmapped.
+- [ ] Any deployment-scale committee citation carries an explicit scope caveat
+      (i.i.d./idealized model, not a runtime/deployment guarantee).
 - [ ] No invented number or citation; every external reference is `TODO(citation)`.
 - [ ] Negative-result docs linked from README and the docs index.

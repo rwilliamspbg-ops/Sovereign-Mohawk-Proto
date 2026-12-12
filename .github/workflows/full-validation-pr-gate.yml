@@ -43,6 +43,17 @@ jobs:
       - name: Check hand-written claim counts match the tree
         run: python3 scripts/ci/check_claim_counts.py
 
+      # Fails the PR if a touched internal implementation file is not covered by
+      # a refinement surface, a covered surface lost its evidence, or a
+      # deployment-scale committee bound is cited without a scope caveat.
+      - name: Check spec-to-implementation refinement alignment
+        run: python3 scripts/check_refinement.py --lean proofs/Specification/System.lean --go internal/
+
+      - name: Check refinement coverage and claim-scope citations
+        run: |
+          python3 scripts/ci/check_refinement_coverage.py --base-ref origin/main --fail-on-unmapped
+          python3 scripts/ci/check_claim_scope_citations.py
+
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
