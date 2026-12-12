@@ -90,6 +90,11 @@ jobs:
           print(f"go_missing_files: {len(data.get('go_missing', {}))}")
           PY
 
+      - name: Check refinement coverage and claim-scope citations
+        run: |
+          python3 scripts/ci/check_refinement_coverage.py --base-ref origin/main --fail-on-unmapped
+          python3 scripts/ci/check_claim_scope_citations.py
+
       - name: Check theorem/runtime consistency
         run: |
           python3 scripts/ci/check_theorem_runtime_consistency.py
