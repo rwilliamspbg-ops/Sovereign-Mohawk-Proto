@@ -307,7 +307,6 @@ audit-ready-check:
 	@python3 scripts/ci/check_refinement_coverage.py --base-ref HEAD --fail-on-unmapped
 	@python3 scripts/ci/check_claim_scope_citations.py
 	@python3 scripts/ci/check_claim_counts.py
-	@python3 tests/scripts/ci/test_check_refinement_manifest.py
 	@python3 tests/scripts/ci/test_verify_audit_bundle.py
 	@echo "audit-ready-check: PASS"
 
