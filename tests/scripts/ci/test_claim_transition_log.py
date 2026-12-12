@@ -10,6 +10,7 @@ on new/placeholder inputs and passes on the real log.
 
 from __future__ import annotations
 
+import importlib.util
 import subprocess
 import sys
 import tempfile
@@ -146,6 +147,53 @@ Body text.
     check("must be positive" in out, "non-positive PR is named in the failure")
 
 
+def test_historical_entry_with_trailing_context_passes() -> None:
+    content = """# Claim Transition Log
+
+### 2026-08-07 -- Row 13 (test): historical entry with context
+
+`old` -> `new`
+
+Body text.
+
+- **PR:** #158 (PR 4 of 6; PR 1: #155, PR 2: #156, PR 3: #157)
+"""
+    rc, out = run(content)
+    check(rc == 0, f"trailing-context historical PR passes (rc={rc})")
+    check("historical entry" not in out, "trailing-context PR is parsed, not treated as missing")
+
+
+def test_multi_pr_line_passes() -> None:
+    content = """# Claim Transition Log
+
+### 2026-12-02 -- Row 49 (test): batch PR line
+
+`old` -> `new`
+
+Body text.
+
+- **PR:** #278, #279, #280
+"""
+    rc, out = run(content)
+    check(rc == 0, f"multi-PR line passes (rc={rc})")
+    check("1 entries" in out, "multi-PR entry counted once")
+
+
+def test_landed_pr_uses_last_number() -> None:
+    spec = importlib.util.spec_from_file_location("claim_transition_log", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    check(
+        module.pr_from_text(
+            "#159 (PR 5 of 6) -- #159 was stacked; #160 re-targets the same commit"
+            " and is the PR that actually landed this transition."
+        )
+        == 160,
+        "re-target line prefers the PR that actually landed",
+    )
+
+
 def main() -> int:
     print("claim-transition PR-link gate tests")
     test_real_log_passes()
@@ -155,6 +203,9 @@ def main() -> int:
     test_tbd_fails()
     test_missing_pr_fails()
     test_non_positive_pr_fails()
+    test_historical_entry_with_trailing_context_passes()
+    test_multi_pr_line_passes()
+    test_landed_pr_uses_last_number()
     print("claim-transition PR-link gate tests passed")
     return 0
 
