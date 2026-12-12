@@ -86,6 +86,8 @@ check -- unchanged, still `formalized_not_closed`, per `rdpToApproxDP`/
 `rdp_budget_conversion_shift`. See the matrix row's own Notes for the full
 reasoning.
 
+- **PR:** #153
+
 ### 2026-08-07 -- Row 1 (hierarchical BFT): added structural trace validation
 
 `fully_formalized (single-tier); compositional claim disproven
@@ -326,6 +328,8 @@ field question; see the row's Notes for the full reasoning.
 
 Adds `LeanFormalization/Ed25519CurveGroupLaw.lean`, the first increment on row 26's assumed group laws. `affineAdd_comm`, `affineAdd_identity`, `affineAdd_identity_left` and `affineAdd_canonical` are proved about the real implementation; associativity and the four consumed scalar-multiplication laws remain open, so row 26's assumption bundle is unchanged. Both new hypotheses (`IsConsistent`, reduced coordinates) carry machine-checked counterexamples.
 
+- **PR:** #395
+
 ### 2026-11-23 -- Row 41 (adaptive random-oracle queries): new row, bound shown unchanged
 
 `(new row)` -> `fully_formalized for adaptive query schedules; classical loss NOT recovered`
@@ -337,6 +341,8 @@ unchanged. The classical `epsilon^2 - epsilon/N` loss is not recovered and is re
 the residual (it needs the forgery's own query index and a bad-event bound). Also corrects
 the loss form previously quoted in row 36 and in `RenyiDivergenceBoundedRO.lean`'s docstring.
 
+- **PR:** #396
+
 ### 2026-11-23 -- Row 42 (Multi-Krum under adversarial clustering): new row
 
 `(new row)` -> `fully_formalized for the split-Byzantine model; the clustering assumption remains`
@@ -346,6 +352,8 @@ explicit separated subset `Far`, and the infiltrators `Near` are bounded: a Krum
 or in `Near`, so Byzantine winners <= infiltrators. The separation hypothesis is machine-checked as
 load-bearing by `krum_selection_separation_necessary`, and `krum_separation_margin` makes the
 sufficient condition an explicit threshold.
+
+- **PR:** #397
 
 ### 2026-11-24 -- Row 46 (Ed25519 birational bridge): Montgomery -> Edwards direction proved
 

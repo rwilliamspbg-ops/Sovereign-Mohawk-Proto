@@ -7,7 +7,9 @@ to the change that produced it, which is exactly the failure mode this log
 exists to prevent. This gate rejects placeholders everywhere and requires a
 numeric PR on entries dated on/after REQUIRED_FROM. Entries before that date
 predate the PR-link convention; their missing links are warnings, not
-failures, so the gate does not block on historical debt.
+failures, so the gate does not block on historical debt. A PR line may carry
+trailing context (a batch, or the PR that actually landed after a re-target);
+the parser prefers the last number only in the latter case.
 
 Usage:
     python3 scripts/ci/check_claim_transition_log.py
@@ -31,6 +33,23 @@ REQUIRED_FROM = date(2026, 12, 2)
 HEADING_RE = re.compile(r"^#{1,6}\s+(\d{4}-\d{2}-\d{2})\s+--\s+Row\s+(\S+)", re.MULTILINE)
 # The required citation line, e.g. "- **PR:** #493".
 PR_RE = re.compile(r"^\s*-\s*\*\*PR:\*\*\s*#(\d+)\s*$", re.MULTILINE)
+# A PR line may carry trailing context: a batch ("#278, #279, #280") or a
+# re-target note ("#159 ... #160 ... actually landed"). Prefer the last
+# number only when the line names the PR that actually landed; otherwise the
+# first number is the change that introduced the entry.
+PR_TEXT_RE = re.compile(r"^\s*-\s*\*\*PR:\*\*\s*(.*)$", re.MULTILINE)
+
+
+def pr_from_text(text: str) -> int | None:
+    """Extract the PR number from a `- **PR:**` line with trailing context."""
+    numbers = re.findall(r"#(\d+)", text)
+    if not numbers:
+        return None
+    if re.search(r"actually landed|re-?targets|retargets", text, re.IGNORECASE):
+        return int(numbers[-1])
+    return int(numbers[0])
+
+
 # Any placeholder PR token anywhere in the log is a defect, including prose.
 PLACEHOLDER_RE = re.compile(r"#(?:TBD|TODO|N/?A|UNKNOWN)\b", re.IGNORECASE)
 
@@ -54,10 +73,12 @@ def parse_entries(text: str) -> list[dict[str, object]]:
                 "pr_line": None,
             }
         elif current is not None:
-            pr = PR_RE.match(line)
-            if pr:
-                current["pr"] = int(pr.group(1))
-                current["pr_line"] = line_no
+            pr_line = PR_TEXT_RE.match(line)
+            if pr_line:
+                pr = pr_from_text(pr_line.group(1))
+                if pr is not None:
+                    current["pr"] = pr
+                    current["pr_line"] = line_no
 
     if current is not None:
         entries.append(current)
@@ -117,11 +138,18 @@ def main() -> int:
             print(f"  - {failure}", file=sys.stderr)
         return 1
 
-    print(
-        "claim transition log check passed: "
-        f"{len(entries)} entries; all entries dated on/after "
-        f"{REQUIRED_FROM.isoformat()} have numeric PR links"
-    )
+    if warnings:
+        print(
+            "claim transition log check passed: "
+            f"{len(entries)} entries; all entries dated on/after "
+            f"{REQUIRED_FROM.isoformat()} have numeric PR links; "
+            f"{len(warnings)} historical missing link(s) are warnings"
+        )
+    else:
+        print(
+            "claim transition log check passed: "
+            f"{len(entries)} entries; all entries carry numeric PR links"
+        )
     return 0
 
 
