@@ -301,29 +301,51 @@ verify-formal-proofs:
 audit-ready-check:
 	@cd proofs && lake build LeanFormalization Specification Refinement
 	@python3 scripts/check_refinement.py --lean proofs/Specification/System.lean --go internal/
+	@python3 scripts/ci/lint_formal_proof_claims.py --repo-root .
 	@python3 scripts/ci/check_theorem_runtime_consistency.py
 	@python3 scripts/ci/check_claim_transition_log.py
 	@python3 scripts/ci/check_refinement_coverage.py --base-ref HEAD --fail-on-unmapped
 	@python3 scripts/ci/check_claim_scope_citations.py
+	@python3 scripts/ci/check_claim_counts.py
+	@python3 tests/scripts/ci/test_verify_audit_bundle.py
 	@echo "audit-ready-check: PASS"
 
-# One-command audit bundle for external reviewers: scope doc + top-4 Lean files +
-# corresponding Go files + axiom list + how-to-rebuild guide.
+# One-command audit bundle for external reviewers: scope doc, transition log,
+# key Lean bridges, corresponding Go files, gate scripts, and a SHA-256 manifest.
 audit-bundle:
-	@rm -rf /tmp/audit-bundle && mkdir -p /tmp/audit-bundle/lean /tmp/audit-bundle/go /tmp/audit-bundle/docs
+	@rm -rf /tmp/audit-bundle && mkdir -p /tmp/audit-bundle/lean /tmp/audit-bundle/go /tmp/audit-bundle/scripts /tmp/audit-bundle/scripts/ci /tmp/audit-bundle/tests/scripts/ci /tmp/audit-bundle/docs
 	@cp docs/EXTERNAL_AUDIT_SCOPE.md /tmp/audit-bundle/docs/
-	@cp proofs/FORMAL_TRACEABILITY_MATRIX.md /tmp/audit-bundle/docs/ 2>/dev/null || true
+	@cp docs/COMMITTEE_SELECTION_AUDIT.md /tmp/audit-bundle/docs/ 2>/dev/null || true
+	@cp docs/FORMAL_CLAIM_BOUNDARY.md /tmp/audit-bundle/docs/ 2>/dev/null || true
+	@cp proofs/FORMAL_TRACEABILITY_MATRIX.md /tmp/audit-bundle/docs/
+	@cp proofs/CLAIM_TRANSITIONS.md /tmp/audit-bundle/docs/
 	@for f in DiscreteLogReduction Theorem1BFT Theorem5Cryptography; do \
 	  cp proofs/LeanFormalization/$$f.lean /tmp/audit-bundle/lean/ 2>/dev/null || true; \
 	done
 	@cp proofs/Refinement/MultiKrum.lean /tmp/audit-bundle/lean/ 2>/dev/null || true
-	@cp internal/multikrum/*.go /tmp/audit-bundle/go/ 2>/dev/null || true
+	@cp proofs/Refinement/RDPAccountant.lean /tmp/audit-bundle/lean/ 2>/dev/null || true
+	@cp proofs/Refinement/Ledger.lean /tmp/audit-bundle/lean/ 2>/dev/null || true
+	@cp proofs/Refinement/ZKCircuit.lean /tmp/audit-bundle/lean/ 2>/dev/null || true
+	@cp internal/multikrum.go /tmp/audit-bundle/go/ 2>/dev/null || true
+	@cp internal/rdp_accountant.go /tmp/audit-bundle/go/ 2>/dev/null || true
+	@cp internal/token/ledger.go /tmp/audit-bundle/go/ 2>/dev/null || true
 	@cp internal/zksnark_verifier.go /tmp/audit-bundle/go/ 2>/dev/null || true
+	@cp internal/hbft/simulator.go internal/hbft/statcheck.go internal/hbft/adversary.go internal/hbft/committee.go /tmp/audit-bundle/go/ 2>/dev/null || true
+	@cp scripts/check_refinement.py /tmp/audit-bundle/scripts/
+	@cp scripts/ci/check_refinement_coverage.py /tmp/audit-bundle/scripts/ci/
+	@cp scripts/ci/check_claim_scope_citations.py /tmp/audit-bundle/scripts/ci/
+	@cp scripts/ci/check_claim_transition_log.py /tmp/audit-bundle/scripts/ci/
+	@cp scripts/ci/lint_formal_proof_claims.py /tmp/audit-bundle/scripts/ci/
+	@cp scripts/ci/verify_audit_bundle.py /tmp/audit-bundle/scripts/ci/
+	@cp tests/scripts/ci/test_check_refinement_manifest.py /tmp/audit-bundle/tests/scripts/ci/ 2>/dev/null || true
 	@echo "Audit bundle contents:" > /tmp/audit-bundle/README.md
-	@echo "1. Read docs/EXTERNAL_AUDIT_SCOPE.md for scope and axiom list." >> /tmp/audit-bundle/README.md
-	@echo "2. Rebuild Lean: cd proofs && lake build LeanFormalization" >> /tmp/audit-bundle/README.md
-	@echo "3. Run Go tests: go test ./..." >> /tmp/audit-bundle/README.md
-	@echo "4. Axioms are listed in docs/EXTERNAL_AUDIT_SCOPE.md section 6." >> /tmp/audit-bundle/README.md
+	@echo "1. Read docs/EXTERNAL_AUDIT_SCOPE.md for scope and known limitations." >> /tmp/audit-bundle/README.md
+	@echo "2. Verify the bundle: python3 scripts/ci/verify_audit_bundle.py --bundle /tmp/audit-bundle" >> /tmp/audit-bundle/README.md
+	@echo "3. Rebuild Lean in the full repo: cd proofs && lake build LeanFormalization Specification Refinement" >> /tmp/audit-bundle/README.md
+	@echo "4. Run the drift gate: python3 scripts/check_refinement.py --lean proofs/Specification/System.lean --go internal/" >> /tmp/audit-bundle/README.md
+	@echo "5. The bundle is a curated review sample, not a standalone build." >> /tmp/audit-bundle/README.md
+	@cd /tmp/audit-bundle && find . -type f ! -name BUNDLE_MANIFEST.sha256 -print0 | sort -z | xargs -0 sha256sum > BUNDLE_MANIFEST.sha256
+	@python3 scripts/ci/verify_audit_bundle.py --bundle /tmp/audit-bundle
 	@tar -czf audit-bundle.tar.gz -C /tmp audit-bundle
 	@echo "audit-bundle: created audit-bundle.tar.gz"
 

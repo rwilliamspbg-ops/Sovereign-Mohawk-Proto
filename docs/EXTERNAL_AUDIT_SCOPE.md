@@ -25,6 +25,21 @@ python3 scripts/ci/check_theorem_runtime_consistency.py
 
 CI reproduces the same checks on every PR (`verify-lean-formalization`,
 `verify-lean-formalizations`, `proof-traceability`, `proof-quality-checks`).
+The audit-ready target also runs the vacuous-theorem lint, the claim-count
+check, and the refinement-symbol manifest test, in addition to the gates above.
+
+### Audit bundle verification
+
+`make audit-bundle` writes `BUNDLE_MANIFEST.sha256` and runs
+`scripts/ci/verify_audit_bundle.py` before archiving. To verify an existing
+bundle:
+
+```bash
+python3 scripts/ci/verify_audit_bundle.py --bundle /path/to/bundle
+```
+
+It checks the required file set and every SHA-256 entry; a missing file,
+tampered byte, or orphan manifest entry exits nonzero.
 
 ### 1.1 Review in under 30 minutes
 
