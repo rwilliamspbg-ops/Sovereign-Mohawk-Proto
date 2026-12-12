@@ -337,7 +337,7 @@ audit-bundle:
 	@cp scripts/ci/check_claim_transition_log.py /tmp/audit-bundle/scripts/ci/
 	@cp scripts/ci/lint_formal_proof_claims.py /tmp/audit-bundle/scripts/ci/
 	@cp scripts/ci/verify_audit_bundle.py /tmp/audit-bundle/scripts/ci/
-	@cp tests/scripts/ci/test_check_refinement_manifest.py /tmp/audit-bundle/tests/scripts/ci/
+	@cp tests/scripts/ci/test_check_refinement_manifest.py /tmp/audit-bundle/tests/scripts/ci/ 2>/dev/null || true
 	@echo "Audit bundle contents:" > /tmp/audit-bundle/README.md
 	@echo "1. Read docs/EXTERNAL_AUDIT_SCOPE.md for scope and known limitations." >> /tmp/audit-bundle/README.md
 	@echo "2. Verify the bundle: python3 scripts/ci/verify_audit_bundle.py --bundle /tmp/audit-bundle" >> /tmp/audit-bundle/README.md
