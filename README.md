@@ -458,6 +458,10 @@ Watch the short walkthrough showing MOHAWK orchestration + PySyft-style FL flow:
   [proofs/FORMAL_TRACEABILITY_MATRIX.md](proofs/FORMAL_TRACEABILITY_MATRIX.md)
   row 1, and read its Notes column: the Go↔Lean correspondence is empirical,
   not a machine-checked cross-language equality.
+  Committee assignment is not a production path: the only in-tree assignment is a
+  deterministic, seeded PCG shuffle in `internal/hbft/simulator.go`, used only by
+  tests. The Chernoff repair is an i.i.d. idealization, not a runtime guarantee; see
+  [docs/COMMITTEE_SELECTION_AUDIT.md](docs/COMMITTEE_SELECTION_AUDIT.md).
   A full walkthrough is in [docs/NEGATIVE_RESULT_HIERARCHICAL_KRUM.md](docs/NEGATIVE_RESULT_HIERARCHICAL_KRUM.md).
 * 🐌 **Straggler Resilience:** redundancy/liveness guard claims are tracked in [internal/stragglers.md](internal/stragglers.md) and formalized as surrogate checks in [proofs/LeanFormalization/Theorem4Liveness.lean](proofs/LeanFormalization/Theorem4Liveness.lean).
 * ✅ **Circuit-bound verifier (not "instant"):** the per-update Groth16 verifier in [`internal/zkweight_circuit.go`](internal/zkweight_circuit.go) binds the model hashes, dataset commitment, norm bound, DP epsilon and update hash in a `WeightStatement`; its VK is compiled from a real R1CS. The legacy `genesisVK` verifier is a **placeholder** — a fixed pairing identity with no circuit — and is not evidence of verifiability. Cost model tracked in [proofs/cryptography.md](proofs/cryptography.md) and [proofs/LeanFormalization/Theorem5Cryptography.lean](proofs/LeanFormalization/Theorem5Cryptography.lean); measured 1.703 ms verify / 55.5 ms prove ([results/zk/weight-proof-latest.json](results/zk/weight-proof-latest.json)). Setup provenance is `single_party_dev` (in-process simulation, no real trusted setup ceremony); production mode fails closed.
