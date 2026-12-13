@@ -42,6 +42,7 @@ import LeanFormalization.SchnorrUF_CMAWithOracle
 import LeanFormalization.Ed25519UF_CMASecurity
 import LeanFormalization.CanonicalCapstoneInPlace
 import LeanFormalization.RenyiDivergenceMeasure
+import LeanFormalization.GaussianMechanism
 import LeanFormalization.RenyiDivergenceCompose
 import LeanFormalization.RenyiDivergenceBoundedRO
 import LeanFormalization.RenyiDivergenceAdaptiveRO
