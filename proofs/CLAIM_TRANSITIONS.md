@@ -448,3 +448,25 @@ the evidence supports, and the generated boundary moves the row from `What is pr
 demotion of a label, not of a theorem.
 
 - **PR:** #527
+
+### 2026-12-13 -- Row 50 (Gaussian mechanism): new row
+
+`(new row)` -> `fully_formalized (mechanism layer: the RDP guarantee, calibration, the attained bound and the sensitivity control); the Go pipeline is NOT refined`
+
+Adds `LeanFormalization/GaussianMechanism.lean`. The formalization previously held the Gaussian
+mechanism's algebra -- the completed-square integral, the scalar divergence, the diagonal
+multivariate extension, the `(epsilon, delta)` bracket -- but no mechanism: nothing modelled
+releasing `q x + Z` with `Z ~ N(0, sigma^2)`, and nothing connected a query's sensitivity to the
+divergence. The new row supplies the general-mean divergence
+(`gaussianRDPBound_measure_general`, with row 34's `gaussianRDPBound_measure` recovered as the
+`m1 = 0` case), the mechanism guarantee `D_alpha(M(x) || M(x')) <= alpha*Delta^2/(2*sigma^2)` for
+adjacent inputs, the calibration form, a witness that the bound is attained at `Delta = 1`,
+`sigma = 1`, `alpha = 2`, and a machine-checked negative control showing the sensitivity
+hypothesis is load-bearing. **Scope is not widened:** this is the distributional model over the
+reals with a scalar query, the Go implementation in `internal/dpmechanism` is NOT refined (that
+correspondence is empirical and the package remains an acknowledged open gap in the
+refinement-coverage manifest), the `(epsilon, delta)` conversion is row 39's rational bracket
+rather than an exact theorem, and composition is row 35. Sensitivity is an integrator input, not
+derived from a clipping norm.
+
+- **PR:** #529
