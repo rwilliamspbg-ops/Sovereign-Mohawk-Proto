@@ -94,8 +94,10 @@ def main() -> int:
         failures.append(f"open-gap and non-refinement sets overlap: {sorted(overlap)}")
 
     # 7. --audit must name the gaps rather than print a bare all-clear.
+    # `--base-ref HEAD --head-ref HEAD` keeps this hermetic: the CI Lean job does
+    # not fetch origin/main, and the audit must not depend on a remote ref.
     proc = subprocess.run(
-        ["python3", str(SCRIPT), "--audit"],
+        ["python3", str(SCRIPT), "--audit", "--base-ref", "HEAD", "--head-ref", "HEAD"],
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
@@ -110,13 +112,38 @@ def main() -> int:
 
     # 8. --fail-on-open-gaps fails while those gaps exist.
     proc = subprocess.run(
-        ["python3", str(SCRIPT), "--fail-on-open-gaps"],
+        [
+            "python3",
+            str(SCRIPT),
+            "--fail-on-open-gaps",
+            "--base-ref",
+            "HEAD",
+            "--head-ref",
+            "HEAD",
+        ],
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
     )
     if proc.returncode != 1:
         failures.append(f"--fail-on-open-gaps exited {proc.returncode}, expected 1")
+
+    # 9. --audit must survive an unresolvable base ref: a tree audit is not a diff.
+    #    This is the exact CI failure mode (verify-proofs.yml never fetches
+    #    origin/main), and it used to abort with a traceback.
+    proc = subprocess.run(
+        ["python3", str(SCRIPT), "--audit", "--base-ref", "origin/definitely-missing"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0:
+        failures.append(
+            f"--audit with an unresolvable base ref exited {proc.returncode}, expected 0 "
+            f"(stderr: {proc.stderr.strip()[:200]})"
+        )
+    if "ACKNOWLEDGED OPEN GAPS" not in proc.stdout:
+        failures.append("--audit with an unresolvable base ref did not print the gap report")
 
     if failures:
         print("FAIL: refinement-coverage open-gap tests")

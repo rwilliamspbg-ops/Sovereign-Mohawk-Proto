@@ -364,19 +364,21 @@ def main() -> int:
         return 1
 
     unmapped, missing_evidence, open_gap_files, non_refinement_files = audit_tree()
-    changed = git_changed_files(args.base_ref, args.head_ref)
-    changed_unmapped, changed_missing, evidence_not_updated = check_changed(
-        changed, strict=args.strict
-    )
-    unmapped = sorted(set(unmapped) | set(changed_unmapped))
-    missing_evidence = sorted(set(missing_evidence) | set(changed_missing))
 
-    changed_open_gaps = sorted(
-        rel for rel in set(changed) if is_internal_go(rel) and classify(rel) == "open_gap"
-    )
-
-    ok = not unmapped and not missing_evidence and not evidence_not_updated
     if args.audit:
+        # A tree-level audit is a property of the working tree, not of a diff, so
+        # it must not require a resolvable base ref. It used to: `git diff
+        # origin/main HEAD` ran before this branch, so `--audit` died with a
+        # traceback in any job that had not fetched origin/main (the
+        # verify-proofs.yml Lean job does not) and outside a git checkout
+        # entirely. The diff is now best-effort and only annotates the report.
+        try:
+            changed = git_changed_files(args.base_ref, args.head_ref)
+        except RuntimeError:
+            changed = []
+        changed_open_gaps = sorted(
+            rel for rel in set(changed) if is_internal_go(rel) and classify(rel) == "open_gap"
+        )
         for rel in unmapped:
             print(f"unmapped: {rel}")
         for impl, ev in missing_evidence:
@@ -404,6 +406,18 @@ def main() -> int:
             )
         return 0
 
+    changed = git_changed_files(args.base_ref, args.head_ref)
+    changed_unmapped, changed_missing, evidence_not_updated = check_changed(
+        changed, strict=args.strict
+    )
+    unmapped = sorted(set(unmapped) | set(changed_unmapped))
+    missing_evidence = sorted(set(missing_evidence) | set(changed_missing))
+
+    changed_open_gaps = sorted(
+        rel for rel in set(changed) if is_internal_go(rel) and classify(rel) == "open_gap"
+    )
+
+    ok = not unmapped and not missing_evidence and not evidence_not_updated
     if args.json:
         print(
             json.dumps(
