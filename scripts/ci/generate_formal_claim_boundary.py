@@ -31,11 +31,22 @@ MATRIX_REL = "proofs/FORMAL_TRACEABILITY_MATRIX.md"
 CLAIMS_REL = "proofs/theorem_claims.json"
 OUTPUT_REL = "docs/FORMAL_CLAIM_BOUNDARY.md"
 
+# One entry per checked-in artifact. Kept in step with the artifacts themselves:
+# an entry whose figures no longer match its file is a claim defect, and
+# `--check` (wired into the required full-validation gate) now fails on any drift
+# between this list and the checked-in document.
 EVIDENCE_ARTIFACTS = [
     (
-        "WeightUpdateCircuit proof artifact",
+        "WeightUpdateCircuit proof artifact (legacy compatibility circuit)",
         "../results/zk/weight-proof-latest.json",
-        "real gnark Groth16 circuit (9569 constraints), measured prove/verify costs; not a knowledge-soundness proof",
+        "real gnark Groth16 circuit, 11165 constraints, 1.703 ms verify / 55.5 ms prove "
+        "(2026-12-01); not a knowledge-soundness proof",
+    ),
+    (
+        "WeightUpdateCircuitSeeded proof artifact (optional seeded circuit, PR #496)",
+        "../results/zk/weight-proof-seeded-latest.json",
+        "18341 constraints, 0.902 ms verify / 80.19 ms prove, ~131.7 s in-process development "
+        "setup (2026-12-03); not a knowledge-soundness proof and not a DP guarantee",
     ),
     (
         "Byzantine partition probe",

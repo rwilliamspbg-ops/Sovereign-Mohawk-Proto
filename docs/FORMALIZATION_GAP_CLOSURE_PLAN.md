@@ -246,9 +246,13 @@ rather than native `Float`.
 
 - **2026-11-07**: Gap 3 descent inequality fully derived (PR #281):
   `LeanFormalization/DescentInequalityFull.lean` proves
-  `descent_inequality_derived` from smoothness/convexity/variance/step-size
+  `descent_inequality_derived_ambient` from smoothness/convexity/variance/step-size
   assumptions (measurability of V and inner-product pull-out as explicit
-  hypotheses). All CI green.
+  hypotheses). All CI green. **(Correction 2026-12-13:** this entry originally
+  named `descent_inequality_derived`; the declaration in that module is
+  `descent_inequality_derived_ambient`. The name `descent_inequality_derived`
+  exists only in `LeanFormalization/DescentInequalityFiltered.lean`, which was
+  never imported by the root module, never compiled, and is now quarantined.)**
 
 All four gaps now have at least one machine-checked theorem (no `sorry`) in the
 corresponding module. The full measure-theoretic descent-inequality derivation

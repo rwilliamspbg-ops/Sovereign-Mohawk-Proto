@@ -17,6 +17,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Trace validators (RDPAccountant, HierarchicalBFT) verified on real traces.
 
 ## [Unreleased]
+
+### Fixed - Formal-verification claim surface and gate coverage
+
+- **Claim correction.** `docs/CLAIM_BOUNDARY_V1.md` §4 stated that the Lean development is
+  "axiom-free and sorry-free". It declares no `axiom` and uses no `sorry`, but eight
+  declarations in the checked build transitively depend on `Lean.ofReduceBool` through
+  `native_decide`. All eight are negative controls or IEEE-754 testbed lemmas and no
+  matrix-cited capstone carries the trust, so no claim is weakened; the sentence is now
+  precise and the declarations are enumerated (v1.3 amendment).
+- **New gate.** `scripts/ci/check_native_decide_trust.py` rejects `native_decide` outside a
+  documented per-file allowlist and runs `#print axioms` over every symbol the traceability
+  matrix cites, failing on any un-allowlisted `Lean.ofReduceBool` dependency. Wired into the
+  shared `lean-build-and-lint` composite action (so all three Lean workflows run it) and into
+  `make verify-formal-proofs` / `make audit-ready-check`. The existing placeholder scan cannot
+  see a compiler-generated axiom.
+- **Un-gated sources quarantined.** `LeanFormalization/AffinePointGroupLaws.lean` and
+  `LeanFormalization/DescentInequalityFiltered.lean` were never imported by the root module,
+  so Lake never compiled them, and both are in fact broken Lean (ten API-mismatch errors; an
+  unterminated comment). Moved to `proofs/quarantined/`. The matrix section that explained why
+  such files were previously thought to be built is corrected: Lake's default `.submodules`
+  glob resolves through the root module's import closure.
+- **Evidence made runnable.** `LeanFormalization/Ed25519Test.lean` held five assertion-free
+  `#eval` lines that no gate executed, yet eight matrix rows cited it as runtime evidence. It is
+  now a `main` runner that exits non-zero on failure, with a negative control, run via
+  `lake env lean --run`.
+- **Removed non-existent citations.** Matrix row 15's Notes described two machine-checked
+  `decide` counterexamples that were never declarations and whose statements are false against
+  the current `transferSpec`. Replaced with four real machine-checked witnesses of the guards
+  (`transferSpec_absent_receiver_creates_account`, `transferSpec_absent_receiver_conserves`,
+  `transferSpec_insufficient_balance_guard`, `transferSpec_insufficient_balance_noop`). Three
+  docstrings citing `DescentInequalityFull.descent_inequality_derived` now name the declaration
+  that module actually provides (`descent_inequality_derived_ambient`).
+- **Audit scaffolding removed.** 54 in-source `#print axioms` lines across 13 library modules
+  (they polluted the build log and gated nothing) are replaced by the new generated probe.
+- **Status taxonomy.** Matrix row 7's `Verified` (a label outside every other row's taxonomy,
+  and therefore unclassifiable and un-gated) becomes `empirically_verified_integration`.
+
 ### Security - Seeded ZK derivation fixed (see `docs/ZK_SEEDED_PRIVACY_ADVISORY.md`)
 - The seeded weight-update derivation was length-extendable: the public
   `SecretCommit = MiMC(ClientSecret)` was exactly the MiMC chaining state of the

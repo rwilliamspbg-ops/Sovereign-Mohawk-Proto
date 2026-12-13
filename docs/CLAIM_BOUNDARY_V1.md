@@ -1,6 +1,6 @@
 # Claim Boundary v1
 
-> **Frozen 2026-12-04; corrected 2026-12-04 (v1.1 legacy ZK figure; v1.2 seeded circuit).** The v1.1 correction changed the legacy ZK cost citation/numbers to the current `weight-proof-latest.json` (11,165 constraints; 1.703 ms verify / 55.5 ms prove). v1.2 adds the optional seeded `WeightUpdateCircuitSeeded` from PR #496: 18,341 constraints; 0.902 ms verify / 80.19 ms prove / ~131.7 s development setup (`results/zk/weight-proof-seeded-latest.json`). The 11,165 figures are the legacy compatibility circuit, not the only current circuit. No claim was strengthened. This is the authoritative claim surface for Sovereign
+> **Frozen 2026-12-04; corrected 2026-12-04 (v1.1 legacy ZK figure; v1.2 seeded circuit); amended 2026-12-13 (v1.3 toolchain-trust disclosure and v1.3 claim-surface corrections).** The v1.1 correction changed the legacy ZK cost citation/numbers to the current `weight-proof-latest.json` (11,165 constraints; 1.703 ms verify / 55.5 ms prove). v1.2 adds the optional seeded `WeightUpdateCircuitSeeded` from PR #496: 18,341 constraints; 0.902 ms verify / 80.19 ms prove / ~131.7 s development setup (`results/zk/weight-proof-seeded-latest.json`). The 11,165 figures are the legacy compatibility circuit, not the only current circuit. No claim was strengthened. This is the authoritative claim surface for Sovereign
 > Mohawk Proto. If any public document (README, SECURITY.md, website, paper,
 > badges, release notes, chat/attestation text) asserts something not supported
 > here, the conflicting text is out of scope and must be narrowed or removed.
@@ -73,8 +73,7 @@ This repository does **not** claim:
 
 ## 4. Standing assumptions (explicit hypotheses, not axioms)
 
-The Lean development is axiom-free and sorry-free, but the following are
-explicit hypotheses at their use sites: `FloatOrderLaws` (non-NaN total order),
+The Lean development declares **no** `axiom`, uses **no** `sorry`/`admit`, and carries **no** un-allowlisted `axiom` declaration; `scripts/ci/check_no_unsafe_placeholders.py` enforces all three and reports a clean scan. One narrower qualification is required for accuracy, because a **compiler-generated** axiom is invisible to that gate (see the v1.3 note below): eight declarations in the checked build transitively depend on `Lean.ofReduceBool` via `native_decide` -- `fixedWidth_addMul_false` and `fixedWidth_mulMul_false` (`CanonicalGroupLaws.lean`), `sha512Pad_112_bytes` (`SHA512.lean`, a module no claim cites), `unrestricted_lt_iff_uninhabited`, `float_signed_zero_mutual_le` and `float_signed_zero_distinct_bits` (`Refinement/MultiKrum.lean`), and `Refinement.SignedZeroFix.negZero_bits` with `Refinement.SignedZeroFix.old_le_antisymm_refuted` (`Refinement/SignedZeroFix.lean`). All eight are **negative controls or IEEE-754 testbed lemmas**; every matrix-cited capstone was probed with `#print axioms` and reports only `propext`, `Classical.choice` and `Quot.sound`. `scripts/ci/check_native_decide_trust.py` enforces that boundary. The following are explicit hypotheses at their use sites: `FloatOrderLaws` (non-NaN total order),
 `Fact (Nat.Prime q)`, `SchnorrDLHard`, and `Ed25519GroupLaws`. Model-level
 assumptions include i.i.d. Bernoulli committee assignment, clustering/separation
 models, a uniform-challenge random oracle, and the descent-lemma hypotheses.
@@ -104,3 +103,12 @@ silently discharged.
 - No document may reintroduce a vacuous, superseded, or stronger claim by
   omission. If a claim is retired, the retirement must be visible (superseded
   marker or deletion), not silently replaced.
+
+### v1.3 (2026-12-13) — toolchain-trust disclosure and claim-surface corrections
+
+Amendments in this version, all demotions or corrections; **no claim was strengthened**:
+
+1. §4: the unqualified sentence "the Lean development is axiom-free and sorry-free" is replaced by the precise statement, including the eight `native_decide`/`Lean.ofReduceBool` declarations (all negative controls or testbed lemmas). The old sentence was true of every matrix-cited capstone and false as written; the gate that should have caught the difference (`check_no_unsafe_placeholders.py`) greps for the `axiom` keyword and structurally cannot see a compiler-generated axiom. `scripts/ci/check_native_decide_trust.py` closes that hole.
+2. Matrix row 15 Notes: the cell previously described two machine-checked `decide` counterexamples (`transferSpec_absent_account_drops_value`, `transferSpec_permits_insufficient_balance`) that **do not exist as declarations** and whose statements are false against the current `transferSpec`. Replaced with the four machine-checked witnesses of the current guards.
+3. Matrix row 7 Status: `Verified` (outside the status taxonomy, so unclassifiable and un-gated) becomes `empirically_verified_integration`, which is what the row's evidence supports.
+4. Matrix "Quarantined Modules": two further files (`AffinePointGroupLaws.lean`, `DescentInequalityFiltered.lean`) were quarantined — both **never compiled** and both broken. The section's stated mechanism ("the default `lean_lib` glob covers every `.lean` file under the directory regardless of the import graph") was wrong and is corrected: Lake resolves the default glob through the root module's import closure.

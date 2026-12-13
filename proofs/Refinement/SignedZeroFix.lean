@@ -173,12 +173,3 @@ theorem old_le_antisymm_refuted
   exact hne (congrArg Float.toBits heq)
 
 end Refinement.SignedZeroFix
-
--- Axiom audit: the five new capstones plus the two negative controls.
-#print axioms Refinement.SignedZeroFix.IsMinIdx_unique_restricted
-#print axioms Refinement.SignedZeroFix.noNaNList_of_nonNegFiniteList
-#print axioms Refinement.SignedZeroFix.scoreList_nonNegFinite
-#print axioms Refinement.SignedZeroFix.testbed_unique_min_restricted
-#print axioms Refinement.SignedZeroFix.negZero_excluded_of_bits
-#print axioms Refinement.SignedZeroFix.negZero_bits
-#print axioms Refinement.SignedZeroFix.old_le_antisymm_refuted

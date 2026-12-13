@@ -497,6 +497,5 @@ theorem neighborScoreReal_eq_krumScore (g : α → E) (i : α) (k : ℕ)
         dsimp [d] at hTsum
         exact le_of_eq hTsum)
 
-#print axioms LeanFormalization.neighborScoreReal_eq_krumScore
 
 end LeanFormalization

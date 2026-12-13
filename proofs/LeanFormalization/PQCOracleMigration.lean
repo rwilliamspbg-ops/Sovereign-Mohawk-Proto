@@ -138,8 +138,5 @@ theorem blocks_unwitnessed_hijack_safety
     (blocks_unwitnessed_acceptance pqc oracle n m k ε h_secure hε auth queries msg sig
       hqueries hmsg hsig h_witness h_fresh)
 
-#print axioms blocks_unwitnessed_acceptance
-#print axioms blocks_unwitnessed_post_epoch_accept
-#print axioms blocks_unwitnessed_hijack_safety
 
 end LeanFormalization.PQCOracleMigration

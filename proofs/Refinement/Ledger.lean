@@ -20,27 +20,32 @@ account-id list has no duplicates (`Nodup`) and both `sender` and
 `receiver` already appear in it. Proved via composing two single-key sum
 lemmas (`sum_updateKey`), not asserted.
 
-## Two gaps found and pinned as concrete counterexamples, not closed
+## Input-acceptance guards: present and machine-checked
 
-1. **Absent accounts silently drop value.** If `sender` or `receiver` is
-   not already present in `s.balances`, `applyTransferEntry`'s `List.map`
-   leaves it untouched — no new entry is created, so the debit or credit
-   is silently lost rather than erroring. Go's `map[string]int64` has no
-   such failure mode: an absent key reads as its zero value and the
-   mutation always applies. `transferSpec_absent_account_drops_value` is a
-   concrete, machine-checked (`decide`) witness: transferring to a
-   nonexistent account id measurably changes total balance.
-2. **No balance-sufficiency check.** Go's `TransferWithControls` rejects
-   the transfer outright (`insufficient balance in %q`, verified in
-   `internal/token/ledger_lean_correspondence_test.go`) when
-   `l.balances[from] < amountUnits`. `transferSpec` has no analogous guard
-   at all — `transferSpec_permits_insufficient_balance` is a concrete
-   witness where a sender with balance `10` is "transferred" `50`,
-   producing balance `-40` rather than being rejected.
+`transferSpec` carries both guards Go's `TransferWithControls` has, and the
+section that previously recorded them as *open* gaps is superseded:
 
-Both are real, previously undocumented gaps between what the Lean spec
-permits and what Go's implementation actually allows — the Lean spec's
-accepted-input set is strictly larger than Go's, in both dimensions.
+1. **Absent accounts are created, not dropped.** `transferSpec` calls
+   `ensureAccount` for `sender` and `receiver` before mapping
+   `applyTransferEntry`, so a transfer naming an account id absent from
+   `s.balances` creates it at zero and applies the debit/credit -- the total is
+   conserved rather than the value silently vanishing. Witnesses:
+   `transferSpec_absent_receiver_creates_account` and
+   `transferSpec_absent_receiver_conserves`.
+2. **Insufficient balance is rejected.** `transferSpec` returns the state
+   unchanged when `balanceOf sender s.balances < amount`, matching Go's
+   `insufficient balance in %q` rejection. Witnesses:
+   `transferSpec_insufficient_balance_guard` and the general
+   `transferSpec_insufficient_balance_noop`.
+
+An earlier revision recorded the opposite: two gaps "pinned as concrete
+machine-checked (`decide`) counterexamples rather than closed", named
+`transferSpec_absent_account_drops_value` and
+`transferSpec_permits_insufficient_balance`. **Both names are removed.** After the
+guards landed neither statement is true, so neither is provable; citing them told
+a reader that machine-checked counterexamples existed when no such declarations
+did. The `decide` witnesses below are the honest replacement: they pin the
+*current* acceptance behaviour instead of a superseded defect.
 
 ## Go correspondence: exact match for the valid-transfer case
 
@@ -214,5 +219,33 @@ theorem transfer_impl_conserves_total
     rw [hsend]
     simp only [totalBalance_eq_sum]
     exact transferSum_conserves sender receiver amount h_ne s.balances h_nodup h_sender h_receiver
+
+/-- The absent-account path is closed: transferring to an account id that is not
+    present in `s.balances` creates it (via `ensureAccount`) and credits it,
+    rather than silently dropping the value. Replaces the removed
+    `transferSpec_absent_account_drops_value`, whose statement is no longer true. -/
+theorem transferSpec_absent_receiver_creates_account :
+    balanceOf 1 (transferSpec 0 1 10 ⟨[(0, 100)]⟩).balances = 10 := by decide
+
+/-- ... and the total is conserved across that account creation. -/
+theorem transferSpec_absent_receiver_conserves :
+    totalBalance (transferSpec 0 1 10 ⟨[(0, 100)]⟩).balances = 100 := by decide
+
+/-- The insufficient-balance path is closed: a sender holding `10` asked to
+    transfer `50` leaves the state unchanged, matching Go's rejection. Replaces
+    the removed `transferSpec_permits_insufficient_balance`. -/
+theorem transferSpec_insufficient_balance_guard :
+    balanceOf 0 (transferSpec 0 1 50 ⟨[(0, 10), (1, 0)]⟩).balances = 10 := by decide
+
+/-- General form of the insufficient-balance guard: the transfer is a no-op. -/
+theorem transferSpec_insufficient_balance_noop (sender receiver : Nat) (amount : Int)
+    (s : LedgerState) (hne : sender ≠ receiver) (hnn : ¬ amount < 0)
+    (h : balanceOf sender s.balances < amount) :
+    transferSpec sender receiver amount s = s := by
+  unfold transferSpec
+  rw [if_neg (by
+        rintro (h | h)
+        · exact hne h
+        · exact hnn h), if_pos h]
 
 end Refinement

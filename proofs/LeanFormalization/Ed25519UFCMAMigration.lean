@@ -139,8 +139,5 @@ theorem migrated_Ed25519_uf_cma_reject_all_excluded
   rw [heq] at hc
   exact UFCMA.reject_all_not_complete n m k sign hc
 
-#print axioms migrated_Ed25519_uf_cma
-#print axioms migrated_Ed25519_uf_cma_legacy
-#print axioms migrated_Ed25519_uf_cma_reject_all_excluded
 
 end LeanFormalization

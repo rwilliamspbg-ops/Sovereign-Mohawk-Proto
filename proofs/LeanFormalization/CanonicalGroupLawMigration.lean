@@ -181,10 +181,6 @@ theorem ed25519_two_equations_recover (hp : Fact (Nat.Prime dlL))
 
 /-! ### Axiom audits for the migrated capstones -/
 
-#print axioms LeanFormalization.CanonicalGroupLawMigration.verificationEquation_iff_ModEq_abstract
-#print axioms LeanFormalization.CanonicalGroupLawMigration.verificationEquation_iff_ModEq
-#print axioms LeanFormalization.CanonicalGroupLawMigration.ed25519Accept_iff_schnorrAccept
-#print axioms LeanFormalization.CanonicalGroupLawMigration.ed25519_two_equations_recover
 
 end CanonicalGroupLawMigration
 end LeanFormalization
