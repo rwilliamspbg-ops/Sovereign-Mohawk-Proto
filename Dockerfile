@@ -35,7 +35,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-w -s" -o aggregator ./cmd/aggre
 # bakes in 3.5.9-r0, which is affected by CVE-2026-95691, CVE-2026-95692,
 # CVE-2026-107496, CVE-2026-88822 and CVE-2026-88823. The fix ships only in
 # the rolling v3.24 package repository, so it must be pulled in explicitly.
-FROM alpine:3.24.4
+FROM alpine:3.25.0
 
 # Install runtime dependencies; --upgrade pulls the fixed OpenSSL revision
 # and the busybox CVE-2026-140044 fix (>=1.37.0-r32).
