@@ -300,8 +300,10 @@ def main() -> int:
 
     # --- 1. source scan -----------------------------------------------------
     src_violations, counts = scan_sources(proofs_root)
-    print(f"native_decide source scan: {sum(counts.values())} real occurrence(s) in "
-          f"{len(counts)} file(s)")
+    print(
+        f"native_decide source scan: {sum(counts.values())} real occurrence(s) in "
+        f"{len(counts)} file(s)"
+    )
     for rel, n in sorted(counts.items()):
         print(f"  allowlisted: {rel} ({n}x)")
     failures.extend(src_violations)
@@ -361,12 +363,16 @@ def main() -> int:
         trust.append((full, axioms))
 
     frac = len(resolved) / max(len(names), 1)
-    print(f"axiom probe: {len(resolved)}/{len(names)} cited symbols resolved "
-          f"({frac:.0%}); {len(unresolved_names)} unresolved; {len(trust)} un-allowlisted "
-          f"trust-carrying declaration(s)")
+    print(
+        f"axiom probe: {len(resolved)}/{len(names)} cited symbols resolved "
+        f"({frac:.0%}); {len(unresolved_names)} unresolved; {len(trust)} un-allowlisted "
+        f"trust-carrying declaration(s)"
+    )
     if unresolved_names:
-        print(f"  unresolved cited symbols (not errors -- the matrix may name a "
-              f"symbol in a module the probe does not open): {', '.join(unresolved_names)}")
+        print(
+            f"  unresolved cited symbols (not errors -- the matrix may name a "
+            f"symbol in a module the probe does not open): {', '.join(unresolved_names)}"
+        )
 
     if frac < args.min_resolved_fraction:
         failures.append(
