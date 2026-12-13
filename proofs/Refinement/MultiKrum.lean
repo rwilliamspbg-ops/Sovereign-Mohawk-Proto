@@ -1189,6 +1189,3 @@ theorem float_signed_zero_distinct_bits :
   native_decide
 
 end Refinement
-
-#print axioms Refinement.krumScore_eq_sum_k_nearest
-#print axioms Refinement.krumScore_minimizer_iff_kNearestSqDistSum

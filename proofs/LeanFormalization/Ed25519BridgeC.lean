@@ -242,12 +242,5 @@ lemma faithful_rejectAll_forces_reject (s : Ed25519Sig)
 
 /-! ## Axiom audits -/
 
-#print axioms bridgeDecodeSig_injective
-#print axioms bridgeDecodeMsg_injective
-#print axioms Ed25519_uf_cma
-#print axioms Ed25519_uf_cma_legacy
-#print axioms Ed25519_uf_cma_pqcUnforgeable
-#print axioms Ed25519_uf_cma_reject_all_excluded
-#print axioms faithful_rejectAll_forces_reject
 
 end LeanFormalization.Ed25519BridgeC

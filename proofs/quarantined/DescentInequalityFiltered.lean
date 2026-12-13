@@ -6,6 +6,28 @@ import LeanFormalization.Filtration
 import LeanFormalization.ConditionalExpectationGradient
 import LeanFormalization.DescentInequalityFull
 
+/-!
+# QUARANTINED (2026-12-13) -- does not compile (unterminated comment)
+
+Never imported by `proofs/LeanFormalization.lean`, so never compiled by
+`lake build`. An explicit build fails immediately:
+
+    lake build LeanFormalization.DescentInequalityFiltered
+    -> error: LeanFormalization/DescentInequalityFiltered.lean:123:21: unterminated comment
+
+This file is also the *only* definition site of the name
+`descent_inequality_derived`. Three other artifacts cite that name as living in
+`DescentInequalityFull.lean`, which declares `descent_inequality_derived_ambient`
+instead; those citations are corrected in the same change that moved this file
+here.
+
+Kept for the roadmap item it sketches: restating the ambient descent inequality
+over the round-`t` history sigma-algebra `f t` rather than the full sigma-algebra
+`m`, because the ambient form's `hunbias` hypothesis collapses to `g = grad f`
+almost surely, which `FullInfoCounterexample.lean` refutes. A future attempt
+should start from the mathematical statement, not from this draft.
+-/
+
 namespace LeanFormalization
 
 section FilteredDescent

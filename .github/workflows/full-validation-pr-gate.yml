@@ -85,6 +85,15 @@ jobs:
       - name: Build and lint Lean formal proofs
         uses: ./.github/actions/lean-build-and-lint
 
+      # docs/FORMAL_CLAIM_BOUNDARY.md is *generated* from the traceability
+      # matrix. It drifted from its generator once -- PR #508 hand-edited the
+      # generated file (updating the ZK evidence to the post-#496 figures)
+      # while the generator kept the old ones -- and nothing noticed, because
+      # --check existed but was wired into no workflow. This step makes that
+      # drift unmergeable. Re-run the generator after any matrix edit.
+      - name: Check the generated claim boundary matches its generator
+        run: python3 scripts/ci/generate_formal_claim_boundary.py --check
+
       - name: Validate formal report consistency and bundle integrity
         run: |
           chmod +x scripts/ci/generate_formal_proof_artifacts.sh scripts/ci/validate_formal_traceability.sh

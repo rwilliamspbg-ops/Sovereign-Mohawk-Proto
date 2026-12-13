@@ -17,7 +17,7 @@ This module removes that hypothesis and replaces it with a quantitative one.
 * `sgd_step_condexp_expand` — the conditional-expectation expansion of the SGD
   step, stated with **no** unbiasedness assumption: everything is in terms of
   the conditional mean `E[ĝ | ℱ]`. This is the part of
-  `DescentInequalityFull.descent_inequality_derived` that was already
+  `DescentInequalityFull.descent_inequality_derived_ambient` that was already
   unbiasedness-free, factored out as a standalone lemma.
 * `biased_descent_inequality` — the descent inequality under a **bias bound**
   `‖E[ĝ | ℱ] - ∇f(θ)‖² ≤ β²`:
@@ -65,7 +65,7 @@ variable (θstar : E) (θ g : Ω → E) (η : ℝ)
 
 /-- The conditional-expectation expansion of one SGD step, with **no**
     unbiasedness assumption. This is the unbiasedness-free content of
-    `DescentInequalityFull.descent_inequality_derived`, factored out. -/
+    `DescentInequalityFull.descent_inequality_derived_ambient`, factored out. -/
 lemma sgd_step_condexp_expand
     (hV_int : MeasureTheory.Integrable (fun ω => ‖θ ω - θstar‖ ^ 2) μ)
     (hinner_int : MeasureTheory.Integrable (fun ω => ⟪θ ω - θstar, g ω⟫) μ)
@@ -175,7 +175,7 @@ variable (η μsc L σ2 β : ℝ)
 
 set_option maxHeartbeats 800000 in
 /-- **Biased descent inequality.** Replaces the exact unbiasedness hypothesis
-    `E[ĝ | ℱ] = ∇f(θ)` of `DescentInequalityFull.descent_inequality_derived` by a
+    `E[ĝ | ℱ] = ∇f(θ)` of `DescentInequalityFull.descent_inequality_derived_ambient` by a
     bound `‖E[ĝ | ℱ] - ∇f(θ)‖² ≤ β²` on the conditional bias. The price is that
     the contraction weakens from `1 - ημsc` to `1 - ημsc/2`: Young's inequality
     splits the strong-convexity budget between the gradient term and the bias

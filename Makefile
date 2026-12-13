@@ -293,6 +293,8 @@ validate-formal-tooling-tests:
 verify-formal-proofs:
 	@cd proofs && lake build LeanFormalization Specification Refinement
 	@python3 scripts/ci/lint_formal_proof_claims.py --repo-root .
+	@python3 scripts/ci/check_native_decide_trust.py
+	@python3 scripts/ci/generate_formal_claim_boundary.py --check
 	@python3 scripts/ci/check_claim_transition_log.py
 	@python3 scripts/ci/check_refinement_coverage.py --base-ref HEAD --fail-on-unmapped
 	@python3 scripts/ci/check_claim_scope_citations.py
@@ -302,6 +304,8 @@ audit-ready-check:
 	@cd proofs && lake build LeanFormalization Specification Refinement
 	@python3 scripts/check_refinement.py --lean proofs/Specification/System.lean --go internal/
 	@python3 scripts/ci/lint_formal_proof_claims.py --repo-root .
+	@python3 scripts/ci/check_native_decide_trust.py
+	@python3 scripts/ci/generate_formal_claim_boundary.py --check
 	@python3 scripts/ci/check_theorem_runtime_consistency.py
 	@python3 scripts/ci/check_claim_transition_log.py
 	@python3 scripts/ci/check_refinement_coverage.py --base-ref HEAD --fail-on-unmapped

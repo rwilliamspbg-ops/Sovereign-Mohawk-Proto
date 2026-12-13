@@ -432,3 +432,19 @@ Row 49 previously recorded that the production `WeightUpdateCircuitSeeded` had n
 The derivation in this entry is PR #493 as merged. The seeded length-extension break was repaired by PR #496 (2026-12-03), which changed the derivation to the tagged/secret-last form and updated row 49's Notes; the matrix Status did not change on that repair.
 
 - **PR:** #493
+
+### 2026-12-13 -- Row 7 (Flower-compatible client training): status label moved into the taxonomy
+
+`Verified` -> `empirically_verified_integration`
+
+Row 7 carried the Status string `Verified`, which appears in no other row and is not part of the
+repository's status taxonomy. Because the boundary generator classifies rows by keyword-matching
+their Status/Notes cells, the label made the row count as a machine-checked core in
+`docs/FORMAL_CLAIM_BOUNDARY.md` even though the row's own evidence is an SDK/integration test
+suite and no Lean module models the Flower client or strategy bridge. The status now says what
+the evidence supports, and the generated boundary moves the row from `What is proved` to
+`What is only tested` (40 -> 39 machine-checked-core rows). The assurance row in
+`docs/AUDIT_ASSURANCE_STATUS.md` is updated to the same count. No proof changed; this is a
+demotion of a label, not of a theorem.
+
+- **PR:** #527

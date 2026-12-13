@@ -29,6 +29,5 @@ theorem successProbability_le_forking_plus_hardness_at (f : SchnorrAdversary q)
   -- `successProbability_le_of_dl_hard`; this alias keeps the descriptive name.
   exact successProbability_le_of_dl_hard q t f pk ε hε hHard
 
-#print axioms successProbability_le_forking_plus_hardness_at
 
 end LeanFormalization

@@ -3,7 +3,9 @@ description: >
   Installs elan, restores/saves the Lean/Lake build cache, builds the
   LeanFormalization/Specification/Refinement lean_lib targets, and runs the
   vacuous/misleading-theorem lint (scripts/ci/lint_formal_proof_claims.py),
-  and rejects unsafe placeholders (admit/sorry/un-allowlisted axiom).
+  rejects unsafe placeholders (admit/sorry/un-allowlisted axiom), and rejects
+  native_decide/Lean.ofReduceBool toolchain trust outside a documented
+  allowlist (scripts/ci/check_native_decide_trust.py).
   Shared by every workflow that runs the real Lean verification gate
   (full-validation-pr-gate.yml, verify-proofs.yml, verify-formal-proofs.yml)
   so this logic lives in one place instead of three near-identical copies
@@ -74,6 +76,16 @@ runs:
     - name: Reject unsafe formal proof placeholders (admit/sorry/axiom)
       shell: bash
       run: python3 scripts/ci/check_no_unsafe_placeholders.py
+
+    # `native_decide` compiles to a generated axiom (`Lean.ofReduceBool`),
+    # which the placeholder scan above cannot see: it greps for the `axiom`
+    # keyword, and the generated axiom has none. This step runs the only
+    # reliable readout, `#print axioms`, over every symbol the traceability
+    # matrix cites. It must run after the build above (it reads the .olean
+    # cache) and needs `lake` on PATH, which the elan step above provides.
+    - name: Reject native_decide toolchain trust outside the allowlist
+      shell: bash
+      run: python3 scripts/ci/check_native_decide_trust.py
 
     - name: Cleanup transient Mathlib cache
       if: always()

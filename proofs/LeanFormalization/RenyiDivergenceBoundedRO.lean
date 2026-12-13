@@ -262,8 +262,12 @@ theorem roForkProb_ge (qH : ℕ) (hqH : qH ≠ 0) [Nonempty Tape]
   exact hcard
 
 
-/-- The concrete accepting set used by the negative control. -/
-private def naiveQ3 : Finset (Fin 3 → Bool) :=
+/-- The concrete accepting set used by the negative control.
+
+    Not `private`: the traceability matrix cites this name as a key symbol, and a
+    `private` declaration cannot be probed by `#print axioms` from outside its
+    module, so the citation was unverifiable. -/
+def naiveQ3 : Finset (Fin 3 → Bool) :=
   Finset.univ.filter (fun a : Fin 3 → Bool =>
     a = ![false, false, false] ∨ a = ![false, true, true] ∨ a = ![true, false, true])
 

@@ -6,6 +6,35 @@ import LeanFormalization.MontgomeryEdwardsAdditionCompat
 import LeanFormalization.Ed25519FieldBridge
 
 /-!
+# QUARANTINED (2026-12-13) -- does not compile; not part of any claim
+
+This module was written for the "#469 track 2" group-law wiring but was never
+imported by `proofs/LeanFormalization.lean`, so it was never compiled. Lake's
+default `lean_lib` glob follows the **root module's import closure**, not the
+directory listing, so an un-imported file under `LeanFormalization/` has no
+`.olean` at all. An explicit build confirms it has never type-checked:
+
+    lake build LeanFormalization.AffinePointGroupLaws
+    -> 10 errors, including:
+       * `dlL` is not in scope -- that abbreviation lives in
+         `LeanFormalization/DiscreteLogReduction.lean`, which this file does not
+         import (the curve modules use `ed25519L`);
+       * `affineAdd_associative_of_complete` is applied to `AffineAssocConditions`
+         fields positionally, but its real signature binds them in a different
+         order;
+       * `affineScalarMulImpl_addMul_of_laws` expects a *plain* associativity
+         hypothesis, not the `AffineAssocConditions`-guarded one passed here;
+       * `Nat.add_lt_add'` does not exist at this Mathlib pin.
+
+Kept (rather than deleted) because the intent is a real roadmap item: wiring the
+concrete `AffinePoint` group instance into `CanonicalGroupLaws` so that
+`Ed25519GroupLaws` (matrix rows 26/33/45) could eventually be discharged instead
+of assumed. Treat it as a stale sketch, not a starting point -- note that even a
+repaired version would not close the unconditional group law, because the twenty
+`AffineAssocConditions` residuals are *assumed* here, not discharged.
+-/
+
+/-!
 # Concrete Edwards group instance for `AffinePoint` (#469, track 2)
 
 This module packages the concrete `affineAdd` Edwards group instance for

@@ -8,7 +8,7 @@ Reading order: this boundary → [traceability matrix](../proofs/FORMAL_TRACEABI
 
 ## What is proved
 
-40 of 49 rows carry a machine-checked core recorded in the matrix Status cell (Lean theorem, proved bound, derived identity, or closed refinement):
+39 of 49 rows carry a machine-checked core recorded in the matrix Status cell (Lean theorem, proved bound, derived identity, or closed refinement):
 
 - Row 1 — Single-tier 5/9 Byzantine guard; hierarchical composition disproved (machine-checked counterexa… — `fully_formalized (single-tier arithmetic guard and machine-checked disp…`
 - Row 2 — Integer composition surrogate for a 4-tier privacy-budget profile; the scalar Gaussian RDP boun… — `gaussian_rdp_derived; the integer/rational additive ledger remains a su…`
@@ -16,7 +16,6 @@ Reading order: this boundary → [traceability matrix](../proofs/FORMAL_TRACEABI
 - Row 4 — Redundancy/dropout surrogate exceeds configured liveness guards for concrete profiles — `model_verified`
 - Row 5 — Constant proof-size and verifier-cost model is scale-invariant — `model_verified`
 - Row 6 — Surrogate convergence envelope decreases with rounds and grows with heterogeneity (with real-va… — `measure_theoretic_verified (Gaps 1-3 scaffolding)`
-- Row 7 — Flower-compatible client training preserves Mohawk compression, proof-envelope generation, and… — `Verified`
 - Row 8 — PQC migration continuity requires dual signatures across cutover phases — `Phase 4 model`
 - Row 9 — Legacy-only migration cannot satisfy post-cutover non-hijack policy — `Phase 4 model`
 - Row 10 — Chernoff-style probabilistic liveness extension closes the failure-probability gap — `Phase 3b model; redundancy-copy formula now measure-theoretically groun…`
@@ -53,7 +52,7 @@ Reading order: this boundary → [traceability matrix](../proofs/FORMAL_TRACEABI
 
 ## What is assumed
 
-32 rows rest on an explicit hypothesis or model assumption the proof consumes rather than discharges. The named standing assumptions visible in the matrix are:
+33 rows rest on an explicit hypothesis or model assumption the proof consumes rather than discharges. The named standing assumptions visible in the matrix are:
 
 - `FloatOrderLaws` — matrix row(s) 12
 - `Fact (Nat.Prime q)` — matrix row(s) 23, 25, 38
@@ -69,6 +68,7 @@ Rows with an assumed or conditional guarantee:
 - Row 9 — Legacy-only migration cannot satisfy post-cutover non-hijack policy — witnessed acceptance
 - Row 11 — Real-valued convergence envelope preserves the runtime guard while refining the proof model — conditional on invariants
 - Row 12 — Lean Krum spec matches Go's `MultiKrumSelect`/`MultiKrumAggregate`, including its `n > 2f+2` sa… — FloatOrderLaws; assumption; explicit hypothesis
+- Row 15 — Lean ledger spec (`transferSpec`) conserves total balance for valid transfers exactly matching… — assumed
 - Row 16 — Multi-Krum aggregated SGD converges almost surely to the optimum under a Robbins–Monro diminish… — unbiasedness
 - Row 17 — Corrected deterministic composition for hierarchical Multi-Krum, and a probabilistic bound on t… — clustering/separation model; i.i.d. model; conditional on invariants; not proved / not uncondit…
 - Row 18 — A proper reduction for the Schnorr/Ed25519 identification protocol: special soundness (key extr… — explicit hypothesis
@@ -97,8 +97,9 @@ Rows with an assumed or conditional guarantee:
 
 ## What is only tested
 
-7 rows justify their cross-language claim by empirical testing or a by-definition / by-inspection correspondence, not by a machine-checked equality against the Go runtime:
+8 rows justify their cross-language claim by empirical testing or a by-definition / by-inspection correspondence, not by a machine-checked equality against the Go runtime:
 
+- Row 7 — Flower-compatible client training preserves Mohawk compression, proof-envelope generation, and… — `empirically_verified_integration`
 - Row 12 — Lean Krum spec matches Go's `MultiKrumSelect`/`MultiKrumAggregate`, including its `n > 2f+2` sa… — `empirically_verified_general_m; precondition_envelope_closed`
 - Row 13 — Lean RDP accountant spec (`composeRDP`/`rdpAccountant`) matches Go's `RDPAccountant` additive l… — `empirically_verified_ledger; conversion_bound_closed_via_computable_san…`
 - Row 14 — Naive (uncompressed) hierarchical-round byte count is exactly `dimension * (n+1) * 4`, grounded… — `fixed_vacuous_stub; formula_level_correspondence_only`
@@ -113,7 +114,8 @@ Checked-in artifacts behind the empirical and cost claims above. These are repos
 
 Probe artifacts are point-in-time captures from 2026-08-10 and are not re-measured by CI.
 
-- WeightUpdateCircuit proof artifacts: [`../results/zk/weight-proof-latest.json`](../results/zk/weight-proof-latest.json) (legacy compatibility circuit, 11165 constraints) and [`../results/zk/weight-proof-seeded-latest.json`](../results/zk/weight-proof-seeded-latest.json) (optional seeded circuit, 18341 constraints; PR #496) — real gnark Groth16 circuits, measured prove/verify costs; not knowledge-soundness proofs
+- WeightUpdateCircuit proof artifact (legacy compatibility circuit): [`../results/zk/weight-proof-latest.json`](../results/zk/weight-proof-latest.json) — real gnark Groth16 circuit, 11165 constraints, 1.703 ms verify / 55.5 ms prove (2026-12-01); not a knowledge-soundness proof
+- WeightUpdateCircuitSeeded proof artifact (optional seeded circuit, PR #496): [`../results/zk/weight-proof-seeded-latest.json`](../results/zk/weight-proof-seeded-latest.json) — 18341 constraints, 0.902 ms verify / 80.19 ms prove, ~131.7 s in-process development setup (2026-12-03); not a knowledge-soundness proof and not a DP guarantee
 - Byzantine partition probe: [`../results/go-live/evidence/partition_probe_2026-08-10.json`](../results/go-live/evidence/partition_probe_2026-08-10.json) — empirical BFT partition evidence, not a machine-checked claim
 - Transport congestion probe: [`../results/go-live/evidence/transport_congestion_probe_2026-08-10.json`](../results/go-live/evidence/transport_congestion_probe_2026-08-10.json) — empirical transport impairment evidence
 - Transport delay probe: [`../results/go-live/evidence/transport_delay_probe_2026-08-10.json`](../results/go-live/evidence/transport_delay_probe_2026-08-10.json) — empirical transport impairment evidence

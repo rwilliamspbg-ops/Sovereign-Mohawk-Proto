@@ -124,9 +124,3 @@ theorem migrated_ed25519_fork_recovers
 end LeanFormalization
 
 /-! ### Axiom audit for the in-place replacement theorems -/
-#print axioms LeanFormalization.migrated_ed25519Accept_iff_schnorrAccept
-#print axioms LeanFormalization.migrated_schnorrAccept_at
-#print axioms LeanFormalization.migrated_ed25519Forges_iff_ufcmaForges
-#print axioms LeanFormalization.migrated_ed25519SuccessProbability_eq
-#print axioms LeanFormalization.migrated_ed25519_ufcma_security
-#print axioms LeanFormalization.migrated_ed25519_fork_recovers

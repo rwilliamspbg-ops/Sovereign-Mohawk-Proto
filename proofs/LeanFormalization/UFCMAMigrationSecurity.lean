@@ -217,11 +217,5 @@ theorem ufcma_epsilon_lt_one_is_load_bearing (n m k : Nat) :
 
 /-! ## Axiom audits (capstones and the composition lemma) -/
 
-#print axioms constForgeryAdversary_winProb
-#print axioms ufcma_no_valid_sig_for_unqueried
-#print axioms migrated_rejectAll_not_ufcma
-#print axioms ufcma_blocks_unwitnessed_acceptance
-#print axioms ufcma_blocks_unwitnessed_post_epoch_accept
-#print axioms ufcma_blocks_unwitnessed_hijack_safety
 
 end LeanFormalization.UFCMA

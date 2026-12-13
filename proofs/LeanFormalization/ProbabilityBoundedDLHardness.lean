@@ -332,7 +332,5 @@ theorem success_card_le_of_dl_hard (t : ℕ) (ε : ℚ)
   rw [hprob] at hHard
   linarith
 
-#print axioms dlp_hardness_nonvacuous
-#print axioms forger_success_le_forking_plus_hardness
 
 end LeanFormalization

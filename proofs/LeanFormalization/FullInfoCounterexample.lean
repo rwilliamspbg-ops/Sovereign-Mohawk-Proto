@@ -115,11 +115,6 @@ theorem no_full_info_unbias_for_const_gradient (θ : Bool → ℝ) (grad : ℝ �
     rw [hb, hconst b]
   exact top_hunbias_contradiction 0 hunbias0
 
-#print axioms gsign_weighted_sum_zero
-#print axioms integral_gsign_zero
-#print axioms condExp_top_gsign
-#print axioms top_hunbias_contradiction
-#print axioms no_full_info_unbias_for_const_gradient
 
 end
 end LeanFormalization
