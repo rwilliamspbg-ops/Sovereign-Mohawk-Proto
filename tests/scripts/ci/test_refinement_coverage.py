@@ -48,11 +48,23 @@ def test_manifest_paths_exist() -> None:
 
 def test_all_internal_go_files_are_classified() -> None:
     module = load_module()
-    unmapped, missing_evidence = module.audit_tree()
+    unmapped, missing_evidence, open_gap_files, non_refinement_files = module.audit_tree()
     check(unmapped == [], f"no unclassified internal Go files (got {unmapped})")
     check(
         missing_evidence == [],
         f"all declared evidence exists (got {missing_evidence})",
+    )
+    # `audit_tree` reports the acknowledged open-gap surface separately from
+    # non-refinement infrastructure. These assertions pin the distinction so a
+    # future edit cannot fold the gaps back into the non-refinement bucket and
+    # restore the "all internal Go files classified" all-clear that hid them.
+    check(
+        set(open_gap_files).isdisjoint(non_refinement_files),
+        "open-gap and non-refinement files are disjoint",
+    )
+    check(
+        any(rel.startswith("internal/dpmechanism/") for rel in open_gap_files),
+        f"the DP mechanism surface is reported as open gaps (got {open_gap_files})",
     )
 
 
