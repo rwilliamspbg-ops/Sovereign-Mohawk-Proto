@@ -138,41 +138,59 @@ REFINEMENT_SURFACES: dict[str, list[str]] = {
     ],
 }
 
-# Infrastructure with no Lean refinement surface. A new file in one of these
-# areas is allowed; a new file anywhere else under internal/ is unmapped and
-# fails --fail-on-unmapped until it is added to REFINEMENT_SURFACES or this
-# list with a reason.
-NON_REFINEMENT_PREFIXES = (
-    "internal/tpm/",
-    "internal/wasmhost/",
-    "internal/tee/",
-    "internal/accelerator/",
-    "internal/batch/",
-    "internal/router/",
-    "internal/scheduler/",
-    "internal/federation/",
-    "internal/proofs/",
-    "internal/hybrid/",
-    "internal/zkprover/",
-    "internal/zkprovenance/",
-    "internal/zknonce/",
-    "internal/dpmechanism/",
-    "internal/dpwire/",
-    "internal/privacy/",
-    "internal/manifest/",
-    "internal/metrics/",
-    "internal/ipfs/",
-    "internal/optional/",
-    "internal/crypto/",
-    "internal/cluster/",
-    "internal/hva/",
-    "internal/mpc/",
-    "internal/pyapi/",
-    "internal/startup/",
-    "internal/network/discovery.go",
-    "internal/network/gradient.go",
-    "internal/transport/",
-)
+# Internal Go areas outside the refinement-coverage manifest. A new file in one
+# of these areas is allowed; a new file anywhere else under internal/ is
+# "unmapped" and fails --fail-on-unmapped until it is added to
+# REFINEMENT_SURFACES or to one of the two tables below, with a reason.
+#
+# Two classes, deliberately kept apart, because conflating them is how a whole
+# production surface can disappear behind a green check:
+#
+#   * NON_REFINEMENT_PREFIXES -- infrastructure with no proof obligation for any
+#     claim this repository makes. Saying these are "not refinement-checked" is a
+#     statement about scope, not a gap.
+#   * ACKNOWLEDGED_OPEN_GAPS -- security, privacy or cryptographic surfaces whose
+#     guarantee IS claimed somewhere (a matrix row, a policy doc, a public page)
+#     but for which no Lean model exists. These are GAPS, not non-obligations,
+#     and `--audit` prints them as such so no summary line can imply coverage.
+#     Removing an entry means building the Lean model, not re-labelling it.
+#
+# Every entry carries a reason and `_validate_reasons` fails the run on an empty
+# one, so neither table can quietly degrade into a bare allowlist.
+NON_REFINEMENT_PREFIXES: dict[str, str] = {
+    "internal/tpm/": "TPM attestation plumbing (device I/O, quote parsing). Attestation integrity is an assurance-table row, not a Lean claim.",
+    "internal/wasmhost/": "WASM host module instantiation for the verifier binary; no modelled property.",
+    "internal/accelerator/": "NPU/accelerator backend detection and offload; no modelled property.",
+    "internal/batch/": "Batch aggregation wire format and batch-verifier plumbing. The circuit relation it consumes is modelled separately (matrix rows 21/22).",
+    "internal/router/": "HTTP routing, per-client rate limiting and request metrics; no modelled property.",
+    "internal/scheduler/": "Round scheduling and tickers; no modelled property.",
+    "internal/federation/": "RPC aggregation transport. Matrix row 27 refines the convergence envelope, not this RPC layer.",
+    "internal/proofs/": "SHA-256 challenge-response baseline verifier used by ProcessRound; documented as unrelated to the ZK circuit.",
+    "internal/hybrid/": "Verifier dispatch (STARK/SNARK backend selection); the commitment-path routing is covered by Go tests, not a Lean model.",
+    "internal/zkprover/": "gnark prover wrapper; the relation it proves is modelled in Theorem5Cryptography/Refinement.ZKCircuit.",
+    "internal/zkprovenance/": "Proof provenance records; no modelled property.",
+    "internal/zknonce/": "Nonce lifecycle policy; no modelled property.",
+    "internal/manifest/": "Manifest validation; the communication-complexity check it backs is exercised in test/manifest_test.go.",
+    "internal/metrics/": "Prometheus exporters; no modelled property.",
+    "internal/ipfs/": "IPFS backend adapter; no modelled property.",
+    "internal/optional/": "Optional feature helpers (sampledcheck); no modelled property.",
+    "internal/cluster/": "Cluster membership and topology discovery; no modelled property.",
+    "internal/hva/": "Homomorphic vector-aggregation mesh transport; no modelled property.",
+    "internal/pyapi/": "cgo FFI boundary; not importable from a plain Go test, which is why matrix row 14 is formula-level only.",
+    "internal/startup/": "Startup sequencing and readiness gates; no modelled property.",
+    "internal/network/discovery.go": "libp2p peer discovery; no modelled property.",
+    "internal/network/gradient.go": "Gradient wire encoding; the byte-size convention is pinned in test/transport_byte_size_test.go (matrix row 14).",
+    "internal/transport/": "gRPC/stream transport plumbing; no modelled property.",
+}
+
+ACKNOWLEDGED_OPEN_GAPS: dict[str, str] = {
+    "internal/dpmechanism/": "DP mechanism library (clipping, calibration, Gaussian and sampled-Gaussian noise, accountant). No Lean model of the clip -> calibrate -> noise -> account -> release pipeline; docs/DP_RELEASE_BOUNDARY.md and docs/DP_PRODUCTION_POLICY.md record the non-claims.",
+    "internal/dpwire/": "Fixed-participation DP release helper. docs/DP_RELEASE_BOUNDARY.md states it is additive and wired into no path, so nothing is refined yet -- but the release predicate itself is unmodelled.",
+    "internal/privacy/": "Orchestrator-side privacy controls; no Lean model and no matrix row.",
+    "internal/crypto/": "Batch verification and cryptographic helpers on the attestation path; no Lean model.",
+    "internal/mpc/": "Additive secret-sharing MPC used by the in-process ZK setup ceremony; no Lean model of the ceremony.",
+    "internal/tee/": "TEE abstraction and its simulated provider. The simulated backend is not a hardware guarantee; no Lean model.",
+}
 
 NON_REFINEMENT_FILES = {
     "internal/streaming_aggregator.go",
@@ -200,7 +218,27 @@ def classify(rel: str) -> str:
         return "non_refinement"
     if any(rel.startswith(prefix) for prefix in NON_REFINEMENT_PREFIXES):
         return "non_refinement"
+    if any(rel.startswith(prefix) for prefix in ACKNOWLEDGED_OPEN_GAPS):
+        return "open_gap"
     return "unmapped"
+
+
+def _validate_reasons() -> list[str]:
+    """Both exemption tables must carry a real reason per entry.
+
+    Without this the tables are an un-reviewed allowlist wearing a comment that
+    claims otherwise, which is exactly how the DP production surface came to be
+    excluded from coverage silently.
+    """
+    problems: list[str] = []
+    for table, name in (
+        (NON_REFINEMENT_PREFIXES, "NON_REFINEMENT_PREFIXES"),
+        (ACKNOWLEDGED_OPEN_GAPS, "ACKNOWLEDGED_OPEN_GAPS"),
+    ):
+        for prefix, reason in table.items():
+            if not reason.strip() or len(reason.strip()) < 20:
+                problems.append(f"{name}[{prefix!r}] has no real reason")
+    return problems
 
 
 def git_changed_files(base_ref: str, head_ref: str) -> list[str]:
@@ -216,8 +254,14 @@ def git_changed_files(base_ref: str, head_ref: str) -> list[str]:
     return [line for line in proc.stdout.splitlines() if line]
 
 
-def audit_tree() -> tuple[list[str], list[tuple[str, str]]]:
-    """Classify every non-test internal Go file and check declared evidence."""
+def audit_tree() -> tuple[list[str], list[tuple[str, str]], list[str], list[str]]:
+    """Classify every non-test internal Go file and check declared evidence.
+
+    Returns (unmapped, missing_evidence, open_gap_files, non_refinement_files).
+    `open_gap_files` are files inside ACKNOWLEDGED_OPEN_GAPS: NOT covered by any
+    Lean surface, and reported as such rather than folded into the
+    non-refinement count.
+    """
     all_files: list[str] = []
     for path in (REPO_ROOT / "internal").rglob("*.go"):
         if path.name.endswith("_test.go"):
@@ -226,6 +270,8 @@ def audit_tree() -> tuple[list[str], list[tuple[str, str]]]:
     all_files.sort()
 
     unmapped = [rel for rel in all_files if classify(rel) == "unmapped"]
+    open_gap_files = [rel for rel in all_files if classify(rel) == "open_gap"]
+    non_refinement_files = [rel for rel in all_files if classify(rel) == "non_refinement"]
     missing_evidence: list[tuple[str, str]] = []
     for impl, evidence in REFINEMENT_SURFACES.items():
         if not (REPO_ROOT / impl).exists():
@@ -234,7 +280,7 @@ def audit_tree() -> tuple[list[str], list[tuple[str, str]]]:
         for ev in evidence:
             if not (REPO_ROOT / ev).exists():
                 missing_evidence.append((impl, ev))
-    return unmapped, missing_evidence
+    return unmapped, missing_evidence, open_gap_files, non_refinement_files
 
 
 def check_changed(
@@ -287,6 +333,15 @@ def main() -> int:
         help="Fail if any internal Go file is unmapped.",
     )
     parser.add_argument(
+        "--fail-on-open-gaps",
+        action="store_true",
+        help=(
+            "Also fail when a security/privacy/crypto surface listed in "
+            "ACKNOWLEDGED_OPEN_GAPS is touched. Off by default: the gaps are "
+            "documented, and gating their every edit would block unrelated work."
+        ),
+    )
+    parser.add_argument(
         "--strict",
         action="store_true",
         help="Require an evidence-file change for each covered implementation change.",
@@ -301,7 +356,56 @@ def main() -> int:
                 print(f"    <- {ev}")
         return 0
 
-    unmapped, missing_evidence = audit_tree()
+    reason_problems = _validate_reasons()
+    if reason_problems:
+        print("refinement coverage check failed: exemption tables are not reasoned")
+        for problem in reason_problems:
+            print(f"  - {problem}")
+        return 1
+
+    unmapped, missing_evidence, open_gap_files, non_refinement_files = audit_tree()
+
+    if args.audit:
+        # A tree-level audit is a property of the working tree, not of a diff, so
+        # it must not require a resolvable base ref. It used to: `git diff
+        # origin/main HEAD` ran before this branch, so `--audit` died with a
+        # traceback in any job that had not fetched origin/main (the
+        # verify-proofs.yml Lean job does not) and outside a git checkout
+        # entirely. The diff is now best-effort and only annotates the report.
+        try:
+            changed = git_changed_files(args.base_ref, args.head_ref)
+        except RuntimeError:
+            changed = []
+        changed_open_gaps = sorted(
+            rel for rel in set(changed) if is_internal_go(rel) and classify(rel) == "open_gap"
+        )
+        for rel in unmapped:
+            print(f"unmapped: {rel}")
+        for impl, ev in missing_evidence:
+            print(f"missing evidence: {impl} -> {ev}")
+        print("refinement coverage audit")
+        print(f"  covered surfaces: {len(REFINEMENT_SURFACES)}")
+        print(
+            f"  non-refinement infrastructure (no proof obligation): "
+            f"{len(non_refinement_files)} file(s)"
+        )
+        print(
+            f"  ACKNOWLEDGED OPEN GAPS (no Lean model -- NOT covered): "
+            f"{len(open_gap_files)} file(s)"
+        )
+        for prefix in sorted(ACKNOWLEDGED_OPEN_GAPS):
+            n = sum(1 for rel in open_gap_files if rel.startswith(prefix))
+            if n:
+                print(f"    - {prefix} ({n} file(s)): {ACKNOWLEDGED_OPEN_GAPS[prefix]}")
+        if changed_open_gaps:
+            print(f"  open-gap files touched by this change: {', '.join(changed_open_gaps)}")
+        if not unmapped and not missing_evidence:
+            print(
+                "  no unmapped internal Go files; declared evidence present. "
+                "The open gaps above are the surface this gate does NOT cover."
+            )
+        return 0
+
     changed = git_changed_files(args.base_ref, args.head_ref)
     changed_unmapped, changed_missing, evidence_not_updated = check_changed(
         changed, strict=args.strict
@@ -309,16 +413,11 @@ def main() -> int:
     unmapped = sorted(set(unmapped) | set(changed_unmapped))
     missing_evidence = sorted(set(missing_evidence) | set(changed_missing))
 
-    ok = not unmapped and not missing_evidence and not evidence_not_updated
-    if args.audit:
-        for rel in unmapped:
-            print(f"unmapped: {rel}")
-        for impl, ev in missing_evidence:
-            print(f"missing evidence: {impl} -> {ev}")
-        if not unmapped and not missing_evidence:
-            print("refinement coverage audit: all internal Go files classified; evidence present")
-        return 0
+    changed_open_gaps = sorted(
+        rel for rel in set(changed) if is_internal_go(rel) and classify(rel) == "open_gap"
+    )
 
+    ok = not unmapped and not missing_evidence and not evidence_not_updated
     if args.json:
         print(
             json.dumps(
@@ -332,6 +431,15 @@ def main() -> int:
                         {"implementation": impl, "evidence": ev} for impl, ev in missing_evidence
                     ],
                     "evidence_not_updated": evidence_not_updated,
+                    "non_refinement_files": len(non_refinement_files),
+                    "open_gap_files": open_gap_files,
+                    "acknowledged_open_gaps": {
+                        prefix: {
+                            "files": sum(1 for rel in open_gap_files if rel.startswith(prefix)),
+                            "reason": reason,
+                        }
+                        for prefix, reason in sorted(ACKNOWLEDGED_OPEN_GAPS.items())
+                    },
                 },
                 indent=2,
                 sort_keys=True,
@@ -342,7 +450,8 @@ def main() -> int:
             print(
                 f"refinement coverage check passed: {len(changed)} changed files, "
                 f"{len(REFINEMENT_SURFACES)} covered surfaces, "
-                f"all internal Go files classified"
+                f"{len(non_refinement_files)} non-refinement file(s), "
+                f"{len(open_gap_files)} file(s) in acknowledged open-gap areas (not covered)"
             )
         else:
             print("refinement coverage check failed")
@@ -358,6 +467,12 @@ def main() -> int:
                 )
 
     if args.fail_on_unmapped and unmapped:
+        return 1
+    if args.fail_on_open_gaps and (changed_open_gaps or open_gap_files):
+        print(
+            "refinement coverage check failed: acknowledged open-gap surfaces exist "
+            f"({len(open_gap_files)} file(s)) -- build the Lean model or narrow the claim"
+        )
         return 1
     return 0 if ok else 1
 
