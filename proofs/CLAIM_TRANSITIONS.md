@@ -470,3 +470,23 @@ rather than an exact theorem, and composition is row 35. Sensitivity is an integ
 derived from a clipping norm.
 
 - **PR:** #529
+
+### 2026-12-13 -- Row 48 (committee-selection bias model): hypergeometric sampler layer added
+
+`arithmetic_bias_bounds_proved; assignment model NOT instantiated by the runtime` -> `arithmetic_bias_bounds_proved; hypergeometric_sampler_model_proved; assignment model NOT instantiated by the runtime`
+
+Row 48 previously consumed `tail` as a named input and said so: hypergeometric tails were not
+formalized. `LeanFormalization/HypergeometricCommittee.lean` now defines the without-replacement
+committee model as a count over the uniform `c`-subset draw, proves the mass function sums to
+`1` (Vandermonde plus the antidiagonal reindexing), and proves the tail is a probability,
+antitone in the threshold, and `1` at threshold `0`. The status records the new layer.
+`hypergeometric_iid_understates` is the model-substitution control: at `N = 10`, `K = 4`,
+`c = 5`, `k = 3` the without-replacement probability is `5/21` against the i.i.d. model value
+`144/625`, so the i.i.d. model is optimistic there and the substitution is load-bearing.
+**Scope is not widened:** a Chernoff/Hoeffding bound on the hypergeometric tail is still NOT
+proved (this row continues to consume a supplied per-committee tail bound), the Go assignment
+remains a deterministic seeded shuffle used only by tests so the deployed path does not
+instantiate the model, and adaptive corruption, grinding, a Byzantine orchestrator and a
+PMF-level adversary-versus-sampler game remain unformalized. Rows 1 and 17 stay demoted.
+
+- **PR:** #531
