@@ -47,6 +47,18 @@ a singular-covariance negative control.
 * `mvGaussianDensityNaive` / `mvGaussianDensityNaive_zero` /
   `integral_mvGaussianDensityNaive_zero` / `not_posDef_zero` /
   `not_probability_density_zero` — negative control at the zero matrix.
+* `mvGaussianDensityWithMean S hS mu x` — the shifted (non-centred) Gaussian
+  density, defined as the centred density composed with `x ↦ x - mu`, with
+  `Matrix.PosDef S` an explicit hypothesis. `mvGaussianDensityWithMean_eq_centred`
+  is the translation lemma, `integral_comp_sub_right_volume` /
+  `integral_mvGaussianDensityWithMean_eq` prove translation invariance of the
+  integral, and `mvGaussianDensityWithMean_integrates_to_one_of_mul_mul` gives
+  normalisation of the shifted density.
+* `mvGaussianDensityWithMean_diagonal_eq_prodDensityM` — diagonal specialisation:
+  at `S = diagonal (σ²)` the shifted density is the product of the scalar shifted
+  Gaussians. `gaussianRDPMeasure_diagonal_shifted` and
+  `gaussianRDPMeasure_diagonal_recovered` recover `gaussianRDPMeasure_diagonal`
+  from it, reusing the scalar `gaussianRDP_integral`.
 
 Together these are exactly the missing infrastructure named in
 `docs/MAJOR_WIN_PLAN.md` A.3 and the P1.1 density/link/normalization: the
@@ -197,10 +209,14 @@ supplied `B` with `S = B*B` is not proved: this Mathlib has
 `Matrix.PosSemidef.det_sqrt`, but no `Matrix.PosDef.sqrt`,
 `ContinuousFunctionalCalculus.sqrt_mul_sqrt_self`, `sq_sqrt`, or `mul_self`
 lemma for `CFC.sqrt`, so the instantiation `S = (CFC.sqrt S) * (CFC.sqrt S)`
-is not closed. The density is centred; `gaussianRDPMeasure_diagonal` involves
-shifted means, so recovering it from this density needs a mean argument (or a
-translation-invariance lemma) beyond the task's signature. The correlated
-Rényi divergence `D_α = (α/2) μᵀS⁻¹μ` is **not** proved here.
+is not closed. The shifted density and its translation-invariance lemma are proved below, and
+`mvGaussianDensityWithMean_diagonal_eq_prodDensityM` plus
+`gaussianRDPMeasure_diagonal_recovered` recover `gaussianRDPMeasure_diagonal`
+from them by reusing the scalar `gaussianRDP_integral`. The correlated
+Rényi divergence `D_α = (α/2) μᵀS⁻¹μ` is **not** proved here: the diagonal
+factorisation used above is specific to a diagonal covariance, and the general
+correlated case still needs a `Matrix.PosDef S` without a supplied `B*B`
+factorization (see the first bullet under "Scope, stated openly").
 -/
 
 /-- The centred multivariate Gaussian density with covariance `S`, written
@@ -397,5 +413,202 @@ theorem not_probability_density_zero [Nonempty ι] :
     (∫ x, mvGaussianDensityNaive (0 : Matrix ι ι ℝ) x) ≠ 1 := by
   rw [integral_mvGaussianDensityNaive_zero]
   norm_num
+
+/-! ### Shifted-mean density and diagonal recovery -/
+
+/-- The shifted (non-centred) multivariate Gaussian density with covariance `S`
+    and mean `mu`: the centred density composed with `x ↦ x - mu`. -/
+noncomputable def mvGaussianDensityWithMean (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S)
+    (mu : ι → ℝ) (x : ι → ℝ) : ℝ :=
+  mvGaussianDensity S hS (fun i => x i - mu i)
+
+theorem mvGaussianDensityWithMean_eq_centred (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S)
+    (mu : ι → ℝ) (x : ι → ℝ) :
+    mvGaussianDensityWithMean S hS mu x = mvGaussianDensity S hS (x - mu) := rfl
+
+theorem mvGaussianDensityWithMean_nonneg (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S)
+    (mu : ι → ℝ) (x : ι → ℝ) : 0 ≤ mvGaussianDensityWithMean S hS mu x :=
+  mvGaussianDensity_nonneg S hS (fun i => x i - mu i)
+
+omit [DecidableEq ι] in
+theorem integral_comp_sub_right_volume (f : (ι → ℝ) → ℝ) (hf : Continuous f)
+    (mu : ι → ℝ) : (∫ x, f (x - mu)) = ∫ x, f x := by
+  have hmp : MeasurePreserving (fun x : ι → ℝ => x - mu) volume volume :=
+    measurePreserving_add_right (μ := volume) (-mu)
+  have hmeas : AEStronglyMeasurable f (Measure.map (fun x : ι → ℝ => x - mu) volume) :=
+    hf.aestronglyMeasurable
+  rw [← MeasureTheory.integral_map (φ := fun x : ι → ℝ => x - mu) hmp.1.aemeasurable hmeas]
+  rw [hmp.2]
+
+theorem integral_mvGaussianDensityWithMean_eq (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S)
+    (mu : ι → ℝ) :
+    ∫ x, mvGaussianDensityWithMean S hS mu x = ∫ x, mvGaussianDensity S hS x := by
+  rw [show (fun x => mvGaussianDensityWithMean S hS mu x)
+        = (fun x => mvGaussianDensity S hS (x - mu)) from funext (fun x => rfl)]
+  exact integral_comp_sub_right_volume (fun y => mvGaussianDensity S hS y)
+    (by unfold mvGaussianDensity; fun_prop) mu
+
+theorem mvGaussianDensityWithMean_integrates_to_one_of_mul_mul
+    (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S)
+    (B : Matrix ι ι ℝ) (hBdet : B.det ≠ 0) (hBherm : B.IsHermitian)
+    (hfact : S = B * B) (mu : ι → ℝ) :
+    ∫ x, mvGaussianDensityWithMean S hS mu x = 1 := by
+  rw [integral_mvGaussianDensityWithMean_eq]
+  exact mvGaussianDensity_integrates_to_one_of_mul_mul S hS B hBdet hBherm hfact
+
+theorem mvGaussianDensityB_diagonal_prefactor (σ : ι → ℝ) :
+    |(Matrix.diagonal σ)⁻¹.det| / (2 * Real.pi) ^ ((Fintype.card ι : ℝ) / 2)
+      = ∏ i, (1 / Real.sqrt (2 * Real.pi * (σ i) ^ 2)) := by
+  have hsqrt : ∀ i, Real.sqrt (2 * Real.pi * (σ i) ^ 2) = Real.sqrt (2 * Real.pi) * |σ i| := by
+    intro i
+    rw [Real.sqrt_mul (by positivity : (0 : ℝ) ≤ 2 * Real.pi), Real.sqrt_sq_eq_abs]
+  have hconst : (1 / Real.sqrt (2 * Real.pi)) ^ (Fintype.card ι)
+      = (2 * Real.pi) ^ (-((Fintype.card ι : ℝ) / 2)) := by
+    rw [Real.sqrt_eq_rpow, one_div, inv_pow]
+    rw [← Real.rpow_natCast]
+    rw [← Real.rpow_mul (by positivity : (0 : ℝ) ≤ 2 * Real.pi)]
+    rw [Real.rpow_neg (by positivity : (0 : ℝ) ≤ 2 * Real.pi)]
+    congr 1
+    ring_nf
+  have hR : (∏ i, (1 / Real.sqrt (2 * Real.pi * (σ i) ^ 2)))
+      = (2 * Real.pi) ^ (-((Fintype.card ι : ℝ) / 2)) * (∏ i, |σ i|)⁻¹ := by
+    rw [show (∏ i, (1 / Real.sqrt (2 * Real.pi * (σ i) ^ 2)))
+          = ∏ i, ((1 / Real.sqrt (2 * Real.pi)) * (1 / |σ i|)) from
+        Finset.prod_congr rfl (fun i _ => by rw [hsqrt i]; field_simp)]
+    rw [Finset.prod_mul_distrib, Finset.prod_const]
+    rw [show (∏ x, 1 / |σ x|) = ∏ x, (|σ x|)⁻¹ from
+      Finset.prod_congr rfl (fun x _ => by rw [one_div])]
+    rw [Finset.prod_inv_distrib]
+    rw [show Finset.univ.card = Fintype.card ι from rfl, hconst]
+  have hdet : |(Matrix.diagonal σ)⁻¹.det| = (∏ i, |σ i|)⁻¹ := by
+    rw [Matrix.det_nonsing_inv, Ring.inverse_eq_inv, Matrix.det_diagonal, abs_inv, Finset.abs_prod]
+  rw [div_eq_mul_inv, ← Real.rpow_neg (by positivity : (0 : ℝ) ≤ 2 * Real.pi)]
+  rw [hdet, hR]
+  rw [mul_comm]
+
+theorem mvGaussianDensityWithMean_diagonal_eq_prodDensityM
+    (σ : ι → ℝ) (hσ : ∀ i, σ i ≠ 0) (mu : ι → ℝ) (x : ι → ℝ) :
+    mvGaussianDensityWithMean (Matrix.diagonal (fun i => (σ i) ^ 2))
+      (Matrix.PosDef.diagonal (fun i => sq_pos_of_ne_zero (hσ i))) mu x
+      = prodDensityM (fun i => gaussianDensity (mu i) (σ i)) x := by
+  have hS : Matrix.PosDef (Matrix.diagonal (fun i => (σ i) ^ 2)) :=
+    Matrix.PosDef.diagonal (fun i => sq_pos_of_ne_zero (hσ i))
+  have hBdet : (Matrix.diagonal σ).det ≠ 0 := by
+    rw [Matrix.det_diagonal]
+    exact Finset.prod_ne_zero_iff.mpr (fun i _ => hσ i)
+  have hBherm : (Matrix.diagonal σ).IsHermitian := Matrix.isHermitian_diagonal σ
+  have hfact : Matrix.diagonal (fun i => (σ i) ^ 2) = Matrix.diagonal σ * Matrix.diagonal σ := by
+    ext i j
+    simp only [Matrix.diagonal_mul]
+    by_cases hij : i = j <;> simp [hij, pow_two]
+  rw [mvGaussianDensityWithMean_eq_centred]
+  rw [mvGaussianDensity_eq_of_mul_mul _ hS (Matrix.diagonal σ) hBdet hBherm hfact]
+  unfold mvGaussianDensityB
+  have hexp : (∑ i, (Matrix.mulVec (Matrix.diagonal σ)⁻¹ (x - mu)) i ^ 2)
+      = ∑ i, (x i - mu i) ^ 2 / (σ i) ^ 2 := by
+    have hdiag_inv : (Matrix.diagonal σ)⁻¹ = Matrix.diagonal (fun i => (σ i)⁻¹) := by
+      apply Matrix.inv_eq_right_inv
+      ext i j
+      by_cases hij : i = j
+      · subst j
+        simp only [Matrix.mul_apply, Matrix.diagonal_apply]
+        simp
+        exact mul_inv_cancel₀ (hσ i)
+      · simp [Matrix.mul_apply, Matrix.diagonal_apply, hij]
+    rw [hdiag_inv]
+    simp only [Matrix.mulVec_diagonal]
+    apply Finset.sum_congr rfl
+    intro i _
+    simp only [Pi.sub_apply]
+    rw [mul_pow]
+    field_simp [hσ i]
+  rw [hexp]
+  have hsum : -(1 / 2) * ∑ i, (x i - mu i) ^ 2 / (σ i) ^ 2
+      = ∑ i, -(x i - mu i) ^ 2 / (2 * (σ i) ^ 2) := by
+    rw [show (∑ i, -(x i - mu i) ^ 2 / (2 * (σ i) ^ 2))
+          = ∑ i, -((x i - mu i) ^ 2 / (2 * (σ i) ^ 2)) from
+        Finset.sum_congr rfl (fun i _ => by ring)]
+    rw [Finset.sum_neg_distrib]
+    have hdiv : (∑ i, (x i - mu i) ^ 2 / (2 * (σ i) ^ 2))
+        = (∑ i, (x i - mu i) ^ 2 / (σ i) ^ 2) / 2 := by
+      rw [Finset.sum_div]
+      apply Finset.sum_congr rfl
+      intro i _
+      field_simp [hσ i]
+    rw [hdiv]
+    ring
+  rw [hsum, Real.exp_sum]
+  rw [mvGaussianDensityB_diagonal_prefactor]
+  unfold prodDensityM gaussianDensity
+  rw [Finset.prod_mul_distrib]
+
+/-- **Diagonal Rényi divergence from the shifted multivariate density.** -/
+theorem gaussianRDPMeasure_diagonal_shifted (σ Δ : ι → ℝ) (alpha : ℝ)
+    (hσ : ∀ i, σ i ≠ 0) (hα : alpha ≠ 1) :
+    RenyiDivergenceMeasure
+      (mvGaussianDensityWithMean (Matrix.diagonal (fun i => (σ i) ^ 2))
+        (Matrix.PosDef.diagonal (fun i => sq_pos_of_ne_zero (hσ i))) 0)
+      (mvGaussianDensityWithMean (Matrix.diagonal (fun i => (σ i) ^ 2))
+        (Matrix.PosDef.diagonal (fun i => sq_pos_of_ne_zero (hσ i))) Δ)
+      alpha (volume : Measure (ι → ℝ)) =
+      ∑ i, alpha * (Δ i) ^ 2 / (2 * (σ i) ^ 2) := by
+  have hne : alpha - 1 ≠ 0 := sub_ne_zero.mpr hα
+  unfold RenyiDivergenceMeasure
+  have hsplit : (fun x =>
+      mvGaussianDensityWithMean (Matrix.diagonal (fun i => (σ i) ^ 2))
+        (Matrix.PosDef.diagonal (fun i => sq_pos_of_ne_zero (hσ i))) Δ x ^ alpha /
+        mvGaussianDensityWithMean (Matrix.diagonal (fun i => (σ i) ^ 2))
+        (Matrix.PosDef.diagonal (fun i => sq_pos_of_ne_zero (hσ i))) 0 x ^ (alpha - 1))
+      = (fun x => ∏ i,
+          gaussianDensity (Δ i) (σ i) (x i) ^ alpha /
+            gaussianDensity 0 (σ i) (x i) ^ (alpha - 1)) := by
+    funext x
+    rw [mvGaussianDensityWithMean_diagonal_eq_prodDensityM σ hσ Δ x,
+        mvGaussianDensityWithMean_diagonal_eq_prodDensityM σ hσ 0 x]
+    unfold prodDensityM
+    dsimp
+    rw [finset_prod_rpow_real Finset.univ (fun i => gaussianDensity (Δ i) (σ i) (x i)) alpha
+      (by intro i _; exact gaussianDensity_nonneg (Δ i) (σ i) (x i))]
+    rw [finset_prod_rpow_real Finset.univ (fun i => gaussianDensity 0 (σ i) (x i)) (alpha - 1)
+      (by intro i _; exact gaussianDensity_nonneg 0 (σ i) (x i))]
+    rw [← Finset.prod_div_distrib]
+  rw [hsplit]
+  rw [MeasureTheory.integral_fintype_prod_volume_eq_prod
+    (E := fun _ : ι => ℝ)
+    (f := fun i (x : ℝ) => gaussianDensity (Δ i) (σ i) x ^ alpha /
+      gaussianDensity 0 (σ i) x ^ (alpha - 1))]
+  have hfac : (∏ i, ∫ x : ℝ, gaussianDensity (Δ i) (σ i) x ^ alpha /
+        gaussianDensity 0 (σ i) x ^ (alpha - 1))
+      = ∏ i, Real.exp (alpha * (alpha - 1) * (Δ i) ^ 2 / (2 * (σ i) ^ 2)) := by
+    apply Finset.prod_congr rfl
+    intro i _
+    rw [gaussianRDP_integral (σ i) (Δ i) alpha (hσ i)]
+  rw [hfac, Real.log_prod (fun i _ => ne_of_gt (Real.exp_pos _))]
+  simp_rw [Real.log_exp]
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  have hi : (σ i) ^ 2 ≠ 0 := pow_ne_zero 2 (hσ i)
+  field_simp
+
+/-- **Recovery of `gaussianRDPMeasure_diagonal`.** -/
+theorem gaussianRDPMeasure_diagonal_recovered (σ Δ : ι → ℝ) (alpha : ℝ)
+    (hσ : ∀ i, σ i ≠ 0) (hα : alpha ≠ 1) :
+    RenyiDivergenceMeasure
+      (prodDensityM (fun i => gaussianDensity 0 (σ i)))
+      (prodDensityM (fun i => gaussianDensity (Δ i) (σ i)))
+      alpha (volume : Measure (ι → ℝ)) =
+      ∑ i, alpha * (Δ i) ^ 2 / (2 * (σ i) ^ 2) := by
+  rw [show prodDensityM (fun i => gaussianDensity 0 (σ i))
+        = mvGaussianDensityWithMean (Matrix.diagonal (fun i => (σ i) ^ 2))
+            (Matrix.PosDef.diagonal (fun i => sq_pos_of_ne_zero (hσ i))) (fun _ => 0) from by
+      funext x
+      exact (mvGaussianDensityWithMean_diagonal_eq_prodDensityM σ hσ 0 x).symm]
+  rw [show prodDensityM (fun i => gaussianDensity (Δ i) (σ i))
+        = mvGaussianDensityWithMean (Matrix.diagonal (fun i => (σ i) ^ 2))
+            (Matrix.PosDef.diagonal (fun i => sq_pos_of_ne_zero (hσ i))) Δ from by
+      funext x
+      exact (mvGaussianDensityWithMean_diagonal_eq_prodDensityM σ hσ Δ x).symm]
+  exact gaussianRDPMeasure_diagonal_shifted σ Δ alpha hσ hα
 
 end LeanFormalization

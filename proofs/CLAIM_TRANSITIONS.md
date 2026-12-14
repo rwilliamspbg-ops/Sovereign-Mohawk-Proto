@@ -612,4 +612,16 @@ Still open, recorded in the row rather than papered over: (i) normalisation for 
 
 README.md and docs/EXTERNAL_AUDIT_SCOPE.md now both list Groth16KnowledgeSound as the fifth standing assumption (count marker 4 -> 5), and scripts/ci/check_claim_counts.py now keys the README section off the <!-- standing-assumptions: N --> marker instead of the literal word "Four", so the count can move without an anchor edit.
 
+- **PR:** #541
+
+### 2026-12-14 -- Row 44 (multivariate Gaussian quadratic-form integral): the diagonal Rényi theorem is exactly recovered
+
+`measure_theoretic_verified` ... (ii) the full recovery of `gaussianRDPMeasure_diagonal` is not done -> `... (ii) CLOSED (PR #541): gaussianRDPMeasure_diagonal_recovered has the same type as gaussianRDPMeasure_diagonal`
+
+RenyiDivergenceMultivariateCovariance.lean gains the shifted-mean layer: mvGaussianDensityWithMean (shifted density, PosDef explicit), mvGaussianDensityWithMean_eq_centred, mvGaussianDensityWithMean_nonneg, integral_comp_sub_right_volume (translation invariance of volume on iota -> R), integral_mvGaussianDensityWithMean_eq, mvGaussianDensityWithMean_integrates_to_one_of_mul_mul, mvGaussianDensityB_diagonal_prefactor, mvGaussianDensityWithMean_diagonal_eq_prodDensityM (at S = diagonal (sigma^2) the shifted density is the product of the scalar gaussianDensity), gaussianRDPMeasure_diagonal_shifted (RDP between mean 0 and mean Delta = sum i, alpha*(Delta i)^2/(2*(sigma i)^2)), and gaussianRDPMeasure_diagonal_recovered, whose statement is identical to the pre-existing gaussianRDPMeasure_diagonal.
+
+Route: diagonal specialisation identifies the product densities with the shifted multivariate density, the integrand factors into scalar ratios, integral_fintype_prod_volume_eq_prod reduces to per-coordinate scalar gaussianRDP_integral, then log_prod/Finset.mul_sum/field_simp. Verified: lake build LeanFormalization exit 0; #print axioms on the four key declarations -> [propext, Classical.choice, Quot.sound] only, no sorryAx; all eight claim gates pass including the regenerated boundary --check; the zero-matrix negative control is untouched (7 references present).
+
+Still open, unchanged and recorded: correlated (non-diagonal) Rényi divergence, and general shifted-mean normalisation without a supplied invertible Hermitian B with S = B*B (the CFC.sqrt instantiation gap). Nothing weakens the negative control.
+
 - **PR:** #541

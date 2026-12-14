@@ -380,23 +380,11 @@ the right scoping — but it means no theorem in the tree is about the *deployed
 
 ### 3.3 Class M — measure-theoretic and probabilistic obligations
 
-**M-1 · No multivariate Gaussian density (MAJOR_WIN A.3 item 1, rows 37/44).** **[read]**
-The diagonal case is proved (row 37); the change-of-variables layer and the packaged
-quadratic-form integral are proved (row 44, **[verified]** clean axioms); what remains is the
-Radon–Nikodym/density presentation `exp(-½(x−μ)ᵀΣ⁻¹(x−μ))` with normalizing constant
-`det(2πΣ)^{-1/2}`, plus the `Σ ↦ B` factorisation. The repository's own scout established
-that `CFC.sqrt` supplies `Σ = B * B` with `det B = √(det Σ)`, and that Mathlib has no
-spectral/diagonalization development for symmetric matrices, so route (b) of the plan
-(diagonalize and transport) is the blocked one while the direct route (define the density,
-prove the integral, change variables) is open. The correlated `D_α = (α/2)·μᵀΣ⁻¹μ` is
-therefore **a bounded formalization, not a deferral** — and the current document already
-says so.
+**M-1 · No multivariate Gaussian density (MAJOR_WIN A.3 item 1, rows 37/44).** **[read]** Largely closed for the explicit-factorisation case. The density exists with the PosDef hypothesis explicit (`mvGaussianDensity`), the `Σ ↦ B` link is in (`mvGaussianDensity_eq_mul_mul` / `eq_of_mul_mul`), normalisation is proved given a supplied `B * B` (`mvGaussianDensity_integrates_to_one_of_mul_mul`, reusing row 44's integral on `B⁻¹`), the diagonal specialisation is in, and the diagonal Rényi theorem is now **exactly recovered** as `gaussianRDPMeasure_diagonal_recovered` (PR #541), whose type is identical to `gaussianRDPMeasure_diagonal`. The negative control `mvGaussianDensityNaive` at the zero matrix is the singular-`Σ` case.
 
-**M-2 · The descent lemma is a hypothesis (row 30).** **[read]** `convergence_rate_uniform`
-telescopes `g² ≤ D/(T·η) + η·L·σ²/2`, but the one-step descent inequality is consumed as an
-explicit hypothesis requiring smoothness and convexity. Rows 16/43 build the a.s. convergence
-on the same shape. So the *convergence* results are conditional on an unproved analytic step
-that Mathlib can support (it has the convex-analysis and inner-product machinery).
+Correction to the earlier scout note: it claimed `CFC.sqrt` supplies `Σ = B * B` with `det B = √(det Σ)`. The determinant half is real (`Matrix.PosSemidef.det_sqrt`), but this Mathlib has **no** `Matrix.PosDef.sqrt`, no `sqrt_mul_sqrt_self`/`sq_sqrt`, and `det_sqrt` cannot even be stated here (`failed to synthesize PartialOrder (Matrix ι ι ℝ)`), so `Σ = (CFC.sqrt Σ)·(CFC.sqrt Σ)` is not closed and the general `Matrix.PosDef S` case without a supplied `B` remains blocked. Not covered: the correlated `D_α = (α/2)·μᵀΣ⁻¹μ`.
+
+**M-2 · The descent lemma is a hypothesis (row 30).** **[read]** Partly closed (PR #539). The one-step inequality is no longer consumed as a bare hypothesis: `Smooth f L` (the L-smoothness quadratic upper bound) and `smooth_one_step_bound` derive `f (x - η·deriv f x) ≤ f x - η·(deriv f x)² + (L/2)·η²·(deriv f x)²`, `descentStep_eq_shape_of_eq_sigma2_g2` shows the arithmetic step has that shape when `σ² = g²`, and `not_smooth_fourth_power` is the load-bearing negative control. What remains is the expectation bridge: the pointwise `ℝ` bound and the `ℚ` arithmetic `g²`/`σ²` are different layers, and `convergence_rate_uniform` still takes the arithmetic hypothesis, because joining them needs the expectation formalism this module does not have.
 
 **M-3 · Biased convergence: the residual radius is unquantified (row 43).** **[read]** With
 `∑ η_t β_t² < ∞` convergence to zero is proved; a *constant* nonzero bias makes the sum
@@ -747,7 +735,7 @@ precondition for everything else being trustworthy.
 
 | ID | Deliverable | Formulation | Acceptance test |
 |---|---|---|---|
-| P1.1 | Correlated multivariate Gaussian RDP (M-1, MAJOR_WIN A.3 item 1 + packaging). | Define `mvGaussianDensity μ Σ x` with `Matrix.PosDef Σ` as an explicit hypothesis (not opaque); factor `Σ = B * B` via the continuous functional calculus (`Matrix.PosSemidef.det_sqrt` gives `(CFC.sqrt A).det = RCLike.sqrt A.det`; `CFC.exists_sqrt_of_isSelfAdjoint_of_quasispectrumRestricts` supplies existence). **Correction (2026-12-14):** the roadmap originally cited `CFC.sqrt_mul_sqrt_self` and `Matrix.PosDef.sqrt`; neither exists in this Mathlib (v4.30.0-rc2), and the CFC square root carries no `mul_self` lemma, so proving `Σ = B * B` for the actual matrix needs instantiation work beyond existence. That instantiation is the open part of P1.1.; prove `∫ exp(-½ ∑ᵢ((B *ᵥ x)ᵢ)²) dx = (2π)^(n/2)/|det B|` (row 44 already does this) and compose to `D_α = (α/2)·μᵀΣ⁻¹μ`. | `#print axioms` standard-only; a negative control at singular `Σ`; the diagonal case recovered as a specialisation of the general theorem. |
+| P1.1 | Correlated multivariate Gaussian RDP (M-1, MAJOR_WIN A.3 item 1 + packaging). | Define `mvGaussianDensity μ Σ x` with `Matrix.PosDef Σ` as an explicit hypothesis (not opaque); factor `Σ = B * B` via the continuous functional calculus (`Matrix.PosSemidef.det_sqrt` gives `(CFC.sqrt A).det = RCLike.sqrt A.det`; `CFC.exists_sqrt_of_isSelfAdjoint_of_quasispectrumRestricts` supplies existence). **Correction (2026-12-14):** the roadmap originally cited `CFC.sqrt_mul_sqrt_self` and `Matrix.PosDef.sqrt`; neither exists in this Mathlib (v4.30.0-rc2), and the CFC square root carries no `mul_self` lemma, so proving `Σ = B * B` for the actual matrix needs instantiation work beyond existence. That instantiation is the open part of P1.1. Prove `∫ exp(-½ ∑ᵢ((B *ᵥ x)ᵢ)²) dx = (2π)^(n/2)/|det B|` (row 44 already does this) and compose to `D_α = (α/2)·μᵀΣ⁻¹μ`. | `#print axioms` standard-only; a negative control at singular `Σ`; the diagonal case recovered as a specialisation of the general theorem. |
 | P1.2 | Derive the descent lemma (M-2) from smoothness + convexity instead of hypothesising it. **(Mostly done, #539):** `Smooth`, `smooth_one_step_bound`, `smooth_descentStep_form`, `descentStep_eq_shape_of_eq_sigma2_g2` and the `not_smooth_fourth_power` negative control are in `Theorem6MeasureTheoreticConvergence.lean`; the expectation bridge between the pointwise `ℝ` bound and the `ℚ` arithmetic `g2` is the remaining piece. | Replace the hypothesis with `SmoothLipschitz f L` + `ConvexOn ℝ univ f` + the variance bound; prove the one-step bound by the standard `f(y) ≤ f(x) + ⟨∇f x, y-x⟩ + (L/2)‖y-x‖²` expansion. | `convergence_rate_uniform` no longer takes the descent lemma; a machine-checked witness where dropping the smoothness bound breaks the conclusion. |
 | P1.3 | Quantify the biased-convergence radius or prove divergence for constant bias (M-3). | Either `∃ r, V_t → r` with `r ≤ (2β²)/(μsc²)` or the negative result; state which. | The theorem's conclusion names the radius; the constant-bias case is either bounded or refuted, not merely "unquantified". |
 | P1.4 | Quorum-threshold (c-out-of-r) liveness (M-5). | `PMF.binomial` tail sum over `Finset.Icc c r`, using `PMF.binomial_apply`; prove monotonicity in `r`. | The c-out-of-r probability is proved, not just the all-fail case; `chernoff_bound_eq_binomial_zero_prob` becomes a corollary. |
