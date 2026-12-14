@@ -531,26 +531,53 @@ Multi-Krum rule satisfies any particular `β`.
 
 - **PR:** #536
 
-### 2026-12-13 -- Rows 21, 22, 49 (Groth16 circuit): the AGM becomes an explicit standing structure
+### 2026-12-13 -- Row 21 (WeightUpdateCircuit: Groth16/BN254 proof bound to the per-update statement): the AGM becomes an explicit standing structure
 
-Row 21: `circuit_relation_modeled; Groth16/q-SDH soundness NOT formalized` -> `circuit_relation_modeled; Groth16/q-SDH soundness is an explicit AGM structure, mechanised externally and NOT re-formalised here (row 22)`
+`circuit_relation_modeled; Groth16/q-SDH soundness NOT formalized` -> `circuit_relation_modeled; Groth16/q-SDH soundness is an explicit AGM structure, mechanised externally and NOT re-formalised here (row 22)`
 
-Row 22: `structural_refinement; cryptographic soundness NOT claimed` -> `structural_refinement; knowledge soundness stated conditional on an explicit AGM structure`
+The AGM knowledge-soundness property becomes an explicit standing structure rather than a bare
+"not formalized" gap. `docs/GROTH16_AGM_DEPENDENCY_ASSESSMENT.md` (#537) established that the
+framework exists (Bailey and Miller's `formal-snarks-project`, `is_sound`, both pairing types) but
+cannot be adopted here because it pins Mathlib `v4.33.0` against this repository's `v4.30.0-rc2`
+and Lake resolves a single Mathlib. `Refinement/ZKCircuit.lean` therefore carries
+`Groth16KnowledgeSound` as an explicit structure supplied at each use site (never an `axiom`),
+with `weight_impl_knowledge_sound` conditional on it and `weight_impl_accepts_without_relation` as
+the load-bearing negative control. Nothing is proved unconditionally and the model-to-deployed
+circuit correspondence remains the pre-existing gap. The generator gains a Groth16-AGM assumption
+rule, so the generated boundary doc lists it as a named standing assumption on all three rows.
 
-Row 49: `circuit_relation_modeled; formal seeded relation now in Lean (surrogate hash); production_path_tested; Groth16/q-SDH soundness NOT formalized; no DP guarantee` -> `circuit_relation_modeled; formal seeded relation now in Lean (surrogate hash); production_path_tested; Groth16/q-SDH soundness is an explicit AGM structure (row 22), not re-formalised here; no DP guarantee`
+- **PR:** #538
 
-Roadmap item P3.3's acceptance test asks for a knowledge-soundness theorem in the AGM *or* a row
-saying the AGM is an explicit standing assumption — "never 'not formalized' while the framework
-exists". `docs/GROTH16_AGM_DEPENDENCY_ASSESSMENT.md` (#537) established that the framework does
-exist (Bailey and Miller's `formal-snarks-project`, `is_sound`, both pairing types) but cannot be
-adopted here because it pins Mathlib `v4.33.0` against this repository's `v4.30.0-rc2` and Lake
-resolves a single Mathlib. So `Refinement/ZKCircuit.lean` now carries `Groth16KnowledgeSound` as an
-explicit structure supplied at each use site (never an `axiom`), `weight_impl_knowledge_sound`
-states the fourth property conditional on it, and `weight_impl_accepts_without_relation` is the
-load-bearing negative control (a statement the predicate accepts for which no witness satisfies
-`WeightRelation`). **Scope is not widened:** nothing is proved unconditionally, no pairing or
-hardness machinery is added, and the model-to-deployed-circuit correspondence remains the
-pre-existing gap. The generator gains a Groth16-AGM assumption rule so the generated boundary doc
-lists it as a named standing assumption on all three rows.
+### 2026-12-13 -- Row 22 (ZKCircuit spec-vs-implementation refinement): knowledge soundness is now stated, conditional on the explicit AGM structure
+
+`structural_refinement; cryptographic soundness NOT claimed` -> `structural_refinement; knowledge soundness stated conditional on an explicit AGM structure`
+
+The AGM knowledge-soundness property becomes an explicit standing structure rather than a bare
+"not formalized" gap. `docs/GROTH16_AGM_DEPENDENCY_ASSESSMENT.md` (#537) established that the
+framework exists (Bailey and Miller's `formal-snarks-project`, `is_sound`, both pairing types) but
+cannot be adopted here because it pins Mathlib `v4.33.0` against this repository's `v4.30.0-rc2`
+and Lake resolves a single Mathlib. `Refinement/ZKCircuit.lean` therefore carries
+`Groth16KnowledgeSound` as an explicit structure supplied at each use site (never an `axiom`),
+with `weight_impl_knowledge_sound` conditional on it and `weight_impl_accepts_without_relation` as
+the load-bearing negative control. Nothing is proved unconditionally and the model-to-deployed
+circuit correspondence remains the pre-existing gap. The generator gains a Groth16-AGM assumption
+rule, so the generated boundary doc lists it as a named standing assumption on all three rows.
+
+- **PR:** #538
+
+### 2026-12-13 -- Row 49 (production private-seed WeightUpdateCircuitSeeded): the AGM becomes an explicit standing structure
+
+`circuit_relation_modeled; formal seeded relation now in Lean (surrogate hash); production_path_tested; Groth16/q-SDH soundness NOT formalized; no DP guarantee` -> `circuit_relation_modeled; formal seeded relation now in Lean (surrogate hash); production_path_tested; Groth16/q-SDH soundness is an explicit AGM structure (row 22), not re-formalised here; no DP guarantee`
+
+The AGM knowledge-soundness property becomes an explicit standing structure rather than a bare
+"not formalized" gap. `docs/GROTH16_AGM_DEPENDENCY_ASSESSMENT.md` (#537) established that the
+framework exists (Bailey and Miller's `formal-snarks-project`, `is_sound`, both pairing types) but
+cannot be adopted here because it pins Mathlib `v4.33.0` against this repository's `v4.30.0-rc2`
+and Lake resolves a single Mathlib. `Refinement/ZKCircuit.lean` therefore carries
+`Groth16KnowledgeSound` as an explicit structure supplied at each use site (never an `axiom`),
+with `weight_impl_knowledge_sound` conditional on it and `weight_impl_accepts_without_relation` as
+the load-bearing negative control. Nothing is proved unconditionally and the model-to-deployed
+circuit correspondence remains the pre-existing gap. The generator gains a Groth16-AGM assumption
+rule, so the generated boundary doc lists it as a named standing assumption on all three rows.
 
 - **PR:** #538
