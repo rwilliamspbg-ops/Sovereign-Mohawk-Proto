@@ -348,10 +348,29 @@ formalization rather than a deferral.
    result, and pin the general case as a named hypothesis rather than implying
    coverage.
 
-**Negative control to carry.** The scalar result's `σ ≠ 0` is load-bearing
+**Status as of 2026-12-14 (PR #540).** Step 1 is done: `mvGaussianDensity (S) (hS : Matrix.PosDef S) (x)`
+exists with the PosDef hypothesis explicit and never an axiom, together with the `B * B`
+forms and the `Σ ↦ B` link (`mvGaussianDensity_eq_mul_mul` /
+`mvGaussianDensity_eq_of_mul_mul`). Step 3 is done -- that is row 44's
+`gaussian_quadratic_integral_matrix`. Step 2 is done for **normalisation given a supplied
+factorisation** (`mvGaussianDensity_integrates_to_one_of_mul_mul`, reusing
+`integral_gaussian_density_covariance` on `B⁻¹`) and for the diagonal covariance
+(`mvGaussianDensity_diagonal_normalization`), with the negative control
+`mvGaussianDensityNaive` at the zero matrix (identically 0, integrates to `0 ≠ 1`).
+Step 4 is **not** done, and neither is the full `gaussianRDPMeasure_diagonal` recovery: the
+density is centred with no mean parameter, so the shifted-mean theorem needs a
+translation/mean argument, and the correlated `D_α = (α/2)·μᵀΣ⁻¹μ` is not proved. General
+`Matrix.PosDef` normalisation without a supplied `B` is additionally blocked in this Mathlib
+(no `Matrix.PosDef.sqrt`, no `sqrt_mul_sqrt_self`/`sq_sqrt`; `Matrix.PosSemidef.det_sqrt`
+cannot even be stated). See row 44 of `proofs/FORMAL_TRACEABILITY_MATRIX.md` for the exact
+gap list.
+
+**Negative control — delivered (PR #540).** The scalar result's `σ ≠ 0` is load-bearing
 (`gaussianRDP_integral` degenerates at `σ = 0`); the multivariate analogue is a
-**singular** `Σ`, where `Σ⁻¹` does not exist. State that control explicitly
-rather than letting the density degenerate silently.
+**singular** `Σ`, where `Σ⁻¹` does not exist. `mvGaussianDensityNaive` at the zero
+matrix is exactly that control: un-hypothesised, it is identically 0 and integrates to
+`0 ≠ 1`, with `not_posDef_zero` recording that the zero matrix is not PosDef. The
+control is now stated rather than left as a plan item.
 
 **The `(ε,δ)`-DP conversion for the Gaussian mechanism is now delivered**
 (matrix row 39, `Refinement/GaussianApproxDP.lean`) as an explicit two-sided
