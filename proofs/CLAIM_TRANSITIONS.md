@@ -490,3 +490,25 @@ instantiate the model, and adaptive corruption, grinding, a Byzantine orchestrat
 PMF-level adversary-versus-sampler game remain unformalized. Rows 1 and 17 stay demoted.
 
 - **PR:** #531
+
+### 2026-12-13 -- Row 10 (Chernoff redundancy bounds): general c-of-r quorum tail added
+
+`Phase 3b model; redundancy-copy formula now measure-theoretically grounded` -> `Phase 3b model; redundancy-copy formula and the general c-of-r quorum tail now measure-theoretically grounded`
+
+Row 10 proved `chernoff_bound_eq_binomial_zero_prob`: the redundancy formula is the probability
+of *zero* available replicas in Mathlib's real `PMF.binomial`, covering the all-copies-fail tail
+only. A quorum fails when *fewer than `c`* of `r` are available, a strictly larger event for
+every `c > 1`. `LeanFormalization/QuorumLiveness.lean` supplies that tail in two views -- the
+real PMF sum over the actual `Fin (r+1)` support, and the closed form over `ℚ` row 10 already
+computes in -- and proves: the `c = 0` tail is `0`; the `c = 1` tail is `(1-p)^r` and equals
+`PMF.binomial p hp r 0`, so row 10's all-fail case is the `c = 1` instance of the general tail;
+the closed form at `c = 1` is row 10's `chernoff_bound`; monotonicity in the threshold in both
+views; and that the PMF view is a probability. `quorumTailProbRat_witness` is the understatement
+witness: at `r = 3`, `c = 2`, `p = 1/2` the quorum failure probability is exactly four times the
+all-fail value row 10 bounds, so that result is not a bound on quorum failure for any `c > 1`.
+**Scope is not widened:** no general-`c` equality lemma between the two views (proved at `c = 1`;
+equal for all `c` by `PMF.binomial_apply`), no Chernoff/Hoeffding *bound* on the tail, and
+monotonicity in `r` only for `c = 1`. The name is `quorumTailProb` because
+`Theorem4StragglerResilience.lean` already declares `quorumFailureProb` for a different quantity.
+
+- **PR:** #535

@@ -18,7 +18,7 @@ Reading order: this boundary → [traceability matrix](../proofs/FORMAL_TRACEABI
 - Row 6 — Surrogate convergence envelope decreases with rounds and grows with heterogeneity (with real-va… — `measure_theoretic_verified (Gaps 1-3 scaffolding)`
 - Row 8 — PQC migration continuity requires dual signatures across cutover phases — `Phase 4 model`
 - Row 9 — Legacy-only migration cannot satisfy post-cutover non-hijack policy — `Phase 4 model`
-- Row 10 — Chernoff-style probabilistic liveness extension closes the failure-probability gap — `Phase 3b model; redundancy-copy formula now measure-theoretically groun…`
+- Row 10 — Chernoff-style probabilistic liveness extension closes the failure-probability gap — `Phase 3b model; redundancy-copy formula and the general c-of-r quorum t…`
 - Row 11 — Real-valued convergence envelope preserves the runtime guard while refining the proof model — `measure_theoretic_verified (Gaps 1-4 scaffolding)`
 - Row 15 — Lean ledger spec (`transferSpec`) conserves total balance for valid transfers exactly matching… — `mass_conservation_proved; absent_account_and_insufficient_balance_guard…`
 - Row 17 — Corrected deterministic composition for hierarchical Multi-Krum, and a probabilistic bound on t… — `fully_formalized (deterministic counting) and model_verified (condi…`
