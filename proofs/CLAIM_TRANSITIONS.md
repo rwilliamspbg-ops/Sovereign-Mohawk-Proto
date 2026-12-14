@@ -512,3 +512,21 @@ monotonicity in `r` only for `c = 1`. The name is `quorumTailProb` because
 `Theorem4StragglerResilience.lean` already declares `quorumFailureProb` for a different quantity.
 
 - **PR:** #535
+
+### 2026-12-13 -- Row 43 (biased Multi-Krum convergence): the radius is quantified
+
+`` `measure_theoretic_verified` (real a.s. convergence via `supermartingale_convergence_ae`); **not** a statement about the deployed binary `` -> `` `measure_theoretic_verified` (real a.s. convergence via `supermartingale_convergence_ae`); the biased radius is now quantified for the descent recursion; **not** a statement about the deployed binary ``
+
+Row 43's own header recorded the residual: under a *constant* nonzero bias the summability
+hypothesis fails, and convergence is to an unquantified neighbourhood. `BiasedConvergenceRadius.lean`
+names the radius. `biasFloor_cancels` shows that at `r = 4β²/μsc²` the bias term cancels the
+contraction exactly, leaving only the summable noise term; `biasRecursion_tendsto_radius` proves the
+noiseless recursion converges to exactly that value, using `prod_one_sub_tendsto_zero` (the product of
+`1 - a_t` tends to zero whenever `∑ a_t` diverges, via `1 - x ≤ exp(-x)` and `squeeze_zero`). The
+status records the new layer. **A correction to the stated target:** the roadmap names `2β²/μsc²`; the
+achievable constant is `4β²/μsc²` because the contraction is `1 - ημsc/2` rather than `1 - ημsc`, and
+`radius_is_four_not_two` is the machine-checked witness. **Scope is not widened:** the stochastic
+`limsup` bound for `V_t` is not proved, the `σ² > 0` case is not proved, and nothing here says the real
+Multi-Krum rule satisfies any particular `β`.
+
+- **PR:** #536

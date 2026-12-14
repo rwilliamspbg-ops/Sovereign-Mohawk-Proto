@@ -32,6 +32,7 @@ import LeanFormalization.SupermartingaleConvergence
 import LeanFormalization.DescentInequalityFull
 import LeanFormalization.MultiKrumConvergence
 import LeanFormalization.MultiKrumConvergenceBias
+import LeanFormalization.BiasedConvergenceRadius
 import LeanFormalization.ProtocolSafety
 import LeanFormalization.KrumSelection
 import LeanFormalization.KrumSelectionAdversarial
