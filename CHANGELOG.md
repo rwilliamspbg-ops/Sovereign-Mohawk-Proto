@@ -18,6 +18,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed - CI toolchain drift
+
+- **`fuzz.yml` was red regardless of the code.** `go.mod` requires `go >= 1.27.5`, but the
+  workflow pinned `go-version: "1.27.4"`. `actions/setup-go` sets `GOTOOLCHAIN=local`, so the
+  module refused to load and the fuzz job died in about five seconds with `go.mod requires
+  go >= 1.27.5 (running go 1.27.4; GOTOOLCHAIN=local)` before a single fuzz target ran. It had
+  been failing since the `go.mod` bump. `security-scanning.yml` carried the same class of drift
+  at `go-version: '1.26'`. Both now use `go-version-file: 'go.mod'`, as the other 28 workflows
+  already did, so the version cannot drift again.
+- **New guard.** `scripts/ci/check_workflow_action_pins.py`, which the required `pin-check` job
+  runs, now also requires every `actions/setup-go` step to resolve the version `go.mod`
+  declares: a literal must match exactly (a major-only `'1.26'` counts as drift, since setup-go
+  resolves it to its own latest patch), `go-version-file` must point at `go.mod`, and a
+  setup-go step carrying neither key is rejected.
+  `tests/scripts/ci/test_workflow_go_toolchain.py` pins the rule against the real workflows and
+  eight synthetic cases, including that a later action's `go-version` is not attributed to an
+  earlier step. It runs in `make validate-formal-tooling-tests`.
+
 ### Fixed - Formal-verification claim surface and gate coverage
 
 - **Claim correction.** `docs/CLAIM_BOUNDARY_V1.md` §4 stated that the Lean development is
