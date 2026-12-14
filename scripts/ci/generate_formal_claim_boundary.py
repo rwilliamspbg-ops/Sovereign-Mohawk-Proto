@@ -133,6 +133,7 @@ ASSUMPTION_RULES: list[tuple[str, str]] = [
     ("explicit hypothesis", r"\bexplicit hypothesis\b"),
     ("unbiasedness", r"\bunbiasedness\b"),
     ("clustering/separation model", r"clustering|separation model"),
+    ("Groth16 AGM knowledge soundness", r"Groth16KnowledgeSound|Groth16 AGM|AGM structure"),
     ("i.i.d. model", r"i\.i\.d"),
     ("uniform-challenge RO", r"uniform.challenge"),
     ("descent lemma hypothesis", r"descent lemma"),
