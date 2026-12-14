@@ -51,7 +51,11 @@ def test_assumption_name_sets_agree() -> None:
     readme_set = module.readme_assumptions()
     scope_set = module.scope_assumptions()
     check(readme_set == scope_set, f"assumption sets agree: {sorted(readme_set)}")
-    check(len(readme_set) == 4, f"four standing assumptions, got {len(readme_set)}")
+    # The count is pinned to the machine-readable marker, not a literal, so it
+    # can move when an assumption is added without editing this test's anchor.
+    got = module.markers(README).get("standing-assumptions")
+    check(got is not None, "README carries a standing-assumptions marker")
+    check(len(readme_set) == got, f"README marker says {got}, found {len(readme_set)}")
 
 
 def test_gate_passes_on_the_current_tree() -> None:

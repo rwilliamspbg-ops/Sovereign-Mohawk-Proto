@@ -49,7 +49,12 @@ def _head(name: str) -> str:
 
 def readme_assumptions() -> set[str]:
     text = README.read_text(encoding="utf-8")
-    start = text.index("**Four** assumptions")
+    # Key off the machine-readable marker rather than a literal word, so the
+    # count can move without editing this anchor.
+    m = re.search(r"<!--\s*standing-assumptions:\s*\d+\s*-->", text)
+    if m is None:
+        raise SystemExit("check_claim_counts: README is missing the standing-assumptions marker")
+    start = m.end()
     end = text.index('"Axiom-free" is therefore')
     return {_head(n) for n in re.findall(r"^- `([^`]+)`", text[start:end], flags=re.MULTILINE)}
 
