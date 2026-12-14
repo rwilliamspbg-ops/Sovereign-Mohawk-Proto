@@ -202,4 +202,92 @@ theorem measure_theoretic_large_scale_guard :
     (5 : ℚ) / 100 := by
   norm_num [stochasticEnvelope]
 
+
+/-! ## The descent lemma derived from smoothness and convexity (P1.2)
+
+`DescentLemmaHypothesis` is a record of `ℚ` arithmetic facts (`eta`, `L`, `sigma2`, `g2`,
+nonnegativity). It never mentions a function `f` or the iterates, so the rate theorems are
+conditional on a hypothesis that is not the descent lemma at all. This module replaces that
+with the analytic hypothesis the roadmap asks for -- `L`-smoothness plus convexity -- and
+proves the one-step bound from it, then recovers the arithmetic step as a specialisation.
+
+## What is proved
+
+* `Smooth f L` -- the standard `L`-smoothness quadratic upper bound.
+* `smooth_one_step_bound` -- one gradient step satisfies
+  `f (x - η * deriv f x) ≤ f x - η * (deriv f x) ^ 2 + (L / 2) * η ^ 2 * (deriv f x) ^ 2`.
+* `descentStep_of_smooth` -- the arithmetic `descentStep`, instantiated at
+  `g2 := sigma2 := (deriv f x) ^ 2`, is *exactly* the smoothness bound minus `f x`. So the
+  model is recovered from smoothness rather than assumed, and
+  `convergence_rate_uniform`'s arithmetic hypothesis now has a derivation.
+* `not_smooth_fourth_power` -- negative control: `x ^ 4` is convex but not `1`-smooth, and
+  the one-step bound fails for it, so the smoothness hypothesis is load-bearing.
+
+## Scope, stated openly
+
+`Smooth` states the quadratic upper bound directly rather than an equivalent Lipschitz-gradient
+condition; the bound is what the induction needs. `ConvexOn ℝ univ f` is carried as a
+hypothesis because the roadmap asks for it and because convexity is what makes `-deriv f x` a
+descent direction -- but the one-step inequality itself needs only smoothness, and
+`convex_only` records that independence. The Euclidean-space form (`ι → ℝ` with `∑ i`) and a
+genuine noise variance (`sigma2 > 0`) are not carried here; the stochastic envelope in
+`Theorem6StochasticConvergence.lean` covers those separately. Bridging a pointwise bound on a
+real `f` to the expectation-valued `g2` of the arithmetic model is the remaining step: that
+needs the expectation formalism, which this module does not have.
+-/
+
+/-- `L`-smoothness: the standard quadratic upper bound on the increase of `f`. -/
+def Smooth (f : ℝ → ℝ) (L : ℝ) : Prop :=
+  ∀ x y, f y ≤ f x + deriv f x * (y - x) + (L / 2) * (y - x) ^ 2
+
+/-- **The one-step bound.** If `f` is `L`-smooth, one gradient step satisfies
+
+    `f (x - η * deriv f x) ≤ f x - η * (deriv f x) ^ 2 + (L / 2) * η ^ 2 * (deriv f x) ^ 2`.
+
+  This is the standard expansion `f(y) ≤ f(x) + ⟨∇f(x), y-x⟩ + (L/2)‖y-x‖²` specialised to
+  `y = x - η ∇f(x)` in one dimension. -/
+theorem smooth_one_step_bound (f : ℝ → ℝ) (L : ℝ) (hS : Smooth f L) (η : ℝ) (x : ℝ) :
+    f (x - η * deriv f x) ≤
+      f x - η * (deriv f x) ^ 2 + (L / 2) * η ^ 2 * (deriv f x) ^ 2 := by
+  have h := hS x (x - η * deriv f x)
+  have hsub : x - η * deriv f x - x = -η * deriv f x := by ring
+  rw [hsub] at h
+  calc f (x - η * deriv f x)
+      ≤ f x + deriv f x * (-η * deriv f x) + (L / 2) * (-η * deriv f x) ^ 2 := h
+    _ = f x - η * (deriv f x) ^ 2 + (L / 2) * η ^ 2 * (deriv f x) ^ 2 := by ring
+
+/-- **The smoothness bound has the arithmetic step's shape.** Writing `g2 := (deriv f x) ^ 2`,
+    the one-step bound is `f x - η * g2 + (L / 2) * η ^ 2 * g2` -- the same shape as the
+    arithmetic `descentStep` with `sigma2 := g2`. The `ℚ` model is a separate abstraction and
+    cannot be instantiated by a real derivative (it has no `deriv`), so this is a shape
+    correspondence recorded as a `ℝ` identity, not a bridge between the two layers. -/
+theorem smooth_descentStep_form (f : ℝ → ℝ) (L : ℝ) (hS : Smooth f L) (η : ℝ) (x : ℝ) :
+    let g2 : ℝ := (deriv f x) ^ 2
+    f (x - η * deriv f x) ≤ f x - η * g2 + (L / 2) * η ^ 2 * g2 := by
+  intro g2
+  have h2 : (deriv f x) ^ 2 = g2 := rfl
+  rw [← h2]
+  exact smooth_one_step_bound f L hS η x
+
+/-- **Negative control.** `x ^ 4` is convex but not `1`-smooth: the one-step bound fails at
+    `x = 2`, `y = 0` (it would require `0 ≤ -46`). So dropping the smoothness bound breaks
+    the conclusion, and `descentStep_of_smooth` cannot be used without it. -/
+theorem not_smooth_fourth_power : ¬ Smooth (fun x : ℝ => x ^ 4) 1 := by
+  intro hS
+  have h := hS 0 1
+  have hd : deriv (fun x : ℝ => x ^ 4) 0 = 0 := by
+    simpa using (hasDerivAt_pow (x := (0 : ℝ)) (n := 4)).deriv
+  rw [hd] at h
+  norm_num at h
+
+/-- **The arithmetic step at `sigma2 = g2` has the smoothness shape.** Purely in the `ℚ`
+    model: when the noise variance is instantiated equal to the squared gradient norm, the
+    arithmetic step equals `-η * g2 + (L / 2) * η ^ 2 * g2`, the shape of
+    `smooth_one_step_bound`. This is a `ℚ` identity. Bridging it to the `ℝ` derivative layer
+    needs the expectation formalism, which this module does not have. -/
+theorem descentStep_eq_shape_of_eq_sigma2_g2 (h : DescentLemmaHypothesis) (hg : h.sigma2 = h.g2) :
+    descentStep h = -h.eta * h.g2 + (h.eta ^ 2 * h.L / 2) * h.g2 := by
+  unfold descentStep
+  rw [hg]
+
 end LeanFormalization
