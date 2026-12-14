@@ -530,3 +530,27 @@ achievable constant is `4β²/μsc²` because the contraction is `1 - ημsc/2` 
 Multi-Krum rule satisfies any particular `β`.
 
 - **PR:** #536
+
+### 2026-12-13 -- Rows 21, 22, 49 (Groth16 circuit): the AGM becomes an explicit standing structure
+
+Row 21: `circuit_relation_modeled; Groth16/q-SDH soundness NOT formalized` -> `circuit_relation_modeled; Groth16/q-SDH soundness is an explicit AGM structure, mechanised externally and NOT re-formalised here (row 22)`
+
+Row 22: `structural_refinement; cryptographic soundness NOT claimed` -> `structural_refinement; knowledge soundness stated conditional on an explicit AGM structure`
+
+Row 49: `circuit_relation_modeled; formal seeded relation now in Lean (surrogate hash); production_path_tested; Groth16/q-SDH soundness NOT formalized; no DP guarantee` -> `circuit_relation_modeled; formal seeded relation now in Lean (surrogate hash); production_path_tested; Groth16/q-SDH soundness is an explicit AGM structure (row 22), not re-formalised here; no DP guarantee`
+
+Roadmap item P3.3's acceptance test asks for a knowledge-soundness theorem in the AGM *or* a row
+saying the AGM is an explicit standing assumption — "never 'not formalized' while the framework
+exists". `docs/GROTH16_AGM_DEPENDENCY_ASSESSMENT.md` (#537) established that the framework does
+exist (Bailey and Miller's `formal-snarks-project`, `is_sound`, both pairing types) but cannot be
+adopted here because it pins Mathlib `v4.33.0` against this repository's `v4.30.0-rc2` and Lake
+resolves a single Mathlib. So `Refinement/ZKCircuit.lean` now carries `Groth16KnowledgeSound` as an
+explicit structure supplied at each use site (never an `axiom`), `weight_impl_knowledge_sound`
+states the fourth property conditional on it, and `weight_impl_accepts_without_relation` is the
+load-bearing negative control (a statement the predicate accepts for which no witness satisfies
+`WeightRelation`). **Scope is not widened:** nothing is proved unconditionally, no pairing or
+hardness machinery is added, and the model-to-deployed-circuit correspondence remains the
+pre-existing gap. The generator gains a Groth16-AGM assumption rule so the generated boundary doc
+lists it as a named standing assumption on all three rows.
+
+- **PR:** #538
