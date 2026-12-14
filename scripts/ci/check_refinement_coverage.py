@@ -151,7 +151,9 @@ REFINEMENT_SURFACES: dict[str, list[str]] = {
 #     statement about scope, not a gap.
 #   * ACKNOWLEDGED_OPEN_GAPS -- security, privacy or cryptographic surfaces whose
 #     guarantee IS claimed somewhere (a matrix row, a policy doc, a public page)
-#     but for which no Lean model exists. These are GAPS, not non-obligations,
+#     but which no refinement surface covers. An entry here does not mean "no Lean
+#     exists": internal/dpmechanism's mechanism layer is formalized (matrix row 50)
+#     while its Go pipeline is not. These are GAPS, not non-obligations,
 #     and `--audit` prints them as such so no summary line can imply coverage.
 #     Removing an entry means building the Lean model, not re-labelling it.
 #
@@ -184,8 +186,8 @@ NON_REFINEMENT_PREFIXES: dict[str, str] = {
 }
 
 ACKNOWLEDGED_OPEN_GAPS: dict[str, str] = {
-    "internal/dpmechanism/": "DP mechanism library (clipping, calibration, Gaussian and sampled-Gaussian noise, accountant). No Lean model of the clip -> calibrate -> noise -> account -> release pipeline; docs/DP_RELEASE_BOUNDARY.md and docs/DP_PRODUCTION_POLICY.md record the non-claims.",
-    "internal/dpwire/": "Fixed-participation DP release helper. docs/DP_RELEASE_BOUNDARY.md states it is additive and wired into no path, so nothing is refined yet -- but the release predicate itself is unmodelled.",
+    "internal/dpmechanism/": "DP mechanism library (clipping, calibration, Gaussian and sampled-Gaussian noise, accountant). The MECHANISM is now machine-checked in Lean -- LeanFormalization/GaussianMechanism.lean, matrix row 50, gives the RDP guarantee D_alpha(M(x) || M(x')) <= alpha*Delta^2/(2*sigma^2) for adjacent inputs, the calibration form, and a sensitivity negative control -- but this Go PIPELINE is still not refined: the clipping, the Box-Muller sampler over crypto/rand, and the concurrency-serialized budget check are unmodelled. docs/DP_RELEASE_BOUNDARY.md and docs/DP_PRODUCTION_POLICY.md record the remaining non-claims.",
+    "internal/dpwire/": "Fixed-participation DP release helper. docs/DP_RELEASE_BOUNDARY.md states it is additive and wired into no path, so nothing is refined yet -- but the release predicate itself is unmodelled. Its mechanism layer is now formalized (matrix row 50); the wiring and the ledger file are not.",
     "internal/privacy/": "Orchestrator-side privacy controls; no Lean model and no matrix row.",
     "internal/crypto/": "Batch verification and cryptographic helpers on the attestation path; no Lean model.",
     "internal/mpc/": "Additive secret-sharing MPC used by the in-process ZK setup ceremony; no Lean model of the ceremony.",
@@ -390,7 +392,7 @@ def main() -> int:
             f"{len(non_refinement_files)} file(s)"
         )
         print(
-            f"  ACKNOWLEDGED OPEN GAPS (no Lean model -- NOT covered): "
+            f"  ACKNOWLEDGED OPEN GAPS (no refinement surface covers them): "
             f"{len(open_gap_files)} file(s)"
         )
         for prefix in sorted(ACKNOWLEDGED_OPEN_GAPS):
