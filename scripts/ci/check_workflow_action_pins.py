@@ -10,8 +10,15 @@ import urllib.request
 from pathlib import Path
 
 WORKFLOWS_DIR = Path(".github/workflows")
+GOMOD = Path("go.mod")
 USES_RE = re.compile(r"^\s*uses:\s*([^\s#]+)")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+GO_DIRECTIVE_RE = re.compile(r"^\s*go\s+(\d+\.\d+(?:\.\d+)?)\s*$", re.MULTILINE)
+SETUP_GO_RE = re.compile(r"^\s*uses:\s*actions/setup-go@")
+GO_VERSION_KEY_RE = re.compile(r"^\s*go-version:\s*(.+?)\s*$")
+GO_VERSION_FILE_KEY_RE = re.compile(r"^\s*go-version-file:\s*(.+?)\s*$")
+NEW_STEP_RE = re.compile(r"^\s*-\s")
+NEW_USES_RE = re.compile(r"^\s*uses:")
 
 
 def is_local_action(ref: str) -> bool:
@@ -97,8 +104,75 @@ def sha_exists_in_repo(repo_slug: str, ref: str, cache: dict[str, set[str] | Non
     return True
 
 
-def main() -> int:
+def go_mod_version() -> str | None:
+    if not GOMOD.is_file():
+        return None
+    match = GO_DIRECTIVE_RE.search(GOMOD.read_text(encoding="utf-8"))
+    return match.group(1) if match else None
+
+
+def setup_go_version_spec(lines: list[str], uses_index: int) -> tuple[str | None, str | None]:
+    """Return (go-version, go-version-file) from the `with:` block of a setup-go step.
+
+    The scan is bounded to the current step: it stops at the next list item or the
+    next `uses:`, so a `go-version` key belonging to a later action cannot be
+    attributed to this one.
+    """
+    version: str | None = None
+    version_file: str | None = None
+    for follow in lines[uses_index + 1 :]:
+        if NEW_STEP_RE.match(follow) or NEW_USES_RE.match(follow):
+            break
+        match = GO_VERSION_KEY_RE.match(follow)
+        if match:
+            version = match.group(1).strip().strip("'\"")
+        match = GO_VERSION_FILE_KEY_RE.match(follow)
+        if match:
+            version_file = match.group(1).strip().strip("'\"")
+    return version, version_file
+
+
+def check_go_toolchain() -> list[str]:
+    """Every `actions/setup-go` step must resolve the Go version `go.mod` declares.
+
+    A literal `go-version:` that disagrees with go.mod -- or that omits the patch
+    component, which setup-go resolves to its own latest patch -- makes the job
+    install a toolchain go.mod rejects. setup-go sets `GOTOOLCHAIN=local`, so the
+    module refuses to load and the job fails before a single test runs: it is red
+    regardless of the code, and its signal is worthless. That is exactly how
+    `fuzz.yml` broke when go.mod moved to 1.27.5 while the workflow stayed on
+    1.27.4. Prefer `go-version-file: go.mod`, which cannot drift.
+    """
+    want = go_mod_version()
+    if want is None:
+        return []
     violations: list[str] = []
+    for workflow in sorted(WORKFLOWS_DIR.glob("*.yml")):
+        lines = workflow.read_text(encoding="utf-8").splitlines()
+        for i, line in enumerate(lines):
+            if not SETUP_GO_RE.match(line):
+                continue
+            version, version_file = setup_go_version_spec(lines, i)
+            if version_file is not None:
+                if version_file.lstrip("./") != "go.mod":
+                    violations.append(
+                        f"{workflow}:{i + 1}: setup-go reads {version_file!r}, not go.mod"
+                    )
+                continue
+            if version is None:
+                violations.append(
+                    f"{workflow}:{i + 1}: setup-go sets neither go-version nor go-version-file"
+                )
+                continue
+            if version != want:
+                violations.append(
+                    f"{workflow}:{i + 1}: setup-go go-version {version!r} != go.mod {want!r}"
+                )
+    return violations
+
+
+def main() -> int:
+    violations: list[str] = check_go_toolchain()
     sha_cache: dict[str, set[str] | None] = {}
 
     for workflow in sorted(WORKFLOWS_DIR.glob("*.yml")):
@@ -126,12 +200,12 @@ def main() -> int:
                 violations.append(f"{workflow}:{i}: unresolved action SHA: {value}")
 
     if violations:
-        print("Workflow action pin check failed:")
+        print("Workflow pin check failed:")
         for v in violations:
             print(f"- {v}")
         return 1
 
-    print("Workflow action pin check passed.")
+    print("Workflow pin check passed (action SHAs pinned; every setup-go resolves go.mod).")
     return 0
 
 
