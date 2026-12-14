@@ -93,7 +93,7 @@ Rows with an assumed or conditional guarantee:
 - Row 45 — **Ed25519 `affineScalarMulImpl`: base cases and produced-point invariants.** The double-and-add… — Ed25519GroupLaws; assumed; conditional on invariants; not proved / not unconditional
 - Row 46 — **Ed25519 `affineAdd`: birational bridge to a Montgomery model.** `affineAdd`'s group law lives… — assumed; conditional on invariants
 - Row 47 — **Ed25519 affine addition law, field-level bridge**: the Edwards to Montgomery addition-law com… — assumed; conditional on invariants; not proved / not unconditional; scope limit (not claimed/fo…
-- Row 48 — **Committee-selection bias model for the Chernoff repair**: arithmetic bias-monotonicity of the… — scope limit (not claimed/formalized/refined/recovered)
+- Row 48 — **Committee-selection bias model for the Chernoff repair**: arithmetic bias-monotonicity of the… — i.i.d. model; scope limit (not claimed/formalized/refined/recovered)
 - Row 49 — Production private-seed `WeightUpdateCircuitSeeded`: `NoiseSeed = MiMC(SEED_TAG, RoundNonce, Cl… — scope limit (not claimed/formalized/refined/recovered)
 - Row 50 — The additive-noise Gaussian mechanism for a real-valued query with a stated L2 sensitivity: rel… — scope limit (not claimed/formalized/refined/recovered)
 
