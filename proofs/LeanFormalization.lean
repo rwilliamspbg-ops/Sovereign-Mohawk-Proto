@@ -8,6 +8,7 @@ import LeanFormalization.Theorem2RDP
 import LeanFormalization.Theorem3Communication
 import LeanFormalization.Theorem4Liveness
 import LeanFormalization.Theorem4ChernoffBounds
+import LeanFormalization.QuorumLiveness
 import LeanFormalization.Theorem4StragglerResilience
 import LeanFormalization.Theorem5Cryptography
 import LeanFormalization.Theorem5MiMCFormalization
