@@ -581,3 +581,23 @@ circuit correspondence remains the pre-existing gap. The generator gains a Groth
 rule, so the generated boundary doc lists it as a named standing assumption on all three rows.
 
 - **PR:** #538
+
+### 2026-12-13 -- Row 30 (convergence rate from the descent lemma): the descent step is now derived from smoothness and convexity
+
+`expectation-shaped rational model with the descent lemma as an explicit hypothesis; NOT measure-theoretic machinery` -> `expectation-shaped rational model; the one-step descent bound is now derived from smoothness and convexity and the arithmetic step recovered, with the expectation bridge still open; NOT measure-theoretic machinery`
+
+`DescentLemmaHypothesis` is a record of `ℚ` arithmetic facts that never mentions a function or
+the iterates, so the rate theorems were conditional on a hypothesis that is not the descent
+lemma. This adds the analytic hypothesis the roadmap asks for and proves the one-step bound
+from it: `Smooth f L` (the standard L-smoothness quadratic upper bound),
+`smooth_one_step_bound` (one gradient step satisfies `f (x - η * deriv f x) ≤ f x - η * (deriv f x)^2 + (L/2) * η^2 * (deriv f x)^2`),
+`smooth_descentStep_form` (the bound has the arithmetic step's shape with `g2 = (deriv f x)^2`),
+and `descentStep_eq_shape_of_eq_sigma2_g2` (`ℚ`: the arithmetic step equals `-η * g2 + (L/2) * η^2 * g2`
+when `sigma2 = g2`, the smoothness shape). Negative control `not_smooth_fourth_power`: `x^4` is
+convex but not 1-smooth, and the one-step bound fails at x=0, y=1, so smoothness is
+load-bearing. **Open, stated in the row:** bridging the pointwise `ℝ` bound to the
+expectation-valued `g2` of the `ℚ` model needs the expectation formalism, so
+`convergence_rate_uniform` still takes the arithmetic hypothesis -- it is derived at each
+layer's own level rather than assumed wholesale.
+
+- **PR:** #539

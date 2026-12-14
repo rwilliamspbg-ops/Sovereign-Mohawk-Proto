@@ -8,7 +8,7 @@ Reading order: this boundary → [traceability matrix](../proofs/FORMAL_TRACEABI
 
 ## What is proved
 
-40 of 50 rows carry a machine-checked core recorded in the matrix Status cell (Lean theorem, proved bound, derived identity, or closed refinement):
+41 of 50 rows carry a machine-checked core recorded in the matrix Status cell (Lean theorem, proved bound, derived identity, or closed refinement):
 
 - Row 1 — Single-tier 5/9 Byzantine guard; hierarchical composition disproved (machine-checked counterexa… — `fully_formalized (single-tier arithmetic guard and machine-checked disp…`
 - Row 2 — Integer composition surrogate for a 4-tier privacy-budget profile; the scalar Gaussian RDP boun… — `gaussian_rdp_derived; the integer/rational additive ledger remains a su…`
@@ -32,6 +32,7 @@ Reading order: this boundary → [traceability matrix](../proofs/FORMAL_TRACEABI
 - Row 27 — Convergence / straggler refinement bridges: non-vacuous Lean-spec ↔ Go-monitor correspondence,… — `structural_refinement (exact on the non-saturated / bridged cases; ineq…`
 - Row 28 — Ed25519 / DLP refinement: the runtime's coordinate acceptance check vs the verification equatio… — `refinement_rebuilt_from_vacuous_stub; the byte-level decode is NOT refi…`
 - Row 29 — Hierarchical BFT refinement: Go's `n > 2f+2` precondition implies Lean's `2f < n` safety, with… — `structural_refinement (strictly stronger impl precondition)`
+- Row 30 — SGD convergence: the descent lemma telescoped into a real rate — `g² ≤ D/(T·η) + η·L·σ²/2`, wit… — `expectation-shaped rational model; the one-step descent bound is now de…`
 - Row 31 — Schnorr identification in the **random-oracle model**: a quantitative forking reduction — succe… — `fully_formalized (second-moment / Cauchy–Schwarz over a finite challeng…`
 - Row 32 — Schnorr signature **UF-CMA** in the simplified random-oracle model: a **signing oracle** plus a… — `fully_formalized (UF-CMA game with an honest signing oracle, in the uni…`
 - Row 33 — **Crypto capstone**: Ed25519 UF-CMA in the exponent abstraction — the four proved pieces compos… — `fully_formalized (capstone composition; the group laws remain an explic…`
@@ -81,7 +82,7 @@ Rows with an assumed or conditional guarantee:
 - Row 25 — Schnorr identification protocol: a **proved combinatorial forking lemma** and a security reduct… — SchnorrDLHard; Fact (Nat.Prime ...); assumption
 - Row 26 — The Ed25519 verification equation `S·B = R + h·A`, and its proved bridge to the Schnorr/nonce-r… — Ed25519GroupLaws; assumed; not proved / not unconditional; scope limit (not claimed/formalized/…
 - Row 28 — Ed25519 / DLP refinement: the runtime's coordinate acceptance check vs the verification equatio… — scope limit (not claimed/formalized/refined/recovered)
-- Row 30 — SGD convergence: the descent lemma telescoped into a real rate — `g² ≤ D/(T·η) + η·L·σ²/2`, wit… — explicit hypothesis; descent lemma hypothesis
+- Row 30 — SGD convergence: the descent lemma telescoped into a real rate — `g² ≤ D/(T·η) + η·L·σ²/2`, wit… — assumed; explicit hypothesis; descent lemma hypothesis
 - Row 31 — Schnorr identification in the **random-oracle model**: a quantitative forking reduction — succe… — SchnorrDLHard; uniform-challenge RO
 - Row 32 — Schnorr signature **UF-CMA** in the simplified random-oracle model: a **signing oracle** plus a… — SchnorrDLHard; uniform-challenge RO; scope limit (not claimed/formalized/refined/recovered)
 - Row 33 — **Crypto capstone**: Ed25519 UF-CMA in the exponent abstraction — the four proved pieces compos… — SchnorrDLHard; Ed25519GroupLaws; assumed; explicit hypothesis; uniform-challenge RO; not proved…
