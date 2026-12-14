@@ -18,6 +18,7 @@ row of `docs/AUDIT_ASSURANCE_STATUS.md`: Go↔Lean correspondence is
 | 2 | [`rdp-accountant/`](rdp-accountant/) | 13 | `Refinement/RDPAccountant.lean`, `Refinement/RDPLogBound.lean` | `internal.RDPAccountant.RecordStepRat/RecordShardStepRat/CheckBudget` | `bash results/refinement/rdp-accountant/run.sh` |
 | 3 | [`seeded-zk-weight/`](seeded-zk-weight/) | 49 (cf. 21–22) | `LeanFormalization/SeededWeightUpdate.lean` | `internal.SeededSecretCommit/NoiseSeed/NoiseComponent`, `DeriveWeightNoiseFromSeed` | `bash results/refinement/seeded-zk-weight/run.sh` |
 | 4 | [`pqc-oracle-trace/`](pqc-oracle-trace/) | 8–9 (Workstream 4b) | `LeanFormalization/PQCOracleMigration.lean` | `token.Ledger.MigrateWithDualSignatureCryptographic`, `MigrationSigningDigest` | `bash results/refinement/pqc-oracle-trace/run.sh` |
+| 5 | [`dp-mechanism/`](dp-mechanism/) | 50 | `LeanFormalization/GaussianMechanism.lean` | `dpmechanism.Gaussian.RDP`, `dpmechanism.Gaussian.NoiseMultiplier` | `bash results/refinement/dp-mechanism/run.sh` |
 
 Each package contains: `cmd/main.go` (Go entrypoint), `Lean/Bridge.lean`
 (theorem references + kernel-checked pins + `#print axioms`),
@@ -25,10 +26,10 @@ Each package contains: `cmd/main.go` (Go entrypoint), `Lean/Bridge.lean`
 `README.md` with the pinned values, the exact verification transcript, and
 the limits (encoding window, non-NaN, model assumptions, what is not proved).
 
-Run all four:
+Run all five:
 
 ```
-for p in multikrum rdp-accountant seeded-zk-weight pqc-oracle-trace; do
+for p in multikrum rdp-accountant seeded-zk-weight pqc-oracle-trace dp-mechanism; do
   bash results/refinement/$p/run.sh || exit 1
 done
 ```
@@ -56,6 +57,7 @@ Pinned hashes (sha256 of the expected files):
 | rdp-accountant | `3fa758a7e630852386d85420967ded706ce4cb3648802bf8c39020345a08f558` | `c891043af9026e27101d3e1022de9de937f213ce9d8378a57cc893cdfad6d3f8` |
 | seeded-zk-weight | `707ba865a6ec08e46c6c8b29ee1bed6d82210c9445b75244b71aea5619241a3c` | `57faff5c28cc65872a7de255082c7ac2fd4dd384044b61899fe6b0f6a9e2685b` |
 | pqc-oracle-trace | `9dcc7b0290b17f7d2ab03ad163cedbc83c933f1357efe9e1c8710f224fde521a` | `7cb0a41c7c78357f13a28b53ab0710102fa8d4ce7c0d190d28a1f3bed448b245` |
+| dp-mechanism | `7689a0dcec0054352aa448012cd2625aeae5b5e0aa07f4e4d20180399c9b6798` | `16d4a0d0a5a7e24eecf5927fda1870265ac487521b3b5c32acc8b81e3b5a631a` |
 
 Toolchain: Go `go1.27.4 windows/amd64`; Lean `4.30.0-rc2` (Lake 5.0.0),
 Mathlib `v4.30.0-rc2` already built in `proofs/.lake` (7933 Mathlib oleans).
@@ -78,7 +80,7 @@ Mathlib `v4.30.0-rc2` already built in `proofs/.lake` (7933 Mathlib oleans).
 * **Not re-executed here:** a cold Lean build from an empty `.lake` (the
   repo ships built oleans; a cold build is minutes-to-tens-of-minutes and
   was not needed to verify these pins), any multi-host or real-network
-  behavior, and any of the 44 matrix rows without a dedicated package (row 21 is covered only by the seeded package as context).
+  behavior, and any of the 50 matrix rows without a dedicated package (row 21 is covered only by the seeded package as context).
 
 ## Layout
 
@@ -89,6 +91,7 @@ results/refinement/
 ├── rdp-accountant/               package 2
 ├── seeded-zk-weight/             package 3
 ├── pqc-oracle-trace/             package 4
+├── dp-mechanism/                 package 5
 └── expected/                     (per-package pins live inside each package)
 reports/refinement_coverage.md    matrix rows → packages → gaps
 ```

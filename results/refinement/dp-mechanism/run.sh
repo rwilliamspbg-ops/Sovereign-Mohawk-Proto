@@ -23,8 +23,15 @@ echo
 echo "== 2. Go entrypoint: internal/dpmechanism on the pinned rows =="
 TMP_GO="$ROOT/results/refinement/.dp_go_output.json"
 go run ./results/refinement/dp-mechanism/cmd > "$TMP_GO"
-diff -u "$PKG_DIR/expected/go_output.json" "$TMP_GO" \
-  && echo "go_output.json matches (sha256 $(sha256sum "$TMP_GO" | cut -d' ' -f1))"
+# Fail-closed on mismatch. Two traps this avoids: (1) under `set -e` a failing
+# `diff` inside an AND-OR list does NOT abort the script -- bash honours -e only
+# for the list's last command -- so the earlier `diff && echo` form printed PASS
+# on a mismatch and the runner could not fail at all; (2) git's autocrlf makes
+# the checked-in expected files CRLF in a Windows working tree while the freshly
+# generated files are LF, so `--strip-trailing-cr` keeps this a content pin.
+diff -u --strip-trailing-cr "$PKG_DIR/expected/go_output.json" "$TMP_GO" \
+  || { echo "FAIL: expected/go_output.json does not match the pinned output" >&2; exit 1; }
+echo "go_output.json matches (sha256 $(sha256sum "$TMP_GO" | cut -d' ' -f1))"
 rm -f "$TMP_GO"
 
 echo
@@ -32,8 +39,9 @@ echo "== 3. Lean bridge: lake env lean Lean/Bridge.lean =="
 TMP_LEAN="$ROOT/results/refinement/.dp_lean_output.txt"
 ( cd proofs && lake env lean ../results/refinement/dp-mechanism/Lean/Bridge.lean 2>&1 \
   | grep -v '^warning:' ) > "$TMP_LEAN"
-diff -u "$PKG_DIR/expected/lean_output.txt" "$TMP_LEAN" \
-  && echo "lean_output.txt matches"
+diff -u --strip-trailing-cr "$PKG_DIR/expected/lean_output.txt" "$TMP_LEAN" \
+  || { echo "FAIL: expected/lean_output.txt does not match the pinned output" >&2; exit 1; }
+echo "lean_output.txt matches"
 rm -f "$TMP_LEAN"
 
 echo
