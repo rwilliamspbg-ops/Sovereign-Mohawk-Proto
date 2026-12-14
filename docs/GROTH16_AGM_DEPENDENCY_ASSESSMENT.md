@@ -284,7 +284,7 @@ pulled into this tree**, because:
 
 1. **Toolchain/Mathlib mismatch.** It pins `v4.33.0`; the repo pins `v4.30.0-rc2`. Lake resolves a
    single Mathlib; a dependency at `v4.33.0` will not resolve against a `v4.30.0-rc2` root. Adopting
-   it forces *either* a Mathlib bump of the whole 92-file, ~36k-line development *or* a second Lean
+   it forces *either* a Mathlib bump of the whole 102-file, ~38k-line development *or* a second Lean
    project with its own toolchain (which then cannot share types with the main tree).
 2. **Extra transitive deps.** It needs `CompPoly` (a `BoltonBailey` fork at a named branch), `smt`
    (`ufmg-smite`, itself on `v4.33.0`), and `cvc5`. None of these is on the repo's pin; `CompPoly`'s
@@ -316,7 +316,7 @@ is a separate, pre-existing gap.
 
 | Route | Work | Est. | Risk |
 |---|---|---|---|
-| **A. Direct Lake dependency on `formal-snarks-project`** | Bump repo Mathlib `v4.30.0-rc2 → v4.33.0+`, fix breakage across 92 files, add `CompPoly`/`smt`/`cvc5`; then QAP-encode the circuit and instantiate `is_sound` | **weeks for the bump alone, then weeks for the encoding** (≥ 6–10 wks total) | high — the bump touches every existing proof, the `doc-gen4` pin, `aesop`/`batteries`, and the traceability tooling |
+| **A. Direct Lake dependency on `formal-snarks-project`** | Bump repo Mathlib `v4.30.0-rc2 → v4.33.0+`, fix breakage across 102 files, add `CompPoly`/`smt`/`cvc5`; then QAP-encode the circuit and instantiate `is_sound` | **weeks for the bump alone, then weeks for the encoding** (≥ 6–10 wks total) | high — the bump touches every existing proof, the `doc-gen4` pin, `aesop`/`batteries`, and the traceability tooling |
 | **B. Second Lean project on `v4.33.0` depending on the framework; encode the circuit there; cite the resulting theorem** | Stand up a separate Lake project, QAP-encode the circuit, instantiate `is_sound`, wire it into docs/evidence | **~2–4 wks** (no repo bump) | medium — the theorem lives outside the main tree and cannot share types; the "correspondence to the deployed circuit" gap remains |
 | **C. Explicit-structure fallback (recommended first step)** | State Groth16 AGM knowledge soundness as a named `structure`/`Prop` (`Groth16KnowledgeSound`) carried at the `WeightUpdateCircuit` theorem, cite the Bailey–Miller mechanisation, add a load-bearing negative control | **days** | low — matches the repo's existing `Ed25519GroupLaws` pattern; produces no new machine-checked Groth16 theorem in-repo |
 
