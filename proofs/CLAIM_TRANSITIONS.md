@@ -624,4 +624,20 @@ Route: diagonal specialisation identifies the product densities with the shifted
 
 Still open, unchanged and recorded: correlated (non-diagonal) Rényi divergence, and general shifted-mean normalisation without a supplied invertible Hermitian B with S = B*B (the CFC.sqrt instantiation gap). Nothing weakens the negative control.
 
-- **PR:** #541
+- **PR:** #541
+
+### 2026-12-14 -- Row 44 (multivariate Gaussian quadratic-form integral): the correlated Rényi divergence is proved given an explicit factorisation
+
+`... (iii) the correlated Rényi divergence D_α = (α/2)·μᵀΣ⁻¹μ is explicitly not proved` -> `... (iii) the correlated Rényi divergence is proved given an explicit S = B*B with B invertible Hermitian`
+
+RenyiDivergenceMultivariateCovariance.lean gains the general non-diagonal result: gaussianRDP_integral_correlated_of_mul_mul (the alpha-power integral equals exp(1/2·α(α−1)·muᵀS⁻¹mu)), gaussianRDPMeasure_correlated_of_mul_mul (D_α = alpha/2·(mu ⬝ᵥ S⁻¹ *ᵥ mu)), and gaussianRDPMeasure_correlated_mulMul (same with S = B*B written out, RHS in B⁻¹-sum form via quadraticForm_inv_mul_eq_sq), plus supporting lemmas dotProduct_mulVec_smul, quadraticForm_sub_eq, quadraticForm_shift_eq, quad_shift_exponent, mvGaussianDensityWithMean_pos/eq/ratio_shift.
+
+Route: completed square via quad_shift_exponent, rpow algebra with positivity for the density ratio, then the integral using the existing mvGaussianDensityWithMean_integrates_to_one_of_mul_mul for normalization, then log_exp/field_simp with alpha ≠ 1.
+
+This is the general non-diagonal case, not a diagonal or rotated restriction -- but it is CONDITIONAL on the explicit hypothesis S = B*B with B invertible Hermitian. The CFC.sqrt route was deliberately not attempted: this Mathlib has no Matrix.PosDef.sqrt, no sqrt_mul_sqrt_self/sq_sqrt, and Matrix.PosSemidef.det_sqrt cannot be stated (failed to synthesize PartialOrder (Matrix i i R)), so the arbitrary-PosDef-without-supplied-B case remains open.
+
+Verified: lake env lean exit 0; lake build LeanFormalization green (8386 jobs); #print axioms on the three correlated declarations -> [propext, Classical.choice, Quot.sound] only; no sorry/admit in the file; all eight claim gates pass including the regenerated boundary --check. No existing proof was modified -- the only deletions are stale docstring text.
+
+Also in this PR: the audit roadmap's M-3 and M-5 entries corrected to their real status (#536/#535), the P1.3/P1.4 Phase 1 rows marked done, the 'Still open from this audit' appendix updated, and AUDITOR_QUICK_REFERENCE.md given a #537-#541 section plus a 22->50 rows correction.
+
+- **PR:** #542

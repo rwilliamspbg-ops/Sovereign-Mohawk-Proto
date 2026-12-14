@@ -59,6 +59,14 @@ a singular-covariance negative control.
   Gaussians. `gaussianRDPMeasure_diagonal_shifted` and
   `gaussianRDPMeasure_diagonal_recovered` recover `gaussianRDPMeasure_diagonal`
   from it, reusing the scalar `gaussianRDP_integral`.
+* Correlated (non-diagonal) Rényi divergence under an explicit `S = B*B`
+  factorization with `B` invertible Hermitian — `quadraticForm_shift_eq`,
+  `mvGaussianDensityWithMean_ratio_shift`,
+  `gaussianRDP_integral_correlated_of_mul_mul`,
+  `gaussianRDPMeasure_correlated_of_mul_mul` and
+  `gaussianRDPMeasure_correlated_mulMul`. These are collected in the section at
+  the end of the file; see also the scope notes below for what is *not* covered
+  (a general `Matrix.PosDef S` with no supplied `B*B`).
 
 Together these are exactly the missing infrastructure named in
 `docs/MAJOR_WIN_PLAN.md` A.3 and the P1.1 density/link/normalization: the
@@ -68,9 +76,11 @@ the `Matrix.PosDef`-explicit density, and its `B*B` normalization.
 ## Scope, stated openly
 
 * The quadratic form is written as `∑ᵢ ((B *ᵥ x)ᵢ)²`, i.e. the Gram matrix
-  `Q = Bᵀ * B`. Re-expressing it as `x ⬝ᵥ Q *ᵥ x` is a finite-sum
-  rearrangement that is **not** carried out here; nothing in this file states
-  the correlated Rényi divergence.
+  `Q = Bᵀ * B`. The rearrangement into `x ⬝ᵥ Q *ᵥ x` is carried out only in the
+  `B⁻¹` form, via `quadraticForm_shift_eq` (built on `dotProduct_mulVec_smul`
+  and `quadraticForm_sub_eq`); the correlated Rényi divergence is stated for an
+  explicit factorization `S = B*B` with `B` invertible Hermitian, not for an
+  arbitrary `Matrix.PosDef S`.
 * The `B*B` link is proved for invertible Hermitian `B`. For a general
   `Matrix.PosDef S` *without* a supplied `B` with `S = B*B`, the normalization
   is not proved: this Mathlib has
@@ -213,10 +223,13 @@ is not closed. The shifted density and its translation-invariance lemma are prov
 `mvGaussianDensityWithMean_diagonal_eq_prodDensityM` plus
 `gaussianRDPMeasure_diagonal_recovered` recover `gaussianRDPMeasure_diagonal`
 from them by reusing the scalar `gaussianRDP_integral`. The correlated
-Rényi divergence `D_α = (α/2) μᵀS⁻¹μ` is **not** proved here: the diagonal
-factorisation used above is specific to a diagonal covariance, and the general
-correlated case still needs a `Matrix.PosDef S` without a supplied `B*B`
-factorization (see the first bullet under "Scope, stated openly").
+Rényi divergence `D_α = (α/2) μᵀS⁻¹μ` **is** proved when `S = B*B` with `B`
+invertible Hermitian (see the section at the end of the file):
+`gaussianRDPMeasure_correlated_of_mul_mul` and its explicit-`B*B` form
+`gaussianRDPMeasure_correlated_mulMul`. What remains open is the case of a
+general `Matrix.PosDef S` *without* a supplied `B*B` factorization, which would
+require the CFC square root that this Mathlib lacks (see the second bullet under
+"Scope, stated openly").
 -/
 
 /-- The centred multivariate Gaussian density with covariance `S`, written
@@ -610,5 +623,251 @@ theorem gaussianRDPMeasure_diagonal_recovered (σ Δ : ι → ℝ) (alpha : ℝ)
       funext x
       exact (mvGaussianDensityWithMean_diagonal_eq_prodDensityM σ hσ Δ x).symm]
   exact gaussianRDPMeasure_diagonal_shifted σ Δ alpha hσ hα
+
+/-!
+## Correlated (non-diagonal) Rényi divergence with an explicit `B*B` factorization
+
+The diagonal theorem above covers independent coordinates. This section proves the
+**correlated** case under an explicit factorization `S = B * B` with `B` invertible
+and Hermitian. No `Matrix.PosDef.sqrt` or `ContinuousFunctionalCalculus` square root
+is used: the factor `B` is carried as a hypothesis, and all Gaussian integrals are
+the already-proved `B`-form integrals.
+
+The algebraic key is the completed-square identity `quadraticForm_shift_eq`: for any
+matrix `A`, vectors `x y` and scalar `alpha`,
+`alpha * Q_A(x-y) - (alpha-1) * Q_A(x) = Q_A(x - alpha*y) - alpha*(alpha-1)*Q_A(y)`,
+where `Q_A(z) = z ⬝ᵥ (A *ᵥ z)`. Applied with `A = S⁻¹`, it rewrites the exponent of
+the Rényi integrand `(N(mu,S))^alpha / (N(0,S))^(alpha-1)` into a shifted density
+`N(alpha*mu, S)` times the constant
+`exp (alpha*(alpha-1)/2 * muᵀ S⁻¹ mu)`.
+
+`mvGaussianDensityWithMean_ratio_shift` is that pointwise proportionality;
+`gaussianRDP_integral_correlated_of_mul_mul` integrates it (the shifted density
+integrates to `1` by `mvGaussianDensityWithMean_integrates_to_one_of_mul_mul`), and
+`gaussianRDPMeasure_correlated_of_mul_mul` concludes
+`D_alpha(N(mu,S) ‖ N(0,S)) = alpha/2 * muᵀ S⁻¹ mu`.
+
+`gaussianRDPMeasure_correlated_mulMul` is the same statement with `S = B*B` written
+out; its right-hand side is `alpha/2 * ∑ i, ((B⁻¹ *ᵥ mu) i)^2` by the existing
+`quadraticForm_inv_mul_eq_sq`.
+
+**What is not proved here.** For a general `Matrix.PosDef S` *without* a supplied
+`B` with `S = B*B`, the correlated divergence is not derived: this Mathlib has no
+`Matrix.PosDef.sqrt`, `ContinuousFunctionalCalculus.sqrt_mul_sqrt_self`, `sq_sqrt`
+or `mul_self` lemma for `CFC.sqrt`, so the square-root factorization
+`S = (CFC.sqrt S) * (CFC.sqrt S)` cannot be closed. That route is deliberately not
+attempted; the `B*B` factorization is the explicit hypothesis under which the
+correlated case is proved.
+-/
+
+omit [DecidableEq ι] in
+/-- Bilinearity of `(u, v) ↦ u ⬝ᵥ (A *ᵥ v)` in the second slot for scalar multiples:
+`u ⬝ᵥ (A *ᵥ (c • v)) = c * (u ⬝ᵥ (A *ᵥ v))`. -/
+theorem dotProduct_mulVec_smul (A : Matrix ι ι ℝ) (x : ι → ℝ) (c : ℝ) (y : ι → ℝ) :
+    x ⬝ᵥ (A *ᵥ (c • y)) = c * (x ⬝ᵥ (A *ᵥ y)) := by
+  rw [Matrix.mulVec_smul, dotProduct_smul]
+  ring
+
+omit [DecidableEq ι] in
+/-- Polarization identity for the quadratic form `Q_A z = z ⬝ᵥ (A *ᵥ z)`, for an
+arbitrary matrix `A` (no symmetry needed):
+`Q_A (x - y) = Q_A x - x ⬝ᵥ (A *ᵥ y) - y ⬝ᵥ (A *ᵥ x) + Q_A y`. -/
+theorem quadraticForm_sub_eq (A : Matrix ι ι ℝ) (x y : ι → ℝ) :
+    (x - y) ⬝ᵥ (A *ᵥ (x - y)) =
+      (x ⬝ᵥ (A *ᵥ x)) - (x ⬝ᵥ (A *ᵥ y)) - (y ⬝ᵥ (A *ᵥ x)) + (y ⬝ᵥ (A *ᵥ y)) := by
+  have hneg1 : ∀ (u v : ι → ℝ), (-u) ⬝ᵥ v = -(u ⬝ᵥ v) := by
+    intro u v
+    simp [dotProduct, Finset.sum_neg_distrib]
+  have hneg2 : ∀ (u v : ι → ℝ), u ⬝ᵥ (-v) = -(u ⬝ᵥ v) := dotProduct_neg
+  calc (x - y) ⬝ᵥ (A *ᵥ (x - y))
+      = (x + -y) ⬝ᵥ (A *ᵥ (x + -y)) := by rw [sub_eq_add_neg]
+    _ = (x + -y) ⬝ᵥ (A *ᵥ x + -(A *ᵥ y)) := by rw [Matrix.mulVec_add, Matrix.mulVec_neg]
+    _ = (x + -y) ⬝ᵥ (A *ᵥ x) + (x + -y) ⬝ᵥ -(A *ᵥ y) := by rw [dotProduct_add]
+    _ = (x ⬝ᵥ (A *ᵥ x) + (-y) ⬝ᵥ (A *ᵥ x)) + (x + -y) ⬝ᵥ -(A *ᵥ y) := by
+        rw [add_dotProduct]
+    _ = (x ⬝ᵥ (A *ᵥ x) + (-y) ⬝ᵥ (A *ᵥ x))
+        + (x ⬝ᵥ -(A *ᵥ y) + (-y) ⬝ᵥ -(A *ᵥ y)) := by
+        rw [add_dotProduct]
+    _ = _ := by
+        simp only [hneg1, hneg2]
+        ring
+
+omit [DecidableEq ι] in
+/-- Completed-square shift identity: for any matrix `A`, vectors `x y` and scalar
+`alpha`,
+`alpha * Q_A(x-y) - (alpha-1) * Q_A(x) = Q_A(x - alpha*y) - alpha*(alpha-1)*Q_A(y)`.
+This is the identity that turns the Rényi integrand into a shifted Gaussian density. -/
+theorem quadraticForm_shift_eq (A : Matrix ι ι ℝ) (x y : ι → ℝ) (alpha : ℝ) :
+    alpha * ((x - y) ⬝ᵥ (A *ᵥ (x - y))) - (alpha - 1) * (x ⬝ᵥ (A *ᵥ x)) =
+      (x - alpha • y) ⬝ᵥ (A *ᵥ (x - alpha • y))
+        - alpha * (alpha - 1) * (y ⬝ᵥ (A *ᵥ y)) := by
+  have h1 := quadraticForm_sub_eq A x y
+  have h2 := quadraticForm_sub_eq A x (alpha • y)
+  have hbx : x ⬝ᵥ (A *ᵥ (alpha • y)) = alpha * (x ⬝ᵥ (A *ᵥ y)) := by
+    rw [dotProduct_mulVec_smul]
+  have hby : (alpha • y) ⬝ᵥ (A *ᵥ x) = alpha * (y ⬝ᵥ (A *ᵥ x)) := by
+    rw [smul_dotProduct]
+    ring
+  have hqalpha : (alpha • y) ⬝ᵥ (A *ᵥ (alpha • y))
+      = alpha ^ 2 * (y ⬝ᵥ (A *ᵥ y)) := by
+    rw [show (alpha • y) ⬝ᵥ (A *ᵥ (alpha • y))
+        = alpha * (y ⬝ᵥ (A *ᵥ (alpha • y))) by rw [smul_dotProduct]; ring]
+    rw [dotProduct_mulVec_smul]
+    ring
+  rw [h1, h2, hbx, hby, hqalpha]
+  ring
+
+/-- The `1/2`-scaled form of `quadraticForm_shift_eq` at `A = S⁻¹`, i.e. the exact
+exponent rearrangement used for the Gaussian Rényi integrand. -/
+theorem quad_shift_exponent (S : Matrix ι ι ℝ) (x mu : ι → ℝ) (alpha : ℝ) :
+    -(1 / 2) * alpha * ((x - mu) ⬝ᵥ S⁻¹ *ᵥ (x - mu))
+      + (1 / 2) * (alpha - 1) * (x ⬝ᵥ S⁻¹ *ᵥ x)
+    = -(1 / 2) * ((x - alpha • mu) ⬝ᵥ S⁻¹ *ᵥ (x - alpha • mu))
+      + (1 / 2) * alpha * (alpha - 1) * (mu ⬝ᵥ S⁻¹ *ᵥ mu) := by
+  have h := quadraticForm_shift_eq S⁻¹ x mu alpha
+  linarith
+
+/-- The shifted Gaussian density is strictly positive: its normalizing constant is
+positive (`Matrix.PosDef.det_pos`) and the exponential factor is positive. -/
+theorem mvGaussianDensityWithMean_pos (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S)
+    (mu x : ι → ℝ) : 0 < mvGaussianDensityWithMean S hS mu x := by
+  unfold mvGaussianDensityWithMean mvGaussianDensity
+  have hdet : 0 < S.det := Matrix.PosDef.det_pos hS
+  apply mul_pos
+  · exact div_pos (by positivity) (Real.sqrt_pos.2 hdet)
+  · positivity
+
+/-- Expansion of the shifted density as the centred density evaluated at `x - mu`,
+written out against `S⁻¹` and `S.det`. -/
+theorem mvGaussianDensityWithMean_eq (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S)
+    (mu x : ι → ℝ) :
+    mvGaussianDensityWithMean S hS mu x
+      = (2 * Real.pi) ^ (-((Fintype.card ι : ℝ) / 2)) / Real.sqrt (S.det)
+        * Real.exp (-(1 / 2) * ((x - mu) ⬝ᵥ S⁻¹ *ᵥ (x - mu))) := by
+  rfl
+
+/-- **Pointwise proportionality of the Rényi integrand.** For a covariance `S` with
+`Matrix.PosDef S`, the shifted-versus-centred Rényi integrand at `x` equals the
+density with mean `alpha • mu` at `x` times the completed-square constant
+`exp (alpha*(alpha-1)/2 * muᵀ S⁻¹ mu)`. This is the correlated analogue of the
+scalar `gaussianRDP_integrand`. -/
+theorem mvGaussianDensityWithMean_ratio_shift
+    (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S) (mu x : ι → ℝ) (alpha : ℝ) :
+    mvGaussianDensityWithMean S hS mu x ^ alpha
+        / mvGaussianDensityWithMean S hS 0 x ^ (alpha - 1)
+      = mvGaussianDensityWithMean S hS (alpha • mu) x
+        * Real.exp (1 / 2 * alpha * (alpha - 1) * (mu ⬝ᵥ S⁻¹ *ᵥ mu)) := by
+  set pref : ℝ := (2 * Real.pi) ^ (-((Fintype.card ι : ℝ) / 2)) / Real.sqrt (S.det)
+    with hprefdef
+  have hpref : 0 < pref := by
+    rw [hprefdef]
+    have hdet : 0 < S.det := Matrix.PosDef.det_pos hS
+    exact div_pos (by positivity) (Real.sqrt_pos.2 hdet)
+  have h1 := mvGaussianDensityWithMean_eq S hS mu x
+  have h2 := mvGaussianDensityWithMean_eq S hS 0 x
+  have h3 := mvGaussianDensityWithMean_eq S hS (alpha • mu) x
+  have hnum : (pref * Real.exp (-(1 / 2) * ((x - mu) ⬝ᵥ S⁻¹ *ᵥ (x - mu)))) ^ alpha
+      = pref ^ alpha
+        * Real.exp (-(1 / 2) * alpha * ((x - mu) ⬝ᵥ S⁻¹ *ᵥ (x - mu))) := by
+    rw [Real.mul_rpow hpref.le (Real.exp_pos _).le, ← Real.exp_mul]
+    congr 1
+    ring
+  have hden : (pref * Real.exp (-(1 / 2) * (x ⬝ᵥ S⁻¹ *ᵥ x))) ^ (alpha - 1)
+      = pref ^ (alpha - 1)
+        * Real.exp (-(1 / 2) * (alpha - 1) * (x ⬝ᵥ S⁻¹ *ᵥ x)) := by
+    rw [Real.mul_rpow hpref.le (Real.exp_pos _).le, ← Real.exp_mul]
+    congr 1
+    ring
+  have hpref_div : pref ^ alpha / pref ^ (alpha - 1) = pref := by
+    rw [← Real.rpow_sub hpref]
+    have hsub : alpha - (alpha - 1) = 1 := by ring
+    rw [hsub, Real.rpow_one]
+  have hexp : Real.exp (-(1 / 2) * alpha * ((x - mu) ⬝ᵥ S⁻¹ *ᵥ (x - mu)))
+        / Real.exp (-(1 / 2) * (alpha - 1) * (x ⬝ᵥ S⁻¹ *ᵥ x))
+      = Real.exp (-(1 / 2) * ((x - alpha • mu) ⬝ᵥ S⁻¹ *ᵥ (x - alpha • mu))
+          + (1 / 2) * alpha * (alpha - 1) * (mu ⬝ᵥ S⁻¹ *ᵥ mu)) := by
+    rw [← Real.exp_sub]
+    congr 1
+    linarith [quad_shift_exponent S x mu alpha]
+  rw [h1, h2, h3]
+  simp only [sub_zero]
+  rw [hnum, hden]
+  rw [← div_mul_div_comm]
+  rw [hpref_div, hexp]
+  conv_rhs => rw [mul_assoc]
+  rw [← Real.exp_add]
+
+/-- **The correlated Gaussian Rényi integral.** Under `S = B*B` with `B` invertible
+Hermitian,
+`∫ x, N(mu,S)(x)^alpha / N(0,S)(x)^(alpha-1) dx
+  = exp (alpha*(alpha-1)/2 * muᵀ S⁻¹ mu)`,
+by the pointwise proportionality `mvGaussianDensityWithMean_ratio_shift` and the
+normalization of the shifted density `N(alpha*mu, S)`. -/
+theorem gaussianRDP_integral_correlated_of_mul_mul
+    (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S)
+    (B : Matrix ι ι ℝ) (hBdet : B.det ≠ 0) (hBherm : B.IsHermitian)
+    (hfact : S = B * B) (mu : ι → ℝ) (alpha : ℝ) :
+    ∫ x, mvGaussianDensityWithMean S hS mu x ^ alpha
+        / mvGaussianDensityWithMean S hS 0 x ^ (alpha - 1) ∂volume
+      = Real.exp (1 / 2 * alpha * (alpha - 1) * (mu ⬝ᵥ S⁻¹ *ᵥ mu)) := by
+  have hmain : ∀ x, mvGaussianDensityWithMean S hS mu x ^ alpha
+        / mvGaussianDensityWithMean S hS 0 x ^ (alpha - 1)
+      = mvGaussianDensityWithMean S hS (alpha • mu) x
+        * Real.exp (1 / 2 * alpha * (alpha - 1) * (mu ⬝ᵥ S⁻¹ *ᵥ mu)) := fun x =>
+      mvGaussianDensityWithMean_ratio_shift S hS mu x alpha
+  calc ∫ x, mvGaussianDensityWithMean S hS mu x ^ alpha
+        / mvGaussianDensityWithMean S hS 0 x ^ (alpha - 1) ∂volume
+      = ∫ x, Real.exp (1 / 2 * alpha * (alpha - 1) * (mu ⬝ᵥ S⁻¹ *ᵥ mu))
+          * mvGaussianDensityWithMean S hS (alpha • mu) x ∂volume := by
+        rw [show (fun x => mvGaussianDensityWithMean S hS mu x ^ alpha
+              / mvGaussianDensityWithMean S hS 0 x ^ (alpha - 1))
+            = (fun x => Real.exp (1 / 2 * alpha * (alpha - 1) * (mu ⬝ᵥ S⁻¹ *ᵥ mu))
+                * mvGaussianDensityWithMean S hS (alpha • mu) x) from
+          funext fun x => by rw [hmain x]; ring]
+    _ = Real.exp (1 / 2 * alpha * (alpha - 1) * (mu ⬝ᵥ S⁻¹ *ᵥ mu))
+          * ∫ x, mvGaussianDensityWithMean S hS (alpha • mu) x ∂volume := by
+        rw [MeasureTheory.integral_const_mul]
+    _ = Real.exp (1 / 2 * alpha * (alpha - 1) * (mu ⬝ᵥ S⁻¹ *ᵥ mu)) * 1 := by
+        rw [mvGaussianDensityWithMean_integrates_to_one_of_mul_mul S hS B hBdet hBherm hfact (alpha • mu)]
+    _ = _ := by ring
+
+/-- **Correlated Rényi divergence with an explicit `B*B` factorization.** If
+`S = B*B` with `B` invertible Hermitian, then
+`D_alpha(N(mu,S) ‖ N(0,S)) = alpha/2 * muᵀ S⁻¹ mu`,
+i.e. `alpha/2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu)`. This is the non-diagonal case: the coordinates
+are coupled through `S`, and the proof uses the completed-square identity rather
+than a product structure. -/
+theorem gaussianRDPMeasure_correlated_of_mul_mul
+    (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S)
+    (B : Matrix ι ι ℝ) (hBdet : B.det ≠ 0) (hBherm : B.IsHermitian)
+    (hfact : S = B * B) (mu : ι → ℝ) (alpha : ℝ) (halpha : alpha ≠ 1) :
+    RenyiDivergenceMeasure
+      (mvGaussianDensityWithMean S hS 0)
+      (mvGaussianDensityWithMean S hS mu)
+      alpha (volume : Measure (ι → ℝ))
+      = alpha / 2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu) := by
+  unfold RenyiDivergenceMeasure
+  rw [gaussianRDP_integral_correlated_of_mul_mul S hS B hBdet hBherm hfact mu alpha]
+  rw [Real.log_exp]
+  have hsplit : (1 / (alpha - 1)) * (1 / 2 * alpha * (alpha - 1) * (mu ⬝ᵥ S⁻¹ *ᵥ mu))
+      = alpha / 2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu) := by
+    have hne : alpha - 1 ≠ 0 := sub_ne_zero.mpr halpha
+    field_simp [hne]
+  exact hsplit
+
+/-- The same correlated result in the explicit `B*B` coordinates: with `S = B*B`,
+the right-hand side is `alpha/2 * ∑ i, ((B⁻¹ *ᵥ mu) i)^2` by the existing
+`quadraticForm_inv_mul_eq_sq`. -/
+theorem gaussianRDPMeasure_correlated_mulMul
+    (B : Matrix ι ι ℝ) (hBdet : B.det ≠ 0) (hBherm : B.IsHermitian)
+    (mu : ι → ℝ) (alpha : ℝ) (halpha : alpha ≠ 1) :
+    RenyiDivergenceMeasure
+      (mvGaussianDensityWithMean (B * B) (posDef_mul_mul B hBdet hBherm) 0)
+      (mvGaussianDensityWithMean (B * B) (posDef_mul_mul B hBdet hBherm) mu)
+      alpha (volume : Measure (ι → ℝ))
+      = alpha / 2 * ∑ i, ((B⁻¹ *ᵥ mu) i) ^ 2 := by
+  rw [gaussianRDPMeasure_correlated_of_mul_mul (B * B) (posDef_mul_mul B hBdet hBherm)
+        B hBdet hBherm rfl mu alpha halpha]
+  rw [quadraticForm_inv_mul_eq_sq B hBherm mu]
 
 end LeanFormalization

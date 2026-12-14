@@ -380,7 +380,7 @@ runtime.
 | --- | --- |
 | Audit scope, priorities, trusted base | [`docs/EXTERNAL_AUDIT_SCOPE.md`](EXTERNAL_AUDIT_SCOPE.md) §2, §3 |
 | **Review in under 30 minutes** | [`docs/EXTERNAL_AUDIT_SCOPE.md`](EXTERNAL_AUDIT_SCOPE.md) §1.1 |
-| Per-claim status (22 rows) | [`proofs/FORMAL_TRACEABILITY_MATRIX.md`](../proofs/FORMAL_TRACEABILITY_MATRIX.md) |
+| Per-claim status (50 rows) | [`proofs/FORMAL_TRACEABILITY_MATRIX.md`](../proofs/FORMAL_TRACEABILITY_MATRIX.md) |
 | Axiom audit and removal history | [`docs/LEAN_AXIOM_AUDIT_AND_REMOVAL_PLAN.md`](LEAN_AXIOM_AUDIT_AND_REMOVAL_PLAN.md) |
 | Report template | [`docs/AUDIT_REPORT_TEMPLATE.md`](AUDIT_REPORT_TEMPLATE.md) |
 | Reviewer log and credit policy | [`AUDITS.md`](../AUDITS.md) |
@@ -398,8 +398,85 @@ runtime.
 
 Review question: does the Lean circuit model match the gnark circuit actually
 compiled? `weight_impl_accept_iff` (matrix row 22) is the exact acceptance
-condition. The soundness direction is Groth16 knowledge soundness and is
-deliberately **not** claimed.
+condition. The soundness direction is Groth16 knowledge soundness: **stated as an
+explicit assumption, not claimed unconditionally** (see below and matrix row 22,
+#538).
+
+### What #537–#541 changed (Groth16 AGM, P1.2 descent, multivariate Gaussian)
+
+As of 2026-12-14. Five rows changed. The matrix remains authoritative; its Notes
+column is append-only history, so read the status cell and search the notes for the
+dated update rather than treating the first text as final.
+
+**Groth16 knowledge soundness — stated, not assumed silently (rows 21/22/49; #537, #538).**
+The old "Groth16/q-SDH soundness is NOT formalized" phrasing is stale — a status
+cell or assessment line still carrying it should be treated as historical. The
+property *is* mechanised in Lean 4 in the algebraic group model (Bailey and Miller,
+USENIX Security 2024, `formal-snarks-project`) — but for the scheme and generic in
+the QAP, so it cannot be imported here: that development pins Mathlib `v4.33.0`+,
+this tree pins `v4.30.0-rc2`, and Lake resolves a single Mathlib. Assessment:
+`docs/GROTH16_AGM_DEPENDENCY_ASSESSMENT.md` (#537).
+
+What #538 added is making the obligation explicit: `Groth16KnowledgeSound` is an
+explicit `structure` in `proofs/Refinement/ZKCircuit.lean` (line 346), never an
+axiom; `weight_impl_knowledge_sound` states the fourth property
+(`weightImplVerify stmt p = true -> exists w, WeightRelation stmt w`) conditional on
+it; and `weight_impl_accepts_without_relation` is the load-bearing negative control —
+an accepted statement whose `grad_norm_bound` is `2^63`, which the relation's 63-bit
+range check rejects while the implementation predicate never inspects it.
+`#print axioms` reports only `propext`/`Classical.choice`/`Quot.sound`. It is the
+fifth named standing assumption (marker 5), the same kind as `Ed25519GroupLaws`;
+matrix rows 21/49 now read "explicit AGM structure, mechanised externally,
+NOT re-formalised here", and row 22 states the property conditionally on it.
+
+Still open, and this is what a row should be read against: (i) the
+`WeightUpdateCircuit` QAP encoding is not done — `is_sound` is generic in the QAP,
+so encoding and instantiating is a separate step, not an import; (ii) the
+model-to-deployed-gnark-circuit correspondence is a separate pre-existing gap (the
+MiMC permutation is the `weightHash` surrogate); (iii) the AGM is a modelling
+assumption, not a claim that it faithfully models a real adversary.
+
+**Descent step derived, not hypothesised (row 30; #539).**
+`Smooth`, `smooth_one_step_bound`, `smooth_descentStep_form`,
+`descentStep_eq_shape_of_eq_sigma2_g2`, and the negative control
+`not_smooth_fourth_power` (`x^4` is convex but not 1-smooth, so the bound fails and
+smoothness is load-bearing) are in
+`proofs/LeanFormalization/Theorem6MeasureTheoreticConvergence.lean`. The one-step
+bound is now derived at each layer's own level rather than assumed wholesale.
+
+Still open: bridging the pointwise `ℝ` bound to the expectation-valued `g2` of the
+`ℚ` arithmetic model needs the expectation formalism, so `convergence_rate_uniform`
+still takes the arithmetic `DescentLemmaHypothesis`. The row's status is an
+expectation-shaped rational model, not measure-theoretic machinery — the name does
+not imply a measure space.
+
+**Multivariate Gaussian density and the diagonal RDP recovery (row 44; #540, #541).**
+`proofs/LeanFormalization/RenyiDivergenceMultivariateCovariance.lean` now carries the
+`Matrix.PosDef`-explicit density `mvGaussianDensity S hS x`, the `B*B` forms
+(`mvGaussianDensityB`/`mvGaussianDensitySq`), the `Σ -> B` link
+(`mvGaussianDensity_eq_mul_mul`/`mvGaussianDensity_eq_of_mul_mul`), non-negativity,
+normalisation given a supplied `B*B`
+(`mvGaussianDensity_integrates_to_one_of_mul_mul`), the diagonal specialisation
+(`mvGaussianDensity_diagonal_normalization`), the shifted-mean layer
+(`mvGaussianDensityWithMean`, `integral_comp_sub_right_volume`), and the negative
+control `mvGaussianDensityNaive` at the zero matrix — identically 0, integrating to
+`0 ≠ 1`, with `not_posDef_zero`. `#print axioms` is standard-only; there is no
+`sorry` and no new `axiom`. #541 then recovered the diagonal theorem exactly:
+`gaussianRDPMeasure_diagonal_recovered` has the same type as
+`gaussianRDPMeasure_diagonal`, proved through the shifted-mean density, translation
+invariance, the product-to-scalar decomposition and the scalar `gaussianRDP_integral`.
+
+Still open, stated precisely in row 44: (i) normalisation for a general
+`Matrix.PosDef S` without a supplied `B` is blocked — this Mathlib has no
+`Matrix.PosDef.sqrt` and no `sqrt_mul_sqrt_self`/`sq_sqrt`, and
+`Matrix.PosSemidef.det_sqrt` cannot even be stated here; (ii) the correlated
+`D_α = (α/2)·μᵀΣ⁻¹μ` is not proved; (iii) the exponent is written as the Gram form
+`Q = Bᵀ * B` and is not rewritten as `x ⬝ᵥ Q *ᵥ x`.
+
+Where to look: matrix rows 21/22/30/44/49 (their Notes columns carry the dated
+updates), `docs/FORMAL_CLAIM_BOUNDARY.md` (generated from the 50-row matrix),
+`docs/EXTERNAL_AUDIT_SCOPE.md` §6, `docs/MAJOR_WIN_PLAN.md` A.3, and
+`docs/AUDIT_ASSURANCE_STATUS.md` (amended 2026-12-14 for #537–#540).
 
 ### One-command rebuild
 
