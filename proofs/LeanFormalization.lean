@@ -3,6 +3,7 @@ import LeanFormalization.Common
 import LeanFormalization.SeededWeightUpdate
 import LeanFormalization.Theorem1BFT
 import LeanFormalization.CommitteeSelection
+import LeanFormalization.HypergeometricCommittee
 import LeanFormalization.Theorem2RDP
 import LeanFormalization.Theorem3Communication
 import LeanFormalization.Theorem4Liveness
