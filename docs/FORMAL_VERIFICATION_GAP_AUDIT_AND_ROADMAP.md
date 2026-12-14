@@ -323,6 +323,23 @@ knowledge with composition/lifting theorems). The gap should be re-classified fr
 *"intractable without upstream Mathlib work"* to *"requires adopting an external Lean
 dependency and restating the circuit relation inside its framework"*.
 
+**Follow-up assessment (2026-12-13).** `docs/GROTH16_AGM_DEPENDENCY_ASSESSMENT.md` checks that
+re-classification against the actual repositories. It confirms the framework exists —
+`BoltonBailey/formal-snarks-project` proves Groth16 knowledge soundness in the AGM for both
+pairing types, with no `sorry`/`axiom` found in the soundness sources — so Groth16 soundness
+*is* proved somewhere, for the scheme, generically in the QAP. But it adds a third clause the
+re-classification above omits: **adoption requires a Mathlib migration, not just a dependency
+line.** This repo pins `v4.30.0-rc2`, a pre-release, while every candidate pins a released
+Mathlib of `v4.33.0` or later (`formal-snarks-project` `v4.33.0`; `VCVio` and `ArkLib`
+`v4.36.0`; `agm-lean` `v4.34.0`), and Lake resolves a single Mathlib — so the framework cannot
+be required into this tree without migrating the whole 102-file, ~38k-line development, and
+`formal-snarks-project` additionally needs `CompPoly`, `smt` and `cvc5`. It also records that
+`is_sound` is generic in the QAP, so closing *this repo's* obligation still requires encoding
+`WeightUpdateCircuit` as a QAP and instantiating it. Its recommendation: take the
+explicit-structure fallback (state `Groth16KnowledgeSound` at the theorem, the repo's own
+`Ed25519GroupLaws` pattern, ~days) as the honest cheap closure, and stand up a separate
+`v4.33.0` project only if an in-repo Groth16 theorem is actually wanted.
+
 **C-2 · Ed25519 curve group law: four laws assumed (rows 26, 33, 45).** **[read]** The
 `Ed25519GroupLaws` structure packages `addMul`, `mulMul`, `congMul`, `injective` as an
 explicit argument at every use site. The audit confirms the honest scoping: each surviving
