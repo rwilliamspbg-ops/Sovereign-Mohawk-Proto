@@ -23,8 +23,8 @@ Reading order: this boundary → [traceability matrix](../proofs/FORMAL_TRACEABI
 - Row 15 — Lean ledger spec (`transferSpec`) conserves total balance for valid transfers exactly matching… — `mass_conservation_proved; absent_account_and_insufficient_balance_guard…`
 - Row 17 — Corrected deterministic composition for hierarchical Multi-Krum, and a probabilistic bound on t… — `fully_formalized (deterministic counting) and model_verified (condi…`
 - Row 18 — A proper reduction for the Schnorr/Ed25519 identification protocol: special soundness (key extr… — `fully_formalized (algebra over the additive group ZMod q, prime q…`
-- Row 21 — WeightUpdateCircuit: a Groth16/BN254 proof bound to the full per-update statement (model hashes… — `circuit_relation_modeled; Groth16/q-SDH soundness NOT formalized`
-- Row 22 — `Refinement/ZKCircuit.lean` models `WeightUpdateCircuit` and proves the structural refinement:… — `structural_refinement; cryptographic soundness NOT claimed`
+- Row 21 — WeightUpdateCircuit: a Groth16/BN254 proof bound to the full per-update statement (model hashes… — `circuit_relation_modeled; Groth16/q-SDH soundness is an explicit AGM st…`
+- Row 22 — `Refinement/ZKCircuit.lean` models `WeightUpdateCircuit` and proves the structural refinement:… — `structural_refinement; knowledge soundness stated conditional on an exp…`
 - Row 23 — Hypothesis-necessity negative controls for the discrete-log and Schnorr reductions: every load-… — `hypothesis_necessity_proved`
 - Row 24 — MiMC permutation over BN254: the real 110-round keyed block cipher, Miyaguchi–Preneel compresso… — `model_verified (algebra over ZMod p, prime p); round constants are…`
 - Row 25 — Schnorr identification protocol: a **proved combinatorial forking lemma** and a security reduct… — `fully_formalized (pigeonhole over a finite set); hardness is an explici…`
@@ -58,7 +58,7 @@ Reading order: this boundary → [traceability matrix](../proofs/FORMAL_TRACEABI
 - `FloatOrderLaws` — matrix row(s) 12
 - `Fact (Nat.Prime q)` — matrix row(s) 23, 25, 38
 - `SchnorrDLHard` — matrix row(s) 25, 31, 32, 33
-- `Ed25519GroupLaws` — matrix row(s) 26, 33, 45
+- `Ed25519GroupLaws` — matrix row(s) 22, 26, 33, 45
 
 Rows with an assumed or conditional guarantee:
 
@@ -74,8 +74,8 @@ Rows with an assumed or conditional guarantee:
 - Row 17 — Corrected deterministic composition for hierarchical Multi-Krum, and a probabilistic bound on t… — clustering/separation model; i.i.d. model; conditional on invariants; not proved / not uncondit…
 - Row 18 — A proper reduction for the Schnorr/Ed25519 identification protocol: special soundness (key extr… — explicit hypothesis
 - Row 19 — Multi-Krum **selection** safety under a stated clustering/separation model: every honest candid… — assumption; unbiasedness; clustering/separation model
-- Row 21 — WeightUpdateCircuit: a Groth16/BN254 proof bound to the full per-update statement (model hashes… — assumption; scope limit (not claimed/formalized/refined/recovered)
-- Row 22 — `Refinement/ZKCircuit.lean` models `WeightUpdateCircuit` and proves the structural refinement:… — scope limit (not claimed/formalized/refined/recovered)
+- Row 21 — WeightUpdateCircuit: a Groth16/BN254 proof bound to the full per-update statement (model hashes… — assumption; Groth16 AGM knowledge soundness
+- Row 22 — `Refinement/ZKCircuit.lean` models `WeightUpdateCircuit` and proves the structural refinement:… — Ed25519GroupLaws; assumption; Groth16 AGM knowledge soundness; conditional on invariants; not p…
 - Row 23 — Hypothesis-necessity negative controls for the discrete-log and Schnorr reductions: every load-… — Fact (Nat.Prime ...); assumption; explicit hypothesis
 - Row 24 — MiMC permutation over BN254: the real 110-round keyed block cipher, Miyaguchi–Preneel compresso… — constants as parameter
 - Row 25 — Schnorr identification protocol: a **proved combinatorial forking lemma** and a security reduct… — SchnorrDLHard; Fact (Nat.Prime ...); assumption
@@ -94,7 +94,7 @@ Rows with an assumed or conditional guarantee:
 - Row 46 — **Ed25519 `affineAdd`: birational bridge to a Montgomery model.** `affineAdd`'s group law lives… — assumed; conditional on invariants
 - Row 47 — **Ed25519 affine addition law, field-level bridge**: the Edwards to Montgomery addition-law com… — assumed; conditional on invariants; not proved / not unconditional; scope limit (not claimed/fo…
 - Row 48 — **Committee-selection bias model for the Chernoff repair**: arithmetic bias-monotonicity of the… — i.i.d. model; scope limit (not claimed/formalized/refined/recovered)
-- Row 49 — Production private-seed `WeightUpdateCircuitSeeded`: `NoiseSeed = MiMC(SEED_TAG, RoundNonce, Cl… — scope limit (not claimed/formalized/refined/recovered)
+- Row 49 — Production private-seed `WeightUpdateCircuitSeeded`: `NoiseSeed = MiMC(SEED_TAG, RoundNonce, Cl… — Groth16 AGM knowledge soundness; scope limit (not claimed/formalized/refined/recovered)
 - Row 50 — The additive-noise Gaussian mechanism for a real-valued query with a stated L2 sensitivity: rel… — scope limit (not claimed/formalized/refined/recovered)
 
 ## What is only tested

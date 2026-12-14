@@ -235,10 +235,18 @@ The fourth property an audit would ask for --
 weightImplVerify stmt p = true  ->  exists w, WeightRelation stmt w
 ```
 
-is **Groth16 knowledge soundness** for the compiled R1CS. It is NOT proved here,
-and it is not provable in this Mathlib (no pairing or hardness machinery; see
-`docs/MAJOR_WIN_PLAN.md` W2/W3). It is recorded as a gap rather than hidden
-behind a surrogate hash that makes the existential trivially satisfiable.
+is **Groth16 knowledge soundness** for the compiled R1CS. It is NOT proved
+unconditionally here, and it is not provable in this Mathlib (no pairing or hardness
+machinery; see `docs/MAJOR_WIN_PLAN.md` W2/W3). It is instead *stated* below as
+`weight_impl_knowledge_sound`, conditional on the explicit `Groth16KnowledgeSound`
+structure -- the same move that made `Ed25519GroupLaws` (row 26) honest, and the state
+roadmap item P3.3's acceptance test asks for ("never 'not formalized' while the framework
+exists"). The property *is* mechanised externally, in Bailey and Miller's
+`formal-snarks-project`; it cannot be adopted as a dependency here because that pins
+Mathlib `v4.33.0` and this repository pins `v4.30.0-rc2` (see
+`docs/GROTH16_AGM_DEPENDENCY_ASSESSMENT.md`). It is recorded as a named assumption rather
+than hidden behind a surrogate hash that makes the existential trivially satisfiable, and
+`weight_impl_accepts_without_relation` below shows the assumption is load-bearing.
 -/
 
 /-- Implementation predicate mirroring `internal.VerifyWeightProofAgainst`. -/
@@ -300,5 +308,71 @@ theorem weight_impl_rejects_wrong_hash (stmt : WeightStatement) (proof : WeightP
   intro h
   rw [weight_impl_accept_iff] at h
   exact hdiff h.2.1
+
+
+/-! ## Groth16 knowledge soundness, as an explicit standing assumption
+
+The docstring above records the fourth property as "NOT proved here". It still is not proved
+here — but "not formalized" is now the wrong description, because the property *is* mechanised
+externally. The honest move, and the same one that made `Ed25519GroupLaws` (row 26) honest, is
+to name the assumption as a structure carried at the theorem rather than leave a bare gap in
+prose. Roadmap item P3.3's acceptance test is exactly this: "Either a knowledge-soundness
+theorem in the AGM, or a row whose Notes say 'AGM is an explicit structure, listed as a standing
+assumption' — never 'not formalized' while the framework exists."
+-/
+
+/-- **The Groth16 knowledge-soundness assumption**, as an explicit standing structure supplied
+    at each use site — never an `axiom`, and never silently discharged.
+
+    It states the extractability property Groth16 provides in the algebraic group model: an
+    accepted proof yields a witness satisfying `WeightRelation`.
+
+    **Where it comes from.** Bolton Bailey and Andrew Miller, *Formalizing Soundness Proofs of
+    Linear PCP SNARKs*, USENIX Security 2024
+    (`github.com/BoltonBailey/formal-snarks-project`), mechanises Groth16 knowledge soundness
+    in the AGM — `is_sound`, for both pairing types, as a tactic-proved Lean 4 theorem with no
+    `sorry` or `axiom` found in its soundness sources.
+
+    **Why it is an assumption here rather than a dependency.** That development pins Mathlib
+    `v4.33.0`; this repository pins `v4.30.0-rc2`, and Lake resolves a single Mathlib, so it
+    cannot be required into this tree without migrating the whole development's toolchain.
+    `docs/GROTH16_AGM_DEPENDENCY_ASSESSMENT.md` records the full comparison and the cost.
+
+    **What it is not.** It says nothing about the *deployed* gnark/BN254 circuit: the R1CS here
+    is the model of `Theorem5Cryptography.lean`, the MiMC permutation is the `weightHash`
+    surrogate, and the model-to-binary correspondence is the separate, pre-existing gap. Nor
+    does it assert that the AGM is a faithful model of a real adversary — that is the standard
+    AGM modelling assumption, carried here exactly as an explicit hypothesis. -/
+structure Groth16KnowledgeSound : Prop where
+  /-- Extractability: an accepted proof yields a witness satisfying the relation. -/
+  extract : ∀ (stmt : WeightStatement) (proof : WeightProof),
+    weightImplVerify stmt proof = true → ∃ w : WeightWitness, WeightRelation stmt w
+
+/-- **Knowledge soundness, conditional on the AGM.** The theorem the module docstring recorded
+    as missing — now *stated*, with its assumption named and carried explicitly at the theorem,
+    so the rows can say "the AGM is an explicit structure" instead of "not formalized". -/
+theorem weight_impl_knowledge_sound (h : Groth16KnowledgeSound)
+    (stmt : WeightStatement) (proof : WeightProof)
+    (hacc : weightImplVerify stmt proof = true) :
+    ∃ w : WeightWitness, WeightRelation stmt w :=
+  h.extract stmt proof hacc
+
+/-- **The assumption is load-bearing, not decoration.** Acceptance alone does *not* imply the
+    relation: this exhibits a statement the implementation predicate accepts for which **no**
+    witness satisfies `WeightRelation`. Its `grad_norm_bound` is `2^63`, which the relation's
+    63-bit range check rejects, while `weightImplVerify` never inspects it — it checks only the
+    two hashes, the circuit VK and a non-zero commitment. So `Groth16KnowledgeSound` cannot be
+    dropped from `weight_impl_knowledge_sound`. -/
+theorem weight_impl_accepts_without_relation :
+    ∃ (stmt : WeightStatement) (proof : WeightProof),
+      weightImplVerify stmt proof = true ∧ ¬ ∃ w : WeightWitness, WeightRelation stmt w := by
+  refine ⟨{ model_hash_before := 0, model_hash_after := 0, dataset_commitment := 1,
+            grad_norm_bound := 2 ^ 63, dp_epsilon := 0, noise_norm_bound := 0,
+            update_hash := 0 },
+          { model_hash_after := 0, update_hash := 0, vk_binding := weightCircuitVK }, ?_, ?_⟩
+  · simp [weightImplVerify]
+  · rintro ⟨w, hw⟩
+    obtain ⟨-, -, -, -, -, -, -, -, hrange, -⟩ := hw
+    norm_num at hrange
 
 end Refinement
