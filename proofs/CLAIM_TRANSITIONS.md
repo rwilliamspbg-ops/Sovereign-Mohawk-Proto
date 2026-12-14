@@ -600,4 +600,16 @@ expectation-valued `g2` of the `ℚ` model needs the expectation formalism, so
 `convergence_rate_uniform` still takes the arithmetic hypothesis -- it is derived at each
 layer's own level rather than assumed wholesale.
 
-- **PR:** #539
+- **PR:** #539
+
+### 2026-12-14 -- Row 44 (multivariate Gaussian quadratic-form integral): density, normalisation and the negative control are in; the general-PosDef and RDP links are named as open
+
+`measure_theoretic_verified` (change-of-variables layer only; "no Σ ↦ B factorisation is constructed") -> `measure_theoretic_verified` (change-of-variables layer, plus the density, its non-negativity, normalisation given a supplied B*B, the diagonal specialisation, and a negative control; general-PosDef normalisation without a supplied B, the gaussianRDPMeasure_diagonal recovery, and the correlated Rényi divergence D_α = (α/2)·μᵀΣ⁻¹μ named as open)
+
+RenyiDivergenceMultivariateCovariance.lean gains mvGaussianDensity with the Matrix.PosDef hypothesis explicit and never an axiom, the B*B forms, quadraticForm_inv_mul_eq_sq, posDef_mul_mul/det_inv_ne_zero, the mvGaussianDensity_eq_mul_mul links, mvGaussianDensity_nonneg, mvGaussianDensity_integrates_to_one_of_mul_mul (reusing integral_gaussian_density_covariance on B⁻¹), mvGaussianDensity_diagonal_normalization, and the mvGaussianDensityNaive zero-matrix negative control (identically 0, integrates to 0 ≠ 1). #print axioms on all 17 new declarations: [propext, Classical.choice, Quot.sound] only; 0 sorry.
+
+Still open, recorded in the row rather than papered over: (i) normalisation for a general Matrix.PosDef S without a supplied B is blocked -- this Mathlib has CFC.exists_sqrt_of_isSelfAdjoint_of_quasispectrumRestricts (existence only) and Matrix.PosSemidef.det_sqrt, but no Matrix.PosDef.sqrt and no sqrt_mul_sqrt_self/sq_sqrt, and det_sqrt cannot even be stated here (failed to synthesize PartialOrder (Matrix ι ι ℝ)); (ii) the full recovery of gaussianRDPMeasure_diagonal is not done, since the density is centred and that theorem needs a mean argument plus the scalar gaussianRDP_integral; (iii) the correlated Rényi divergence D_α = (α/2)·μᵀΣ⁻¹μ is explicitly not proved.
+
+README.md and docs/EXTERNAL_AUDIT_SCOPE.md now both list Groth16KnowledgeSound as the fifth standing assumption (count marker 4 -> 5), and scripts/ci/check_claim_counts.py now keys the README section off the <!-- standing-assumptions: N --> marker instead of the literal word "Four", so the count can move without an anchor edit.
+
+- **PR:** #541

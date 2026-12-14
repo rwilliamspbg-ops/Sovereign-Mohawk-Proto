@@ -1,7 +1,7 @@
 # External Audit Scope — Sovereign-Mohawk-Proto
 
 **Status**: Seeking independent review (zero-budget, open-source).
-**Last updated**: 2026-11-21
+**Last updated**: 2026-12-14
 **Audit-ready commit**: see `git rev-parse HEAD` on `main` after the latest merge.
 
 This document defines what we ask external reviewers to look at, in priority order,
@@ -211,9 +211,10 @@ standing in for unproven lemmas, and (c) `sorry` placeholders.
    - `internal/zkweight_circuit.go` (the circuit production verifies),
      `internal/zksnark_circuit_verifier.go` (the older single-scalar path)
    - Question: does the Lean circuit model match the gnark circuit actually
-     compiled? `weight_impl_accept_iff` (row 22) is the exact acceptance
-     condition; the soundness direction is Groth16 knowledge soundness and is
-     deliberately not claimed.
+     compiled? `weight_impl_accept_iff` (row 22) is the exact acceptance condition; the
+     soundness direction is Groth16 knowledge soundness, not claimed
+     unconditionally here — it is stated with an explicit AGM structure supplied at
+     each use site (§6).
    - **Constraint correspondence (2026-11-20):** `WeightRelation` now transcribes
      `WeightUpdateCircuit.Define` constraint-by-constraint, including the 64-bit
      per-component and 63-bit norm-bound range checks, with
@@ -345,16 +346,18 @@ disclosed at each use site:
   concrete violator (see the module docstring's consumer table).
 
 So the full set of standing assumptions is `FloatOrderLaws`,
-`Fact (Nat.Prime dlL)`, `SchnorrDLHard` and `Ed25519GroupLaws`. None is an
+`Fact (Nat.Prime dlL)`, `SchnorrDLHard`, `Ed25519GroupLaws` and
+`Groth16KnowledgeSound`. None is an
 `axiom`; the first two are number/IEEE facts, the latter two are cryptographic
-and algebraic assumptions of the security statements. <!-- standing-assumptions: 4 -->
+and algebraic assumptions of the security statements. <!-- standing-assumptions: 5 -->
 
 Other honest limitations:
 - The MPC trusted setup is simulated in-process (N=3 contributors chained in
   one goroutine), not a distributed ceremony over independent machines.
 - The Lean model for Theorem 5 is an abstract constant-operation cost model;
   it does not formalize Groth16 succinctness/soundness or q-SDH (Mathlib
-  lacks pairing machinery).
+  lacks pairing machinery). The AGM extractability itself is not proved here
+  either — it is an explicit standing structure (see the Groth16 entry below).
 - **The Gaussian RDP bound is structurally out of reach of the current
   framework, not merely unfinished** (made precise 2026-11-20; **SUPERSEDED
   2026-11-21 — the gap is CLOSED, see the update below; retained as the
@@ -461,6 +464,65 @@ Other honest limitations:
   single-scalar `DataCommitmentCircuit`) and the key behind
   `VerifyWeightProof` / `VerifyWeightProofAgainst` (the `WeightUpdateCircuit`).
   Both come from the simulated in-process setup described above.
+
+- **Groth16 / q-SDH knowledge soundness: mechanised externally, assumed explicitly
+  here (2026-12-14, PR #538).** The property is Groth16 knowledge soundness in the
+  algebraic group model for the `WeightUpdateCircuit` R1CS: an accepted proof yields
+  a witness satisfying `WeightRelation` — the fourth property the `ZKCircuit.lean`
+  docstring recorded as missing (`weightImplVerify stmt p = true -> exists w,
+  WeightRelation stmt w`). It is *not* proved here; it is recorded as an explicit
+  standing assumption, which is the honest description now that the property is
+  known to be mechanised outside this tree.
+  - **Where it is mechanised.** Bolton Bailey and Andrew Miller, *Formalizing
+    Soundness Proofs of Linear PCP SNARKs*, USENIX Security 2024
+    (<https://github.com/BoltonBailey/formal-snarks-project>; paper
+    <https://www.usenix.org/system/files/usenixsecurity24-bailey.pdf>). `is_sound`
+    covers both pairing types (Groth16 Type I and Type III) and is a tactic-proved
+    Lean 4 theorem with no `sorry`/`axiom` found in its soundness sources. It is
+    generic in the QAP, so the extraction argument is inherited and a QAP encoding
+    of the circuit remains the downstream work.
+  - **Why it is not a dependency here.** That development pins Mathlib `v4.33.0`;
+    this tree pins `v4.30.0-rc2`, and Lake resolves a single Mathlib, so requiring
+    it would force a toolchain migration of the whole development. Full comparison
+    and cost: `docs/GROTH16_AGM_DEPENDENCY_ASSESSMENT.md` (#537); roadmap item
+    P3.3 and `docs/MAJOR_WIN_PLAN.md` step 3.
+  - **How it stands in this tree.** `proofs/Refinement/ZKCircuit.lean` carries
+    `Groth16KnowledgeSound` as an explicit `structure` supplied at each use site —
+    never an `axiom`, never silently discharged. `weight_impl_knowledge_sound` is
+    the fourth property stated with the assumption named as a hypothesis;
+    `weight_impl_accepts_without_relation` is the load-bearing negative control,
+    exhibiting a statement `weightImplVerify` accepts (`grad_norm_bound = 2^63`,
+    which the relation's 63-bit range check rejects) for which no witness satisfies
+    `WeightRelation`. `#print axioms` on the three declarations reports only
+    `propext` (plus `Classical.choice`/`Quot.sound` for the negative control) — no
+    `sorryAx`, no new axiom. Matrix rows 21, 22 and 49 now read "is an explicit AGM
+    structure, mechanised externally and NOT re-formalised here" instead of
+    "NOT formalized". It is a fifth named standing assumption of the same kind as
+    `Ed25519GroupLaws`; the §6 list above still names the four pre-existing ones
+    because its count marker is shared with `README.md`, and the two are updated
+    together.
+  - **What remains open.** (i) The `WeightUpdateCircuit` QAP encoding is not done —
+    `is_sound` is generic in the QAP, so encoding the circuit and instantiating it
+    is a separate step, not an import. (ii) The model-to-deployed-gnark-circuit
+    correspondence is a separate pre-existing gap: the R1CS is the model of
+    `Theorem5Cryptography.lean`, the MiMC permutation is the `weightHash` surrogate,
+    and `Groth16KnowledgeSound` says nothing about the deployed circuit. (iii) The
+    AGM is a modelling assumption; it does not assert that the AGM is a faithful
+    model of a real adversary.
+
+- **Descent step derived from smoothness and convexity (P1.2, PR #539, 2026-12-14).**
+  Row 30 now proves the one-step bound at each layer's own level:
+  `smooth_one_step_bound` (the L-smoothness quadratic upper bound specialised to a
+  gradient step), `smooth_descentStep_form` (the bound in the arithmetic step's
+  shape, with `g2 = (deriv f x)^2`), and `descentStep_eq_shape_of_eq_sigma2_g2`
+  (in the Q model, when `sigma2 = g2` the arithmetic step equals the smoothness
+  shape); `not_smooth_fourth_power` is the negative control (`x^4` is convex but
+  not `1`-smooth, so the bound fails and smoothness is load-bearing). What is
+  still open is the bridge between the pointwise `R` bound and the
+  expectation-valued `g2` of the `Q` arithmetic: that needs the expectation
+  formalism, so `convergence_rate_uniform` still takes the arithmetic
+  `DescentLemmaHypothesis`. The descent step is derived at each layer's own level
+  rather than assumed wholesale; the two layers are not yet joined.
 
 ## 7. What we are NOT asking reviewers to do
 
