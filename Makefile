@@ -285,6 +285,7 @@ validate-formal-tooling-tests:
 	@python3 tests/scripts/ci/test_formal_validation_report_e2e.py
 	@python3 tests/scripts/ci/test_formal_verification_bundle_e2e.py
 	@python3 tests/scripts/ci/test_tamper_evident_bundle_e2e.py
+	@python3 tests/scripts/ci/test_workflow_go_toolchain.py
 
 # Referenced by docs/SUPPLY_CHAIN_SECURITY.md, docs/AUDITOR_QUICK_REFERENCE.md, and
 # README.md as an existing gate; added here because it didn't actually exist -- see
