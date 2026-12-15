@@ -402,11 +402,12 @@ condition. The soundness direction is Groth16 knowledge soundness: **stated as a
 explicit assumption, not claimed unconditionally** (see below and matrix row 22,
 #538).
 
-### What #537–#541 changed (Groth16 AGM, P1.2 descent, multivariate Gaussian)
+### What #537–#545 changed (Groth16 AGM, P1.2 descent, multivariate Gaussian)
 
-As of 2026-12-14. Five rows changed. The matrix remains authoritative; its Notes
-column is append-only history, so read the status cell and search the notes for the
-dated update rather than treating the first text as final.
+As of 2026-12-14. Six merged items: #537/#538 (AGM structure, rows 21/22/49),
+#539 (descent, row 30), and #540–#545 (P1.1, row 44). The matrix remains authoritative;
+its Notes column is append-only history, so read the status cell and search the notes
+for the dated update rather than treating the first text as final.
 
 **Groth16 knowledge soundness — stated, not assumed silently (rows 21/22/49; #537, #538).**
 The old "Groth16/q-SDH soundness is NOT formalized" phrasing is stale — a status
@@ -479,10 +480,28 @@ refuted and the correct statement is the punctured limit; (iii) the exponent is
 written as the Gram form
 `Q = Bᵀ * B` and is not rewritten as `x ⬝ᵥ Q *ᵥ x`.
 
+Since #545 the `α = 1` side is set up, not closed. `renyiDivergenceMeasureKL` is a
+definitional KL wrapper (`if order = 1 then ∫ x, p x * log (p x / q x) else
+RenyiDivergenceMeasure p q order μ`) that does not modify `RenyiDivergenceMeasure`;
+`integral_dotProduct_mul_mvGaussianDensity` proves the centred Gaussian has mean zero
+(`∫ x, N(0,S)(x) * (x ⬝ᵥ c) dx = 0`) by the `x ↦ -x` symmetry and needs no
+`Integrable` hypothesis; `log_div_mvGaussianDensityWithMean` gives the pointwise
+log-ratio `log (N(0,S)(x) / N(mu,S)(x)) = ½ (-(xᵀS⁻¹mu) - (muᵀS⁻¹x) + (muᵀS⁻¹mu))`;
+`dotProduct_mulVec_transpose` gives `mu ⬝ᵥ (S *ᵥ x) = x ⬝ᵥ (Sᵀ *ᵥ mu)`.
+**Proved (#546):** the KL identity `∫ x, N(0,S)(x) * log (N(0,S)(x) / N(mu,S)(x)) dx
+= ½ · (mu ⬝ᵥ S⁻¹ *ᵥ mu)` and hence the unconditional `α = 1` theorem
+`gaussianRDPMeasureKL_of_posDef`. The previously missing `Integrable` lemma is now
+supplied: `integrable_gaussian_mul_lin_isotropic` and
+`integrable_mvGaussianDensity_mul_lin` (the latter via the `x ↦ (CFC.sqrt S)⁻¹ x`
+change of variables), plus `integrable_mvGaussianDensity`. The proof splits the
+log-ratio into linear and constant parts. The shifted-mean variant still needs a
+translation change of variables on top of the same lemma. The `α ≠ 1` side condition
+is necessary (#544), not a gap to close.
+
 Where to look: matrix rows 21/22/30/44/49 (their Notes columns carry the dated
 updates), `docs/FORMAL_CLAIM_BOUNDARY.md` (generated from the 50-row matrix),
 `docs/EXTERNAL_AUDIT_SCOPE.md` §6, `docs/MAJOR_WIN_PLAN.md` A.3, and
-`docs/AUDIT_ASSURANCE_STATUS.md` (amended 2026-12-14 for #537–#540).
+`docs/AUDIT_ASSURANCE_STATUS.md` (amended 2026-12-14 for #537–#545).
 
 ### One-command rebuild
 

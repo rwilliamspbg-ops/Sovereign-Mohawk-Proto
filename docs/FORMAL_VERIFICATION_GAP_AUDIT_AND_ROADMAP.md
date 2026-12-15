@@ -31,12 +31,11 @@ This document is a working artifact, not a claim surface. It is not committed.
 >
 > Still open from this audit: the whole of §3.2 (cryptography: Groth16/AGM adoption and the
 > QAP encoding, the Ed25519 curve group law, the full random-oracle UF-CMA loss), §3.3
-> (measure-theoretic: the general `Matrix.PosDef` Gaussian normalisation without a supplied
-> `B * B` -- the correlated case is proved *given* one, #542 -- the `ℝ` to `ℚ` expectation
-> bridge behind `convergence_rate_uniform`, the stochastic `limsup` for `V_t`, and the
-> `σ² > 0` case), §3.4 (the Float error-bounded embedding), §3.5 X-1..X-5 (cross-language
-> correspondence and the production DP/ZK paths), and both `None` rows of Phase 6. The Phase 0
-> batch closes the claim-surface and gate-integrity findings only; it proves no new theorem.
+> (measure-theoretic: the `ℝ` to `ℚ` expectation bridge behind `convergence_rate_uniform`, the
+> stochastic `limsup` for `V_t`, and the `σ² > 0` case), §3.4 (the Float error-bounded
+> embedding), §3.5 X-1..X-5 (cross-language correspondence and the production DP/ZK paths),
+> and both `None` rows of Phase 6. The Phase 0 batch closes the claim-surface and
+> gate-integrity findings only; it proves no new theorem.
 
 ---
 
@@ -763,14 +762,16 @@ precondition for everything else being trustworthy.
 
 | ID | Deliverable | Formulation | Acceptance test |
 |---|---|---|---|
-| P1.1 | Correlated multivariate Gaussian RDP (M-1, MAJOR_WIN A.3 item 1 + packaging). | Define `mvGaussianDensity μ Σ x` with `Matrix.PosDef Σ` as an explicit hypothesis (not opaque); factor `Σ = B * B` via the continuous functional calculus (`Matrix.PosSemidef.det_sqrt` gives `(CFC.sqrt A).det = RCLike.sqrt A.det`; `CFC.exists_sqrt_of_isSelfAdjoint_of_quasispectrumRestricts` supplies existence). **Correction (2026-12-14, superseded by #543):** the roadmap originally cited `CFC.sqrt_mul_sqrt_self` and `Matrix.PosDef.sqrt`; those do not exist in this Mathlib (v4.30.0-rc2), but `CFC.sq_sqrt` (`CFC.sqrt a ^ 2 = a` for `0 ≤ a`) does -- it sits in a `sqrtDeprecated` section at `Mathlib/Analysis/Matrix/Order.lean:130-132`, which uses it to prove `inv_sqrt` -- and `Matrix.PosSemidef.det_sqrt` is stateable once `open scoped MatrixOrder` is opened. With `CFC.sq_sqrt`, `S = (CFC.sqrt S)·(CFC.sqrt S)` is closed for arbitrary `Matrix.PosDef S`, so that instantiation is no longer the open part (see #543). Prove `∫ exp(-½ ∑ᵢ((B *ᵥ x)ᵢ)²) dx = (2π)^(n/2)/|det B|` (row 44 already does this) and compose to `D_α = (α/2)·μᵀΣ⁻¹μ`. | `#print axioms` standard-only; a negative control at singular `Σ`; the diagonal case recovered as a specialisation of the general theorem. |
+| P1.1 | Correlated multivariate Gaussian RDP (M-1, MAJOR_WIN A.3 item 1 + packaging). | Define `mvGaussianDensity μ Σ x` with `Matrix.PosDef Σ` as an explicit hypothesis (not opaque); factor `Σ = B * B` via the continuous functional calculus (`Matrix.PosSemidef.det_sqrt` gives `(CFC.sqrt A).det = RCLike.sqrt A.det`; `CFC.exists_sqrt_of_isSelfAdjoint_of_quasispectrumRestricts` supplies existence). **Correction (2026-12-14, superseded by #543):** the roadmap originally cited `CFC.sqrt_mul_sqrt_self` and `Matrix.PosDef.sqrt`; those do not exist in this Mathlib (v4.30.0-rc2), but `CFC.sq_sqrt` (`CFC.sqrt a ^ 2 = a` for `0 ≤ a`) does -- it sits in a `sqrtDeprecated` section at `Mathlib/Analysis/Matrix/Order.lean:130-132`, which uses it to prove `inv_sqrt` -- and `Matrix.PosSemidef.det_sqrt` is stateable once `open scoped MatrixOrder` is opened. With `CFC.sq_sqrt`, `S = (CFC.sqrt S)·(CFC.sqrt S)` is closed for arbitrary `Matrix.PosDef S`, so that instantiation is no longer the open part (see #543). Prove `∫ exp(-½ ∑ᵢ((B *ᵥ x)ᵢ)²) dx = (2π)^(n/2)/|det B|` (row 44 already does this) and compose to `D_α = (α/2)·μᵀΣ⁻¹μ`. **Delivered (#540–#545):** `mvGaussianDensity` with the explicit `Matrix.PosDef` hypothesis and the `B*B` forms (#540), the shifted-mean diagonal recovery `gaussianRDPMeasure_diagonal_recovered` (#541), the correlated identity `gaussianRDPMeasure_correlated_of_mul_mul` / `_correlated_mulMul` (#542), the arbitrary-`Matrix.PosDef S` instantiation via `B := CFC.sqrt S` and `CFC.sq_sqrt` (#543), and -- #545 -- the KL wrapper `renyiDivergenceMeasureKL`, the centred mean-zero integral `integral_dotProduct_mul_mvGaussianDensity` (proved by the `x ↦ -x` symmetry, no `Integrable` hypothesis), the pointwise log-ratio `log_div_mvGaussianDensityWithMean` and `dotProduct_mulVec_transpose` are all in. **Proved (#546):** the `α = 1` KL identity and hence the unconditional `α = 1` theorem `gaussianRDPMeasureKL_of_posDef`, the previously missing `Integrable` lemma being supplied by `integrable_gaussian_mul_lin_isotropic` / `integrable_mvGaussianDensity_mul_lin` (the latter via the `x ↦ (CFC.sqrt S)⁻¹ x` change of variables), with `integral_mul_log_mul_div_centred` giving `renyiDivergenceMeasureKL (N(0,S)) (N(mu,S)) 1 volume = 1/2·(mu ⬝ᵥ S⁻¹ *ᵥ mu)`. The shifted-mean variant still needs a translation change of variables on top of the same lemma. | `#print axioms` standard-only; a negative control at singular `Σ`; the diagonal case recovered as a specialisation of the general theorem. |
 | P1.2 | Derive the descent lemma (M-2) from smoothness + convexity instead of hypothesising it. **(Mostly done, #539):** `Smooth`, `smooth_one_step_bound`, `smooth_descentStep_form`, `descentStep_eq_shape_of_eq_sigma2_g2` and the `not_smooth_fourth_power` negative control are in `Theorem6MeasureTheoreticConvergence.lean`; the expectation bridge between the pointwise `ℝ` bound and the `ℚ` arithmetic `g2` is the remaining piece. | Replace the hypothesis with `SmoothLipschitz f L` + `ConvexOn ℝ univ f` + the variance bound; prove the one-step bound by the standard `f(y) ≤ f(x) + ⟨∇f x, y-x⟩ + (L/2)‖y-x‖²` expansion. | `convergence_rate_uniform` no longer takes the descent lemma; a machine-checked witness where dropping the smoothness bound breaks the conclusion. |
 | P1.3 | Quantify the biased-convergence radius or prove divergence for constant bias (M-3). **Done, #536.** | Either `∃ r, V_t → r` with `r ≤ (2β²)/(μsc²)` or the negative result; state which. | The theorem's conclusion names the radius; the constant-bias case is either bounded or refuted, not merely "unquantified". |
 | P1.4 | Quorum-threshold (c-out-of-r) liveness (M-5). **Done, #535.** | `PMF.binomial` tail sum over `Finset.Icc c r`, using `PMF.binomial_apply`; prove monotonicity in `r`. | The c-out-of-r probability is proved, not just the all-fail case; `chernoff_bound_eq_binomial_zero_prob` becomes a corollary. |
 | P1.5 | Hypergeometric committee model (M-4, §4.6). | Cardinality-ratio formulation over `Finset.powersetCard`; union bound over committees. | The tail is proved; a machine-checked witness where the i.i.d. model's bound is below the without-replacement probability. |
 
-Risk: P1.1 is the only item with a genuine API-search cost (the `CFC.sqrt` route is
-documented in the repo's own plan as the viable one). P1.2 is routine convex analysis.
+Risk: P1.1 is the only item with a genuine search cost, but the shape of it changed
+with #545 -- the density, normalisation and correlated cases are delivered, and what
+remains is a missing Mathlib integrability lemma (Gaussian times a linear form) rather
+than an API search. P1.2 is routine convex analysis.
 
 ### Phase 2 — Ed25519 curve group law (6–10 weeks)
 
@@ -841,8 +842,10 @@ Phase 0/4 artifacts rather than hand-maintained.
 3. **`test: make the RFC 8032 Ed25519 vectors a real, failing gate`** — P0.5. Eight matrix
    rows depend on it and today it cannot fail.
 4. **`ci: reject out-of-taxonomy matrix statuses`** — P0.7 + P0.8.
-5. **`lean: multivariate Gaussian density and the correlated RDP bound`** — P1.1, the largest
-   Mathlib-reachable gap and the one the repo's own plan calls "bounded-but-real".
+5. **`lean: the `α = 1` KL identity and the unconditional `α = 1` theorem`** — P1.1 residual:
+   the single `Integrable` lemma for Gaussian density times a linear functional. The density,
+   normalisation, diagonal recovery and correlated cases are already delivered (#540–#545);
+   this is the last piece of the "bounded-but-real" item.
 6. **`lean: derive the descent inequality from smoothness and convexity`** — P1.2, which
    removes an explicit hypothesis from four convergence rows at once.
 

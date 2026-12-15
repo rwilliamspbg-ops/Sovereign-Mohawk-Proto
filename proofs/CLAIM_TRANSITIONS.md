@@ -669,8 +669,11 @@ Added to RenyiDivergenceMultivariateCovariance.lean (110 insertions, 0 deletions
 - log_div_mvGaussianDensityWithMean -- the pointwise log-ratio log (N(0,S)(x) / N(mu,S)(x)) = 1/2 * (-(xᵀS⁻¹mu) - (muᵀS⁻¹x) + (muᵀS⁻¹mu)), from quadraticForm_sub_eq, handling the two linear terms separately.
 - dotProduct_mulVec_transpose -- mu ⬝ᵥ (S *ᵥ x) = x ⬝ᵥ (Sᵀ *ᵥ mu).
 
-What is NOT proved: the KL identity ∫ x, N(0,S)(x) * log (N(0,S)(x)/N(mu,S)(x)) dx = 1/2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu), and hence the unconditional alpha = 1 theorem. The single missing ingredient is an Integrable lemma for Gaussian density times a linear functional -- Mathlib 4.30.0-rc2 has no polynomial-Gaussian integrability lemma (no Integrable.mul for a linear factor, no integrable_of_integrable_pow). With that hypothesis the identity follows mechanically from log_div_mvGaussianDensityWithMean, integral_dotProduct_mul_mvGaussianDensity, mvGaussianDensity_integrates_to_one_of_posDef, and integral_add/integral_const_mul. The shifted-mean variant ∫ x, N(mu,S)(x) * x dx = mu is likewise blocked on the same Integrable lemma plus a translation change of variables.
+Proved in the follow-up (#546): the missing Integrable lemma is now supplied -- integrable_gaussian_mul_lin_isotropic (1-D, from integrable_mul_exp_neg_mul_sq + Integrable.fintype_prod) and integrable_mvGaussianDensity_mul_lin (general PosDef, via the x ↦ (CFC.sqrt S)⁻¹ x change of variables), plus integrable_mvGaussianDensity -- and with it integral_mul_log_mul_div_centred gives ∫ x, N(0,S)(x) * log (N(0,S)(x)/N(mu,S)(x)) dx = 1/2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu), hence the unconditional alpha = 1 theorem gaussianRDPMeasureKL_of_posDef (renyiDivergenceMeasureKL (N(0,S)) (N(mu,S)) 1 volume = 1/2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu), no alpha hypothesis). The shifted-mean variant ∫ x, N(mu,S)(x) * x dx = mu still needs a translation change of variables on top of the same lemma. All new declarations are #print axioms clean (propext, Classical.choice, Quot.sound), 0 sorry/admit, and the diff is additions only (251 insertions, 0 deletions).
 
 Verified: lake env lean on the file exits 0; #print axioms on the three new declarations standard-only; 0 sorry/admit; all eight claim gates pass; CRLF preserved; git diff --check clean.
 
-- **PR:** #545
+- **PR:** #545
+
+
+

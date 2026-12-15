@@ -1179,4 +1179,255 @@ theorem log_div_mvGaussianDensityWithMean
 
 
 
+open scoped RealInnerProductSpace Matrix MatrixOrder
+
+/-!
+## Integrability of the Gaussian density times a linear form, and the centred KL identity
+
+The analytic facts needed for the KL identity
+`KL(N(0,S) ‖ N(mu,S)) = 1/2 * muᵀS⁻¹mu` are:
+
+* `integrable_gaussian_mul_lin_isotropic` — the isotropic Gaussian density
+  `exp(-½ ∑ᵢ yᵢ²)` times a linear form is integrable, from Mathlib's
+  one-dimensional Gaussian lemmas (`integrable_mul_exp_neg_mul_sq`,
+  `integrable_exp_neg_mul_sq`) and `Integrable.fintype_prod`.
+* `integrable_mvGaussianDensity_mul_lin` — the general positive-definite case,
+  obtained from the isotropic one by the linear change of variables
+  `x ↦ (CFC.sqrt S)⁻¹ x` (the determinant factor carried by
+  `Real.map_matrix_volume_pi_eq_smul_volume_pi` and `integrable_smul_measure`).
+* `integrable_mvGaussianDensity` — the density itself is integrable (from
+  `mvGaussianDensity_integrates_to_one_of_posDef` and nonnegativity).
+* `integral_mul_log_mul_div_centred` — the centred KL identity
+  `∫ N(0,S) log(N(0,S)/N(mu,S)) = 1/2 * muᵀS⁻¹mu`, splitting the log-ratio into
+  its linear and constant parts via `integral_add` and `integral_const_mul`, using
+  `log_div_mvGaussianDensityWithMean`, the mean-zero theorem
+  `integral_dotProduct_mul_mvGaussianDensity`, and normalization.
+* `gaussianRDPMeasureKL_of_posDef` — the unconditional KL-aware divergence at
+  order 1, with no hypothesis on `alpha`.
+-/
+
+theorem integrable_gaussian_mul_lin_isotropic (d : ι → ℝ) :
+    Integrable (fun y : ι → ℝ => Real.exp (-(1/2:ℝ) * ∑ i, (y i)^2) * (y ⬝ᵥ d)) volume := by
+  have hexp : ∀ y : ι → ℝ, Real.exp (-(1/2:ℝ) * ∑ i, (y i)^2)
+      = ∏ j, Real.exp (-(1/2:ℝ) * (y j)^2) := by
+    intro y
+    rw [show (-(1/2:ℝ) * ∑ i, (y i)^2) = ∑ i, (-(1/2:ℝ) * (y i)^2) by rw [Finset.mul_sum]]
+    rw [Real.exp_sum]
+  have hsplit : ∀ y : ι → ℝ, Real.exp (-(1/2:ℝ) * ∑ i, (y i)^2) * (y ⬝ᵥ d)
+      = ∑ i, d i * (y i * ∏ j, Real.exp (-(1/2:ℝ) * (y j)^2)) := by
+    intro y
+    rw [hexp y]
+    rw [show y ⬝ᵥ d = ∑ i, y i * d i by simp [dotProduct]]
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro i _
+    ring
+  have hfun : (fun y : ι → ℝ => Real.exp (-(1/2:ℝ) * ∑ i, (y i)^2) * (y ⬝ᵥ d))
+      = (fun y : ι → ℝ => ∑ i, d i * (y i * ∏ j, Real.exp (-(1/2:ℝ) * (y j)^2))) := by
+    funext y
+    exact hsplit y
+  rw [hfun]
+  exact integrable_finset_sum Finset.univ (fun i _ => by
+    have hprod : Integrable (fun y : ι → ℝ => y i * ∏ j, Real.exp (-(1/2:ℝ) * (y j)^2)) volume := by
+      have hf : Integrable (fun y : ι → ℝ => ∏ j, (if j = i then y j * Real.exp (-(1/2:ℝ) * (y j)^2)
+          else Real.exp (-(1/2:ℝ) * (y j)^2))) (Measure.pi (fun _ : ι => volume)) :=
+        MeasureTheory.Integrable.fintype_prod (f := fun j (x : ℝ) => if j = i then x * Real.exp (-(1/2:ℝ) * x^2)
+          else Real.exp (-(1/2:ℝ) * x^2))
+        (fun j => by
+          by_cases hji : j = i
+          · subst j
+            simpa using integrable_mul_exp_neg_mul_sq (b := (1/2:ℝ)) (by norm_num)
+          · simpa [hji, one_div] using integrable_exp_neg_mul_sq (b := (1/2:ℝ)) (by norm_num))
+      have hprod_eq : ∀ x : ι → ℝ, x i * ∏ j, Real.exp (-(1/2:ℝ) * (x j)^2)
+          = ∏ j, (if j = i then x j * Real.exp (-(1/2:ℝ) * (x j)^2)
+              else Real.exp (-(1/2:ℝ) * (x j)^2)) := by
+        intro x
+        have hidx : (∏ j, (if j = i then x j else 1)) = x i := by simp
+        rw [← hidx, ← Finset.prod_mul_distrib]
+        apply Finset.prod_congr rfl
+        intro j _
+        by_cases hji : j = i <;> simp [hji]
+      convert hf using 2
+      rename_i x
+      exact hprod_eq x
+    exact hprod.const_mul (d i))
+
+theorem integrable_mvGaussianDensity_mul_lin
+    (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S) (c : ι → ℝ) :
+    Integrable (fun x => mvGaussianDensity S hS x * (x ⬝ᵥ c)) volume := by
+  let T : Matrix ι ι ℝ := CFC.sqrt S
+  have hTmul : T * T = S := by simpa [T] using posDef_sqrt_mul_self S hS
+  have hTdet : T.det ≠ 0 := by simpa [T] using posDef_sqrt_det_ne_zero S hS
+  have hTherm : T.IsHermitian := by simpa [T] using posDef_sqrt_isHermitian S
+  have hTtrans : Tᵀ = T := by simpa [hTherm.eq]
+  let C : ℝ := (2 * Real.pi) ^ (-((Fintype.card ι : ℝ) / 2)) / Real.sqrt (S.det)
+  have hdens : ∀ x, mvGaussianDensity S hS x
+      = C * Real.exp (-(1/2) * ∑ i, ((T⁻¹ *ᵥ x) i)^2) := by
+    intro x
+    unfold mvGaussianDensity C
+    rw [show x ⬝ᵥ S⁻¹ *ᵥ x = ∑ i, ((T⁻¹ *ᵥ x) i)^2 by
+      rw [← hTmul]
+      exact quadraticForm_inv_mul_eq_sq T hTherm x]
+  let g : (ι → ℝ) → ℝ := fun y => C * Real.exp (-(1/2) * ∑ i, (y i)^2) * (y ⬝ᵥ (T *ᵥ c))
+  have hg_cont : Continuous g := by unfold g; fun_prop
+  have hg : Integrable g volume := by
+    have h := integrable_gaussian_mul_lin_isotropic (T *ᵥ c)
+    convert h.const_mul C using 1
+    ext y
+    ring
+  have hTcont : Continuous (Matrix.toLin' T⁻¹) := LinearMap.continuous_of_finiteDimensional _
+  have hmeasT : Measurable (Matrix.toLin' T⁻¹) := hTcont.measurable
+  have hmeasG : Measurable (fun y : ι → ℝ => ‖g y‖ₑ) := by fun_prop
+  have htransfer : Integrable (fun x => g ((T⁻¹ *ᵥ x))) volume
+      ↔ Integrable g (Measure.map (Matrix.toLin' T⁻¹) volume) := by
+    constructor
+    · intro h
+      refine ⟨hg_cont.aestronglyMeasurable, ?_⟩
+      rw [MeasureTheory.HasFiniteIntegral]
+      rw [MeasureTheory.lintegral_map hmeasG hmeasT]
+      simpa [Matrix.toLin'_apply] using h.2
+    · intro h
+      refine ⟨(hg_cont.comp hTcont).aestronglyMeasurable, ?_⟩
+      rw [MeasureTheory.HasFiniteIntegral]
+      rw [show (∫⁻ (a : ι → ℝ), ‖g (T⁻¹ *ᵥ a)‖ₑ ∂volume)
+          = ∫⁻ (a : ι → ℝ), ‖g (Matrix.toLin' T⁻¹ a)‖ₑ ∂volume by
+        apply lintegral_congr
+        intro a
+        rw [Matrix.toLin'_apply]]
+      change (∫⁻ (a : ι → ℝ), ((fun y : ι → ℝ => ‖g y‖ₑ) ∘ Matrix.toLin' T⁻¹) a < ⊤)
+      rw [MeasureTheory.lintegral_comp hmeasG hmeasT]
+      exact h.2
+  have hdetTinv : T⁻¹.det ≠ 0 := det_inv_ne_zero T hTdet
+  have hpush : Measure.map (Matrix.toLin' T⁻¹) volume
+      = ENNReal.ofReal |T⁻¹.det⁻¹| • volume :=
+    Real.map_matrix_volume_pi_eq_smul_volume_pi (M := T⁻¹) hdetTinv
+  have hsmul : Integrable g (Measure.map (Matrix.toLin' T⁻¹) volume) ↔ Integrable g volume := by
+    rw [hpush]
+    exact integrable_smul_measure
+      (ne_of_gt (ENNReal.ofReal_pos.mpr (abs_pos.mpr (inv_ne_zero hdetTinv))))
+      ENNReal.ofReal_ne_top
+  have hg' : Integrable (fun x => g ((T⁻¹ *ᵥ x))) volume :=
+    htransfer.mpr (hsmul.mpr hg)
+  have hdot : ∀ x, (T⁻¹ *ᵥ x) ⬝ᵥ (T *ᵥ c) = x ⬝ᵥ c := by
+    intro x
+    rw [dotProduct_mulVec_transpose T c (T⁻¹ *ᵥ x), hTtrans]
+    rw [Matrix.mulVec_mulVec]
+    haveI : Invertible T := Matrix.invertibleOfIsUnitDet T (isUnit_iff_ne_zero.mpr hTdet)
+    simp
+    exact dotProduct_comm c x
+  have hfun : (fun x => mvGaussianDensity S hS x * (x ⬝ᵥ c))
+      = (fun x => g ((T⁻¹ *ᵥ x))) := by
+    funext x
+    rw [hdens x]
+    dsimp [g]
+    rw [hdot x]
+  rwa [hfun]
+
+theorem integrable_mvGaussianDensity (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S) :
+    Integrable (fun x => mvGaussianDensity S hS x) volume := by
+  have hcont : Continuous (mvGaussianDensity S hS) := by unfold mvGaussianDensity; fun_prop
+  refine ⟨hcont.aestronglyMeasurable, ?_⟩
+  rw [MeasureTheory.HasFiniteIntegral]
+  have hnonneg : 0 ≤ᵐ[volume] mvGaussianDensity S hS :=
+    ae_of_all _ (mvGaussianDensity_nonneg S hS)
+  have hmeas : AEStronglyMeasurable (mvGaussianDensity S hS) volume := hcont.aestronglyMeasurable
+  have hint := MeasureTheory.integral_eq_lintegral_of_nonneg_ae hnonneg hmeas
+  have htoreal : (∫⁻ x, ENNReal.ofReal (mvGaussianDensity S hS x) ∂volume).toReal = 1 := by
+    rw [← hint, mvGaussianDensity_integrates_to_one_of_posDef S hS]
+  have hne : (∫⁻ x, ENNReal.ofReal (mvGaussianDensity S hS x) ∂volume) ≠ ⊤ := by
+    intro h
+    rw [h] at htoreal
+    simp at htoreal
+  have hne' : (∫⁻ x, ‖mvGaussianDensity S hS x‖ₑ ∂volume) ≠ ⊤ := by
+    rw [show (∫⁻ x, ‖mvGaussianDensity S hS x‖ₑ ∂volume)
+        = ∫⁻ x, ENNReal.ofReal (mvGaussianDensity S hS x) ∂volume by
+      apply lintegral_congr
+      intro x
+      rw [Real.enorm_eq_ofReal_abs, abs_of_nonneg (mvGaussianDensity_nonneg S hS x)]]
+    exact hne
+  exact lt_of_le_of_ne le_top hne'
+
+theorem integral_mul_log_mul_div_centred
+    (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S) (mu : ι → ℝ) :
+    ∫ x, mvGaussianDensityWithMean S hS 0 x
+        * Real.log (mvGaussianDensityWithMean S hS 0 x / mvGaussianDensityWithMean S hS mu x)
+        ∂volume
+      = 1 / 2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu) := by
+  have hlog : ∀ x, mvGaussianDensityWithMean S hS 0 x
+        * Real.log (mvGaussianDensityWithMean S hS 0 x / mvGaussianDensityWithMean S hS mu x)
+      = mvGaussianDensityWithMean S hS 0 x
+        * (1 / 2 * (-(x ⬝ᵥ (S⁻¹ *ᵥ mu)) - (mu ⬝ᵥ (S⁻¹ *ᵥ x)) + (mu ⬝ᵥ S⁻¹ *ᵥ mu))) := by
+    intro x
+    rw [log_div_mvGaussianDensityWithMean S hS mu x]
+  have hcongr : (∫ x, mvGaussianDensityWithMean S hS 0 x
+        * Real.log (mvGaussianDensityWithMean S hS 0 x / mvGaussianDensityWithMean S hS mu x))
+      = ∫ x, mvGaussianDensityWithMean S hS 0 x
+        * (1 / 2 * (-(x ⬝ᵥ (S⁻¹ *ᵥ mu)) - (mu ⬝ᵥ (S⁻¹ *ᵥ x)) + (mu ⬝ᵥ S⁻¹ *ᵥ mu))) := by
+    apply MeasureTheory.integral_congr_ae
+    filter_upwards with x
+    exact hlog x
+  rw [hcongr]
+  have hdens_congr : (∫ x, mvGaussianDensityWithMean S hS 0 x
+        * (1 / 2 * (-(x ⬝ᵥ (S⁻¹ *ᵥ mu)) - (mu ⬝ᵥ (S⁻¹ *ᵥ x)) + (mu ⬝ᵥ S⁻¹ *ᵥ mu))))
+      = ∫ x, mvGaussianDensity S hS x
+        * (1 / 2 * (-(x ⬝ᵥ (S⁻¹ *ᵥ mu)) - (mu ⬝ᵥ (S⁻¹ *ᵥ x)) + (mu ⬝ᵥ S⁻¹ *ᵥ mu))) := by
+    apply MeasureTheory.integral_congr_ae
+    filter_upwards with x
+    rw [show mvGaussianDensityWithMean S hS 0 x = mvGaussianDensity S hS x by simp [mvGaussianDensityWithMean]]
+  rw [hdens_congr]
+  have hSinv_herm : (S⁻¹).IsHermitian := hS.isHermitian.inv
+  have hSinv_trans : (S⁻¹)ᵀ = S⁻¹ := by simpa using hSinv_herm.eq
+  have hsym : ∀ x, (x ⬝ᵥ (S⁻¹ *ᵥ mu)) = (mu ⬝ᵥ (S⁻¹ *ᵥ x)) := by
+    intro x
+    rw [dotProduct_mulVec_transpose (S⁻¹) x mu, hSinv_trans]
+  have hsplit : ∀ x, mvGaussianDensity S hS x
+        * (1 / 2 * (-(x ⬝ᵥ (S⁻¹ *ᵥ mu)) - (mu ⬝ᵥ (S⁻¹ *ᵥ x)) + (mu ⬝ᵥ S⁻¹ *ᵥ mu)))
+      = mvGaussianDensity S hS x * (-(x ⬝ᵥ (S⁻¹ *ᵥ mu)))
+        + mvGaussianDensity S hS x * (1 / 2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu)) := by
+    intro x
+    rw [hsym x]
+    ring
+  have hfun : (fun x => mvGaussianDensity S hS x
+        * (1 / 2 * (-(x ⬝ᵥ (S⁻¹ *ᵥ mu)) - (mu ⬝ᵥ (S⁻¹ *ᵥ x)) + (mu ⬝ᵥ S⁻¹ *ᵥ mu))))
+      = (fun x => mvGaussianDensity S hS x * (-(x ⬝ᵥ (S⁻¹ *ᵥ mu)))
+          + mvGaussianDensity S hS x * (1 / 2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu))) := by
+    funext x
+    exact hsplit x
+  rw [hfun]
+  have h1 : Integrable (fun x => mvGaussianDensity S hS x * (-(x ⬝ᵥ (S⁻¹ *ᵥ mu)))) volume := by
+    have h := integrable_mvGaussianDensity_mul_lin S hS (S⁻¹ *ᵥ mu)
+    have hfun1 : (fun x => mvGaussianDensity S hS x * (-(x ⬝ᵥ (S⁻¹ *ᵥ mu))))
+        = (fun x => -(mvGaussianDensity S hS x * (x ⬝ᵥ (S⁻¹ *ᵥ mu)))) := by
+      funext x
+      rw [mul_neg]
+    rw [hfun1]
+    exact h.neg
+  have h2 : Integrable (fun x => mvGaussianDensity S hS x * (1 / 2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu))) volume := by
+    simpa [mul_comm] using (integrable_mvGaussianDensity S hS).const_mul (1 / 2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu))
+  rw [MeasureTheory.integral_add h1 h2]
+  have hfirst : (∫ x, mvGaussianDensity S hS x * (-(x ⬝ᵥ (S⁻¹ *ᵥ mu))) ∂volume) = 0 := by
+    rw [show (∫ x, mvGaussianDensity S hS x * (-(x ⬝ᵥ (S⁻¹ *ᵥ mu))) ∂volume)
+        = ∫ x, -(mvGaussianDensity S hS x * (x ⬝ᵥ (S⁻¹ *ᵥ mu))) ∂volume by
+      apply MeasureTheory.integral_congr_ae
+      filter_upwards with x
+      rw [mul_neg]]
+    rw [MeasureTheory.integral_neg, integral_dotProduct_mul_mvGaussianDensity S hS (S⁻¹ *ᵥ mu)]
+    simp
+  rw [hfirst]
+  rw [MeasureTheory.integral_mul_const]
+  rw [mvGaussianDensity_integrates_to_one_of_posDef S hS]
+  ring
+
+theorem gaussianRDPMeasureKL_of_posDef
+    (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S) (mu : ι → ℝ) :
+    renyiDivergenceMeasureKL
+      (mvGaussianDensityWithMean S hS 0)
+      (mvGaussianDensityWithMean S hS mu)
+      1 (volume : Measure (ι → ℝ))
+      = 1 / 2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu) := by
+  unfold renyiDivergenceMeasureKL
+  rw [if_pos rfl]
+  exact integral_mul_log_mul_div_centred S hS mu
+
+
 end LeanFormalization

@@ -1,6 +1,6 @@
 # Assurance Status
 
-> **Frozen 2026-12-04; formal-verification row amended 2026-12-13 (v1.3 toolchain-trust disclosure); assurance row amended 2026-12-14 (#537–#542).** Companion to [Claim Boundary v1](CLAIM_BOUNDARY_V1.md).
+> **Frozen 2026-12-04; formal-verification row amended 2026-12-13 (v1.3 toolchain-trust disclosure); assurance row amended 2026-12-14 (#537–#545).** Companion to [Claim Boundary v1](CLAIM_BOUNDARY_V1.md).
 > Basis: `main` at `d057ee280` plus the two documents in this PR. Every row is
 > a status, not a score. A row moves only when a named artifact is added or a
 > named engagement completes; CI green is not evidence of the row.
@@ -12,7 +12,8 @@ of the stated kind. **Not claimed** = the repository explicitly does not assert 
 ## Status as of 2026-12-14
 
 The table's dimension verdicts are unchanged. The entries below record what the
-last six merged items established, and name precisely what is still open:
+merged items since the last revision established (#537–#545), and name precisely what is
+still open:
 
 - **#537 — Groth16/q-SDH re-classified.** `docs/GROTH16_AGM_DEPENDENCY_ASSESSMENT.md`
   records that Groth16 knowledge soundness *is* mechanised in Lean 4 in the algebraic
@@ -61,9 +62,12 @@ last six merged items established, and name precisely what is still open:
   and the scalar `gaussianRDP_integral`; `gaussianRDPMeasure_diagonal_shifted` carries
   the mean-`0` vs mean-`Delta` comparison. `#print axioms` on the key declarations is
   standard-only (`propext`, `Classical.choice`, `Quot.sound`); 0 `sorry`. The
-  zero-matrix negative control `mvGaussianDensityNaive` is untouched. Still open:
-  general shifted-mean normalisation without a supplied invertible Hermitian `B` with
-  `S = B*B` (the CFC.sqrt instantiation gap), the same gap #542 records.
+  zero-matrix negative control `mvGaussianDensityNaive` is untouched. The
+  `S = B*B`-free shifted-mean normalisation is closed by #543 via `B := CFC.sqrt S`,
+  so nothing here is open on that account. What remains in row 44 is the `α ≠ 1`
+  side condition (necessary; recorded under #542 and #544) and, since #545, the
+  `α = 1` KL identity itself, which is blocked on a single missing `Integrable`
+  lemma for Gaussian density times a linear functional.
 
 - **#542 — P1.1, the correlated Rényi divergence, proved given a factorisation.**
   The general non-diagonal `D_alpha = (alpha/2) * mu^T Sigma^-1 mu` is now proved,
@@ -90,6 +94,33 @@ last six merged items established, and name precisely what is still open:
   (`..._alpha_one_refuted`) and the correct statement is the punctured limit
   (`..._tendsto_alpha_one`). `#print axioms` on the new declarations is
   standard-only; 0 `sorry`; the only edits are additions and docstring corrections.
+
+- **#545 — P1.1, the `α = 1` side is set up, not closed.** Four additions to
+  `RenyiDivergenceMultivariateCovariance.lean` (110 insertions, 0 deletions; no
+  existing theorem modified). `renyiDivergenceMeasureKL` is a definitional KL wrapper
+  (`if order = 1 then ∫ x, p x * log (p x / q x) else RenyiDivergenceMeasure p q order μ`)
+  that does not modify `RenyiDivergenceMeasure`. `integral_dotProduct_mul_mvGaussianDensity`
+  proves the centred Gaussian has mean zero,
+  `∫ x, N(0,S)(x) * (x ⬝ᵥ c) dx = 0`, by the `x ↦ -x` symmetry (`integral_map` /
+  `integral_neg`) and needs **no** `Integrable` hypothesis (Bochner convention: a
+  non-integrable function has integral 0 by convention). `log_div_mvGaussianDensityWithMean`
+  gives the pointwise log-ratio
+  `log (N(0,S)(x) / N(mu,S)(x)) = ½ (-(xᵀS⁻¹mu) - (muᵀS⁻¹x) + (muᵀS⁻¹mu))`,
+  from `quadraticForm_sub_eq`, keeping the two linear terms separate. `dotProduct_mulVec_transpose`
+  gives `mu ⬝ᵥ (S *ᵥ x) = x ⬝ᵥ (Sᵀ *ᵥ mu)`.
+  **Proved (#546):** the KL identity
+  `∫ x, N(0,S)(x) * log (N(0,S)(x) / N(mu,S)(x)) dx = ½ · (mu ⬝ᵥ S⁻¹ *ᵥ mu)`
+  and therefore the unconditional `α = 1` theorem `gaussianRDPMeasureKL_of_posDef`
+  (the KL-aware divergence at order 1, no `alpha` hypothesis). The previously missing
+  `Integrable` lemma is now supplied: `integrable_gaussian_mul_lin_isotropic` (1-D, from
+  `integrable_mul_exp_neg_mul_sq` + `Integrable.fintype_prod`) and
+  `integrable_mvGaussianDensity_mul_lin` (general PosDef, via the
+  `x ↦ (CFC.sqrt S)⁻¹ x` change of variables), plus `integrable_mvGaussianDensity` for
+  the density itself; `integral_mul_log_mul_div_centred` then splits the log-ratio into
+  linear and constant parts. The shifted-mean variant `∫ x, N(mu,S)(x) * x dx = mu`
+  still needs a translation change of variables on top of the same lemma. The `α ≠ 1`
+  case is unaffected: its side condition is necessary (#544), not a gap to close.
+  `#print axioms` on the five new declarations is standard-only; 0 `sorry`/admit.
 
 ## Table
 
