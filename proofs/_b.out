@@ -1,0 +1,267 @@
+warning: mathlib: repository 'C:\Users\rwill\Sovereign-Mohawk-Proto\proofs\.lake/packages\mathlib' has local changes
+warning: batteries: repository 'C:\Users\rwill\Sovereign-Mohawk-Proto\proofs\.lake/packages\batteries' has local changes
+⚠ [8321/8386] Replayed LeanFormalization.Theorem2RDP
+warning: LeanFormalization/Theorem2RDP.lean:516:5: unused variable `h_p_sum`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [8334/8386] Replayed LeanFormalization.UFCMAGame
+warning: LeanFormalization/UFCMAGame.lean:98:4: The namespace 'UFCMA' is duplicated in the declaration 'LeanFormalization.UFCMA.UFCMA'
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+⚠ [8339/8386] Replayed LeanFormalization.Filtration
+warning: LeanFormalization/Filtration.lean:36:6: unused variable `a`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanFormalization/Filtration.lean:36:8: unused variable `b`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanFormalization/Filtration.lean:54:13: unused variable `hg`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [8341/8386] Replayed LeanFormalization.Measurability
+warning: LeanFormalization/Measurability.lean:28:0: automatically included section variable(s) unused in theorem `LeanFormalization.stochastic_gradient_measurable_fixed`:
+  [MeasurableSpace Θ]
+  [TopologicalSpace E]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasurableSpace Θ] [TopologicalSpace E] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/Measurability.lean:36:0: automatically included section variable(s) unused in theorem `LeanFormalization.stochastic_gradient_jointly_measurable`:
+  [TopologicalSpace E]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [TopologicalSpace E] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/Measurability.lean:53:0: automatically included section variable(s) unused in theorem `LeanFormalization.masked_gradient_jointly_measurable`:
+  [TopologicalSpace E]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [TopologicalSpace E] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/Measurability.lean:70:0: automatically included section variable(s) unused in theorem `LeanFormalization.masked_gradient_measurable_fixed`:
+  [MeasurableSpace Θ]
+  [TopologicalSpace E]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasurableSpace Θ] [TopologicalSpace E] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+⚠ [8342/8386] Replayed LeanFormalization.RobbinsSiegmund
+warning: LeanFormalization/RobbinsSiegmund.lean:25:5: unused variable `hb`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanFormalization/RobbinsSiegmund.lean:47:5: unused variable `ha`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanFormalization/RobbinsSiegmund.lean:47:25: unused variable `ha1`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanFormalization/RobbinsSiegmund.lean:48:5: unused variable `hb`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [8343/8386] Replayed LeanFormalization.DescentInequality
+warning: LeanFormalization/DescentInequality.lean:54:5: unused variable `H`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanFormalization/DescentInequality.lean:55:5: unused variable `hV`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanFormalization/DescentInequality.lean:56:5: unused variable `T`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [8345/8386] Replayed LeanFormalization.SupermartingaleConvergence
+warning: LeanFormalization/SupermartingaleConvergence.lean:61:12: `MeasureTheory.measureReal_univ_eq_one` has been deprecated: Use `MeasureTheory.probReal_univ` instead
+warning: LeanFormalization/SupermartingaleConvergence.lean:30:5: unused variable `hV_sa`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [8346/8386] Replayed LeanFormalization.DescentInequalityFull
+warning: LeanFormalization/DescentInequalityFull.lean:27:0: automatically included section variable(s) unused in theorem `LeanFormalization.sgd_step_expand`:
+  [CompleteSpace E]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CompleteSpace E] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/DescentInequalityFull.lean:79:5: unused variable `hμsc`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanFormalization/DescentInequalityFull.lean:81:5: unused variable `hσ2`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [8366/8386] Replayed LeanFormalization.RenyiDivergenceMeasure
+warning: LeanFormalization/RenyiDivergenceMeasure.lean:104:13: This simp argument is unused:
+  hgt
+
+Hint: Omit it from the simp argument list.
+  simp [hne,̵ ̵h̵g̵t̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [8370/8386] Replayed LeanFormalization.RenyiDivergenceAdaptiveRO
+warning: LeanFormalization/RenyiDivergenceAdaptiveRO.lean:99:0: automatically included section variable(s) unused in theorem `LeanFormalization.adaptiveQueries_prefix`:
+  [Fintype Tape]
+  [Fintype C]
+  [Nonempty C]
+  [DecidableEq C]
+  [Fintype Q]
+  [DecidableEq Q]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Fintype Tape] [Fintype C] [Nonempty C] [DecidableEq C] [Fintype Q] [DecidableEq Q] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+⚠ [8372/8386] Replayed LeanFormalization.RenyiDivergenceMultivariateCovariance
+warning: LeanFormalization/RenyiDivergenceMultivariateCovariance.lean:140:0: automatically included section variable(s) unused in theorem `LeanFormalization.gaussian_integral_isotropic_sum`:
+  [DecidableEq ι]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq ι] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+info: LeanFormalization/RenyiDivergenceMultivariateCovariance.lean:784:4: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+info: LeanFormalization/RenyiDivergenceMultivariateCovariance.lean:790:4: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+⚠ [8373/8386] Replayed LeanFormalization.Ed25519PrimeCert
+warning: LeanFormalization/Ed25519PrimeCert.lean:918:10: exponent 16777216 exceeds the threshold 10000000, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold
+warning: LeanFormalization/Ed25519PrimeCert.lean:2222:10: exponent 16777216 exceeds the threshold 10000000, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold
+warning: LeanFormalization/Ed25519PrimeCert.lean:2536:10: exponent 16777216 exceeds the threshold 10000000, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold
+warning: LeanFormalization/Ed25519PrimeCert.lean:3291:10: exponent 16777216 exceeds the threshold 10000000, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold
+warning: LeanFormalization/Ed25519PrimeCert.lean:4276:10: exponent 16777216 exceeds the threshold 10000000, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold
+warning: LeanFormalization/Ed25519PrimeCert.lean:6132:10: exponent 16777216 exceeds the threshold 10000000, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold
+warning: LeanFormalization/Ed25519PrimeCert.lean:10510:10: exponent 16777216 exceeds the threshold 10000000, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold
+⚠ [8376/8386] Replayed LeanFormalization.MontgomeryEdwardsAdditionCompat
+warning: LeanFormalization/MontgomeryEdwardsAdditionCompat.lean:106:0: automatically included section variable(s) unused in theorem `LeanFormalization.montB_ne_zero`:
+  [DecidableEq K]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq K] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/MontgomeryEdwardsAdditionCompat.lean:109:0: automatically included section variable(s) unused in theorem `LeanFormalization.montgomeryToWeier_equation`:
+  [DecidableEq K]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq K] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+info: LeanFormalization/MontgomeryEdwardsAdditionCompat.lean:132:2: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+warning: LeanFormalization/MontgomeryEdwardsAdditionCompat.lean:257:0: automatically included section variable(s) unused in theorem `LeanFormalization.montgomery_v_sq`:
+  [DecidableEq K]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq K] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/MontgomeryEdwardsAdditionCompat.lean:325:22: unused variable `h2`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanFormalization/MontgomeryEdwardsAdditionCompat.lean:329:5: unused variable `hD1`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanFormalization/MontgomeryEdwardsAdditionCompat.lean:331:5: unused variable `hD2`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanFormalization/MontgomeryEdwardsAdditionCompat.lean:333:5: unused variable `hy3`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanFormalization/MontgomeryEdwardsAdditionCompat.lean:379:0: automatically included section variable(s) unused in theorem `LeanFormalization.edwards_denoms_ne_zero`:
+  [DecidableEq K]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq K] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/MontgomeryEdwardsAdditionCompat.lean:596:0: automatically included section variable(s) unused in theorem `LeanFormalization.edAddClosure_aux`:
+  [DecidableEq K]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq K] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/MontgomeryEdwardsAdditionCompat.lean:662:22: unused variable `h2`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanFormalization/MontgomeryEdwardsAdditionCompat.lean:719:0: automatically included section variable(s) unused in theorem `LeanFormalization.edAddMont_v_mul_aux`:
+  [DecidableEq K]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq K] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/MontgomeryEdwardsAdditionCompat.lean:730:0: automatically included section variable(s) unused in theorem `LeanFormalization.ed_dy_ne_zero_aux`:
+  [DecidableEq K]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq K] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/MontgomeryEdwardsAdditionCompat.lean:868:0: automatically included section variable(s) unused in theorem `LeanFormalization.edwardsToMont_u_add_one_ne_zero`:
+  [DecidableEq K]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq K] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/MontgomeryEdwardsAdditionCompat.lean:878:0: automatically included section variable(s) unused in theorem `LeanFormalization.montQ_edwardsToMont_ne_zero`:
+  [DecidableEq K]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq K] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+info: LeanFormalization/MontgomeryEdwardsAdditionCompat.lean:1767:2: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+warning: LeanFormalization/MontgomeryEdwardsAdditionCompat.lean:1752:43: unused variable `hM`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanFormalization/MontgomeryEdwardsAdditionCompat.lean:1764:24: This simp argument is unused:
+  WeierstrassCurve.Affine.addX
+
+Hint: Omit it from the simp argument list.
+  simp only [montWeier, W̵e̵i̵e̵r̵s̵t̵r̵a̵s̵s̵C̵u̵r̵v̵e̵.̵A̵f̵f̵i̵n̵e̵.̵a̵d̵d̵X̵,̵ ̵WeierstrassCurve.Affine.addY, WeierstrassCurve.Affine.negAddY,
+  ̲  ̲ ̲ ̲WeierstrassCurve.Affine.negY]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanFormalization/MontgomeryEdwardsAdditionCompat.lean:1764:54: This simp argument is unused:
+  WeierstrassCurve.Affine.addY
+
+Hint: Omit it from the simp argument list.
+  simp only [montWeier, WeierstrassCurve.Affine.addX, W̵e̵i̵e̵r̵s̵t̵r̵a̵s̵s̵C̵u̵r̵v̵e̵.̵A̵f̵f̵i̵n̵e̵.̵a̵d̵d̵Y̵,̵WeierstrassCurve.Affine.negAddY,
+      WeierstrassCurve.Affine.negY]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanFormalization/MontgomeryEdwardsAdditionCompat.lean:1765:4: This simp argument is unused:
+  WeierstrassCurve.Affine.negAddY
+
+Hint: Omit it from the simp argument list.
+  simp only [montWeier, WeierstrassCurve.Affine.addX, WeierstrassCurve.Affine.addY,
+      W̵e̵i̵e̵r̵s̵t̵r̵a̵s̵s̵C̵u̵r̵v̵e̵.̵A̵f̵f̵i̵n̵e̵.̵n̵e̵g̵A̵d̵d̵Y̵,̵ ̵WeierstrassCurve.Affine.negY]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanFormalization/MontgomeryEdwardsAdditionCompat.lean:1765:37: This simp argument is unused:
+  WeierstrassCurve.Affine.negY
+
+Hint: Omit it from the simp argument list.
+  simp only [montWeier, WeierstrassCurve.Affine.addX, WeierstrassCurve.Affine.addY,
+      WeierstrassCurve.Affine.negAddY,̵ ̵W̵e̵i̵e̵r̵s̵t̵r̵a̵s̵s̵C̵u̵r̵v̵e̵.̵A̵f̵f̵i̵n̵e̵.̵n̵e̵g̵Y̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [8378/8386] Replayed LeanFormalization.Ed25519ScalarMulStructure
+warning: LeanFormalization/Ed25519ScalarMulStructure.lean:59:43: This simp argument is unused:
+  if_false
+
+Hint: Omit it from the simp argument list.
+  simp only [affineAdd, hPi, i̵f̵_̵f̵a̵l̵s̵e̵,̵ ̵hQi, if_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [8384/8386] Built LeanFormalization.Theorem6MeasureTheoreticConvergence (35s)
+warning: LeanFormalization/Theorem6MeasureTheoreticConvergence.lean:279:4: try 'simp' instead of 'simpa'
+
+Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`
+✔ [8385/8386] Built LeanFormalization (32s)
+Build completed successfully (8386 jobs).
+EXIT=0

@@ -65,8 +65,15 @@ a singular-covariance negative control.
   `gaussianRDP_integral_correlated_of_mul_mul`,
   `gaussianRDPMeasure_correlated_of_mul_mul` and
   `gaussianRDPMeasure_correlated_mulMul`. These are collected in the section at
-  the end of the file; see also the scope notes below for what is *not* covered
-  (a general `Matrix.PosDef S` with no supplied `B*B`).
+  the end of the file.
+* The same correlated result for an **arbitrary** `Matrix.PosDef S`, with no
+  supplied `B`: `posDef_sqrt_mul_self` exhibits `B = CFC.sqrt S` (via
+  `ContinuousFunctionalCalculus.sq_sqrt`), and
+  `gaussianRDPMeasure_correlated_of_posDef` /
+  `gaussianRDP_integral_correlated_of_posDef` instantiate the `B*B` theorems at
+  it. The same square root supplies the general normalisation
+  `mvGaussianDensity_integrates_to_one_of_posDef` and
+  `mvGaussianDensityWithMean_integrates_to_one_of_posDef`.
 
 Together these are exactly the missing infrastructure named in
 `docs/MAJOR_WIN_PLAN.md` A.3 and the P1.1 density/link/normalization: the
@@ -78,20 +85,22 @@ the `Matrix.PosDef`-explicit density, and its `B*B` normalization.
 * The quadratic form is written as `∑ᵢ ((B *ᵥ x)ᵢ)²`, i.e. the Gram matrix
   `Q = Bᵀ * B`. The rearrangement into `x ⬝ᵥ Q *ᵥ x` is carried out only in the
   `B⁻¹` form, via `quadraticForm_shift_eq` (built on `dotProduct_mulVec_smul`
-  and `quadraticForm_sub_eq`); the correlated Rényi divergence is stated for an
-  explicit factorization `S = B*B` with `B` invertible Hermitian, not for an
-  arbitrary `Matrix.PosDef S`.
-* The `B*B` link is proved for invertible Hermitian `B`. For a general
-  `Matrix.PosDef S` *without* a supplied `B` with `S = B*B`, the normalization
-  is not proved: this Mathlib has
-  `CFC.exists_sqrt_of_isSelfAdjoint_of_quasispectrumRestricts` (existence) and
-  `Matrix.PosSemidef.det_sqrt`, but no `Matrix.PosDef.sqrt`,
-  `ContinuousFunctionalCalculus.sqrt_mul_sqrt_self`, `sq_sqrt`, or `mul_self`
-  lemma for `CFC.sqrt`, so `S = (CFC.sqrt S) * (CFC.sqrt S)` is not closed.
-  The determinant link `(CFC.sqrt S).det = RCLike.sqrt S.det` exists in
-  Mathlib via `Matrix.PosSemidef.det_sqrt`, but this build fails to synthesize
-  the matrix order instance needed to state it as a declaration, so it is
-  recorded here rather than postulated.
+  and `quadraticForm_sub_eq`); the correlated Rényi divergence is proved for an
+  explicit factorization `S = B*B` with `B` invertible Hermitian, and for an
+  arbitrary `Matrix.PosDef S` via the continuous-functional-calculus square
+  root in the final section.
+* The `B*B` link is proved for invertible Hermitian `B`; the general
+  `Matrix.PosDef S` case follows by taking `B = CFC.sqrt S`, because
+  `ContinuousFunctionalCalculus.sq_sqrt` *does* exist in this build and gives
+  `CFC.sqrt S ^ 2 = S` from `0 ≤ S`, while `CFC.sqrt_nonneg` supplies the
+  nonnegativity. There is no `Matrix.PosDef.sqrt` or `Matrix.PosSemidef.sqrt`
+  *declaration* here, but that is not needed. The matrix order instance is
+  scoped (`open scoped MatrixOrder`), which is why the helper lemmas of the
+  general section open it locally.
+  `Matrix.PosSemidef.det_sqrt` (`(CFC.sqrt S).det = RCLike.sqrt S.det`) is
+  stateable in this build, but its right-hand side is the `RCLike.sqrt` square
+  root (routed through `ℂ`) rather than `Real.sqrt`, so invertibility of the
+  square root below is proved from `det (B * B) = det B * det B` instead.
 * No Radon–Nikodym derivative or `Measure.withDensity` presentation of the
   `n`-dimensional Gaussian exists in this Mathlib; only the 1-D
   `rnDeriv_gaussianReal` does. This module therefore works with integrals of
@@ -358,7 +367,10 @@ theorem mvGaussianDensity_nonneg (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S)
     `Matrix.PosSemidef.det_sqrt`, i.e. `(CFC.sqrt S).det = RCLike.sqrt S.det`;
     that equality is recorded here rather than postulated as a separate
     declaration because this build cannot synthesize the matrix order instance
-    for `CFC.sqrt`. -/
+    for `CFC.sqrt`.
+    The general `Matrix.PosDef` case does not need this workaround:
+    `mvGaussianDensity_integrates_to_one_of_posDef` below takes
+    `B := CFC.sqrt S`. -/
 theorem mvGaussianDensity_integrates_to_one_of_mul_mul
     (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S)
     (B : Matrix ι ι ℝ) (hBdet : B.det ≠ 0) (hBherm : B.IsHermitian)
@@ -651,13 +663,11 @@ integrates to `1` by `mvGaussianDensityWithMean_integrates_to_one_of_mul_mul`), 
 out; its right-hand side is `alpha/2 * ∑ i, ((B⁻¹ *ᵥ mu) i)^2` by the existing
 `quadraticForm_inv_mul_eq_sq`.
 
-**What is not proved here.** For a general `Matrix.PosDef S` *without* a supplied
-`B` with `S = B*B`, the correlated divergence is not derived: this Mathlib has no
-`Matrix.PosDef.sqrt`, `ContinuousFunctionalCalculus.sqrt_mul_sqrt_self`, `sq_sqrt`
-or `mul_self` lemma for `CFC.sqrt`, so the square-root factorization
-`S = (CFC.sqrt S) * (CFC.sqrt S)` cannot be closed. That route is deliberately not
-attempted; the `B*B` factorization is the explicit hypothesis under which the
-correlated case is proved.
+The `B*B` factorization is the explicit hypothesis under which the correlated
+case is proved in this section. The general `Matrix.PosDef S` case — no supplied
+`B` — is proved in the following section, where `B` is taken to be the continuous
+functional calculus square root `CFC.sqrt S` via
+`ContinuousFunctionalCalculus.sq_sqrt`.
 -/
 
 omit [DecidableEq ι] in
@@ -869,5 +879,124 @@ theorem gaussianRDPMeasure_correlated_mulMul
   rw [gaussianRDPMeasure_correlated_of_mul_mul (B * B) (posDef_mul_mul B hBdet hBherm)
         B hBdet hBherm rfl mu alpha halpha]
   rw [quadraticForm_inv_mul_eq_sq B hBherm mu]
+
+/-!
+## General `Matrix.PosDef` case: the square-root factorization
+
+The `B*B` hypotheses of the previous section are a convenience, not a limitation:
+for any `Matrix.PosDef S` the continuous functional calculus supplies the square
+root, so the previous section's theorems apply with `B := CFC.sqrt S`.
+
+This is the only place in the file where `ContinuousFunctionalCalculus` is used
+directly. The needed lemma is `ContinuousFunctionalCalculus.sq_sqrt`, which *does*
+exist in this build (unlike `Matrix.PosDef.sqrt` or `Matrix.PosSemidef.sqrt`,
+which are not declarations): for a `StarOrderedRing` with `0 ≤ a`, it gives
+`CFC.sqrt a ^ 2 = a`. For matrices the order is the scoped `MatrixOrder` one
+(`A ≤ B ↔ (B - A).PosSemidef`), so this section opens it locally.
+
+`posDef_sqrt_mul_self` is the factorization `S = (CFC.sqrt S) * (CFC.sqrt S)`;
+`posDef_sqrt_isHermitian` and `posDef_sqrt_det_ne_zero` supply the remaining
+hypotheses (invertible Hermitian `B`) of `gaussianRDPMeasure_correlated_of_mul_mul`.
+The determinant is obtained from `det (B * B) = det B * det B` rather than from
+`Matrix.PosSemidef.det_sqrt`, whose right-hand side is the `RCLike.sqrt` square
+root (routed through `ℂ`) rather than `Real.sqrt`.
+-/
+
+section PosDefSquareRoot
+open scoped MatrixOrder
+
+/-- For a positive definite real matrix `S`, the continuous-functional-calculus
+square root satisfies `CFC.sqrt S * CFC.sqrt S = S`. This is the factorization
+`S = B * B` with `B := CFC.sqrt S` that the previous section's theorems require;
+it is `ContinuousFunctionalCalculus.sq_sqrt` together with the scoped matrix
+order (`0 ≤ S ↔ S.PosSemidef`). -/
+theorem posDef_sqrt_mul_self (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S) :
+    (CFC.sqrt S) * (CFC.sqrt S) = S := by
+  have hnonneg : (0 : Matrix ι ι ℝ) ≤ S := by
+    rw [Matrix.le_iff]
+    simpa using hS.posSemidef
+  have h := CFC.sq_sqrt S hnonneg
+  simpa [pow_two] using h
+
+/-- The continuous-functional-calculus square root of a real matrix is positive
+semidefinite, hence Hermitian. This holds for every `S` in this build, since
+`CFC.sqrt_nonneg` is unconditional for matrices. -/
+theorem posDef_sqrt_isHermitian (S : Matrix ι ι ℝ) :
+    (CFC.sqrt S).IsHermitian := by
+  have h : (0 : Matrix ι ι ℝ) ≤ CFC.sqrt S := CFC.sqrt_nonneg S
+  have hpsd : (CFC.sqrt S).PosSemidef := by
+    rw [Matrix.le_iff] at h
+    simpa using h
+  simpa using hpsd.isHermitian
+
+/-- The square root of a positive definite real matrix is invertible. -/
+theorem posDef_sqrt_det_ne_zero (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S) :
+    (CFC.sqrt S).det ≠ 0 := by
+  have hBB : CFC.sqrt S * CFC.sqrt S = S := posDef_sqrt_mul_self S hS
+  intro hzero
+  have hdet : S.det = 0 := by
+    rw [← hBB, Matrix.det_mul, hzero, mul_zero]
+  exact (ne_of_gt (Matrix.PosDef.det_pos hS)) hdet
+
+/-- **The correlated Gaussian Rényi integral for an arbitrary covariance.**
+Under `Matrix.PosDef S` alone — no `B` and no `S = B * B` hypothesis — the
+integral of the shifted-over-centred Rényi integrand is the completed-square
+constant `exp (alpha * (alpha - 1) / 2 * muᵀ S⁻¹ mu)`, by instantiating
+`gaussianRDP_integral_correlated_of_mul_mul` at `B := CFC.sqrt S`. -/
+theorem gaussianRDP_integral_correlated_of_posDef
+    (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S)
+    (mu : ι → ℝ) (alpha : ℝ) :
+    ∫ x, mvGaussianDensityWithMean S hS mu x ^ alpha
+        / mvGaussianDensityWithMean S hS 0 x ^ (alpha - 1) ∂volume
+      = Real.exp (1 / 2 * alpha * (alpha - 1) * (mu ⬝ᵥ S⁻¹ *ᵥ mu)) := by
+  have hBdet : (CFC.sqrt S).det ≠ 0 := posDef_sqrt_det_ne_zero S hS
+  have hBherm : (CFC.sqrt S).IsHermitian := posDef_sqrt_isHermitian S
+  have hfact : S = CFC.sqrt S * CFC.sqrt S := (posDef_sqrt_mul_self S hS).symm
+  exact gaussianRDP_integral_correlated_of_mul_mul S hS (CFC.sqrt S) hBdet hBherm hfact mu alpha
+
+/-- **Correlated Rényi divergence for an arbitrary covariance.** If `S` is positive
+definite — with no supplied `B` and no `S = B * B` hypothesis — then
+`D_alpha(N(mu, S) ‖ N(0, S)) = alpha / 2 * muᵀ S⁻¹ mu`. This is the unconditional
+form of `gaussianRDPMeasure_correlated_of_mul_mul`, obtained by taking
+`B := CFC.sqrt S`; it removes the only remaining hypothesis of P1.1. -/
+theorem gaussianRDPMeasure_correlated_of_posDef
+    (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S)
+    (mu : ι → ℝ) (alpha : ℝ) (halpha : alpha ≠ 1) :
+    RenyiDivergenceMeasure
+      (mvGaussianDensityWithMean S hS 0)
+      (mvGaussianDensityWithMean S hS mu)
+      alpha (volume : Measure (ι → ℝ))
+      = alpha / 2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu) := by
+  have hBdet : (CFC.sqrt S).det ≠ 0 := posDef_sqrt_det_ne_zero S hS
+  have hBherm : (CFC.sqrt S).IsHermitian := posDef_sqrt_isHermitian S
+  have hfact : S = CFC.sqrt S * CFC.sqrt S := (posDef_sqrt_mul_self S hS).symm
+  exact gaussianRDPMeasure_correlated_of_mul_mul S hS (CFC.sqrt S) hBdet hBherm hfact mu alpha halpha
+
+/-- **Normalization for an arbitrary covariance.** If `S` is positive definite,
+the centred density `mvGaussianDensity S hS` integrates to `1`, with no `B*B`
+hypothesis: take `B := CFC.sqrt S` in
+`mvGaussianDensity_integrates_to_one_of_mul_mul`. -/
+theorem mvGaussianDensity_integrates_to_one_of_posDef
+    (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S) :
+    ∫ x, mvGaussianDensity S hS x = 1 := by
+  have hBdet : (CFC.sqrt S).det ≠ 0 := posDef_sqrt_det_ne_zero S hS
+  have hBherm : (CFC.sqrt S).IsHermitian := posDef_sqrt_isHermitian S
+  have hfact : S = CFC.sqrt S * CFC.sqrt S := (posDef_sqrt_mul_self S hS).symm
+  exact mvGaussianDensity_integrates_to_one_of_mul_mul S hS (CFC.sqrt S) hBdet hBherm hfact
+
+/-- **Shifted normalization for an arbitrary covariance.** If `S` is positive
+definite, the density with mean `mu` integrates to `1`, again with no `B*B`
+hypothesis: take `B := CFC.sqrt S` in
+`mvGaussianDensityWithMean_integrates_to_one_of_mul_mul`. -/
+theorem mvGaussianDensityWithMean_integrates_to_one_of_posDef
+    (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S) (mu : ι → ℝ) :
+    ∫ x, mvGaussianDensityWithMean S hS mu x = 1 := by
+  have hBdet : (CFC.sqrt S).det ≠ 0 := posDef_sqrt_det_ne_zero S hS
+  have hBherm : (CFC.sqrt S).IsHermitian := posDef_sqrt_isHermitian S
+  have hfact : S = CFC.sqrt S * CFC.sqrt S := (posDef_sqrt_mul_self S hS).symm
+  exact mvGaussianDensityWithMean_integrates_to_one_of_mul_mul S hS
+    (CFC.sqrt S) hBdet hBherm hfact mu
+
+end PosDefSquareRoot
 
 end LeanFormalization
