@@ -1069,4 +1069,114 @@ theorem gaussianRDPMeasure_correlated_of_posDef_tendsto_alpha_one
         (t := ({1}ᶜ : Set ℝ)) (x := (1 : ℝ)))
   filter_upwards [hmem] with a ha
   exact (gaussianRDPMeasure_correlated_of_posDef S hS mu a (by simpa using ha)).symm
+/-! 
+## The KL-aware divergence at order 1 (partial: centred mean zero and log-ratio)
+
+`RenyiDivergenceMeasure` has the prefactor `1 / (order - 1)`, so at `order = 1`
+it is definitionally `0` and cannot express the KL.  The wrapper below is a
+definitional KL special case; it does not modify `RenyiDivergenceMeasure`.
+
+The two analytic facts needed for the KL identity `KL(N(0,S) ‖ N(mu,S)) =
+1/2 * muᵀS⁻¹mu` are collected here:
+
+* `integral_dotProduct_mul_mvGaussianDensity` — the centred Gaussian has mean
+  zero: `∫ x, N(0,S)(x) * (x ⬝ᵥ c) dx = 0`, proved by the symmetry
+  `x ↦ -x` (no integrability hypothesis is needed: the argument uses only
+  `integral_map` and `integral_neg`).
+* `log_div_mvGaussianDensityWithMean` — the pointwise log-ratio
+  `log (N(0,S)(x) / N(mu,S)(x)) = ½(-(xᵀS⁻¹mu) - (muᵀS⁻¹x) + (muᵀS⁻¹mu))`,
+  from `quadraticForm_sub_eq`.
+
+What is still missing for the full identity is an `Integrable` lemma for the
+Gaussian density times a linear functional, i.e.
+`Integrable (fun x => mvGaussianDensity S hS x * (x ⬝ᵥ c))`; this is needed
+for the `integral_add` split that turns the log-ratio expansion into the
+closed form.  Mathlib in this build has no such polynomial-Gaussian
+integrability lemma (in particular no `Integrable.mul` for a linear factor),
+so the unconditional KL theorem is intentionally not stated here.
+-/
+
+/-- KL-aware divergence: the KL at order `1`, the Rényi divergence otherwise. -/
+noncomputable def renyiDivergenceMeasureKL (p q : (ι → ℝ) → ℝ) (order : ℝ)
+    (μ : Measure (ι → ℝ)) : ℝ :=
+  if order = 1 then ∫ x, p x * Real.log (p x / q x) ∂μ
+  else RenyiDivergenceMeasure p q order μ
+
+/-- Centred Gaussian mean zero: `∫ x, N(0,S)(x) * (x ⬝ᵥ c) dx = 0`.
+
+    Proved by the symmetry `x ↦ -x` of the centred density and of Lebesgue
+    measure: the integral equals its own negative.  No integrability hypothesis
+    is needed, because the symmetry argument uses only `integral_map` and
+    `integral_neg`, which hold for arbitrary functions under the Bochner
+    convention (a non-integrable function has integral `0` by convention). -/
+theorem integral_dotProduct_mul_mvGaussianDensity
+    (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S) (c : ι → ℝ) :
+    ∫ x, mvGaussianDensity S hS x * (x ⬝ᵥ c) ∂volume = 0 := by
+  let f : (ι → ℝ) → ℝ := fun x => mvGaussianDensity S hS x * (x ⬝ᵥ c)
+  have hcont : Continuous f := by
+    unfold f mvGaussianDensity
+    fun_prop
+  have hmeas : AEStronglyMeasurable f volume := hcont.aestronglyMeasurable
+  have hneg : MeasurePreserving (fun x : ι → ℝ => -x) volume volume :=
+    Measure.measurePreserving_neg volume
+  have hmap : Measure.map (fun x : ι → ℝ => -x) volume = volume := hneg.2
+  have hmeas' : AEStronglyMeasurable f (Measure.map (fun x : ι → ℝ => -x) volume) := by
+    rwa [hmap]
+  have hsym : (∫ x, f x ∂volume) = ∫ x, f (-x) ∂volume := by
+    rw [← MeasureTheory.integral_map (φ := fun x : ι → ℝ => -x)
+      (measurable_neg.aemeasurable) hmeas']
+    rw [hmap]
+  have hfneg : (fun x => f (-x)) = (fun x => -f x) := by
+    funext x
+    unfold f mvGaussianDensity
+    have hexp : (-x) ⬝ᵥ S⁻¹ *ᵥ (-x) = x ⬝ᵥ S⁻¹ *ᵥ x := by
+      rw [neg_dotProduct, Matrix.mulVec_neg, dotProduct_neg, neg_neg]
+    rw [hexp]
+    rw [neg_dotProduct]
+    ring
+  rw [hfneg] at hsym
+  rw [integral_neg] at hsym
+  linarith
+
+omit [DecidableEq ι] in
+/-- Dot-product transposition identity: `μ ⬝ᵥ (S *ᵥ x) = x ⬝ᵥ (Sᵀ *ᵥ mu)`. -/
+theorem dotProduct_mulVec_transpose (S : Matrix ι ι ℝ) (x mu : ι → ℝ) :
+    mu ⬝ᵥ (S *ᵥ x) = x ⬝ᵥ (Sᵀ *ᵥ mu) := by
+  simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro x_1 _
+  rw [Finset.sum_congr rfl]
+  intro x_2 _
+  rw [Matrix.transpose_apply]
+  ring
+
+/-- Pointwise log-ratio of the shifted-versus-centred Gaussian densities:
+`log (N(0,S)(x) / N(mu,S)(x)) = ½(-(xᵀS⁻¹mu) - (muᵀS⁻¹x) + (muᵀS⁻¹mu))`.
+
+    This is the expansion `log(p/q) = ½((x-mu)ᵀS⁻¹(x-mu) - xᵀS⁻¹x)` with
+    `quadraticForm_sub_eq`; no symmetry of `S⁻¹` is used, so the two linear
+    terms stay distinct and are handled separately in the integral. -/
+theorem log_div_mvGaussianDensityWithMean
+    (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S) (mu x : ι → ℝ) :
+    Real.log (mvGaussianDensityWithMean S hS 0 x / mvGaussianDensityWithMean S hS mu x)
+      = 1 / 2 * (-(x ⬝ᵥ (S⁻¹ *ᵥ mu)) - (mu ⬝ᵥ (S⁻¹ *ᵥ x)) + (mu ⬝ᵥ S⁻¹ *ᵥ mu)) := by
+  have hpos0 : 0 < mvGaussianDensityWithMean S hS 0 x := mvGaussianDensityWithMean_pos S hS 0 x
+  have hposmu : 0 < mvGaussianDensityWithMean S hS mu x := mvGaussianDensityWithMean_pos S hS mu x
+  have hpref_pos : 0 < (2 * Real.pi) ^ (-((Fintype.card ι : ℝ) / 2)) / Real.sqrt (S.det) := by
+    have hdet : 0 < S.det := Matrix.PosDef.det_pos hS
+    positivity
+  rw [Real.log_div (ne_of_gt hpos0) (ne_of_gt hposmu)]
+  unfold mvGaussianDensityWithMean mvGaussianDensity
+  rw [Real.log_mul (ne_of_gt hpref_pos) (Real.exp_pos _).ne',
+    Real.log_mul (ne_of_gt hpref_pos) (Real.exp_pos _).ne',
+    Real.log_exp, Real.log_exp]
+  have hquad := quadraticForm_sub_eq S⁻¹ x mu
+  have h0 : (fun i => x i - (0 : ι → ℝ) i) = x := by funext i; simp
+  have hmu : (fun i => x i - mu i) = x - mu := by funext i; rfl
+  rw [h0, hmu, hquad]
+  ring
+
+
+
 end LeanFormalization
