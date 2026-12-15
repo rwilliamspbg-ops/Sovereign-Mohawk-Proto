@@ -2,6 +2,7 @@ import Mathlib
 import LeanFormalization.Common
 import LeanFormalization.Theorem6ConvergenceReals
 import LeanFormalization.Theorem6StochasticConvergence
+import LeanFormalization.DescentInequalityFull
 
 namespace LeanFormalization
 
@@ -410,5 +411,367 @@ theorem convergence_rate_uniform_via_real (h : DescentLemmaHypothesis) (T : ℕ)
   exact_mod_cast hreal
 
 end BridgeRat
+
+/-!
+## P1.2: the `ℝ` expectation bridge — telescoping the conditional-expectation per-round inequality
+
+`DescentInequalityFull.descent_inequality_derived_ambient` proves, for a **single** iterate
+`θ : Ω → E`, the per-round inequality
+
+    E[‖θ' - θ*‖² | ℱ] ≤ (1 - ημsc)‖θ - θ*‖² + η²σ2.
+
+That is one round. A rate needs `T` rounds, and the `ℚ` arithmetic theorem
+`convergence_rate_uniform` is conditional on a telescoped bound that this module never derived
+from the measure-theoretic inequality.
+
+This section supplies the `ℝ` half of that bridge:
+
+* `per_round_of_ambient` — the ambient theorem applied to a time-indexed family
+  `θ : ℕ → Ω → E`, `g : ℕ → Ω → E` gives the per-round inequality for **every** round
+  simultaneously (`ae_all_iff` merges the countably many null sets).
+* `perRoundIntegral_of_ae` — integrating it (needs `σ`-finiteness for `integral_condExp`) gives
+  the per-round inequality in expectation form: `A (t+1) ≤ (1 - ημsc) A t + η²σ2`,
+  `A t = ∫ ‖θ t - θ*‖²`.
+* `telescope_per_round_integral` — summing over `T` rounds and telescoping the squared
+  distances gives the summed inequality `ημsc ∑_{t<T} A t ≤ A 0 - A T + T η² σ2`.
+* `mean_distance_rate` / `expectation_bridge` — dividing by `T η μsc` gives the mean squared
+  distance rate `A 0/(Tημsc) + ησ2/μsc`.
+
+## The remaining gap, stated precisely
+
+The per-round inequality contracts the **squared distance to the optimum**. The `ℚ` rate
+`g2 ≤ D/(Tη) + ηLσ2/2` bounds the **gradient norm**. These are different quantities: the
+distance contraction does not imply a gradient-norm bound.
+`per_round_inequality_does_not_imply_gradient_rate` exhibits a one-round instance satisfying
+the per-round inequality *and* the full strong-convexity/smoothness/minimality/step-size
+hypotheses where the rate fails. What is missing is the `ℝ` descent-step identification
+`f(θ_{t+1}) - f* ≤ f(θ_t) - f* - η‖∇f(θ_t)‖² + (η²L/2)σ2` — the exact `ℝ` analogue of
+`DescentLemmaHypothesis.descentStep` / `TelescopedDescent`. `rate_from_descent_step` shows
+that *with* that premise the `ℚ`-shaped `ℝ` rate follows (it is
+`convergence_rate_uniform_real` at the averaged gradient norm), so the gap is exactly that
+premise, not the algebra.
+-/
+
+section ExpectationBridge
+
+open scoped MeasureTheory BigOperators
+open MeasureTheory
+
+variable {Ω : Type*} {m : MeasurableSpace Ω} {μ : MeasureTheory.Measure Ω}
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+
+local notation "⟪" x ", " y "⟫" => inner (𝕜 := ℝ) x y
+
+/-- Expected squared distance to the optimum at round `t`. -/
+noncomputable def expectedDistSq (μ : MeasureTheory.Measure Ω) (θ : ℕ → Ω → E) (x : E)
+    (t : ℕ) : ℝ :=
+  ∫ ω, ‖θ t ω - x‖ ^ 2 ∂μ
+
+/-- The per-round inequality produced by
+`DescentInequalityFull.descent_inequality_derived_ambient`, stated for a time-indexed family:
+for every round `t`, the conditional expectation of the squared distance after the update is at
+most `(1 - ημsc)‖θ t - θ*‖² + η²σ2`. -/
+def PerRoundInequality (μ : MeasureTheory.Measure Ω) (θstar : E) (θ : ℕ → Ω → E)
+    (g : ℕ → Ω → E) (η μsc σ2 : ℝ) : Prop :=
+  ∀ᵐ ω ∂μ, ∀ t : ℕ,
+    MeasureTheory.condExp m μ (fun ω' => ‖θ t ω' - η • g t ω' - θstar‖ ^ 2) ω ≤
+      (1 - η * μsc) * ‖θ t ω - θstar‖ ^ 2 + η ^ 2 * σ2
+
+/-- The same per-round inequality after taking expectations: with `A t = ∫ ‖θ t - θ*‖²`,
+`A (t+1) ≤ (1 - ημsc) A t + η²σ2`. -/
+def PerRoundIntegral (μ : MeasureTheory.Measure Ω) (θstar : E) (θ : ℕ → Ω → E)
+    (η μsc σ2 : ℝ) : Prop :=
+  ∀ t : ℕ, expectedDistSq μ θ θstar (t + 1) ≤
+    (1 - η * μsc) * expectedDistSq μ θ θstar t + η ^ 2 * σ2
+
+/-- **The bridge from `DescentInequalityFull` to a time-indexed family.** Applying
+`descent_inequality_derived_ambient` to each round `t` and merging the countably many null
+sets (`ae_all_iff`) gives the per-round inequality for every round simultaneously. -/
+theorem per_round_of_ambient (μ : MeasureTheory.Measure Ω) (θstar : E) (fval : E → ℝ)
+    (grad : E → E) (θ : ℕ → Ω → E) (g : ℕ → Ω → E) (η μsc L σ2 : ℝ)
+    (hV_int : ∀ t : ℕ, MeasureTheory.Integrable (fun ω => ‖θ t ω - θstar‖ ^ 2) μ)
+    (hinner_int : ∀ t : ℕ, MeasureTheory.Integrable (fun ω => ⟪θ t ω - θstar, g t ω⟫) μ)
+    (hnormg_int : ∀ t : ℕ, MeasureTheory.Integrable (fun ω => ‖g t ω‖ ^ 2) μ)
+    (hVmeas : ∀ t : ℕ, ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => ‖θ t ω' - θstar‖ ^ 2) ω = ‖θ t ω - θstar‖ ^ 2)
+    (hpull : ∀ t : ℕ, ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => ⟪θ t ω' - θstar, g t ω'⟫) ω
+        = ⟪θ t ω - θstar, MeasureTheory.condExp m μ (g t) ω⟫)
+    (hunbias : ∀ t : ℕ, ∀ᵐ ω ∂μ, MeasureTheory.condExp m μ (g t) ω = grad (θ t ω))
+    (hvar : ∀ t : ℕ, ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => ‖g t ω'‖ ^ 2) ω ≤ ‖grad (θ t ω)‖ ^ 2 + σ2)
+    (hsc : ∀ x : E, ⟪x - θstar, grad x⟫ ≥ (μsc / 2) * ‖x - θstar‖ ^ 2 + (fval x - fval θstar))
+    (hsmooth : ∀ x : E, ‖grad x‖ ^ 2 ≤ 2 * L * (fval x - fval θstar))
+    (hmin : ∀ x : E, fval θstar ≤ fval x)
+    (hη : 0 < η ∧ η ≤ 1 / L) (hμsc : 0 < μsc) (hL : 0 < L) (hσ2 : 0 ≤ σ2) :
+    PerRoundInequality μ θstar θ g η μsc σ2 := by
+  dsimp [PerRoundInequality]
+  rw [ae_all_iff]
+  intro t
+  exact descent_inequality_derived_ambient
+    (θstar := θstar) (fval := fval) (grad := grad) (θ := θ t) (g := g t)
+    (η := η) (μsc := μsc) (L := L) (σ2 := σ2)
+    (hV_int t) (hinner_int t) (hnormg_int t) (hVmeas t) (hpull t) (hunbias t)
+    (hvar t) hsc hsmooth hmin hη hμsc hL hσ2
+
+/-- Integrating the per-round inequality (`σ`-finiteness for `integral_condExp`, and the update
+relation `θ (t+1) = θ t - η • g t` to identify the post-update distance with `‖θ (t+1) - θ*‖²`)
+gives the per-round inequality in expectation form. -/
+theorem perRoundIntegral_of_ae (μ : MeasureTheory.Measure Ω) (θstar : E) (θ : ℕ → Ω → E)
+    (g : ℕ → Ω → E) (η μsc σ2 : ℝ)
+    (hupdate : ∀ (t : ℕ) (ω : Ω), θ (t + 1) ω = θ t ω - η • g t ω)
+    (hper : PerRoundInequality μ θstar θ g η μsc σ2)
+    (hV_int : ∀ t : ℕ, MeasureTheory.Integrable (fun ω => ‖θ t ω - θstar‖ ^ 2) μ)
+    (hσf : MeasureTheory.SigmaFinite μ) (hprob : MeasureTheory.IsProbabilityMeasure μ) :
+    PerRoundIntegral μ θstar θ η μsc σ2 := by
+  haveI htrim : MeasureTheory.SigmaFinite (μ.trim (le_rfl : m ≤ m)) := by
+    rwa [MeasureTheory.trim_eq_self]
+  haveI := hprob
+  intro t
+  have hInt : MeasureTheory.Integrable (fun ω => ‖θ (t + 1) ω - θstar‖ ^ 2) μ := hV_int (t + 1)
+  have hIntR : MeasureTheory.Integrable
+      (fun ω => (1 - η * μsc) * ‖θ t ω - θstar‖ ^ 2 + η ^ 2 * σ2) μ :=
+    ((hV_int t).const_mul _).add (MeasureTheory.integrable_const _)
+  have hper_t : ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => ‖θ t ω' - η • g t ω' - θstar‖ ^ 2) ω ≤
+        (1 - η * μsc) * ‖θ t ω - θstar‖ ^ 2 + η ^ 2 * σ2 :=
+    (ae_all_iff.mp hper) t
+  have hcongr : MeasureTheory.condExp m μ (fun ω' => ‖θ (t + 1) ω' - θstar‖ ^ 2) =ᵐ[μ]
+      (fun ω => MeasureTheory.condExp m μ (fun ω' => ‖θ t ω' - η • g t ω' - θstar‖ ^ 2) ω) := by
+    apply MeasureTheory.condExp_congr_ae
+    filter_upwards with ω'
+    rw [hupdate t ω']
+  have hAE' : ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => ‖θ (t + 1) ω' - θstar‖ ^ 2) ω ≤
+        (1 - η * μsc) * ‖θ t ω - θstar‖ ^ 2 + η ^ 2 * σ2 := by
+    filter_upwards [hcongr, hper_t] with ω h1 h2
+    rw [h1]
+    exact h2
+  calc ∫ ω, ‖θ (t + 1) ω - θstar‖ ^ 2 ∂μ
+      = ∫ ω, MeasureTheory.condExp m μ (fun ω' => ‖θ (t + 1) ω' - θstar‖ ^ 2) ω ∂μ := by
+          rw [MeasureTheory.integral_condExp (m := m) (m₀ := m) le_rfl]
+      _ ≤ ∫ ω, ((1 - η * μsc) * ‖θ t ω - θstar‖ ^ 2 + η ^ 2 * σ2) ∂μ := by
+          exact MeasureTheory.integral_mono_ae MeasureTheory.integrable_condExp hIntR hAE'
+      _ = (1 - η * μsc) * ∫ ω, ‖θ t ω - θstar‖ ^ 2 ∂μ + η ^ 2 * σ2 := by
+          rw [MeasureTheory.integral_add, MeasureTheory.integral_const_mul,
+            MeasureTheory.integral_const]
+          · simp
+          · exact (hV_int t).const_mul _
+          · exact MeasureTheory.integrable_const _
+
+/-- Telescoping identity for a real sequence: the sum of consecutive differences over `[0,T)`
+equals the endpoint difference. -/
+theorem sum_range_sub_eq (f : ℕ → ℝ) (T : ℕ) :
+    Finset.sum (Finset.range T) (fun t => f (t + 1) - f t) = f T - f 0 := by
+  induction T with
+  | zero => simp
+  | succ T ih =>
+    rw [Finset.sum_range_succ, ih]
+    ring
+
+/-- Telescoping with a constant shift: `∑ ((g (t+1) - c) - (g t - c)) = g T - g 0`. -/
+theorem sum_range_sub_eq' (g : ℕ → ℝ) (c : ℝ) (T : ℕ) :
+    Finset.sum (Finset.range T) (fun t => (g (t + 1) - c) - (g t - c)) = g T - g 0 := by
+  simpa using sum_range_sub_eq (fun t => g t - c) T
+
+/-- **The telescoped summed inequality (ℝ).** Summing the per-round inequality over `T` rounds
+and telescoping the expected squared distances `A t = ∫ ‖θ t - θ*‖²` gives, for every `T`,
+    `ημsc * ∑_{t<T} A t ≤ A 0 - A T + T * η² * σ2`.
+This is the `ℝ` analogue of `TelescopedDescent`; it is derived, not assumed. -/
+theorem telescope_per_round_integral (μ : MeasureTheory.Measure Ω) (θstar : E)
+    (θ : ℕ → Ω → E) (η μsc σ2 : ℝ)
+    (hper : PerRoundIntegral μ θstar θ η μsc σ2) (T : ℕ) :
+    η * μsc * Finset.sum (Finset.range T) (fun t => expectedDistSq μ θ θstar t) ≤
+      expectedDistSq μ θ θstar 0 - expectedDistSq μ θ θstar T + (T : ℝ) * η ^ 2 * σ2 := by
+  have hstep : ∀ t, expectedDistSq μ θ θstar (t + 1) - expectedDistSq μ θ θstar t ≤
+      -η * μsc * expectedDistSq μ θ θstar t + η ^ 2 * σ2 := by
+    intro t
+    have := hper t
+    linarith
+  have hsum : Finset.sum (Finset.range T)
+        (fun t => expectedDistSq μ θ θstar (t + 1) - expectedDistSq μ θ θstar t) ≤
+      Finset.sum (Finset.range T)
+        (fun t => -η * μsc * expectedDistSq μ θ θstar t + η ^ 2 * σ2) :=
+    Finset.sum_le_sum (fun t ht => hstep t)
+  rw [sum_range_sub_eq] at hsum
+  have hR : Finset.sum (Finset.range T)
+        (fun t => -η * μsc * expectedDistSq μ θ θstar t + η ^ 2 * σ2)
+      = -η * μsc * Finset.sum (Finset.range T) (fun t => expectedDistSq μ θ θstar t) +
+          (T : ℝ) * η ^ 2 * σ2 := by
+    rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, Finset.card_range,
+      nsmul_eq_mul]
+    ring
+  rw [hR] at hsum
+  linarith
+
+/-- **Mean squared distance rate (ℝ).** Dividing the telescoped inequality by `T η μsc`
+(taking `A T ≥ 0`) gives
+    `(1/T) ∑_{t<T} A t ≤ A 0 / (T η μsc) + η σ2 / μsc`,
+the `ℝ` rate for the average squared distance to the optimum. -/
+theorem mean_distance_rate (μ : MeasureTheory.Measure Ω) (θstar : E) (θ : ℕ → Ω → E)
+    (η μsc σ2 : ℝ) (hper : PerRoundIntegral μ θstar θ η μsc σ2) (T : ℕ)
+    (hT : 0 < (T : ℝ)) (hη : 0 < η) (hμsc : 0 < μsc) :
+    Finset.sum (Finset.range T) (fun t => expectedDistSq μ θ θstar t) / (T : ℝ) ≤
+      expectedDistSq μ θ θstar 0 / ((T : ℝ) * η * μsc) + η * σ2 / μsc := by
+  have htel := telescope_per_round_integral μ θstar θ η μsc σ2 hper T
+  have hnonneg : 0 ≤ expectedDistSq μ θ θstar T := by
+    dsimp [expectedDistSq]
+    exact MeasureTheory.integral_nonneg (fun _ => sq_nonneg _)
+  have h1 : η * μsc * Finset.sum (Finset.range T) (fun t => expectedDistSq μ θ θstar t) ≤
+      expectedDistSq μ θ θstar 0 + (T : ℝ) * η ^ 2 * σ2 := by linarith
+  have hS : Finset.sum (Finset.range T) (fun t => expectedDistSq μ θ θstar t) ≤
+      (expectedDistSq μ θ θstar 0 + (T : ℝ) * η ^ 2 * σ2) / (η * μsc) := by
+    rw [le_div_iff₀ (mul_pos hη hμsc)]
+    linarith
+  rw [div_le_iff₀ hT]
+  have hkey : (expectedDistSq μ θ θstar 0 / ((T : ℝ) * η * μsc) + η * σ2 / μsc) * (T : ℝ)
+      = (expectedDistSq μ θ θstar 0 + (T : ℝ) * η ^ 2 * σ2) / (η * μsc) := by
+    field_simp [ne_of_gt hT, ne_of_gt hη, ne_of_gt hμsc]
+  rw [hkey]
+  exact hS
+
+/-- **The P1.2 chain (ℝ).** From the measure-theoretic per-round inequality of every round
+(`per_round_of_ambient`), integrability and `σ`-finiteness, the mean squared distance rate
+follows in `ℝ`. This is the telescoped/rate conclusion derived — not assumed — from the
+conditional-expectation inequality. -/
+theorem expectation_bridge (μ : MeasureTheory.Measure Ω) (θstar : E) (fval : E → ℝ)
+    (grad : E → E) (θ : ℕ → Ω → E) (g : ℕ → Ω → E) (η μsc L σ2 : ℝ) (T : ℕ)
+    (hupdate : ∀ (t : ℕ) (ω : Ω), θ (t + 1) ω = θ t ω - η • g t ω)
+    (hV_int : ∀ t : ℕ, MeasureTheory.Integrable (fun ω => ‖θ t ω - θstar‖ ^ 2) μ)
+    (hσf : MeasureTheory.SigmaFinite μ) (hprob : MeasureTheory.IsProbabilityMeasure μ)
+    (hinner_int : ∀ t : ℕ, MeasureTheory.Integrable (fun ω => ⟪θ t ω - θstar, g t ω⟫) μ)
+    (hnormg_int : ∀ t : ℕ, MeasureTheory.Integrable (fun ω => ‖g t ω‖ ^ 2) μ)
+    (hVmeas : ∀ t : ℕ, ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => ‖θ t ω' - θstar‖ ^ 2) ω = ‖θ t ω - θstar‖ ^ 2)
+    (hpull : ∀ t : ℕ, ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => ⟪θ t ω' - θstar, g t ω'⟫) ω
+        = ⟪θ t ω - θstar, MeasureTheory.condExp m μ (g t) ω⟫)
+    (hunbias : ∀ t : ℕ, ∀ᵐ ω ∂μ, MeasureTheory.condExp m μ (g t) ω = grad (θ t ω))
+    (hvar : ∀ t : ℕ, ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => ‖g t ω'‖ ^ 2) ω ≤ ‖grad (θ t ω)‖ ^ 2 + σ2)
+    (hsc : ∀ x : E, ⟪x - θstar, grad x⟫ ≥ (μsc / 2) * ‖x - θstar‖ ^ 2 + (fval x - fval θstar))
+    (hsmooth : ∀ x : E, ‖grad x‖ ^ 2 ≤ 2 * L * (fval x - fval θstar))
+    (hmin : ∀ x : E, fval θstar ≤ fval x)
+    (hη : 0 < η ∧ η ≤ 1 / L) (hμsc : 0 < μsc) (hL : 0 < L) (hσ2 : 0 ≤ σ2)
+    (hT : 0 < (T : ℝ)) :
+    Finset.sum (Finset.range T) (fun t => expectedDistSq μ θ θstar t) / (T : ℝ) ≤
+      expectedDistSq μ θ θstar 0 / ((T : ℝ) * η * μsc) + η * σ2 / μsc := by
+  have hper : PerRoundInequality μ θstar θ g η μsc σ2 :=
+    per_round_of_ambient μ θstar fval grad θ g η μsc L σ2 hV_int hinner_int hnormg_int
+      hVmeas hpull hunbias hvar hsc hsmooth hmin hη hμsc hL hσ2
+  have hInt : PerRoundIntegral μ θstar θ η μsc σ2 :=
+    perRoundIntegral_of_ae μ θstar θ g η μsc σ2 hupdate hper hV_int hσf hprob
+  exact mean_distance_rate μ θstar θ η μsc σ2 hInt T hT hη.1 hμsc
+
+/-!
+## The remaining gap: distance contraction ≠ gradient-norm rate
+-/
+
+/-- The `ℝ` per-round descent step: the objective suboptimality drops by at least
+`η‖∇f(θ_t)‖² - (η²L/2)σ2` in one round. This is the exact real analogue of
+`DescentLemmaHypothesis.descentStep` (with `g2` replaced by the pointwise squared gradient
+norm) and of the `ℚ` `descentStep`; it is the premise that is *not* implied by the
+distance contraction. -/
+def DescentStepReal (μ : MeasureTheory.Measure Ω) (θstar : E) (fval : E → ℝ) (grad : E → E)
+    (θ : ℕ → Ω → E) (η L σ2 : ℝ) : Prop :=
+  ∀ᵐ ω ∂μ, ∀ t : ℕ,
+    fval (θ (t + 1) ω) - fval θstar ≤
+      (fval (θ t ω) - fval θstar) - η * ‖grad (θ t ω)‖ ^ 2 + (η ^ 2 * L / 2) * σ2
+
+/-- **The `ℝ` rate from the per-round descent step.** Summing the per-round descent steps over
+`T` rounds and telescoping the objective values gives
+    `(1/T) ∑_{t<T} ‖∇f(θ_t)‖² ≤ (f(θ_0) - f*)/(Tη) + (ηLσ2)/2`,
+i.e. `convergence_rate_uniform_real` applied to the averaged gradient norm `g2` and the
+initial suboptimality `D`. With the per-round distance inequality alone this statement is
+false (`per_round_inequality_does_not_imply_gradient_rate`); the missing premise is exactly
+`DescentStepReal`. -/
+theorem rate_from_descent_step (μ : MeasureTheory.Measure Ω) (θstar : E) (fval : E → ℝ)
+    (grad : E → E) (θ : ℕ → Ω → E) (η L σ2 : ℝ) (T : ℕ)
+    (hstep : DescentStepReal μ θstar fval grad θ η L σ2)
+    (hmin : ∀ x : E, fval θstar ≤ fval x)
+    (hT : 0 < T) (hη : 0 < η) :
+    ∀ᵐ ω ∂μ,
+      Finset.sum (Finset.range T) (fun t => ‖grad (θ t ω)‖ ^ 2) / (T : ℝ) ≤
+        (fval (θ 0 ω) - fval θstar) / ((T : ℝ) * η) + (η * L * σ2) / 2 := by
+  filter_upwards [hstep] with ω hstep'
+  have hstep'' : ∀ t, (fval (θ (t + 1) ω) - fval θstar) - (fval (θ t ω) - fval θstar) ≤
+      -η * ‖grad (θ t ω)‖ ^ 2 + (η ^ 2 * L / 2) * σ2 := by
+    intro t
+    have := hstep' t
+    linarith
+  have hsum : Finset.sum (Finset.range T)
+      (fun t => (fval (θ (t + 1) ω) - fval θstar) - (fval (θ t ω) - fval θstar)) ≤
+    Finset.sum (Finset.range T)
+      (fun t => -η * ‖grad (θ t ω)‖ ^ 2 + (η ^ 2 * L / 2) * σ2) :=
+    Finset.sum_le_sum (fun t ht => hstep'' t)
+  rw [sum_range_sub_eq' (fun t => fval (θ t ω)) (fval θstar) T] at hsum
+  have hR : Finset.sum (Finset.range T)
+      (fun t => -η * ‖grad (θ t ω)‖ ^ 2 + (η ^ 2 * L / 2) * σ2)
+      = -η * Finset.sum (Finset.range T) (fun t => ‖grad (θ t ω)‖ ^ 2) +
+          (T : ℝ) * (η ^ 2 * L / 2) * σ2 := by
+    rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, Finset.card_range,
+      nsmul_eq_mul]
+    ring
+  rw [hR] at hsum
+  have h1 : η * Finset.sum (Finset.range T) (fun t => ‖grad (θ t ω)‖ ^ 2) ≤
+      (fval (θ 0 ω) - fval θstar) + (T : ℝ) * (η ^ 2 * L / 2) * σ2 := by
+    have hTmin : 0 ≤ fval (θ T ω) - fval θstar := sub_nonneg.mpr (hmin (θ T ω))
+    linarith
+  rw [div_le_iff₀ (by exact_mod_cast hT)]
+  have hkey : ((fval (θ 0 ω) - fval θstar) / ((T : ℝ) * η) + (η * L * σ2) / 2) * (T : ℝ)
+      = (fval (θ 0 ω) - fval θstar) / η + (T : ℝ) * η * L * σ2 / 2 := by
+    field_simp [ne_of_gt hT, ne_of_gt hη]
+  rw [hkey]
+  set S : ℝ := Finset.sum (Finset.range T) (fun t => ‖grad (θ t ω)‖ ^ 2) with hSdef
+  set D : ℝ := fval (θ 0 ω) - fval θstar with hDdef
+  have h1' : η * S ≤ D + (T : ℝ) * (η ^ 2 * L / 2) * σ2 := by
+    simpa [hSdef, hDdef] using h1
+  have h3 : S ≤ D / η + (T : ℝ) * η * L * σ2 / 2 := by
+    have h4 : (S - (T : ℝ) * η * L * σ2 / 2) * η ≤ D := by nlinarith [h1']
+    have h6 : S - (T : ℝ) * η * L * σ2 / 2 ≤ D / η := (le_div_iff₀ hη).mpr h4
+    linarith
+  exact h3
+
+/-- **Gap (P1.2), negative result.** The per-round inequality of
+`descent_inequality_derived_ambient` does not imply the rate bound. The witness is the
+one-round deterministic instance with `f(x) = 2x²`, `∇f(x) = 4x`, `θ* = 0`, `θ_0 = 1`,
+`η = 1/4`, `L = μsc = 4`, `σ2 = 0`: the per-round inequality holds with equality
+(`‖θ_1 - θ*‖² = 0 = (1 - ημsc)‖θ_0 - θ*‖²`) and all of strong convexity, smoothness,
+minimality and the step-size condition hold with equality, yet the rate with
+`D = f(θ_0) - f* = 2` and `g2 = ‖∇f(θ_0)‖² = 16` fails (`8 < 16`). Hence any bridge from
+the conditional-expectation inequality to `g2 ≤ D/(Tη) + ηLσ2/2` must add the `ℝ`
+descent-step identification `DescentStepReal`; that premise, and not the algebra, is what is
+missing. -/
+theorem per_round_inequality_does_not_imply_gradient_rate :
+    ∃ (fval grad : ℝ → ℝ) (η μsc L σ2 D : ℝ) (T : ℕ) (θ0 : ℝ),
+      (∀ x : ℝ, x * grad x ≥ (μsc / 2) * x ^ 2 + (fval x - fval 0)) ∧
+      (∀ x : ℝ, (grad x) ^ 2 ≤ 2 * L * (fval x - fval 0)) ∧
+      (∀ x : ℝ, fval 0 ≤ fval x) ∧
+      0 < η ∧ η ≤ 1 / L ∧ 0 < μsc ∧ 0 < L ∧ 0 ≤ σ2 ∧
+      ((θ0 - η * grad θ0) ^ 2 ≤ (1 - η * μsc) * θ0 ^ 2 + η ^ 2 * σ2) ∧
+      D / ((T : ℝ) * η) + (η * L * σ2) / 2 < (grad θ0) ^ 2 := by
+  refine ⟨fun x => 2 * x ^ 2, fun x => 4 * x, (1 / 4 : ℝ), 4, 4, 0, 2, 1, 1, ?_⟩
+  constructor
+  · intro x
+    nlinarith
+  constructor
+  · intro x
+    nlinarith
+  constructor
+  · intro x
+    nlinarith [sq_nonneg x]
+  constructor
+  · norm_num
+  constructor
+  · norm_num
+  constructor
+  · norm_num
+  constructor
+  · norm_num
+  constructor
+  · norm_num
+  · norm_num
+
+end ExpectationBridge
 
 end LeanFormalization
