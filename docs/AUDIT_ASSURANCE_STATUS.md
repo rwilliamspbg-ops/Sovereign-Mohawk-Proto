@@ -1,7 +1,7 @@
 # Assurance Status
 
-> **Frozen 2026-12-04; formal-verification row amended 2026-12-13 (v1.3 toolchain-trust disclosure); assurance row amended 2026-12-15 (#537–#551).** Companion to [Claim Boundary v1](CLAIM_BOUNDARY_V1.md).
-> Basis: `main` at `5b0b72801` (#550) plus branch `feat/weighted-avg-limsup` @ `4ced5b8ec` (#551, not yet merged) and the document amendments in this PR. Every row is
+> **Frozen 2026-12-04; formal-verification row amended 2026-12-13 (v1.3 toolchain-trust disclosure); assurance row amended 2026-12-15 (#537–#552).** Companion to [Claim Boundary v1](CLAIM_BOUNDARY_V1.md).
+> Basis: `main` at `5b0b72801` (#550) plus branches `feat/weighted-avg-limsup` @ `4ced5b8ec` (#551) and `feat/stochastic-layer` @ `3337da7d7` (#552, neither merged to `main`) and the document amendments in this PR. Every row is
 > a status, not a score. A row moves only when a named artifact is added or a
 > named engagement completes; CI green is not evidence of the row.
 
@@ -12,8 +12,10 @@ of the stated kind. **Not claimed** = the repository explicitly does not assert 
 ## Status as of 2026-12-15
 
 The table's dimension verdicts are unchanged. The entries below record what the
-merged items since the last revision established (#537–#551), and name precisely what is
-still open:
+merged items since the last revision established (#537–#552), and name precisely what is
+still open. The #552 entry supersedes the "stochastic neighbourhood limsup is still not
+proved" phrasing in the #550/#551 entries: that gap is closed in its pathwise form, while
+the θ-indexed centered-variance form remains blocked:
 
 - **#537 — Groth16/q-SDH re-classified.** `docs/GROTH16_AGM_DEPENDENCY_ASSESSMENT.md`
   records that Groth16 knowledge soundness *is* mechanised in Lean 4 in the algebraic
@@ -219,6 +221,39 @@ still open:
 
   - **#551 — P1.2 / M-3: the Toeplitz weighted-average theorem and the centered-variance pair.** Adds to `StochasticNeighbourhoodLimsup.lean`: `weightedAvg_tendsto`, a real Toeplitz theorem (`0 ≤ a u ≤ 1`, `incrSum D → L`, and the full tail family `∀ U, prodFrom a (U+1) t → 0` give `corrSum a D → L`), proved by a complete ε/3 argument; `corrSum_tendsto_of_weightedAvg`, now **unconditional** (body = `weightedAvg_tendsto`), with the previous `hAvg`-taking form kept verbatim as `corrSum_tendsto_of_weightedAvg_avg`; and `recursion_bound`, the pathwise induction `Z_t ≤ noiseSum a D t + prodFrom a 0 t * Z_0` from `V_{t+1} ≤ (1 - a t) * V_t + b_t + D_t` and `u_{t+1} = (1 - a t) * u_t + b_t`. Adds to `Theorem6MeasureTheoreticConvergence.lean`, section `CenteredVariance`: `condExp_centered_sq_id` (the cross-term identity for a fixed `v`, from `‖x - v‖² = ‖x‖² - 2⟨v, x⟩ + ‖v‖²` plus the `condExp` linearity/pull-out lemmas; needs `Integrable g`, `Integrable ‖g‖²`, `IsFiniteMeasure μ`) and `noisy_sgd_centered_variance_le` (`condExp ‖g - v‖² ≤ σ²` from `hunbias_v` + `hvar_v`, fixed `v`).
     This refines item (iii) of the #550 restatement rather than reopening it: the deterministic half of the limsup assembly is now in, so (iii) reduces to the stochastic layer plus `hM_conv` (a.s. convergence of `M_t = ∑_{s<t} D_s`), which is **not** derivable from the conditional-expectation bound alone (the supermartingale route needs `∑ b_t < ∞`; positive-part contraction needs `∑ D⁺`, diverging since `∑ η_t = ∞`). Note `weightedAvg_tendsto` takes the stronger `∀ U` tail family, not just `Q_{1,t} → 0`. A new (v) is also open: the θ-indexed centered-variance form with centering `grad (θ ω)` does not typecheck inside `filter_upwards` because Mathlib's a.e. lemmas produce null sets depending on `v` — a Mathlib API uniformity limitation, not a mathematical gap; the fixed-`v` theorem is the substantive result. No row is upgraded: the stochastic limsup remains not proved and the #550 items (i)–(iv) stand.
+
+- **#552 — M-3: the stochastic neighbourhood `limsup` is assembled and proved.** New
+    `proofs/LeanFormalization/StochasticLayer.lean` (499 lines, no `sorry`/`admit`) supplies the
+    missing probability/filtration layer: a probability space, filtration, adapted integrable
+    martingale differences `D`, and `noiseMartingale M_t = ∑_{s<t} D_s` with strong measurability /
+    integrability / `condExp` / martingale / submartingale. It proves `hM_conv_of_bdd` /
+    `hM_conv_of_l2bdd` — a.s. convergence of `M_t` under L¹- or L²-boundedness, via Mathlib
+    `MeasureTheory.Submartingale.exists_ae_tendsto_of_bdd` (an L¹-bounded submartingale converges
+    a.e.; `M` is a martingale hence a submartingale); Mathlib v4.30.0-rc2 has no L²
+    martingale-convergence lemma, so L² feeds L¹ through `eLpNorm` monotonicity. It also proves
+    `noiseMartingale_l1_bdd_of_increments` (`‖M_t‖₁ ≤ ‖M_0‖₁ + ∑_n ‖D_n‖₂`, needing **real**
+    summability of the increment norms, not only `ENNReal` summability),
+    `noiseSum_tendsto_zero_of_martingale_conv` (the Toeplitz step) and `stoch_neighbourhood_limsup`:
+    `∀ᵐ ω ∂μ, limsup_t V_t ω ≤ 4 * β ^ 2 / μsc ^ 2`, from `stoch_recursion_bound` +
+    `biasRecursion_tendsto_radius_noise` + `biasStep_prodFrom_tendsto_zero` + `hMconv`, with
+    `stoch_neighbourhood_limsup_of_bdd` / `_of_l2bdd` variants. The root import
+    `import LeanFormalization.StochasticLayer` was added to `proofs/LeanFormalization.lean`, so
+    `lake build LeanFormalization` builds it.
+    This supersedes the "stochastic neighbourhood limsup is still not proved" phrasing above: item
+    (iii) of the #550 restatement is closed in its pathwise form for the persistent-bias regime
+    (`∑ η_t β_t² = ∞`), by a martingale-convergence route rather than a supermartingale bound, so
+    the old `∑ b_t < ∞` requirement is no longer the obstruction. Caveats carried with the result,
+    not hidden: (i) the assembly is stated for the pathwise one-step descent `hstep` plus `V ≥ 0`
+    (`hV_nonneg`), and countable-intersection bookkeeping to a fully `forallᵐ`-scoped recursion is
+    not layered, so the hypothesis bundle is the pathwise recursion, not a pointwise family of a.e.
+    inequalities; (ii) `noiseMartingale_l1_bdd_of_increments` needs real summability of `‖D_n‖₂`;
+    (iii) `weightedAvg_tendsto` takes the stronger `∀ U` tail family. The θ-indexed
+    centered-variance form remains **blocked** and is not upgraded: the
+    `condExp_bilin_of_stronglyMeasurable_left` pull-out for a fixed strongly-measurable `f` is in
+    hand, but the final `ω`-dependent identity step needs `hident`/explicit hypotheses or
+    `[SeparableSpace E]` plus a uniform-continuity lemma. No table row is upgraded; the Lean formal
+    verification row stands as **Established, conditional**, whose scope is the stated models, not
+    this limsup.
 
 ## Table
 
