@@ -290,4 +290,60 @@ theorem descentStep_eq_shape_of_eq_sigma2_g2 (h : DescentLemmaHypothesis) (hg : 
   unfold descentStep
   rw [hg]
 
+/-! ## The expectation bridge, at the level of the arithmetic model (P1.2 remainder)
+
+`convergence_rate_uniform` takes `DescentLemmaHypothesis`, a `ℚ` record. The stochastic
+module (`Theorem6StochasticConvergence.martingale_descent_step`) expresses the same per-round
+decrease with an aggregate noise term `sigma2/K + zeta^2 + drift^2` and an explicit `1/K`.
+This section identifies the two: when the single variance is that aggregate and `L = 1`, the
+arithmetic per-round decrease is the negative of the stochastic decrease, and the telescoped
+form is exactly `TelescopedDescent`. That closes the *identification*.
+
+What it does not do is prove that a real stochastic process has that expected decrease: the
+`eta * g2` term is `eta * E[||∇f||^2]` and the noise term is `eta^2/2 * E[||noise||^2]`,
+and getting from the pointwise `Smooth` bound to those expectations needs the
+expectation/measurability formalism, which is a measure-theoretic development rather than a
+`ℚ` identity. That is the remaining open step, and it is now named rather than hidden.
+-/
+
+/-- **The arithmetic per-round decrease is the stochastic decrease, identified.** With the
+    single variance equal to the aggregate noise `sigma2/K + zeta^2 + drift^2` and `L = 1`,
+    `descentStep h = -(eta * g2 - (eta^2/2) * N)`, i.e. it is exactly the negative of the
+    stochastic per-round decrease in `Theorem6StochasticConvergence.martingale_descent_step`. -/
+theorem descentStep_eq_neg_stochastic_decrease
+    (eta g2 sigma2 zeta drift K : ℚ)
+    (hK : 0 < K) (heta : 0 < eta) (hsigma : 0 ≤ sigma2) (hg2 : 0 ≤ g2) :
+    let N : ℚ := sigma2 / K + zeta ^ 2 + drift ^ 2
+    let h : DescentLemmaHypothesis :=
+      { eta := eta, L := 1, sigma2 := N, g2 := g2,
+        h_eta_pos := heta, h_L_pos := by norm_num
+        h_sigma2_nonneg := by positivity
+        h_g2_nonneg := hg2 }
+    descentStep h = -(eta * g2 - (eta ^ 2 / 2) * N) := by
+  intro N h
+  unfold descentStep
+  simp only [h]
+  field_simp
+  ring
+
+/-- **The telescoped form.** Summing the identified per-round decrease over `T` rounds gives
+    exactly `TelescopedDescent` for the same instantiated hypothesis, so
+    `convergence_rate_uniform` applies to the stochastic bound rather than to an
+    unrelated arithmetic assumption. -/
+theorem telescoped_descent_of_stochastic_bound
+    (eta g2 sigma2 zeta drift K : ℚ)
+    (hK : 0 < K) (heta : 0 < eta) (hsigma : 0 ≤ sigma2) (hg2 : 0 ≤ g2)
+    (T : ℕ) (D : ℚ)
+    (hs : (T : ℚ) * (eta * g2 - (eta ^ 2 / 2) * (sigma2 / K + zeta ^ 2 + drift ^ 2)) ≤ D) :
+    TelescopedDescent T D
+      { eta := eta, L := 1, sigma2 := sigma2 / K + zeta ^ 2 + drift ^ 2, g2 := g2,
+        h_eta_pos := heta, h_L_pos := by norm_num
+        h_sigma2_nonneg := by positivity
+        h_g2_nonneg := hg2 } := by
+  unfold TelescopedDescent
+  have h1 : (T : ℚ) * (eta * g2 - (eta ^ 2 / 2) * (sigma2 / K + zeta ^ 2 + drift ^ 2))
+      = (T : ℚ) * eta * g2 - (T : ℚ) * (eta ^ 2 * 1 / 2) * (sigma2 / K + zeta ^ 2 + drift ^ 2) := by ring
+  rw [h1] at hs
+  linarith
+
 end LeanFormalization

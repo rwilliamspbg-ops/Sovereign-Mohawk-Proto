@@ -1,6 +1,6 @@
 # Assurance Status
 
-> **Frozen 2026-12-04; formal-verification row amended 2026-12-13 (v1.3 toolchain-trust disclosure); assurance row amended 2026-12-14 (#537–#540).** Companion to [Claim Boundary v1](CLAIM_BOUNDARY_V1.md).
+> **Frozen 2026-12-04; formal-verification row amended 2026-12-13 (v1.3 toolchain-trust disclosure); assurance row amended 2026-12-14 (#537–#542).** Companion to [Claim Boundary v1](CLAIM_BOUNDARY_V1.md).
 > Basis: `main` at `d057ee280` plus the two documents in this PR. Every row is
 > a status, not a score. A row moves only when a named artifact is added or a
 > named engagement completes; CI green is not evidence of the row.
@@ -12,7 +12,7 @@ of the stated kind. **Not claimed** = the repository explicitly does not assert 
 ## Status as of 2026-12-14
 
 The table's dimension verdicts are unchanged. The entries below record what the
-last four merged items established, and name precisely what is still open:
+last six merged items established, and name precisely what is still open:
 
 - **#537 — Groth16/q-SDH re-classified.** `docs/GROTH16_AGM_DEPENDENCY_ASSESSMENT.md`
   records that Groth16 knowledge soundness *is* mechanised in Lean 4 in the algebraic
@@ -46,6 +46,48 @@ last four merged items established, and name precisely what is still open:
   `PartialOrder (Matrix i i R)`); (ii) the full `gaussianRDPMeasure_diagonal`
   recovery is not done (the density is centred); (iii) the correlated
   `D_alpha = (alpha/2) * mu^T Sigma^-1 mu` is not proved.
+  Closed in turn by the two items below: (ii) by #541 and (iii) by #542.
+  (i) remains open.
+
+- **#541 — P1.1, the diagonal Rényi theorem is exactly recovered.**
+  `gaussianRDPMeasure_diagonal_recovered` has the same type as the pre-existing
+  `gaussianRDPMeasure_diagonal`, so the diagonal RDP bound
+  `∑ᵢ α·Δᵢ²/(2σᵢ²)` is proved through the shifted-mean density, closing (ii) above.
+  The route is `mvGaussianDensityWithMean` (shifted density, `Matrix.PosDef` explicit),
+  `integral_comp_sub_right_volume` (translation invariance of volume on `iota → ℝ`),
+  `mvGaussianDensityWithMean_diagonal_eq_prodDensityM` (at `S = diagonal (σ²)` the
+  density is the product of the scalar `gaussianDensity`),
+  `integral_fintype_prod_volume_eq_prod` (Fubini to per-coordinate scalar integrals)
+  and the scalar `gaussianRDP_integral`; `gaussianRDPMeasure_diagonal_shifted` carries
+  the mean-`0` vs mean-`Delta` comparison. `#print axioms` on the key declarations is
+  standard-only (`propext`, `Classical.choice`, `Quot.sound`); 0 `sorry`. The
+  zero-matrix negative control `mvGaussianDensityNaive` is untouched. Still open:
+  general shifted-mean normalisation without a supplied invertible Hermitian `B` with
+  `S = B*B` (the CFC.sqrt instantiation gap), the same gap #542 records.
+
+- **#542 — P1.1, the correlated Rényi divergence, proved given a factorisation.**
+  The general non-diagonal `D_alpha = (alpha/2) * mu^T Sigma^-1 mu` is now proved,
+  conditional on an explicit `S = B*B` with `B` invertible Hermitian:
+  `gaussianRDPMeasure_correlated_of_mul_mul` states exactly
+  `alpha / 2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu)` for `N(mu, S)` against `N(0, S)` (hypotheses
+  `hS : Matrix.PosDef S`, `hBdet : B.det ≠ 0`, `hBherm : B.IsHermitian`,
+  `hfact : S = B * B`, `halpha : alpha ≠ 1`), and
+  `gaussianRDPMeasure_correlated_mulMul` gives the same bound in `B⁻¹`-sum form,
+  `alpha / 2 * ∑ i, ((B⁻¹ *ᵥ mu) i) ^ 2`. The route is
+  `gaussianRDP_integral_correlated_of_mul_mul` (the alpha-power integral equals
+  `exp (1/2 * alpha * (alpha - 1) * (mu ⬝ᵥ S⁻¹ *ᵥ mu))`) via the completed square
+  (`quad_shift_exponent`, `quadraticForm_shift_eq`, `quadraticForm_sub_eq`), the
+  pointwise ratio `mvGaussianDensityWithMean_ratio_shift` and the shifted-density
+  normalisation. This is the general non-diagonal case, not a diagonal or rotated
+  restriction; the x-quadratic form is kept in the Gram form `∑ᵢ ((B *ᵥ x)ᵢ)²` and
+  rewritten only in the `B⁻¹` form. Still open: the arbitrary-`Matrix.PosDef S` case
+  without a supplied `B`. This Mathlib (`v4.30.0-rc2`) has no `Matrix.PosDef.sqrt`,
+  no `sqrt_mul_sqrt_self`/`sq_sqrt`, and `Matrix.PosSemidef.det_sqrt` cannot even be
+  stated (failed to synthesize `PartialOrder (Matrix i i R)`), so
+  `S = (CFC.sqrt S) * (CFC.sqrt S)` is not instantiated; that instantiation, not the
+  theorem, is the open part. `#print axioms` on the three correlated declarations is
+  standard-only; 0 `sorry`; no existing proof was modified (the only deletions are
+  stale docstring text).
 
 ## Table
 
