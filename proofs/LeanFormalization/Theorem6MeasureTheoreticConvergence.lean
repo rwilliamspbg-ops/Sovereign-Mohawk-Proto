@@ -384,4 +384,31 @@ theorem convergence_rate_uniform_real (hη : 0 < η) (T : ℕ) (hT : 0 < T)
 
 end RateReal
 
+/-! ## The `ℝ` → `ℚ` bridge for the rate bound
+
+`convergence_rate_uniform` is the `ℚ` instance and `convergence_rate_uniform_real` the
+`ℝ` statement of the same bound. This section records that the `ℚ` theorem is exactly
+the cast of the `ℝ` one, so the arithmetic and analytic statements are the same theorem
+rather than unrelated abstractions.
+-/
+
+section BridgeRat
+
+/-- **The `ℚ` rate bound as the cast of the `ℝ` one.** Given the telescoped inequality
+    over `ℚ`, the bound `h.g2 ≤ D/((T:ℚ)*h.eta) + (h.eta*h.L*h.sigma2)/2` follows by
+    applying `convergence_rate_uniform_real` to the cast data and casting back. This is
+    the concrete `ℝ` → `ℚ` half of the P1.2 expectation bridge: the rate theorem is not
+    an artefact of the arithmetic model. -/
+theorem convergence_rate_uniform_via_real (h : DescentLemmaHypothesis) (T : ℕ) (D : ℚ)
+    (hT : 0 < T) (htel : TelescopedDescent T D h) :
+    h.g2 ≤ D / ((T : ℚ) * h.eta) + (h.eta * h.L * h.sigma2) / 2 := by
+  have hreal := convergence_rate_uniform_real (η := (h.eta : ℝ)) (L := (h.L : ℝ))
+    (σ2 := (h.sigma2 : ℝ)) (g2 := (h.g2 : ℝ)) (D := (D : ℝ)) (by exact_mod_cast h.h_eta_pos) T hT
+    (by
+      unfold TelescopedDescent at htel
+      exact_mod_cast htel)
+  exact_mod_cast hreal
+
+end BridgeRat
+
 end LeanFormalization
