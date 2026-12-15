@@ -947,4 +947,211 @@ theorem rate_from_deterministic_smoothness
 
 end SGDOneStep
 
+/-!
+## The noisy corrected-coefficient one-step descent (stochastic gradient step)
+
+The deterministic one-step result above uses `g = grad x` and gives
+`fval (x - η • grad x) ≤ fval x - η(1 - ηL/2)‖grad x‖²`.  The noisy update
+`θ_{t+1} = θ_t - η g_t` with `g_t` conditionally unbiased for `grad f(θ_t)` and
+conditional second moment bounded by `‖grad f(θ_t)‖² + σ2` gives the *same* corrected
+coefficient in conditional expectation:
+
+    E[f(θ_{t+1}) - f* | ℱ] ≤ f(θ_t) - f* - η(1 - ηL/2)‖grad f(θ_t)‖² + (η²L/2)σ2.
+
+The coefficient is unchanged: the `η²L/2` term of the quadratic upper bound splits into
+`η²L/2 · ‖grad f‖²`, which is absorbed into `1 - ηL/2`, and `η²L/2 · σ2`, which is the
+residual noise.  This is the `ℝ` analogue of `DescentLemmaHypothesis.descentStep` with
+`g2 := ‖grad f‖²` and `sigma2 := σ2`, and it is exactly the premise consumed by
+`rate_from_corrected_descent_step`.
+
+A *pointwise* version is false: smoothness only bounds `fval (x - η • g)` by an
+expression containing `inner (grad x) g` and `‖g‖²`, and replacing those by their
+conditional expectations is where the variance enters.  The statement below is therefore
+the conditional-expectation form, with `ℱ` the conditioning σ-algebra `m`.
+
+## Hypothesis bundle (plumbing)
+
+* `hfpost_int`, `hf_int`, `hcross_int`, `hnormg_int` -- integrability of the post-step
+  objective, the current objective, the cross term and `‖g‖²`; these are what
+  `MeasureTheory.condExp_mono` and `MeasureTheory.condExp_add` require.
+* `hfcollapse` -- the current iterate's objective is measurable w.r.t. the conditioning
+  σ-algebra, so its conditional expectation is itself (the `hVmeas`-style hypothesis
+  used by `DescentInequalityFull.descent_inequality_derived_ambient`).
+* `hpull`, `hunbias`, `hvar` -- the cross term factors out of the conditional expectation,
+  `g` is conditionally unbiased, and the second moment is bounded by `‖grad f‖² + σ2`
+  (the `hvar` form of `condExp ‖g - grad f‖² ≤ σ2`).
+
+Convexity is *not* needed for this one-step inequality: smoothness alone gives the
+quadratic upper bound and the cross term is handled by unbiasedness.  Strong convexity
+enters only the squared-distance contraction, a different quantity.
+-/
+
+section NoisyOneStep
+
+open scoped MeasureTheory
+open MeasureTheory
+
+variable {Ω : Type*} {m : MeasurableSpace Ω} {μ : MeasureTheory.Measure Ω}
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+
+/-- **Noisy corrected-coefficient one-step descent (conditional expectation).**
+
+If `fval` is `L`-smooth in the upper quadratic sense, the update `θ_{t+1} = θ_t - η • g_t`
+uses a conditionally unbiased `g_t` with `condExp ‖g_t‖² ≤ ‖grad f(θ_t)‖² + σ2`, and the
+integrability/measurability bundle below holds, then
+
+    condExp (fun ω' => fval (θ ω' - η • g ω') - fval θstar) ω
+      ≤ fval (θ ω) - fval θstar - η * (1 - η * L / 2) * ‖grad (θ ω)‖ ^ 2
+        + (η ^ 2 * L / 2) * σ2.
+
+This is the stochastic counterpart of `sgd_one_step_gradient_descent`; the deterministic
+theorem is the special case `g = grad θ` with `σ2 = 0` and the collapse made explicit. -/
+theorem noisy_sgd_one_step_descent_condExp
+    (fval : E → ℝ) (grad : E → E) (θstar : E) (θ : Ω → E) (g : Ω → E) (η L σ2 : ℝ)
+    (hsmooth_up : ∀ x y : E, fval y ≤ fval x + inner (𝕜 := ℝ) (grad x) (y - x) + (L / 2) * ‖y - x‖ ^ 2)
+    (hL : 0 ≤ L)
+    (hfpost_int : MeasureTheory.Integrable (fun ω => fval (θ ω - η • g ω) - fval θstar) μ)
+    (hf_int : MeasureTheory.Integrable (fun ω => fval (θ ω) - fval θstar) μ)
+    (hcross_int : MeasureTheory.Integrable (fun ω => inner (𝕜 := ℝ) (grad (θ ω)) (g ω)) μ)
+    (hnormg_int : MeasureTheory.Integrable (fun ω => ‖g ω‖ ^ 2) μ)
+    (hfcollapse : ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => fval (θ ω') - fval θstar) ω = fval (θ ω) - fval θstar)
+    (hpull : ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => inner (𝕜 := ℝ) (grad (θ ω')) (g ω')) ω
+        = inner (𝕜 := ℝ) (grad (θ ω)) (MeasureTheory.condExp m μ g ω))
+    (hunbias : ∀ᵐ ω ∂μ, MeasureTheory.condExp m μ g ω = grad (θ ω))
+    (hvar : ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => ‖g ω'‖ ^ 2) ω ≤ ‖grad (θ ω)‖ ^ 2 + σ2) :
+    ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => fval (θ ω' - η • g ω') - fval θstar) ω ≤
+        fval (θ ω) - fval θstar - η * (1 - η * L / 2) * ‖grad (θ ω)‖ ^ 2 +
+          (η ^ 2 * L / 2) * σ2 := by
+  let R : Ω → ℝ := fun ω =>
+    (fval (θ ω) - fval θstar) + (-η) * inner (𝕜 := ℝ) (grad (θ ω)) (g ω) +
+      (η ^ 2 * L / 2) * ‖g ω‖ ^ 2
+  have hcross' : MeasureTheory.Integrable
+      (fun ω => (-η) * inner (𝕜 := ℝ) (grad (θ ω)) (g ω)) μ :=
+    by simpa only [smul_eq_mul] using hcross_int.smul (-η)
+  have hnorm' : MeasureTheory.Integrable
+      (fun ω => (η ^ 2 * L / 2) * ‖g ω‖ ^ 2) μ :=
+    by simpa only [smul_eq_mul] using hnormg_int.smul (η ^ 2 * L / 2)
+  have hR_int : MeasureTheory.Integrable R μ := by
+    dsimp [R]
+    exact (hf_int.add hcross').add hnorm'
+  have hpoint : ∀ ω',
+      fval (θ ω' - η • g ω') - fval θstar ≤
+        (fval (θ ω') - fval θstar) + (-η) * inner (𝕜 := ℝ) (grad (θ ω')) (g ω') +
+          (η ^ 2 * L / 2) * ‖g ω'‖ ^ 2 := by
+    intro ω'
+    have h := sgd_one_step_smoothness_expansion fval grad L hsmooth_up (θ ω') (g ω') η
+    linarith
+  have hmono : MeasureTheory.condExp m μ (fun ω => fval (θ ω - η • g ω) - fval θstar) ≤ᵐ[μ]
+      MeasureTheory.condExp m μ R :=
+    MeasureTheory.condExp_mono hfpost_int hR_int (Filter.Eventually.of_forall hpoint)
+  have hA : MeasureTheory.condExp m μ (fun ω => fval (θ ω) - fval θstar)
+      =ᵐ[μ] (fun ω => fval (θ ω) - fval θstar) := hfcollapse
+  have hB : MeasureTheory.condExp m μ (fun ω => (-η) * inner (𝕜 := ℝ) (grad (θ ω)) (g ω))
+      =ᵐ[μ] (fun ω => (-η) • inner (𝕜 := ℝ) (grad (θ ω)) (MeasureTheory.condExp m μ g ω)) := by
+    have h0 : MeasureTheory.condExp m μ (fun ω => (-η) * inner (𝕜 := ℝ) (grad (θ ω)) (g ω))
+        =ᵐ[μ] (-η) • MeasureTheory.condExp m μ (fun ω => inner (𝕜 := ℝ) (grad (θ ω)) (g ω)) := by
+      simpa only [smul_eq_mul] using
+        MeasureTheory.condExp_smul (-η) (fun ω => inner (𝕜 := ℝ) (grad (θ ω)) (g ω)) m
+    exact h0.trans (Filter.EventuallyEq.fun_comp hpull (fun x => (-η) • x))
+  have hC : MeasureTheory.condExp m μ (fun ω => (η ^ 2 * L / 2) * ‖g ω‖ ^ 2)
+      =ᵐ[μ] (fun ω => (η ^ 2 * L / 2) • MeasureTheory.condExp m μ (fun ω' => ‖g ω'‖ ^ 2) ω) := by
+    simpa only [smul_eq_mul] using
+      MeasureTheory.condExp_smul (η ^ 2 * L / 2) (fun ω => ‖g ω‖ ^ 2) m
+  have hS : MeasureTheory.condExp m μ
+      (fun ω => (fval (θ ω) - fval θstar) + (-η) * inner (𝕜 := ℝ) (grad (θ ω)) (g ω))
+      =ᵐ[μ] (fun ω => fval (θ ω) - fval θstar)
+        + (fun ω => (-η) • inner (𝕜 := ℝ) (grad (θ ω)) (MeasureTheory.condExp m μ g ω)) := by
+    calc MeasureTheory.condExp m μ
+          (fun ω => (fval (θ ω) - fval θstar) + (-η) * inner (𝕜 := ℝ) (grad (θ ω)) (g ω))
+        =ᵐ[μ] MeasureTheory.condExp m μ (fun ω => fval (θ ω) - fval θstar)
+          + MeasureTheory.condExp m μ (fun ω => (-η) * inner (𝕜 := ℝ) (grad (θ ω)) (g ω)) :=
+          MeasureTheory.condExp_add hf_int hcross' m
+      _ =ᵐ[μ] (fun ω => fval (θ ω) - fval θstar)
+          + (fun ω => (-η) • inner (𝕜 := ℝ) (grad (θ ω)) (MeasureTheory.condExp m μ g ω)) :=
+          Filter.EventuallyEq.add hA hB
+  have hsplit : MeasureTheory.condExp m μ R =ᵐ[μ]
+      ((fun ω => fval (θ ω) - fval θstar)
+        + (fun ω => (-η) • inner (𝕜 := ℝ) (grad (θ ω)) (MeasureTheory.condExp m μ g ω)))
+      + (fun ω => (η ^ 2 * L / 2) • MeasureTheory.condExp m μ (fun ω' => ‖g ω'‖ ^ 2) ω) := by
+    dsimp [R]
+    calc MeasureTheory.condExp m μ
+          (fun ω => (fval (θ ω) - fval θstar) + (-η) * inner (𝕜 := ℝ) (grad (θ ω)) (g ω)
+            + (η ^ 2 * L / 2) * ‖g ω‖ ^ 2)
+        =ᵐ[μ] MeasureTheory.condExp m μ
+            (fun ω => (fval (θ ω) - fval θstar) + (-η) * inner (𝕜 := ℝ) (grad (θ ω)) (g ω))
+          + MeasureTheory.condExp m μ (fun ω => (η ^ 2 * L / 2) * ‖g ω‖ ^ 2) :=
+          MeasureTheory.condExp_add (hf_int.add hcross') hnorm' m
+      _ =ᵐ[μ] ((fun ω => fval (θ ω) - fval θstar)
+            + (fun ω => (-η) • inner (𝕜 := ℝ) (grad (θ ω)) (MeasureTheory.condExp m μ g ω)))
+          + (fun ω => (η ^ 2 * L / 2) • MeasureTheory.condExp m μ (fun ω' => ‖g ω'‖ ^ 2) ω) := by
+          exact Filter.EventuallyEq.add hS hC
+  have hcondR : MeasureTheory.condExp m μ R =ᵐ[μ]
+      (fun ω => fval (θ ω) - fval θstar
+        - η * inner (𝕜 := ℝ) (grad (θ ω)) (MeasureTheory.condExp m μ g ω)
+        + (η ^ 2 * L / 2) * MeasureTheory.condExp m μ (fun ω' => ‖g ω'‖ ^ 2) ω) := by
+    calc MeasureTheory.condExp m μ R =ᵐ[μ]
+        ((fun ω => fval (θ ω) - fval θstar)
+          + (fun ω => (-η) • inner (𝕜 := ℝ) (grad (θ ω)) (MeasureTheory.condExp m μ g ω)))
+        + (fun ω => (η ^ 2 * L / 2) • MeasureTheory.condExp m μ (fun ω' => ‖g ω'‖ ^ 2) ω) := hsplit
+      _ =ᵐ[μ] (fun ω => fval (θ ω) - fval θstar
+            - η * inner (𝕜 := ℝ) (grad (θ ω)) (MeasureTheory.condExp m μ g ω)
+            + (η ^ 2 * L / 2) * MeasureTheory.condExp m μ (fun ω' => ‖g ω'‖ ^ 2) ω) := by
+          filter_upwards with ω
+          simp only [Pi.add_apply, smul_eq_mul]
+          ring
+  filter_upwards [hmono, hcondR, hunbias, hvar] with ω h1 h2 hu hv
+  rw [h2] at h1
+  rw [hu] at h1
+  have hinner : inner (𝕜 := ℝ) (grad (θ ω)) (grad (θ ω)) = ‖grad (θ ω)‖ ^ 2 := by simp
+  rw [hinner] at h1
+  have hCnonneg : 0 ≤ η ^ 2 * L / 2 := by positivity
+  have hv' : (η ^ 2 * L / 2) * MeasureTheory.condExp m μ (fun ω' => ‖g ω'‖ ^ 2) ω ≤
+      (η ^ 2 * L / 2) * (‖grad (θ ω)‖ ^ 2 + σ2) :=
+    mul_le_mul_of_nonneg_left hv hCnonneg
+  nlinarith
+
+/-- **Pointwise form under post-step measurability.**
+
+The conditional-expectation bound specializes to the literal one-step descent
+`fval (θ ω - η • g ω) - fval θstar ≤ ...` when the post-step objective is *also*
+measurable w.r.t. the conditioning σ-algebra, so that its conditional expectation is
+itself (`hpostcollapse`).  Without that hypothesis the pointwise statement is not
+available: smoothness only controls the post-step value through the cross term and the
+second moment, which are replaced by their conditional expectations in the theorem above.
+The deterministic witness `f(x) = x²`, `η = 1/L`, `σ2 = 0` in
+`descent_step_real_coefficient_gap` shows the coefficient `-η` (rather than `-η(1 - ηL/2)`)
+is unattainable; the corrected coefficient here is what smoothness gives. -/
+theorem noisy_sgd_one_step_descent_pointwise
+    (fval : E → ℝ) (grad : E → E) (θstar : E) (θ : Ω → E) (g : Ω → E) (η L σ2 : ℝ)
+    (hsmooth_up : ∀ x y : E, fval y ≤ fval x + inner (𝕜 := ℝ) (grad x) (y - x) + (L / 2) * ‖y - x‖ ^ 2)
+    (hL : 0 ≤ L)
+    (hfpost_int : MeasureTheory.Integrable (fun ω => fval (θ ω - η • g ω) - fval θstar) μ)
+    (hf_int : MeasureTheory.Integrable (fun ω => fval (θ ω) - fval θstar) μ)
+    (hcross_int : MeasureTheory.Integrable (fun ω => inner (𝕜 := ℝ) (grad (θ ω)) (g ω)) μ)
+    (hnormg_int : MeasureTheory.Integrable (fun ω => ‖g ω‖ ^ 2) μ)
+    (hfcollapse : ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => fval (θ ω') - fval θstar) ω = fval (θ ω) - fval θstar)
+    (hpostcollapse : ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => fval (θ ω' - η • g ω') - fval θstar) ω
+        = fval (θ ω - η • g ω) - fval θstar)
+    (hpull : ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => inner (𝕜 := ℝ) (grad (θ ω')) (g ω')) ω
+        = inner (𝕜 := ℝ) (grad (θ ω)) (MeasureTheory.condExp m μ g ω))
+    (hunbias : ∀ᵐ ω ∂μ, MeasureTheory.condExp m μ g ω = grad (θ ω))
+    (hvar : ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => ‖g ω'‖ ^ 2) ω ≤ ‖grad (θ ω)‖ ^ 2 + σ2) :
+    ∀ᵐ ω ∂μ, fval (θ ω - η • g ω) - fval θstar ≤
+      fval (θ ω) - fval θstar - η * (1 - η * L / 2) * ‖grad (θ ω)‖ ^ 2 +
+        (η ^ 2 * L / 2) * σ2 := by
+  filter_upwards [noisy_sgd_one_step_descent_condExp fval grad θstar θ g η L σ2 hsmooth_up hL
+      hfpost_int hf_int hcross_int hnormg_int hfcollapse hpull hunbias hvar, hpostcollapse]
+    with ω h1 h2
+  rw [h2] at h1
+  exact h1
+end NoisyOneStep
+
 end LeanFormalization

@@ -1,7 +1,7 @@
 # Assurance Status
 
-> **Frozen 2026-12-04; formal-verification row amended 2026-12-13 (v1.3 toolchain-trust disclosure); assurance row amended 2026-12-15 (#537–#549).** Companion to [Claim Boundary v1](CLAIM_BOUNDARY_V1.md).
-> Basis: `main` at `765c3ee4f` (#549) plus the document amendments in this PR. Every row is
+> **Frozen 2026-12-04; formal-verification row amended 2026-12-13 (v1.3 toolchain-trust disclosure); assurance row amended 2026-12-15 (#537–#550).** Companion to [Claim Boundary v1](CLAIM_BOUNDARY_V1.md).
+> Basis: `main` at `5b0b72801` (#550) plus the document amendments in this PR. Every row is
 > a status, not a score. A row moves only when a named artifact is added or a
 > named engagement completes; CI green is not evidence of the row.
 
@@ -170,13 +170,52 @@ still open:
     and all of strong convexity, smoothness, minimality and the step-size condition hold with
     equality, yet the rate bound fails (`8 < 16`). The missing premise is exactly
     `DescentStepReal`, not algebra.
-  This narrows #548's caveat, which was true only for the ℝ distance-rate leg. Still open:
-  (a) **deriving `DescentStepReal`** from the ambient smoothness/convexity/variance hypotheses
-  (it is still assumed in `rate_from_descent_step`); (b) the **pointwise gradient-norm
-  expectation** `g2 = E‖∇f‖²` as opposed to the averaged gradient norm; (c) the **stochastic
-  `limsup` bound for `V_t`** (M-3). The `σ² > 0` biased case is unaffected and remains proved
-  (`biased_multikrum_convergence_ae`, general `sigmaAgg`).
+  This narrows #548's caveat, which was true only for the ℝ distance-rate leg. The
+  `DescentStepReal` item recorded here was refuted by #550, not left open: as originally stated
+  (coefficient `-η‖∇f‖²`) it is **false** (`descent_step_real_coefficient_gap`, the `f = x²`
+  witness), the correct coefficient is `-η(1 - ηL/2)` (`sgd_one_step_gradient_descent`), and
+  `rate_from_deterministic_smoothness` is an unconditional deterministic rate with no
+  `DescentStepReal` and no variance term. The remaining open items are restated as (i)–(iv) in
+  the #550 entry below.
   `#print axioms` on the new declarations is standard-only; 0 `sorry`/admit.
+
+  - **#550 — P1.2: `DescentStepReal` refuted; corrected coefficient and a premise-free rate.** Adds to
+    `Theorem6MeasureTheoreticConvergence.lean` (`SGDOneStep` section; no existing declaration
+    modified or deleted):
+    - `sgd_one_step_smoothness_expansion`: the L-smoothness quadratic upper bound with `y = grad x`
+      gives `fval (x - η•y) ≤ fval x - η⟨grad x, y⟩ + (η²L/2)‖y‖²`.
+    - `sgd_one_step_gradient_descent`: substituting `y = grad x` gives the corrected deterministic
+      step `fval (x - η•grad x) ≤ fval x - η(1 - ηL/2)‖grad x‖²`.
+    - `descent_step_real_coefficient_gap`: the refutation. `f = x²`, `∇f = 2x`, `θ* = 0`,
+      `θ_0 = 1`, `η = 1/L = 1/2`, `L = 2`, `σ² = 0` satisfies every analytic hypothesis of
+      `descent_inequality_derived_ambient` (smoothness, strong convexity, minimality, step-size,
+      nonnegativity) but the `t = 0` inequality fails: `f(θ_1) - f* = 0` while
+      `f(θ_0) - f* - η‖∇f(θ_0)‖² + (η²L/2)σ² = -1`. The originally stated coefficient `-η‖∇f‖²`
+      is unattainable; the correct one is `-η(1 - ηL/2)`.
+    - `rate_from_corrected_descent_step`: from the corrected one-step step,
+      `(1/T)∑_{t<T}‖∇f(θ_t)‖² ≤ 2(f(θ_0)-f*)/(Tη) + ηLσ²`.
+    - `rate_from_deterministic_smoothness`: **unconditional** deterministic GD rate from
+      smoothness + minimality + the update law alone — no `DescentStepReal`, no variance term,
+      constant `2(f(θ_0)-f*)/(Tη)` for `ηL ≤ 1`.
+    `BiasedConvergenceRadius.lean` gains a `BiasedLimsup` section: the two-parameter split
+    (`biasRecursion_error_step`, `_crude_bound`, `_tail_bound`, `biasStep_prod_shift_tendsto_zero`,
+    `biasRecursion_two_param_bound`) and `biasRecursion_tendsto_radius_noise`, which tends to
+    `4β²/μsc²` for **every** `σ² ≥ 0` (the old `σ² = 0` theorem is kept), plus the explicit
+    `biasRecursion_limsup_radius` / `biasRecursion_sub_radius_limsup_zero`.
+    `MultiKrumConvergenceBias.lean` adds `biased_multikrum_limsup_ae`, an explicit limsup form of
+    the capstone — but only the trivial implication of `V_t → 0` a.s., and it still assumes
+    `Summable (fun t => diminishingStep c t₀ t * β t ^ 2)`, so it does **not** cover the
+    persistent-bias regime (`∑ η_t β_t² = ∞`).
+    Still open, restated as (i)–(iv): (i) the noisy corrected-coefficient one-step step with the
+    variance term is **not** formalised (it needs measurability/integrability of `fval (θ - η•g)`
+    plus `condExp`/integral-monotonicity plumbing); (ii) the **pointwise gradient-norm expectation**
+    `g2 = E‖∇f‖²` vs the averaged gradient norm; (iii) the **stochastic neighbourhood `limsup`**
+    in the persistent-bias regime, where `∑ η_t β_t² = ∞` and the supermartingale route needs
+    `∑ b_t < ∞`, which fails — a direct a.s. route is open; (iv) **upper smoothness** is a
+    separate hypothesis, not derivable from `hsmooth`. The deterministic radius is no longer a
+    `σ² = 0` result, but the *stochastic* neighbourhood limsup is still not proved. `σ² > 0`
+    remains proved (`biased_multikrum_convergence_ae`, general `sigmaAgg`).
+    `#print axioms` on the new declarations is standard-only; 0 `sorry`/admit.
 
 ## Table
 

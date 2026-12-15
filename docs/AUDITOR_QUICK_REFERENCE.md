@@ -402,7 +402,7 @@ condition. The soundness direction is Groth16 knowledge soundness: **stated as a
 explicit assumption, not claimed unconditionally** (see below and matrix row 22,
 #538).
 
-### What #537–#549 changed (Groth16 AGM, P1.2 descent, multivariate Gaussian)
+### What #537–#550 changed (Groth16 AGM, P1.2 descent, multivariate Gaussian)
 
 As of 2026-12-15. Merged items since the last revision: #537/#538 (AGM structure,
 rows 21/22/49), #539 (descent, row 30), #540–#547 (P1.1 and its shifted first moments,
@@ -410,6 +410,10 @@ row 44) and #548 (shifted-mean KL identity, shifted `α = 1` theorem, and the `�
 rate cast, row 44 and row 30). #549 adds the P1.2 expectation bridge (row 30): the ambient
 per-round inequality telescoped to the ℝ distance rate, with `DescentStepReal` still a
 premise and a negative result showing what the per-round inequality alone does not imply.
+#550 then refuted that premise: `DescentStepReal` with coefficient `-η‖∇f‖²` is **false**
+(`descent_step_real_coefficient_gap`), the correct coefficient is `-η(1 - ηL/2)`
+(`sgd_one_step_gradient_descent`), and `rate_from_deterministic_smoothness` is an
+unconditional deterministic rate with no `DescentStepReal` and no variance term.
 The matrix remains authoritative; its Notes column is append-only history, so read the status cell
 and search the notes for the dated update rather than treating the first text as final.
 
@@ -460,19 +464,37 @@ chain with its full hypothesis bundle.
 
 `DescentStepReal` + `rate_from_descent_step` give the gradient-norm rate at the
 **averaged** gradient norm, `(1/T)∑_{t<T}‖∇f(θ_t)‖² ≤ (f(θ_0)−f*)/(Tη) + ηLσ²/2`,
-still with `DescentStepReal` as a premise. The negative result
-`per_round_inequality_does_not_imply_gradient_rate` shows the per-round inequality
-alone does not imply it: with `f = 2x²`, `∇f = 4x`, `θ* = 0`, `θ_0 = 1`,
-`η = 1/4`, `L = μsc = 4`, `σ² = 0`, `T = 1`, the per-round inequality holds with
-equality and all four structural hypotheses hold with equality, yet the rate bound
-gives `8 < 16`. The missing premise is exactly `DescentStepReal`, not algebra.
+with `DescentStepReal` as a premise — but #550 refuted that premise:
+`DescentStepReal` as originally stated (coefficient `-η‖∇f‖²`) is **false**, and
+`descent_step_real_coefficient_gap` is the machine-checked refutation (`f = x²`,
+`∇f = 2x`, `θ* = 0`, `θ_0 = 1`, `η = 1/L = 1/2`, `L = 2`, `σ² = 0`, satisfying every
+analytic hypothesis of `descent_inequality_derived_ambient`, yet the `t = 0` inequality
+fails: `0 > -1`). The correct coefficient is `-η(1 - ηL/2)`, proved by
+`sgd_one_step_gradient_descent`; `rate_from_corrected_descent_step` gives
+`(1/T)∑_{t<T}‖∇f(θ_t)‖² ≤ 2(f(θ_0)−f*)/(Tη) + ηLσ²`, and
+`rate_from_deterministic_smoothness` is **unconditional** — smoothness + minimality +
+the update law alone, constant `2(f(θ_0)−f*)/(Tη)`, no `DescentStepReal`, no variance
+term. The negative result `per_round_inequality_does_not_imply_gradient_rate` shows the
+per-round inequality alone does not imply it: with `f = 2x²`, `∇f = 4x`, `θ* = 0`,
+`θ_0 = 1`, `η = 1/4`, `L = μsc = 4`, `σ² = 0`, `T = 1`, the per-round inequality holds
+with equality and all four structural hypotheses hold with equality, yet the rate bound
+gives `8 < 16` — so the missing premise is the corrected step, not algebra.
 
-Still open: deriving `DescentStepReal` from the ambient smoothness/convexity/variance
-hypotheses (it is still assumed in `rate_from_descent_step`, and
-`convergence_rate_uniform` still takes the arithmetic `DescentLemmaHypothesis`); the
-pointwise gradient-norm expectation `g2 = E‖∇f‖²` as opposed to the averaged gradient
-norm; and the stochastic `limsup` bound for `V_t` (M-3; the `σ² > 0` biased case
-itself remains proved via general `sigmaAgg` in `biased_multikrum_convergence_ae`).
+Still open, restated as (i)–(iv): (i) the noisy corrected-coefficient one-step step with
+the variance term is **not** formalised (it needs measurability/integrability of
+`fval (θ - η•g)` plus `condExp`/integral-monotonicity plumbing); (ii) the pointwise
+gradient-norm expectation `g2 = E‖∇f‖²` as opposed to the averaged gradient norm;
+(iii) the stochastic neighbourhood `limsup` in the persistent-bias regime, where
+`∑ η_t β_t² = ∞` and the supermartingale route needs `∑ b_t < ∞`, which fails — a
+direct a.s. route is open; (iv) upper smoothness is a separate hypothesis, not derivable
+from `hsmooth`. The deterministic radius is no longer a `σ² = 0` result: the
+`BiasedLimsup` section in `BiasedConvergenceRadius.lean` gives the two-parameter split
+and the `4β²/μsc²` limit for every `σ² ≥ 0` (`biasRecursion_tendsto_radius_noise`,
+`biasRecursion_limsup_radius`, `biasRecursion_sub_radius_limsup_zero`), and
+`biased_multikrum_limsup_ae` records the explicit limsup form — but only the trivial
+implication of `V_t → 0` a.s., still assuming `Summable (fun t => diminishingStep c t₀ t
+* β t ^ 2)`, so it does not reach the persistent-bias regime. The `σ² > 0` biased case
+itself remains proved via general `sigmaAgg` in `biased_multikrum_convergence_ae`.
 #548's cast `convergence_rate_uniform_via_real` shows the `ℚ` rate bound is the cast of
 the `ℝ` one given the telescoped inequality (`TelescopedDescent`); it does not supply
 that inequality. The row's status is an expectation-shaped rational model, not
@@ -534,7 +556,7 @@ is necessary (#544), not a gap to close.
 Where to look: matrix rows 21/22/30/44/49 (their Notes columns carry the dated
 updates), `docs/FORMAL_CLAIM_BOUNDARY.md` (generated from the 50-row matrix),
 `docs/EXTERNAL_AUDIT_SCOPE.md` §6, `docs/MAJOR_WIN_PLAN.md` A.3, and
-`docs/AUDIT_ASSURANCE_STATUS.md` (amended 2026-12-15 for #537–#549).
+`docs/AUDIT_ASSURANCE_STATUS.md` (amended 2026-12-15 for #537–#550).
 
 ### One-command rebuild
 

@@ -709,3 +709,20 @@ Remaining open P1.2/M-3: DERIVING DescentStepReal is impossible (it is false); t
 Verified: library build exit 0; #print axioms standard-only on the new declarations; 0 sorry/admit; all eight claim gates pass.
 
 - **PR:** #550
+
+### 2026-12-15 -- noisy corrected-coefficient step proved; limsup machinery in place, one lemma short (#551)
+
+Proved in Theorem6MeasureTheoreticConvergence.lean (+207/-0), section NoisyOneStep:
+- noisy_sgd_one_step_descent_condExp: the stochastic one-step bound in conditional-expectation form, for a.e. omega,
+  condExp (fval o (theta - eta g) - fval theta*) omega <= fval theta - fval theta* - eta(1 - eta L/2)||grad theta||^2 + (eta^2 L/2) sigma^2,
+  from upper smoothness + unbiasedness (condExp g = grad theta) + variance (condExp ||g||^2 <= ||grad theta||^2 + sigma^2) + integrability.
+- noisy_sgd_one_step_descent_pointwise: the literal pointwise form, needing one extra measurability hypothesis hpostcollapse.
+The corrected coefficient -eta(1 - eta L/2) and the (eta^2 L/2) sigma^2 variance term are both present. One step only -- it plugs into rate_from_corrected_descent_step, no telescoping re-derived. Convexity/strong convexity not needed for the one-step inequality (only for the distance contraction). The centered variance form condExp||g-grad theta||^2 <= sigma^2 was not derived (only the hvar form). No probability/sigma-finiteness assumptions needed (a.e. pointwise, stronger than the integral form).
+
+New file proofs/LeanFormalization/StochasticNeighbourhoodLimsup.lean (~201 lines): the two-parameter decomposition machinery for the persistent-bias regime -- prodFrom with its recurrence/positivity lemmas, corrSum_weights (telescoping weights sum a(s+1)Q_{s+2,t} = Q_{U+1,t} - Q_{1,t}), noiseSum_succ/corrSum_succ recurrences, noiseSum_eq_corrSum (decomposition), corrSum_eq_weighted (weighted-average form), and corrSum_tendsto_of_weightedAvg (from a weighted-average convergence hypothesis hAvg to corrSum -> L). All axiom-clean, no sorry.
+
+NOT closed: the stochastic neighbourhood limsup limsup V_t <= 4B^2/mu sc^2 in the persistent-bias regime (sum eta_t beta_t^2 = infinity). The single missing lemma is weightedAvg_tendsto (the standard Toeplitz/weighted-average convergence); it is recorded as the named hypothesis hAvg in corrSum_tendsto_of_weightedAvg rather than fabricated. Two expectational routes are provably blocked: supermartingale_convergence_ae needs sum b_t < infinity (violated by constant bias per constant_bias_not_summable), and contracting the positive part needs sum (D_t)^+ < infinity which diverges a.s. since sum eta_t = infinity. A conditional-variance bound E[D_t^2|F_t] <= C eta_t^2 (with sum eta_t^2 < infinity) would supply hM_conv (unweighted martingale a.s. convergence) via L2 martingale convergence. Assembly (Z_t <= noiseSum t + Q_{0,t} Z_0 with biasRecursion_tendsto_radius_noise and biasStep_prod_shift_tendsto_zero) is not yet built.
+
+Verified: library build exit 0; the new module builds; #print axioms standard-only on the noisy and limsup declarations; 0 sorry/admit; all eight claim gates pass.
+
+- **PR:** #551
