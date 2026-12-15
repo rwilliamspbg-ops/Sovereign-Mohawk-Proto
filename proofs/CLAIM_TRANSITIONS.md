@@ -710,7 +710,7 @@ Verified: library build exit 0; #print axioms standard-only on the new declarati
 
 - **PR:** #550
 
-### 2026-12-15 -- noisy corrected-coefficient step proved; limsup machinery in place, one lemma short (#551)
+### 2026-12-15 -- noisy corrected-coefficient step proved; limsup machinery in place, one lemma short (direct to main, no PR)
 
 Proved in Theorem6MeasureTheoreticConvergence.lean (+207/-0), section NoisyOneStep:
 - noisy_sgd_one_step_descent_condExp: the stochastic one-step bound in conditional-expectation form, for a.e. omega,
@@ -724,5 +724,17 @@ New file proofs/LeanFormalization/StochasticNeighbourhoodLimsup.lean (~201 lines
 NOT closed: the stochastic neighbourhood limsup limsup V_t <= 4B^2/mu sc^2 in the persistent-bias regime (sum eta_t beta_t^2 = infinity). The single missing lemma is weightedAvg_tendsto (the standard Toeplitz/weighted-average convergence); it is recorded as the named hypothesis hAvg in corrSum_tendsto_of_weightedAvg rather than fabricated. Two expectational routes are provably blocked: supermartingale_convergence_ae needs sum b_t < infinity (violated by constant bias per constant_bias_not_summable), and contracting the positive part needs sum (D_t)^+ < infinity which diverges a.s. since sum eta_t = infinity. A conditional-variance bound E[D_t^2|F_t] <= C eta_t^2 (with sum eta_t^2 < infinity) would supply hM_conv (unweighted martingale a.s. convergence) via L2 martingale convergence. Assembly (Z_t <= noiseSum t + Q_{0,t} Z_0 with biasRecursion_tendsto_radius_noise and biasStep_prod_shift_tendsto_zero) is not yet built.
 
 Verified: library build exit 0; the new module builds; #print axioms standard-only on the noisy and limsup declarations; 0 sorry/admit; all eight claim gates pass.
+
+- committed directly to main (no PR)
+
+### 2026-12-15 -- Toeplitz lemma proved, centered variance proved, limsup assembly still open (#551)
+
+Proved in proofs/LeanFormalization/StochasticNeighbourhoodLimsup.lean (+316/-15, deletions header bullets): weightedAvg_tendsto is now a REAL theorem (full eps/3 Toeplitz proof: head mass -> 0, tail <= eps/3 * total mass, leftover L*Q_{1,t} -> 0), corrSum_tendsto_of_weightedAvg is now UNCONDITIONAL (hAvg removed, body = weightedAvg_tendsto; the old hAvg-taking version kept verbatim as corrSum_tendsto_of_weightedAvg_avg so nothing was weakened/deleted), and recursion_bound (the pathwise induction Z_t <= noiseSum t + prodFrom a 0 t * (Z-u) 0) is added. All axiom-clean.
+
+Proved in proofs/LeanFormalization/Theorem6MeasureTheoreticConvergence.lean (+145/-0): condExp_centered_sq_id (the cross-term identity condExp||g-v||^2 = condExp||g||^2 - 2<v,condExp g> + ||v||^2) and noisy_sgd_centered_variance_le (the bound condExp||g-v||^2 <= sigma^2 from hunbias_v + hvar_v, fixed-v form). All axiom-clean.
+
+REMAINING OPEN, precise: (a) the stochastic neighbourhood limsup limsup V_t <= 4B^2/mu sc^2 is NOT assembled -- the analytic core is in place but the file is deterministic-only; assembling it needs the stochastic layer plus hM_conv (a.s. convergence of the unweighted martingale M_t = sum_{s<t} D_s), which is NOT derivable from the conditional-expectation bound alone (supermartingale needs summable bias; positive-part contraction needs summable D^+ which diverges since sum eta = infinity). weightedAvg_tendsto takes hQ = ALL tail products vanish (stronger than Q_{1,t}->0), which follows in the application but is not formalized. (b) The theta-indexed centered-variance form (varying centering grad(theta omega)) is NOT delivered: instantiating the fixed-v theorem at v := grad (theta omega) inside filter_upwards does not typecheck because Mathlib's a.e. lemmas produce null sets depending on v -- a Mathlib API uniformity limitation, not a mathematical one. The fixed-v theorem is the substantive result.
+
+Verified: library build exit 0; #print axioms standard-only on weightedAvg_tendsto / corrSum_tendsto_of_weightedAvg / recursion_bound / noisy_sgd_centered_variance_le; 0 sorry/admit.
 
 - **PR:** #551
