@@ -29,10 +29,12 @@ This document is a working artifact, not a claim surface. It is not committed.
 > | new | matrix row 15 cited two "machine-checked" counterexamples that do not exist | replaced with four real `decide` witnesses of the guards (`transferSpec_absent_receiver_creates_account`, `..._conserves`, `transferSpec_insufficient_balance_guard`, `transferSpec_insufficient_balance_noop`) |
 > | new | `naiveQ3`, cited by row 36, was `private` and therefore unprobeable | made public |
 >
-> Still open from this audit: the whole of §3.2 (cryptography: Groth16/AGM, the Ed25519 curve
-> group law, the full random-oracle UF-CMA loss), §3.3 (measure-theoretic: multivariate
-> Gaussian density, the descent lemma, the biased-convergence radius, the hypergeometric
-> committee model), §3.4 (the Float error-bounded embedding), §3.5 X-1..X-5 (cross-language
+> Still open from this audit: the whole of §3.2 (cryptography: Groth16/AGM adoption and the
+> QAP encoding, the Ed25519 curve group law, the full random-oracle UF-CMA loss), §3.3
+> (measure-theoretic: the general `Matrix.PosDef` Gaussian normalisation without a supplied
+> `B * B` -- the correlated case is proved *given* one, #542 -- the `ℝ` to `ℚ` expectation
+> bridge behind `convergence_rate_uniform`, the stochastic `limsup` for `V_t`, and the
+> `σ² > 0` case), §3.4 (the Float error-bounded embedding), §3.5 X-1..X-5 (cross-language
 > correspondence and the production DP/ZK paths), and both `None` rows of Phase 6. The Phase 0
 > batch closes the claim-surface and gate-integrity findings only; it proves no new theorem.
 
@@ -386,11 +388,23 @@ Correction to the earlier scout note: it claimed `CFC.sqrt` supplies `Σ = B * B
 
 **M-2 · The descent lemma is a hypothesis (row 30).** **[read]** Partly closed (PR #539). The one-step inequality is no longer consumed as a bare hypothesis: `Smooth f L` (the L-smoothness quadratic upper bound) and `smooth_one_step_bound` derive `f (x - η·deriv f x) ≤ f x - η·(deriv f x)² + (L/2)·η²·(deriv f x)²`, `descentStep_eq_shape_of_eq_sigma2_g2` shows the arithmetic step has that shape when `σ² = g²`, and `not_smooth_fourth_power` is the load-bearing negative control. What remains is the expectation bridge: the pointwise `ℝ` bound and the `ℚ` arithmetic `g²`/`σ²` are different layers, and `convergence_rate_uniform` still takes the arithmetic hypothesis, because joining them needs the expectation formalism this module does not have.
 
-**M-3 · Biased convergence: the residual radius is unquantified (row 43).** **[read]** With
+**M-3 · Biased convergence: the residual radius is now quantified (row 43).** **[read]** With
 `∑ η_t β_t² < ∞` convergence to zero is proved; a *constant* nonzero bias makes the sum
-diverge, and what survives is convergence to a neighbourhood of unstated radius. Either
-quantify the radius or prove divergence for constant bias — the current state says "no
-convergence to zero" without saying what instead.
+diverge, and what survives is convergence to a quantified neighbourhood rather than to zero.
+`BiasedConvergenceRadius.lean` names that radius for the deterministic recursion the biased
+descent inequality drives, `v_{t+1} = (1 - η_t μsc/2) v_t + η_t²σ² + (2η_t/μsc)β²`:
+`biasFloor_cancels` shows that at r = 4β²/μsc² the bias term cancels the contraction exactly,
+leaving only the summable noise term (that algebra *is* the radius — the level at which the
+drift vanishes), and `biasRecursion_tendsto_radius` proves the noiseless recursion converges
+to exactly `4β²/μsc²`, using `prod_one_sub_tendsto_zero` (`∏ (1 - a_t) → 0` whenever
+`∑ a_t` diverges, via `1 - x ≤ exp(-x)` and `squeeze_zero`). `radius_is_four_not_two` records
+why the constant is 4 and not the `2β²/μsc²` used in earlier audit text: the contraction is
+`1 - ημsc/2`, not `1 - ημsc`, because Young's inequality splits the strong-convexity budget
+between the gradient term and the bias term, so halving the contraction doubles the fixed
+point. Still not claimed: the stochastic `limsup` bound for `V_t` itself (the route is the
+same telescoping with a two-parameter split, not formalised here), the `σ² > 0` case (only
+the `σ² = 0` recursion is proved), and any statement that the real Multi-Krum rule satisfies
+a particular `β` — the bias is a hypothesis about the aggregate, exactly as unbiasedness was.
 
 **M-4 · The committee-assignment model is i.i.d. Bernoulli, and no production sampler exists
 (rows 1, 17, 48).** **[read]** The Chernoff repair assumes independent Bernoulli committee
@@ -402,9 +416,23 @@ The missing piece is a **without-replacement (hypergeometric) formulation**, whi
 model a real committee draw actually has, and which is provable from finite cardinalities
 without any PMF infrastructure (see §4.7).
 
-**M-5 · Quorum-threshold (c-out-of-r) liveness is not proved (row 10).** **[read]**
-`chernoff_bound_eq_binomial_zero_prob` connects the bound to Mathlib's `PMF.binomial` for the
-"all copies fail" tail; the general c-out-of-r tail is planned work.
+**M-5 · Quorum-threshold (c-out-of-r) liveness: the general tail is now proved (row 10).** **[read]**
+`QuorumLiveness.lean` supplies the c-out-of-r failure probability in two views: `quorumTailProb`
+sums Mathlib's `PMF.binomial` over the actual `Fin (r+1)` support for "fewer than `c` of `r`
+replicas are available" (a genuine probability, not a bare formula), and `quorumTailProbRat`
+is the closed form over `ℚ` that row 10 already computes in. `quorumTailProb_zero` (c = 0
+cannot fail), `quorumTailProb_one` (the c = 1 tail is `(1 - p)^r`) and
+`quorumTailProb_one_eq_binomial_zero` identify row 10's all-fail case as the c = 1 instance
+of this general tail, and `quorumTailProbRat_one_eq_chernoff` ties the closed form at c = 1
+to row 10's `chernoff_bound`; `quorumTailProb_le_one` is the probability side, and
+`quorumTailProb_mono_c` / `quorumTailProbRat_mono_c` prove failure monotone in the threshold
+in both views. `quorumTailProbRat_witness` is the machine-checked understatement witness: at
+r = 3, c = 2, p = 1/2 the quorum failure probability is exactly four times the all-fail value
+row 10 bounds, so the c = 1 result is not a bound on quorum failure for any c > 1. Still not
+claimed: no general-c equality lemma between the two views (proved at c = 1; equal for all c
+by `PMF.binomial_apply`), no Chernoff/Hoeffding *bound* on the tail (row 10's
+`chernoff_bound` remains the only quantitative bound, and it bounds c = 1), and monotonicity
+in `r` only for c = 1 — general `c` needs a coupling argument.
 
 ### 3.4 Class F — float / real-number bridge
 
@@ -737,8 +765,8 @@ precondition for everything else being trustworthy.
 |---|---|---|---|
 | P1.1 | Correlated multivariate Gaussian RDP (M-1, MAJOR_WIN A.3 item 1 + packaging). | Define `mvGaussianDensity μ Σ x` with `Matrix.PosDef Σ` as an explicit hypothesis (not opaque); factor `Σ = B * B` via the continuous functional calculus (`Matrix.PosSemidef.det_sqrt` gives `(CFC.sqrt A).det = RCLike.sqrt A.det`; `CFC.exists_sqrt_of_isSelfAdjoint_of_quasispectrumRestricts` supplies existence). **Correction (2026-12-14):** the roadmap originally cited `CFC.sqrt_mul_sqrt_self` and `Matrix.PosDef.sqrt`; neither exists in this Mathlib (v4.30.0-rc2), and the CFC square root carries no `mul_self` lemma, so proving `Σ = B * B` for the actual matrix needs instantiation work beyond existence. That instantiation is the open part of P1.1. Prove `∫ exp(-½ ∑ᵢ((B *ᵥ x)ᵢ)²) dx = (2π)^(n/2)/|det B|` (row 44 already does this) and compose to `D_α = (α/2)·μᵀΣ⁻¹μ`. | `#print axioms` standard-only; a negative control at singular `Σ`; the diagonal case recovered as a specialisation of the general theorem. |
 | P1.2 | Derive the descent lemma (M-2) from smoothness + convexity instead of hypothesising it. **(Mostly done, #539):** `Smooth`, `smooth_one_step_bound`, `smooth_descentStep_form`, `descentStep_eq_shape_of_eq_sigma2_g2` and the `not_smooth_fourth_power` negative control are in `Theorem6MeasureTheoreticConvergence.lean`; the expectation bridge between the pointwise `ℝ` bound and the `ℚ` arithmetic `g2` is the remaining piece. | Replace the hypothesis with `SmoothLipschitz f L` + `ConvexOn ℝ univ f` + the variance bound; prove the one-step bound by the standard `f(y) ≤ f(x) + ⟨∇f x, y-x⟩ + (L/2)‖y-x‖²` expansion. | `convergence_rate_uniform` no longer takes the descent lemma; a machine-checked witness where dropping the smoothness bound breaks the conclusion. |
-| P1.3 | Quantify the biased-convergence radius or prove divergence for constant bias (M-3). | Either `∃ r, V_t → r` with `r ≤ (2β²)/(μsc²)` or the negative result; state which. | The theorem's conclusion names the radius; the constant-bias case is either bounded or refuted, not merely "unquantified". |
-| P1.4 | Quorum-threshold (c-out-of-r) liveness (M-5). | `PMF.binomial` tail sum over `Finset.Icc c r`, using `PMF.binomial_apply`; prove monotonicity in `r`. | The c-out-of-r probability is proved, not just the all-fail case; `chernoff_bound_eq_binomial_zero_prob` becomes a corollary. |
+| P1.3 | Quantify the biased-convergence radius or prove divergence for constant bias (M-3). **Done, #536.** | Either `∃ r, V_t → r` with `r ≤ (2β²)/(μsc²)` or the negative result; state which. | The theorem's conclusion names the radius; the constant-bias case is either bounded or refuted, not merely "unquantified". |
+| P1.4 | Quorum-threshold (c-out-of-r) liveness (M-5). **Done, #535.** | `PMF.binomial` tail sum over `Finset.Icc c r`, using `PMF.binomial_apply`; prove monotonicity in `r`. | The c-out-of-r probability is proved, not just the all-fail case; `chernoff_bound_eq_binomial_zero_prob` becomes a corollary. |
 | P1.5 | Hypergeometric committee model (M-4, §4.6). | Cardinality-ratio formulation over `Finset.powersetCard`; union bound over committees. | The tail is proved; a machine-checked witness where the i.i.d. model's bound is below the without-replacement probability. |
 
 Risk: P1.1 is the only item with a genuine API-search cost (the `CFC.sqrt` route is
