@@ -346,4 +346,42 @@ theorem telescoped_descent_of_stochastic_bound
   rw [h1] at hs
   linarith
 
+/-! ## The rate theorem over `ℝ` (the `ℝ` side of the P1.2 expectation bridge)
+
+`convergence_rate_uniform` is stated over `ℚ`, because the arithmetic model of the
+descent lemma is `ℚ`. The expectation/measure-theoretic side of the problem is naturally
+over `ℝ` (conditional expectations, `L²` norms, `ℝ`-valued randomness). This section
+records the `ℝ` analogue of the rate bound: the same algebra, no longer tied to `ℚ`. The
+`ℚ` theorem is then the cast instance, so the arithmetic and analytic statements are the
+same theorem rather than unrelated ones.
+-/
+
+section RateReal
+
+variable {η L σ2 g2 D : ℝ}
+
+/-- **The rate bound over `ℝ`.** Given the telescoped inequality
+`(T:ℝ) * η * g2 ≤ D + (T:ℝ) * (η^2 * L / 2) * σ2` and `0 < η`, `0 < T`, the rate
+`g2 ≤ D/((T:ℝ)*η) + (η*L*σ2)/2` follows. This is the real-valued counterpart of
+`convergence_rate_uniform`; the two differ only in the ambient ordered field. -/
+theorem convergence_rate_uniform_real (hη : 0 < η) (T : ℕ) (hT : 0 < T)
+    (htel : (T : ℝ) * η * g2 ≤ D + (T : ℝ) * (η ^ 2 * L / 2) * σ2) :
+    g2 ≤ D / ((T : ℝ) * η) + (η * L * σ2) / 2 := by
+  have hη' : (0 : ℝ) < η := hη
+  have hTη : (0 : ℝ) < (T : ℝ) * η := mul_pos (by exact_mod_cast hT) hη'
+  have hne : (T : ℝ) * η ≠ 0 := ne_of_gt hTη
+  have hstep : (D + (T : ℝ) * (η ^ 2 * L / 2) * σ2) / ((T : ℝ) * η)
+      = D / ((T : ℝ) * η) + (η * L * σ2) / 2 := by
+    rw [div_add_div (a := D) (c := η * L * σ2) (b := (T : ℝ) * η) (d := 2) hne (by norm_num)]
+    rw [div_eq_div_iff hne (mul_ne_zero hne (by norm_num : (2 : ℝ) ≠ 0))]
+    ring
+  calc g2
+      ≤ (D + (T : ℝ) * (η ^ 2 * L / 2) * σ2) / ((T : ℝ) * η) := by
+        rw [le_div_iff₀ hTη]
+        ring_nf at htel ⊢
+        exact htel
+    _ = D / ((T : ℝ) * η) + (η * L * σ2) / 2 := hstep
+
+end RateReal
+
 end LeanFormalization

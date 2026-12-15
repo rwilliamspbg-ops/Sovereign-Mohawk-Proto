@@ -1,7 +1,7 @@
 # Assurance Status
 
-> **Frozen 2026-12-04; formal-verification row amended 2026-12-13 (v1.3 toolchain-trust disclosure); assurance row amended 2026-12-14 (#537–#545).** Companion to [Claim Boundary v1](CLAIM_BOUNDARY_V1.md).
-> Basis: `main` at `d057ee280` plus the two documents in this PR. Every row is
+> **Frozen 2026-12-04; formal-verification row amended 2026-12-13 (v1.3 toolchain-trust disclosure); assurance row amended 2026-12-14 (#537–#546).** Companion to [Claim Boundary v1](CLAIM_BOUNDARY_V1.md).
+> Basis: `main` at `b6560ea00` plus the two documents in this PR. Every row is
 > a status, not a score. A row moves only when a named artifact is added or a
 > named engagement completes; CI green is not evidence of the row.
 
@@ -12,7 +12,7 @@ of the stated kind. **Not claimed** = the repository explicitly does not assert 
 ## Status as of 2026-12-14
 
 The table's dimension verdicts are unchanged. The entries below record what the
-merged items since the last revision established (#537–#545), and name precisely what is
+merged items since the last revision established (#537–#546), and name precisely what is
 still open:
 
 - **#537 — Groth16/q-SDH re-classified.** `docs/GROTH16_AGM_DEPENDENCY_ASSESSMENT.md`
@@ -47,8 +47,10 @@ still open:
   **necessary, not incidental**: at `α = 1` the existing `RenyiDivergenceMeasure`
   has prefactor `1/(α−1) = 0` under total division while the RHS is
   `½·muᵀΣ⁻¹mu > 0`, so `..._alpha_one_refuted` refutes the equality and
-  `..._tendsto_alpha_one` gives the punctured limit. A genuine KL special case
-  would require changing `RenyiDivergenceMeasure` itself.
+  `..._tendsto_alpha_one` gives the punctured limit. The `α = 1` special case is
+  supplied separately by the KL-aware divergence `renyiDivergenceMeasureKL` and
+  `gaussianRDPMeasureKL_of_posDef` (#546), without modifying `RenyiDivergenceMeasure`
+  itself.
 
 - **#541 — P1.1, the diagonal Rényi theorem is exactly recovered.**
   `gaussianRDPMeasure_diagonal_recovered` has the same type as the pre-existing
@@ -64,10 +66,12 @@ still open:
   standard-only (`propext`, `Classical.choice`, `Quot.sound`); 0 `sorry`. The
   zero-matrix negative control `mvGaussianDensityNaive` is untouched. The
   `S = B*B`-free shifted-mean normalisation is closed by #543 via `B := CFC.sqrt S`,
-  so nothing here is open on that account. What remains in row 44 is the `α ≠ 1`
-  side condition (necessary; recorded under #542 and #544) and, since #545, the
-  `α = 1` KL identity itself, which is blocked on a single missing `Integrable`
-  lemma for Gaussian density times a linear functional.
+  so nothing here is open on that account. What remains in row 44 is only the
+  `α ≠ 1` side condition, which is necessary (recorded under #542 and #544) and
+  not a gap to close; the `α = 1` KL identity was closed by #546 (see below).
+  The shifted-mean variant `∫ x, N(mu,S)(x) * x dx = mu` is proved by #547
+  (`integral_mul_mvGaussianDensityWithMean`, via the translation `x = y + mu`, the
+  centred mean-zero lemma, and normalization).
 
 - **#542 — P1.1, the correlated Rényi divergence, proved given a factorisation.**
   The general non-diagonal `D_alpha = (alpha/2) * mu^T Sigma^-1 mu` is now proved,
@@ -95,7 +99,7 @@ still open:
   (`..._tendsto_alpha_one`). `#print axioms` on the new declarations is
   standard-only; 0 `sorry`; the only edits are additions and docstring corrections.
 
-- **#545 — P1.1, the `α = 1` side is set up, not closed.** Four additions to
+- **#545 — P1.1, the `α = 1` side is set up and closed by #546.** Four additions to
   `RenyiDivergenceMultivariateCovariance.lean` (110 insertions, 0 deletions; no
   existing theorem modified). `renyiDivergenceMeasureKL` is a definitional KL wrapper
   (`if order = 1 then ∫ x, p x * log (p x / q x) else RenyiDivergenceMeasure p q order μ`)
