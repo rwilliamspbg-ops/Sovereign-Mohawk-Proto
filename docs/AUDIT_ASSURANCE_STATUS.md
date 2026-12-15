@@ -40,14 +40,14 @@ last six merged items established, and name precisely what is still open:
   the `B*B` forms, the `Sigma -> B` link, nonnegativity, normalisation given a
   supplied `B*B`, the diagonal specialisation and the `mvGaussianDensityNaive`
   zero-matrix negative control are in `RenyiDivergenceMultivariateCovariance.lean`.
-  Open: (i) normalisation for a general `PosDef` without a supplied `B` is blocked
-  (no `Matrix.PosDef.sqrt` / `sqrt_mul_sqrt_self` / `sq_sqrt` in this Mathlib;
-  `Matrix.PosSemidef.det_sqrt` cannot even be stated — failed to synthesize
-  `PartialOrder (Matrix i i R)`); (ii) the full `gaussianRDPMeasure_diagonal`
-  recovery is not done (the density is centred); (iii) the correlated
-  `D_alpha = (alpha/2) * mu^T Sigma^-1 mu` is not proved.
-  Closed in turn by the two items below: (ii) by #541 and (iii) by #542.
-  (i) remains open.
+  Closed: (i) by #543, (ii) by #541 and (iii) by #543 -- via `B := CFC.sqrt S`
+  and `CFC.sq_sqrt`, the diagonal recovery `gaussianRDPMeasure_diagonal_recovered`,
+  and `gaussianRDPMeasure_correlated_of_posDef`. The `α ≠ 1` side condition is
+  **necessary, not incidental**: at `α = 1` the existing `RenyiDivergenceMeasure`
+  has prefactor `1/(α−1) = 0` under total division while the RHS is
+  `½·muᵀΣ⁻¹mu > 0`, so `..._alpha_one_refuted` refutes the equality and
+  `..._tendsto_alpha_one` gives the punctured limit. A genuine KL special case
+  would require changing `RenyiDivergenceMeasure` itself.
 
 - **#541 — P1.1, the diagonal Rényi theorem is exactly recovered.**
   `gaussianRDPMeasure_diagonal_recovered` has the same type as the pre-existing
@@ -80,14 +80,16 @@ last six merged items established, and name precisely what is still open:
   pointwise ratio `mvGaussianDensityWithMean_ratio_shift` and the shifted-density
   normalisation. This is the general non-diagonal case, not a diagonal or rotated
   restriction; the x-quadratic form is kept in the Gram form `∑ᵢ ((B *ᵥ x)ᵢ)²` and
-  rewritten only in the `B⁻¹` form. Still open: the arbitrary-`Matrix.PosDef S` case
-  without a supplied `B`. This Mathlib (`v4.30.0-rc2`) has no `Matrix.PosDef.sqrt`,
-  no `sqrt_mul_sqrt_self`/`sq_sqrt`, and `Matrix.PosSemidef.det_sqrt` cannot even be
-  stated (failed to synthesize `PartialOrder (Matrix i i R)`), so
-  `S = (CFC.sqrt S) * (CFC.sqrt S)` is not instantiated; that instantiation, not the
-  theorem, is the open part. `#print axioms` on the three correlated declarations is
-  standard-only; 0 `sorry`; no existing proof was modified (the only deletions are
-  stale docstring text).
+  rewritten only in the `B⁻¹` form. The arbitrary-`Matrix.PosDef S` case without a
+  supplied `B` is CLOSED by #543 (`gaussianRDPMeasure_correlated_of_posDef`, via
+  `B := CFC.sqrt S` and `CFC.sq_sqrt`); the earlier claim that this Mathlib has no
+  `Matrix.PosDef.sqrt`/`sq_sqrt` and that `Matrix.PosSemidef.det_sqrt` cannot be
+  stated was wrong. Remaining: the `α ≠ 1` side condition, which is necessary -- at
+  `α = 1` the existing `RenyiDivergenceMeasure` has prefactor `1/(α−1) = 0` while
+  the RHS is `½·muᵀΣ⁻¹mu > 0`, so the equality is refuted
+  (`..._alpha_one_refuted`) and the correct statement is the punctured limit
+  (`..._tendsto_alpha_one`). `#print axioms` on the new declarations is
+  standard-only; 0 `sorry`; the only edits are additions and docstring corrections.
 
 ## Table
 

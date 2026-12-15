@@ -395,9 +395,10 @@ Other honest limitations:
    (`gaussianRDPBound_measure`), and `gaussian_approxDP_bound` brackets the
    converted `ε(δ) = ε_RDP + log(1/δ)/9` by an explicit two-sided rational
    interval at the production order `α = 10` (via `Refinement.rdpToApproxDP_bound`).
-   **Not closed by any of this:** the general **correlated** multivariate
-   mechanism, **adaptive** composition, and an *exact* measure-theoretic
-   `(ε, δ)` theorem (Hölder + change of measure on an infinite base measure) —
+   **Not closed by any of this** (2026-11-21; the general correlated multivariate gap
+   has since closed — PR #543): **adaptive** composition, and an *exact*
+   measure-theoretic `(ε, δ)` theorem (Hölder + change of measure on an infinite
+   base measure) —
    the row-39 bracket is a rational sandwich around a noncomputable logarithm,
    not an equality. *Independent* (product-measure) composition is closed
    separately — see matrix row 35 and
@@ -438,15 +439,26 @@ Other honest limitations:
   `D_α(∏ᵢ N(Δᵢ,σᵢ²) ‖ ∏ᵢ N(0,σᵢ²)) = ∑ᵢ α·Δᵢ²/(2σᵢ²)` for any finite index
   type, by `n`-variable Fubini (`integral_fintype_prod_volume_eq_prod`) plus the
   already-proved scalar integral. **The covariance is diagonal** — independent
-  coordinates. A general positive-definite `Σ` still needs a multivariate
-  density. The affine change-of-variables layer (the `det` factor) **is** in
+  coordinates. The affine change-of-variables layer (the `det` factor) **is** in
   Mathlib — `Real.map_matrix_volume_pi_eq_smul_volume_pi`
   (`Mathlib/MeasureTheory/Measure/Lebesgue/Basic.lean:411`) and
   `MeasureTheory.Measure.map_linearMap_addHaar_eq_smul_addHaar`
   (`.../Lebesgue/EqHaar.lean:234`), verified 2026-11-23; an earlier revision of
-  this bullet called it the obstruction, which was stale. The correlated case is not
-  implied. The negative control `gaussianDensity_zero_sigma` shows `σ ≠ 0` is
-  load-bearing (at `σ = 0` the density integrates to `0`, not `1`).
+  this bullet called it the obstruction, which was stale. The negative control
+  `gaussianDensity_zero_sigma` shows `σ ≠ 0` is load-bearing (at `σ = 0` the density
+  integrates to `0`, not `1`).
+  **Update (2026-12-14, PR #543): the general case is now closed.** A
+  positive-definite `Σ` no longer needs a supplied factorisation or a separate
+  multivariate density: `posDef_sqrt_mul_self` gives
+  `S = (CFC.sqrt S) * (CFC.sqrt S)` from `CFC.sq_sqrt` (`CFC.sqrt a ^ 2 = a` for
+  `0 ≤ a`), and `gaussianRDPMeasure_correlated_of_posDef` states
+  `D_α(N(μ,S) ‖ N(0,S)) = α/2 · (μ ⬝ᵥ S⁻¹ *ᵥ μ)` for any `Matrix.PosDef S` with no `B`
+  and no `S = B * B` hypothesis. `Matrix.PosSemidef.det_sqrt` is stateable under
+  `open scoped MatrixOrder`; the earlier `PartialOrder` synthesis failure was that
+  missing scoped instance, not a missing lemma. The "still needs a multivariate
+  density" / "correlated case is not implied" wording above is superseded. Remaining
+  limits: `α ≠ 1` (a sibling task is attempting its removal), and no `ℂ`-scalar or
+  direct spectral-route development.
 - **The bounded-query programmed random oracle is now formalized**
   (`LeanFormalization/RenyiDivergenceBoundedRO.lean`, matrix row 36):
   `roForkProb_ge` proves `roForkProb qH Q ≥ (roAcceptProb qH Q)²`, which is

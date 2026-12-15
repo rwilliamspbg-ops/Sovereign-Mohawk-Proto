@@ -466,11 +466,17 @@ control `mvGaussianDensityNaive` at the zero matrix — identically 0, integrati
 `gaussianRDPMeasure_diagonal`, proved through the shifted-mean density, translation
 invariance, the product-to-scalar decomposition and the scalar `gaussianRDP_integral`.
 
-Still open, stated precisely in row 44: (i) normalisation for a general
-`Matrix.PosDef S` without a supplied `B` is blocked — this Mathlib has no
-`Matrix.PosDef.sqrt` and no `sqrt_mul_sqrt_self`/`sq_sqrt`, and
-`Matrix.PosSemidef.det_sqrt` cannot even be stated here; (ii) the correlated
-`D_α = (α/2)·μᵀΣ⁻¹μ` is not proved; (iii) the exponent is written as the Gram form
+Closed in row 44: (i) normalisation for a general `Matrix.PosDef S` without a
+supplied `B` is proved via `B := CFC.sqrt S` and `CFC.sq_sqrt`
+(`posDef_sqrt_mul_self`, `mvGaussianDensity_integrates_to_one_of_posDef`);
+(ii) the correlated `D_α = (α/2)·μᵀΣ⁻¹μ` is proved unconditionally for any
+`Matrix.PosDef S` (`gaussianRDPMeasure_correlated_of_posDef`); the earlier claims
+that `sq_sqrt`/`Matrix.PosDef.sqrt` were absent and that `Matrix.PosSemidef.det_sqrt`
+could not be stated were wrong. The remaining limitation is the `α ≠ 1` side
+condition, which is necessary -- at `α = 1` the existing `RenyiDivergenceMeasure`
+has prefactor `1/(α−1) = 0` while the RHS is `½·μᵀΣ⁻¹μ > 0`, so the equality is
+refuted and the correct statement is the punctured limit; (iii) the exponent is
+written as the Gram form
 `Q = Bᵀ * B` and is not rewritten as `x ⬝ᵥ Q *ᵥ x`.
 
 Where to look: matrix rows 21/22/30/44/49 (their Notes columns carry the dated

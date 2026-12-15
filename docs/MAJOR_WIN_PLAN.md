@@ -285,9 +285,13 @@ demos). What remains open is item 1 below plus packaging the general
 quadratic-form integral; the spectral/diagonalization prerequisite for
 step 4 was not found in the pinned Mathlib. The diagonal restriction is
 stated openly in the theorem docstring and in
-`docs/EXTERNAL_AUDIT_SCOPE.md`.
+`docs/EXTERNAL_AUDIT_SCOPE.md`. *(The "remains open" verdict above is the
+2026-11-21 state and is superseded as of 2026-12-14 by PR #543 — see the update
+after the status block: the correlated case is now proved for any `Matrix.PosDef S`,
+and the `S = B * B` factorisation is no longer required.)*
 
-**Update 2026-11-24 — items 3 and 4 are now DONE; item 1 remains open.**
+**Update 2026-11-24 — items 3 and 4 are now DONE; item 1 remains open** (2026-11-24
+state; superseded 2026-12-14 by PR #543 — see below).
 Matrix row 44, `LeanFormalization/RenyiDivergenceMultivariateCovariance.lean`:
 
 * `gaussian_integral_isotropic_sum` — the isotropic `n`-dimensional integral on
@@ -299,8 +303,9 @@ Matrix row 44, `LeanFormalization/RenyiDivergenceMultivariateCovariance.lean`:
 * `integral_gaussian_density_covariance` — the normalized density integrates to 1.
 
 Stated openly: the exponent is the Gram form `Q = Bᵀ * B`; rewriting it as
-`x ⬝ᵥ Q *ᵥ x` and constructing a factorisation `Σ ↦ B` are **not** done, so the
-correlated Rényi divergence itself is still not claimed.
+`x ⬝ᵥ Q *ᵥ x` and constructing a factorisation `Σ ↦ B` were **not** done at
+that point, so the correlated Rényi divergence was not claimed then (superseded
+2026-12-14 by PR #543 — see the update after the status block).
 
 **What is missing.**
 
@@ -348,7 +353,7 @@ formalization rather than a deferral.
    result, and pin the general case as a named hypothesis rather than implying
    coverage.
 
-**Status as of 2026-12-14 (PR #540).** Step 1 is done: `mvGaussianDensity (S) (hS : Matrix.PosDef S) (x)`
+**Status as of PR #540 (2026-12-14); P1.1 closed by PR #543 — see the update below.** Step 1 is done: `mvGaussianDensity (S) (hS : Matrix.PosDef S) (x)`
 exists with the PosDef hypothesis explicit and never an axiom, together with the `B * B`
 forms and the `Σ ↦ B` link (`mvGaussianDensity_eq_mul_mul` /
 `mvGaussianDensity_eq_of_mul_mul`). Step 3 is done -- that is row 44's
@@ -357,13 +362,40 @@ factorisation** (`mvGaussianDensity_integrates_to_one_of_mul_mul`, reusing
 `integral_gaussian_density_covariance` on `B⁻¹`) and for the diagonal covariance
 (`mvGaussianDensity_diagonal_normalization`), with the negative control
 `mvGaussianDensityNaive` at the zero matrix (identically 0, integrates to `0 ≠ 1`).
-Step 4 is **not** done, and neither is the full `gaussianRDPMeasure_diagonal` recovery: the
-density is centred with no mean parameter, so the shifted-mean theorem needs a
-translation/mean argument, and the correlated `D_α = (α/2)·μᵀΣ⁻¹μ` is not proved. General
-`Matrix.PosDef` normalisation without a supplied `B` is additionally blocked in this Mathlib
-(no `Matrix.PosDef.sqrt`, no `sqrt_mul_sqrt_self`/`sq_sqrt`; `Matrix.PosSemidef.det_sqrt`
-cannot even be stated). See row 44 of `proofs/FORMAL_TRACEABILITY_MATRIX.md` for the exact
-gap list.
+Step 4 is **not** done as a separate spectral/diagonalisation development: no
+spectral route for symmetric matrices was found in the pinned Mathlib, and the
+general case was not obtained by diagonalising `Σ`. The `gaussianRDPMeasure_diagonal`
+recovery is CLOSED (PR #541), and the correlated `D_α = (α/2)·μᵀΣ⁻¹μ` is CLOSED for
+any `Matrix.PosDef S` with no supplied `B` and no `S = B * B` hypothesis (PR #543).
+An earlier revision of this paragraph claimed the opposite — that the correlated
+case "is not proved" and that general `Matrix.PosDef` normalisation was "blocked"
+because this Mathlib has no `Matrix.PosDef.sqrt`, no `sqrt_mul_sqrt_self` and no
+`sq_sqrt`, and that `Matrix.PosSemidef.det_sqrt` "cannot even be stated". Both
+claims are wrong: `CFC.sq_sqrt` exists, and `Matrix.PosSemidef.det_sqrt` is
+stateable under `open scoped MatrixOrder`. See the 2026-12-14 update below for
+the supporting lemmas and the honest remaining limits. See row 44 of
+`proofs/FORMAL_TRACEABILITY_MATRIX.md` for the exact gap list.
+
+**Update 2026-12-14 — P1.1 closed (PR #543).** The correlated Rényi divergence is
+proved unconditionally for arbitrary `Matrix.PosDef S`, with no `S = B * B`
+hypothesis and no supplied `B`: `gaussianRDPMeasure_correlated_of_posDef` states
+`D_α(N(μ,S) ‖ N(0,S)) = α/2 · (μ ⬝ᵥ S⁻¹ *ᵥ μ)`, with the integral form
+`gaussianRDP_integral_correlated_of_posDef`. The supporting lemmas are
+`posDef_sqrt_mul_self` (`S = (CFC.sqrt S) * (CFC.sqrt S)`, from `CFC.sq_sqrt`),
+`posDef_sqrt_isHermitian` and `posDef_sqrt_det_ne_zero`; the normalisation theorems
+`mvGaussianDensity_integrates_to_one_of_posDef` and
+`mvGaussianDensityWithMean_integrates_to_one_of_posDef` close the same instantiation
+for the density. The `B`-explicit forms (`gaussianRDPMeasure_correlated_of_mul_mul`
+/ `_correlated_mulMul`) are retained as the factorisation-specialised case, not as a
+requirement. Two earlier docstrings got the lemmas backwards: `CFC.sq_sqrt` **does**
+exist (`CFC.sqrt a ^ 2 = a` for `0 ≤ a`, in a `sqrtDeprecated` section of
+`Mathlib/Analysis/Matrix/Order.lean`), and `Matrix.PosSemidef.det_sqrt` **is**
+stateable under `open scoped MatrixOrder` — the earlier `PartialOrder` synthesis
+failure was that missing scoped order instance, not a missing lemma. Honest
+remaining limits: the `α ≠ 1` side condition (a sibling task is attempting its
+removal; this tree's `RenyiDivergenceMeasure` is the `α ≠ 1` family), and no
+`ℂ`-scalar or direct spectral-route development — the proof is entirely via
+`CFC.sqrt` on `Matrix.PosDef`.
 
 **Negative control — delivered (PR #540).** The scalar result's `σ ≠ 0` is load-bearing
 (`gaussianRDP_integral` degenerates at `σ = 0`); the multivariate analogue is a
