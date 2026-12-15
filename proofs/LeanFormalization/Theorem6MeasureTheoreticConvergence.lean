@@ -774,4 +774,177 @@ theorem per_round_inequality_does_not_imply_gradient_rate :
 
 end ExpectationBridge
 
+/-!
+## The `ℝ` SGD one-step descent inequality: what smoothness actually gives
+
+`DescentStepReal` is stated with the coefficient `-η‖∇f(θ_t)‖²`. Smoothness does not yield
+that coefficient. The one-step expansion, with `y = x - η • g`, is
+
+`f (x - η • g) ≤ f x - η ⟪∇f x, g⟫ + (η²L/2)‖g‖²`,
+
+and at `g = ∇f x` the gradient coefficient is `-η(1 - ηL/2)`, not `-η`. At the largest
+admissible step `η = 1/L` the gradient term is only halved. Hence `DescentStepReal`, as
+stated, is false under the ambient hypotheses: the noise-free deterministic instance
+`f(x) = x²`, `θ₀ = 1`, `η = 1/L = 1/2`, `σ² = 0` is `2`-smooth, `2`-strongly convex and
+minimal at `0`, satisfies `η ≤ 1/L` and `σ² = 0`, and still fails at `t = 0`, since
+`f(θ₁) - f* = 0 > -1 = f(θ₀) - f* - η‖∇f(θ₀)‖² + (η²L/2)σ²`.
+
+What smoothness does give is the corrected step with `1 - ηL/2`; it telescopes to the
+standard rate `(1/T)∑‖∇f‖² ≤ 2D/(Tη) + ηLσ²`. The upper quadratic bound
+`∀ x y, f y ≤ f x + ⟪∇f x, y - x⟫ + (L/2)‖y - x‖²` is a separate hypothesis: the ambient
+`hsmooth` (`‖∇f x‖² ≤ 2L(f x - f*)`) is its Poljak–Rohde consequence, not its premise.
+-/
+
+section SGDOneStep
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+
+/-- **The one-step smoothness expansion (ℝ, Euclidean space).** -/
+theorem sgd_one_step_smoothness_expansion
+    (fval : E → ℝ) (grad : E → E) (L : ℝ)
+    (hsmooth_up : ∀ x y : E,
+      fval y ≤ fval x + inner (𝕜 := ℝ) (grad x) (y - x) + (L / 2) * ‖y - x‖ ^ 2)
+    (x y : E) (η : ℝ) :
+    fval (x - η • y) ≤ fval x - η * inner (𝕜 := ℝ) (grad x) y + (η ^ 2 * L / 2) * ‖y‖ ^ 2 := by
+  have h := hsmooth_up x (x - η • y)
+  have hsub : (x - η • y) - x = -η • y := by module
+  rw [hsub] at h
+  have hnorm : ‖(-η • y : E)‖ ^ 2 = η ^ 2 * ‖y‖ ^ 2 := by
+    rw [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
+    ring
+  have hinner : inner (𝕜 := ℝ) (grad x) (-η • y) = -η * inner (𝕜 := ℝ) (grad x) y := by
+    rw [inner_smul_right]
+  rw [hinner, hnorm] at h
+  linarith
+
+/-- **The deterministic gradient step with the coefficient smoothness gives.** -/
+theorem sgd_one_step_gradient_descent
+    (fval : E → ℝ) (grad : E → E) (L : ℝ)
+    (hsmooth_up : ∀ x y : E,
+      fval y ≤ fval x + inner (𝕜 := ℝ) (grad x) (y - x) + (L / 2) * ‖y - x‖ ^ 2)
+    (x : E) (η : ℝ) :
+    fval (x - η • grad x) ≤ fval x - η * (1 - η * L / 2) * ‖grad x‖ ^ 2 := by
+  have h := sgd_one_step_smoothness_expansion fval grad L hsmooth_up x (grad x) η
+  have hcross : inner (𝕜 := ℝ) (grad x) (grad x) = ‖grad x‖ ^ 2 := by
+    simp
+  rw [hcross] at h
+  have hcoef : -η * ‖grad x‖ ^ 2 + (η ^ 2 * L / 2) * ‖grad x‖ ^ 2 =
+      -η * (1 - η * L / 2) * ‖grad x‖ ^ 2 := by ring
+  nlinarith [h, hcoef]
+
+/-- **The precise obstruction: the coefficient `-η` is unattainable.**
+
+The deterministic quadratic `f(x) = x²`, `∇f(x) = 2x`, `θ* = 0`, `θ₀ = 1`, `η = 1/L = 1/2`,
+`σ² = 0` satisfies the smoothness (in the Poljak–Rohde form used by the ambient file),
+strong convexity, minimality, step-size and nonnegativity hypotheses of
+`descent_inequality_derived_ambient`, yet the `DescentStepReal` inequality at `t = 0` fails:
+`f(θ₁) - f* = 0` while `f(θ₀) - f* - η‖∇f(θ₀)‖² + (η²L/2)σ² = -1`. -/
+theorem descent_step_real_coefficient_gap :
+    (∀ x y : ℝ, y ^ 2 ≤ x ^ 2 + (2 * x) * (y - x) + (2 / 2) * (y - x) ^ 2) ∧
+    (∀ x : ℝ, x * (2 * x) ≥ (2 / 2) * x ^ 2 + (x ^ 2 - 0)) ∧
+    (∀ x : ℝ, 0 ≤ x ^ 2) ∧
+    (0 < (1 / 2 : ℝ) ∧ (1 / 2 : ℝ) ≤ 1 / (2 : ℝ)) ∧
+    (¬ ((1 - (1 / 2 : ℝ) * (2 * 1)) ^ 2 - 0 ≤
+        1 ^ 2 - 0 - (1 / 2 : ℝ) * (2 * 1) ^ 2 +
+          (((1 / 2 : ℝ) ^ 2 * (2 : ℝ)) / 2) * 0)) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro x y
+    have h : x ^ 2 + (2 * x) * (y - x) + (2 / 2) * (y - x) ^ 2 = y ^ 2 := by ring
+    rw [h]
+  · intro x
+    have h : (2 / 2) * x ^ 2 + (x ^ 2 - 0) = x * (2 * x) := by ring
+    rw [h]
+  · intro x
+    exact sq_nonneg x
+  · norm_num
+  · norm_num
+
+/-- **The gradient rate from the corrected one-step descent step.** -/
+theorem rate_from_corrected_descent_step
+    (fval : E → ℝ) (grad : E → E) (θ : ℕ → E) (θstar : E)
+    (η L σ2 : ℝ) (T : ℕ)
+    (hstep : ∀ t : ℕ,
+      fval (θ (t + 1)) - fval θstar ≤
+        (fval (θ t) - fval θstar) - η * (1 - η * L / 2) * ‖grad (θ t)‖ ^ 2 +
+          (η ^ 2 * L / 2) * σ2)
+    (hmin : ∀ x : E, fval θstar ≤ fval x)
+    (hT : 0 < T) (hη : 0 < η) (hL : 0 < L) (hηL : η * L ≤ 1) :
+    Finset.sum (Finset.range T) (fun t => ‖grad (θ t)‖ ^ 2) / (T : ℝ) ≤
+      2 * (fval (θ 0) - fval θstar) / ((T : ℝ) * η) + η * L * σ2 := by
+  have hstep' : ∀ t : ℕ,
+      (fval (θ (t + 1)) - fval θstar) - (fval (θ t) - fval θstar) ≤
+        -η * (1 - η * L / 2) * ‖grad (θ t)‖ ^ 2 + (η ^ 2 * L / 2) * σ2 := by
+    intro t
+    have := hstep t
+    linarith
+  have hsum : Finset.sum (Finset.range T)
+      (fun t => (fval (θ (t + 1)) - fval θstar) - (fval (θ t) - fval θstar)) ≤
+    Finset.sum (Finset.range T)
+      (fun t => -η * (1 - η * L / 2) * ‖grad (θ t)‖ ^ 2 + (η ^ 2 * L / 2) * σ2) :=
+    Finset.sum_le_sum (fun t _ => hstep' t)
+  rw [sum_range_sub_eq' (g := fun t => fval (θ t)) (c := fval θstar) T] at hsum
+  set S : ℝ := Finset.sum (Finset.range T) (fun t => ‖grad (θ t)‖ ^ 2) with hSdef
+  set X : ℝ := (fval (θ 0) - fval θstar) + (T : ℝ) * (η ^ 2 * L / 2) * σ2 with hXdef
+  have hR : Finset.sum (Finset.range T)
+      (fun t => -η * (1 - η * L / 2) * ‖grad (θ t)‖ ^ 2 + (η ^ 2 * L / 2) * σ2) =
+      -η * (1 - η * L / 2) * S + (T : ℝ) * (η ^ 2 * L / 2) * σ2 := by
+    rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+    simp [hSdef]
+    ring
+  have h1 : η * (1 - η * L / 2) * S ≤ X := by
+    have hTmin : 0 ≤ fval (θ T) - fval θstar := sub_nonneg.mpr (hmin (θ T))
+    rw [hR] at hsum
+    rw [show X = (fval (θ 0) - fval θstar) + (T : ℝ) * (η ^ 2 * L / 2) * σ2 by rw [hXdef]]
+    linarith
+  have hSnonneg : 0 ≤ S := by
+    rw [hSdef]
+    exact Finset.sum_nonneg (fun t _ => sq_nonneg _)
+  have hLnonneg : 0 ≤ L := le_of_lt hL
+  have hhalf : (1 : ℝ) / 2 ≤ 1 - η * L / 2 := by nlinarith [hηL, hLnonneg]
+  have hcoef_le : η / 2 ≤ η * (1 - η * L / 2) := by
+    have := mul_le_mul_of_nonneg_left hhalf (le_of_lt hη)
+    nlinarith
+  have h2 : (η / 2) * S ≤ X := by
+    nlinarith [h1, hcoef_le, hSnonneg]
+  have h3 : S ≤ (2 / η) * X := by
+    have hpos : 0 < η / 2 := by positivity
+    have h2' : S * (η / 2) ≤ X := by simpa [mul_comm] using h2
+    have h4 : S ≤ X / (η / 2) := (le_div_iff₀ hpos).mpr h2'
+    have hEq : X / (η / 2) = (2 / η) * X := by
+      field_simp [ne_of_gt hη]
+    rwa [hEq] at h4
+  rw [div_le_iff₀ (by exact_mod_cast hT)]
+  have hkey : (2 * (fval (θ 0) - fval θstar) / ((T : ℝ) * η) + η * L * σ2) * (T : ℝ) =
+      (2 / η) * X := by
+    rw [hXdef]
+    field_simp [ne_of_gt hT, ne_of_gt hη]
+  rw [hkey]
+  exact h3
+
+/-- **Unconditional deterministic gradient-descent rate.** Smoothness and minimality give the
+corrected one-step step, which telescopes to the gradient rate with the factor 2; no
+`DescentStepReal` premise is used. -/
+theorem rate_from_deterministic_smoothness
+    (fval : E → ℝ) (grad : E → E) (θ : ℕ → E) (θstar : E)
+    (η L : ℝ)
+    (hupdate : ∀ t : ℕ, θ (t + 1) = θ t - η • grad (θ t))
+    (hsmooth_up : ∀ x y : E,
+      fval y ≤ fval x + inner (𝕜 := ℝ) (grad x) (y - x) + (L / 2) * ‖y - x‖ ^ 2)
+    (hmin : ∀ x : E, fval θstar ≤ fval x)
+    (T : ℕ) (hT : 0 < T) (hη : 0 < η) (hL : 0 < L) (hηL : η * L ≤ 1) :
+    Finset.sum (Finset.range T) (fun t => ‖grad (θ t)‖ ^ 2) / (T : ℝ) ≤
+      2 * (fval (θ 0) - fval θstar) / ((T : ℝ) * η) := by
+  have hstep : ∀ t : ℕ,
+      fval (θ (t + 1)) - fval θstar ≤
+        (fval (θ t) - fval θstar) - η * (1 - η * L / 2) * ‖grad (θ t)‖ ^ 2 +
+          η ^ 2 * L / 2 * 0 := by
+      intro t
+      have h := sgd_one_step_gradient_descent fval grad L hsmooth_up (θ t) η
+      rw [hupdate t]
+      linarith
+  have hrate := rate_from_corrected_descent_step fval grad θ θstar η L 0 T hstep hmin hT hη hL hηL
+  simpa using hrate
+
+end SGDOneStep
+
 end LeanFormalization

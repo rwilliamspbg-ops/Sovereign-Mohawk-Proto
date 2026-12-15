@@ -1,7 +1,7 @@
 # Assurance Status
 
-> **Frozen 2026-12-04; formal-verification row amended 2026-12-13 (v1.3 toolchain-trust disclosure); assurance row amended 2026-12-15 (#537–#548).** Companion to [Claim Boundary v1](CLAIM_BOUNDARY_V1.md).
-> Basis: `main` at `8ef9e746d` (#548) plus the two documents in this PR. Every row is
+> **Frozen 2026-12-04; formal-verification row amended 2026-12-13 (v1.3 toolchain-trust disclosure); assurance row amended 2026-12-15 (#537–#549).** Companion to [Claim Boundary v1](CLAIM_BOUNDARY_V1.md).
+> Basis: `main` at `765c3ee4f` (#549) plus the document amendments in this PR. Every row is
 > a status, not a score. A row moves only when a named artifact is added or a
 > named engagement completes; CI green is not evidence of the row.
 
@@ -12,7 +12,7 @@ of the stated kind. **Not claimed** = the repository explicitly does not assert 
 ## Status as of 2026-12-15
 
 The table's dimension verdicts are unchanged. The entries below record what the
-merged items since the last revision established (#537–#548), and name precisely what is
+merged items since the last revision established (#537–#549), and name precisely what is
 still open:
 
 - **#537 — Groth16/q-SDH re-classified.** `docs/GROTH16_AGM_DEPENDENCY_ASSESSMENT.md`
@@ -147,6 +147,35 @@ still open:
   (`convergence_rate_uniform_real`), so the `ℚ` and `ℝ` rate theorems are the same
   statement. That is the `ℝ` → `ℚ` half of the P1.2 expectation bridge; it does not
   supply the telescoped inequality itself, so the full expectation bridge remains open.
+  `#print axioms` on the new declarations is standard-only; 0 `sorry`/admit.
+
+- **#549 — P1.2 expectation bridge: the ℝ per-round inequality telescoped to the distance rate.**
+  Adds to `Theorem6MeasureTheoreticConvergence.lean` (363 insertions, 0 deletions; imports
+  `DescentInequalityFull`, which is imported and not modified):
+  - `PerRoundInequality` / `PerRoundIntegral`: the ambient a.s. per-round inequality and its
+    expectation form, for all `t` simultaneously.
+  - `per_round_of_ambient`: the bridge (the ambient theorem applied per round, merged with
+    `ae_all_iff`); `perRoundIntegral_of_ae` integrates it (`SigmaFinite`, `IsProbabilityMeasure`,
+    integrability).
+  - `telescope_per_round_integral` (derived, not assumed):
+    `η·μsc·∑_{t<T} A t ≤ A0 − AT + T·η²·σ²`, and `mean_distance_rate`:
+    `(1/T)∑_{t<T} A t ≤ A0/(T·η·μsc) + η·σ²/μsc`; `expectation_bridge` states the full chain.
+  - `DescentStepReal` + `rate_from_descent_step`: the ℝ descent-step → gradient-norm rate at the
+    **averaged** gradient norm, `(1/T)∑_{t<T}‖∇f(θ_t)‖² ≤ (f(θ_0)−f*)/(Tη) + ηLσ²/2`,
+    with `DescentStepReal` still a premise (the ℚ `convergence_rate_uniform` still takes
+    `DescentLemmaHypothesis`).
+  - `per_round_inequality_does_not_imply_gradient_rate` (negative result): a deterministic
+    one-round ℝ witness (`f = 2x²`, `∇f = 4x`, `θ* = 0`, `θ_0 = 1`, `η = 1/4`,
+    `L = μsc = 4`, `σ² = 0`, `T = 1`) in which the per-round inequality holds with equality
+    and all of strong convexity, smoothness, minimality and the step-size condition hold with
+    equality, yet the rate bound fails (`8 < 16`). The missing premise is exactly
+    `DescentStepReal`, not algebra.
+  This narrows #548's caveat, which was true only for the ℝ distance-rate leg. Still open:
+  (a) **deriving `DescentStepReal`** from the ambient smoothness/convexity/variance hypotheses
+  (it is still assumed in `rate_from_descent_step`); (b) the **pointwise gradient-norm
+  expectation** `g2 = E‖∇f‖²` as opposed to the averaged gradient norm; (c) the **stochastic
+  `limsup` bound for `V_t`** (M-3). The `σ² > 0` biased case is unaffected and remains proved
+  (`biased_multikrum_convergence_ae`, general `sigmaAgg`).
   `#print axioms` on the new declarations is standard-only; 0 `sorry`/admit.
 
 ## Table

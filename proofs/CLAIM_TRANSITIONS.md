@@ -690,3 +690,22 @@ Route: translation via integral_comp_sub_right_volume (∫ f(x+mu) = ∫ f x), r
 Together with #546 this completes the first-moment pair (centred and shifted) and supplies the ingredient for a shifted-mean KL theorem. Verified: module build exit 0; #print axioms on the new declarations standard-only; 0 sorry/admit; 138 insertions / 0 deletions; CRLF preserved; all eight claim gates pass.
 
 - **PR:** #547
+
+### 2026-12-15 -- DescentStepReal is false; the corrected deterministic rate and the two-parameter limsup split (#550)
+
+Proved in Theorem6MeasureTheoreticConvergence.lean (+173/-0):
+- sgd_one_step_smoothness_expansion: the upper quadratic smoothness expansion f(x-eta.y) <= f(x) - eta<grad x,y> + (eta^2 L/2)||y||^2 (explicit hypothesis; the ambient hsmooth is its Poljak-Rohde consequence).
+- sgd_one_step_gradient_descent: at y = grad x, fval(x - eta.grad x) <= fval x - eta(1 - eta L/2)||grad x||^2 -- the correct coefficient is -eta(1 - eta L/2), NOT -eta.
+- descent_step_real_coefficient_gap: the refutation. f = x^2, grad = 2x, theta_0 = 1, eta = 1/L, sigma^2 = 0 satisfies every analytic ambient hypothesis (2-smooth Poljak-Rohde, 2-strongly convex, minimal at 0, eta <= 1/L, zero variance) but the t=0 DescentStepReal instance fails (f(theta_1)-f* = 0 > -1). So DescentStepReal as originally stated (coefficient -eta) is false and cannot be derived.
+- rate_from_corrected_descent_step: from the corrected step + minimality + 0<eta, 0<L, etaL<=1, (1/T)sum||grad f||^2 <= 2D/(T eta) + eta L sigma^2.
+- rate_from_deterministic_smoothness: unconditional deterministic GD rate from smoothness + minimality + update law alone; no DescentStepReal premise.
+
+Proved in BiasedConvergenceRadius.lean (+372/-5, deletions are header-comment bullets only), section BiasedLimsup: the documented two-parameter split is formalised -- biasRecursion_error_step, biasRecursion_crude_bound, biasRecursion_tail_bound, biasStep_prod_shift_tendsto_zero, biasRecursion_two_param_bound, biasRecursion_tendsto_radius_noise (Tendsto to 4beta^2/mu sc^2 for EVERY sigma^2 >= 0), biasRecursion_limsup_radius, biasRecursion_sub_radius_limsup_zero. This upgrades the old sigma^2 = 0 result to arbitrary variance; the old theorem is kept, not replaced.
+
+Proved in MultiKrumConvergenceBias.lean: biased_multikrum_limsup_ae (the explicit limsup form; note it is only the trivial implication of Tendsto V -> 0, so it is not the substantive gap).
+
+Remaining open P1.2/M-3: DERIVING DescentStepReal is impossible (it is false); the corrected-coefficient NOISY/conditional-expectation step is not formalized (needs measurability/integrability of fval o (theta - eta g) plus condExp/integral monotonicity plumbing); upper smoothness is a separate hypothesis; the stochastic NEIGHBOURHOOD limsup in the persistent-bias regime (sum eta_t beta_t^2 = infinity) is not proved, because supermartingale_convergence_ae bounds E[M_n] using sum b_t < infinity, which fails when the bias does not decay.
+
+Verified: library build exit 0; #print axioms standard-only on the new declarations; 0 sorry/admit; all eight claim gates pass.
+
+- **PR:** #550

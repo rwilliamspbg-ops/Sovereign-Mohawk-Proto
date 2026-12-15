@@ -31,13 +31,31 @@ This document is a working artifact, not a claim surface. It is not committed.
 >
 > Still open from this audit: the whole of §3.2 (cryptography: Groth16/AGM adoption and the
 > QAP encoding, the Ed25519 curve group law, the full random-oracle UF-CMA loss), §3.3
-> (measure-theoretic: the `ℝ` to `ℚ` expectation bridge behind `convergence_rate_uniform`, the
-> stochastic `limsup` for `V_t`); the `σ² > 0` case is not open —
+> (measure-theoretic: the gradient-rate identification behind `convergence_rate_uniform` —
+> #549 delivered the `ℝ` per-round → expectation → telescope → distance-rate bridge but not
+> the descent-step identification — the stochastic `limsup` for `V_t`); the `σ² > 0` case is not open —
 > `biased_descent_inequality` and `biased_multikrum_convergence_ae` carry general
 > `0 ≤ σ²` / `0 ≤ sigmaAgg` hypotheses — and the `P1.1` Gaussian KL pair was closed by #548 after this audit. §3.4 (the Float error-bounded
 > embedding), §3.5 X-1..X-5 (cross-language correspondence and the production DP/ZK paths),
 > and both `None` rows of Phase 6. The Phase 0 batch closes the claim-surface and
 > gate-integrity findings only; it proves no new theorem.
+
+>
+> **Status update (2026-12-15, PR #549; basis `main` @ `765c3ee4f`).** The P1.2
+> expectation bridge is now in `Theorem6MeasureTheoreticConvergence.lean` (363 insertions,
+> 0 deletions): `PerRoundInequality` / `PerRoundIntegral` (the ambient a.s. per-round
+> inequality and its expectation form, for all `t`), `per_round_of_ambient`,
+> `perRoundIntegral_of_ae`, the derived `telescope_per_round_integral`
+> (`ημsc·∑_{t<T} A t ≤ A0 − AT + T·η²·σ²`), `mean_distance_rate` and `expectation_bridge`.
+> `DescentStepReal` + `rate_from_descent_step` give the gradient-norm rate at the averaged
+> gradient norm, still with `DescentStepReal` as a premise. The negative result
+> `per_round_inequality_does_not_imply_gradient_rate` shows the per-round inequality — with
+> strong convexity, smoothness, minimality and step-size all holding with equality — does
+> **not** imply that rate; the missing premise is exactly `DescentStepReal`, not algebra.
+> Still open: deriving `DescentStepReal` from the ambient hypotheses, the pointwise
+> gradient-norm expectation `g2 = E‖∇f‖²` vs the averaged norm, and the stochastic `limsup`
+> for `V_t` (M-3). The `σ² > 0` biased case remains proved (`biased_multikrum_convergence_ae`,
+> general `sigmaAgg`).
 
 ---
 
@@ -387,7 +405,7 @@ the right scoping — but it means no theorem in the tree is about the *deployed
 
 Correction to two earlier docstrings, both of which were wrong: `CFC.sq_sqrt` **does** exist (`CFC.sqrt a ^ 2 = a` for `0 ≤ a`) -- it lives in a `sqrtDeprecated` section at `Mathlib/Analysis/Matrix/Order.lean:130-132`, which uses it to prove `inv_sqrt` -- and `Matrix.PosSemidef.det_sqrt` **is** stateable once `open scoped MatrixOrder` supplies the order instance; the earlier `failed to synthesize PartialOrder (Matrix ι ι ℝ)` was that missing scoped instance, not a missing lemma. So `S = (CFC.sqrt S)·(CFC.sqrt S)` is closed and the `S = B*B` hypothesis is no longer load-bearing. #548 then completed the shifted-mean side: `integral_mul_log_mul_div_shifted` (the shifted KL identity) and `gaussianRDPMeasureKL_of_posDef_shift` (the shifted `α = 1` theorem), both unconditional for `Matrix.PosDef S`. Remaining scope limits: the `α ≠ 1` side condition, which is necessary (#544) rather than a gap, and no `ℂ`-scalar or direct spectral-route development.
 
-**M-2 · The descent lemma is a hypothesis (row 30).** **[read]** Partly closed (PR #539). The one-step inequality is no longer consumed as a bare hypothesis: `Smooth f L` (the L-smoothness quadratic upper bound) and `smooth_one_step_bound` derive `f (x - η·deriv f x) ≤ f x - η·(deriv f x)² + (L/2)·η²·(deriv f x)²`, `descentStep_eq_shape_of_eq_sigma2_g2` shows the arithmetic step has that shape when `σ² = g²`, and `not_smooth_fourth_power` is the load-bearing negative control. What remains is the expectation bridge: the pointwise `ℝ` bound and the `ℚ` arithmetic `g²`/`σ²` are different layers, and `convergence_rate_uniform` still takes the arithmetic hypothesis, because joining them needs the expectation formalism this module does not have. #548 adds the `ℝ` → `ℚ` cast `convergence_rate_uniform_via_real`, which shows the `ℚ` rate is the cast of the `ℝ` one given the telescoped inequality (`TelescopedDescent`); it does not supply the inequality itself, so the full expectation bridge remains open.
+**M-2 · The descent lemma is a hypothesis (row 30).** **[read]** Partly closed (PR #539). The one-step inequality is no longer consumed as a bare hypothesis: `Smooth f L` (the L-smoothness quadratic upper bound) and `smooth_one_step_bound` derive `f (x - η·deriv f x) ≤ f x - η·(deriv f x)² + (L/2)·η²·(deriv f x)²`, `descentStep_eq_shape_of_eq_sigma2_g2` shows the arithmetic step has that shape when `σ² = g²`, and `not_smooth_fourth_power` is the load-bearing negative control. The pointwise `ℝ` bound and the `ℚ` arithmetic `g²`/`σ²` are different layers, and `convergence_rate_uniform` still takes the arithmetic hypothesis. #548 adds the `ℝ` → `ℚ` cast `convergence_rate_uniform_via_real`, which shows the `ℚ` rate is the cast of the `ℝ` one given the telescoped inequality (`TelescopedDescent`); it does not supply the inequality itself. #549 supplies the expectation bridge itself: `PerRoundInequality` / `PerRoundIntegral` (the ambient a.s. per-round inequality and its expectation form, for all `t`), `per_round_of_ambient` (the bridge), `perRoundIntegral_of_ae` (integration), `telescope_per_round_integral` (derived, not assumed: `ημsc·∑_{t<T} A t ≤ A0 − AT + T·η²·σ²`) and `mean_distance_rate` (`(1/T)∑_{t<T} A t ≤ A0/(Tημsc) + ησ²/μsc`), with `expectation_bridge` stating the full chain; and `DescentStepReal` + `rate_from_descent_step` give the gradient-norm rate at the averaged gradient norm, (`(1/T)∑_{t<T}‖∇f(θ_t)‖² ≤ (f(θ_0)−f*)/(Tη) + ηLσ²/2`), still with `DescentStepReal` as a premise. The negative result `per_round_inequality_does_not_imply_gradient_rate` shows the per-round inequality does not imply that rate: in a deterministic one-round ℝ witness (`f = 2x²`, `∇f = 4x`, `θ* = 0`, `θ_0 = 1`, `η = 1/4`, `L = μsc = 4`, `σ² = 0`, `T = 1`) the per-round inequality holds with equality and all of strong convexity, smoothness, minimality and the step-size condition hold with equality, yet the rate bound gives `8 < 16` — the missing premise is exactly `DescentStepReal`, not algebra. Remaining open: (a) deriving `DescentStepReal` from the ambient smoothness/convexity/variance hypotheses (it is still assumed in `rate_from_descent_step`, and `convergence_rate_uniform` still takes `DescentLemmaHypothesis`); (b) the pointwise gradient-norm expectation `g2 = E‖∇f‖²` as opposed to the averaged gradient norm; (c) the stochastic `limsup` bound for `V_t` (M-3, where `σ² > 0` remains proved).
 
 **M-3 · Biased convergence: the residual radius is now quantified (row 43).** **[read]** With
 `∑ η_t β_t² < ∞` convergence to zero is proved; a *constant* nonzero bias makes the sum
@@ -773,7 +791,7 @@ precondition for everything else being trustworthy.
 | P1.1 | Correlated multivariate Gaussian RDP (M-1, MAJOR_WIN A.3 item 1 + packaging). | Define `mvGaussianDensity μ Σ x` with `Matrix.PosDef Σ` as an explicit hypothesis (not opaque); factor `Σ = B * B` via the continuous functional calculus (`Matrix.PosSemidef.det_sqrt` gives `(CFC.sqrt A).det = RCLike.sqrt A.det`; `CFC.exists_sqrt_of_isSelfAdjoint_of_quasispectrumRestricts` supplies existence). **Correction (2026-12-14, superseded by #543):** the roadmap originally cited `CFC.sqrt_mul_sqrt_self` and `Matrix.PosDef.sqrt`; those do not exist in this Mathlib (v4.30.0-rc2), but `CFC.sq_sqrt` (`CFC.sqrt a ^ 2 = a` for `0 ≤ a`) does -- it sits in a `sqrtDeprecated` section at `Mathlib/Analysis/Matrix/Order.lean:130-132`, which uses it to prove `inv_sqrt` -- and `Matrix.PosSemidef.det_sqrt` is stateable once `open scoped MatrixOrder` is opened. With `CFC.sq_sqrt`, `S = (CFC.sqrt S)·(CFC.sqrt S)` is closed for arbitrary `Matrix.PosDef S`, so that instantiation is no longer the open part (see #543). Prove `∫ exp(-½ ∑ᵢ((B *ᵥ x)ᵢ)²) dx = (2π)^(n/2)/|det B|` (row 44 already does this) and compose to `D_α = (α/2)·μᵀΣ⁻¹μ`. **Delivered (#540–#546):** `mvGaussianDensity` with the explicit `Matrix.PosDef` hypothesis and the `B*B` forms (#540), the shifted-mean diagonal recovery `gaussianRDPMeasure_diagonal_recovered` (#541), the correlated identity `gaussianRDPMeasure_correlated_of_mul_mul` / `_correlated_mulMul` (#542), the arbitrary-`Matrix.PosDef S` instantiation via `B := CFC.sqrt S` and `CFC.sq_sqrt` (#543), plus -- #545 -- the KL wrapper `renyiDivergenceMeasureKL`, the centred mean-zero integral `integral_dotProduct_mul_mvGaussianDensity` (proved by the `x ↦ -x` symmetry, no `Integrable` hypothesis), the pointwise log-ratio `log_div_mvGaussianDensityWithMean` and `dotProduct_mulVec_transpose` are all in. **Proved (#546):** the `α = 1` KL identity and hence the unconditional `α = 1` theorem `gaussianRDPMeasureKL_of_posDef`, the previously missing `Integrable` lemma being supplied by `integrable_gaussian_mul_lin_isotropic` / `integrable_mvGaussianDensity_mul_lin` (the latter via the `x ↦ (CFC.sqrt S)⁻¹ x` change of variables), with `integral_mul_log_mul_div_centred` giving `renyiDivergenceMeasureKL (N(0,S)) (N(mu,S)) 1 volume = 1/2·(mu ⬝ᵥ S⁻¹ *ᵥ mu)`. The shifted-mean variant `∫ x, N(mu,S)(x) * x dx = mu` is proved by #547
 (`integral_mul_mvGaussianDensityWithMean`, via the translation and the centred
 mean-zero lemma). **#548:** the shifted-mean KL identity `integral_mul_log_mul_div_shifted` (`∫ x, N(mu,S)(x) * log (N(mu,S)(x) / N(0,S)(x)) dx = 1/2·(mu ⬝ᵥ S⁻¹ *ᵥ mu)`), its negated log-ratio `log_div_mvGaussianDensityWithMean_neg`, the shifted-density integrability lemmas (`integrable_mvGaussianDensityWithMean`, `_mul_lin`), and the unconditional KL-aware shifted `α = 1` theorem `gaussianRDPMeasureKL_of_posDef_shift`. | `#print axioms` standard-only; a negative control at singular `Σ`; the diagonal case recovered as a specialisation of the general theorem. |
-| P1.2 | Derive the descent lemma (M-2) from smoothness + convexity instead of hypothesising it. **(Mostly done, #539):** `Smooth`, `smooth_one_step_bound`, `smooth_descentStep_form`, `descentStep_eq_shape_of_eq_sigma2_g2` and the `not_smooth_fourth_power` negative control are in `Theorem6MeasureTheoreticConvergence.lean`; the expectation bridge between the pointwise `ℝ` bound and the `ℚ` arithmetic `g2` is the remaining piece. #548 adds the cast `convergence_rate_uniform_via_real`, which shows the `ℚ` rate bound is the cast of the `ℝ` one given the telescoped inequality (`TelescopedDescent`); it does not supply the inequality itself, so the full expectation bridge remains open. | Replace the hypothesis with `SmoothLipschitz f L` + `ConvexOn ℝ univ f` + the variance bound; prove the one-step bound by the standard `f(y) ≤ f(x) + ⟨∇f x, y-x⟩ + (L/2)‖y-x‖²` expansion. | `convergence_rate_uniform` no longer takes the descent lemma; a machine-checked witness where dropping the smoothness bound breaks the conclusion. |
+| P1.2 | Derive the descent lemma (M-2) from smoothness + convexity instead of hypothesising it. **(Mostly done, #539):** `Smooth`, `smooth_one_step_bound`, `smooth_descentStep_form`, `descentStep_eq_shape_of_eq_sigma2_g2` and the `not_smooth_fourth_power` negative control are in `Theorem6MeasureTheoreticConvergence.lean`; the expectation bridge between the pointwise `ℝ` bound and the `ℚ` arithmetic `g2` was the remaining piece until #549. #548 adds the cast `convergence_rate_uniform_via_real`, which shows the `ℚ` rate bound is the cast of the `ℝ` one given the telescoped inequality (`TelescopedDescent`); it does not supply the inequality itself. #549 supplies the expectation bridge itself: `PerRoundInequality` / `PerRoundIntegral` (the ambient a.s. per-round inequality and its expectation form, for all `t`), `per_round_of_ambient`, `perRoundIntegral_of_ae`, the derived `telescope_per_round_integral` (`ημsc·∑_{t<T} A t ≤ A0 − AT + T·η²·σ²`), `mean_distance_rate` and `expectation_bridge`; `DescentStepReal` + `rate_from_descent_step` give the gradient-norm rate at the averaged gradient norm, still with `DescentStepReal` as a premise. The negative result `per_round_inequality_does_not_imply_gradient_rate` shows the per-round inequality does not imply it (`8 < 16` on a deterministic one-round ℝ witness with all structural hypotheses holding with equality), so the missing premise is exactly `DescentStepReal`, not algebra. | Replace the hypothesis with `SmoothLipschitz f L` + `ConvexOn ℝ univ f` + the variance bound; prove the one-step bound by the standard `f(y) ≤ f(x) + ⟨∇f x, y-x⟩ + (L/2)‖y-x‖²` expansion. | `rate_from_descent_step` takes `DescentStepReal` as a premise (not yet discharged), and the ℚ `convergence_rate_uniform` still takes `DescentLemmaHypothesis`; a machine-checked witness where dropping the smoothness bound breaks the conclusion (`not_smooth_fourth_power`, `per_round_inequality_does_not_imply_gradient_rate`). |
 | P1.3 | Quantify the biased-convergence radius or prove divergence for constant bias (M-3). **Done, #536.** | Either `∃ r, V_t → r` with `r ≤ (2β²)/(μsc²)` or the negative result; state which. | The theorem's conclusion names the radius; the constant-bias case is either bounded or refuted, not merely "unquantified". |
 | P1.4 | Quorum-threshold (c-out-of-r) liveness (M-5). **Done, #535.** | `PMF.binomial` tail sum over `Finset.Icc c r`, using `PMF.binomial_apply`; prove monotonicity in `r`. | The c-out-of-r probability is proved, not just the all-fail case; `chernoff_bound_eq_binomial_zero_prob` becomes a corollary. |
 | P1.5 | Hypergeometric committee model (M-4, §4.6). | Cardinality-ratio formulation over `Finset.powersetCard`; union bound over committees. | The tail is proved; a machine-checked witness where the i.i.d. model's bound is below the without-replacement probability. |
@@ -782,10 +800,14 @@ Risk: P1.1 is the only item with a genuine search cost, but the shape of it chan
 with #543/#545/#546/#547/#548 -- the density, normalisation and correlated cases are delivered,
 the missing Mathlib integrability lemma (Gaussian times a linear form) was supplied by
 #546, the `α = 1` side is closed, the shifted first moments are #547 and the shifted-mean
-KL identity and shifted `α = 1` theorem are #548, so P1.1 is complete. P1.2's expectation
-bridge remains open: the `ℚ` theorem, the `ℝ` analogue and the `ℝ` → `ℚ` cast
-(`convergence_rate_uniform_via_real`) are all in, but the measure-theoretic per-round
-inequality has not been telescoped to the rate. P1.2 is routine convex analysis.
+KL identity and shifted `α = 1` theorem are #548, so P1.1 is complete. P1.2's
+expectation bridge is now in (#549): the `ℚ` theorem, the `ℝ` analogue, the `ℝ` → `ℚ`
+cast (`convergence_rate_uniform_via_real`), the ambient per-round inequality, its
+expectation form, the derived telescope and the mean-distance rate are all delivered.
+What remains is not the telescoping but the identification: deriving `DescentStepReal`
+from the ambient smoothness/convexity/variance hypotheses, and the pointwise
+gradient-norm expectation `g2 = E‖∇f‖²` against the averaged gradient norm. P1.2 is
+routine convex analysis.
 
 ### Phase 2 — Ed25519 curve group law (6–10 weeks)
 
@@ -856,10 +878,9 @@ Phase 0/4 artifacts rather than hand-maintained.
 3. **`test: make the RFC 8032 Ed25519 vectors a real, failing gate`** — P0.5. Eight matrix
    rows depend on it and today it cannot fail.
 4. **`ci: reject out-of-taxonomy matrix statuses`** — P0.7 + P0.8.
-5. **`lean: derive the descent inequality from smoothness and convexity`** — P1.2, which
-   removes an explicit hypothesis from four convergence rows at once and closes the
-   remaining bridge from the pointwise `ℝ` bound to the `ℚ` rate (the `#548` cast is not
-   the telescoping itself).
+5. **`lean: derive `DescentStepReal` from smoothness + convexity`** — P1.2, which discharges
+   the last premise in `rate_from_descent_step` and lets the ℚ record be instantiated
+   (the `#548` cast and the `#549` telescope are not the identification itself).
 
 Then P4.3 (trace-semantics conformance) as the first cross-language upgrade, because the
 validator infrastructure already exists.

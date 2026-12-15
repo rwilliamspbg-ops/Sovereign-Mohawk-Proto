@@ -402,13 +402,15 @@ condition. The soundness direction is Groth16 knowledge soundness: **stated as a
 explicit assumption, not claimed unconditionally** (see below and matrix row 22,
 #538).
 
-### What #537–#548 changed (Groth16 AGM, P1.2 descent, multivariate Gaussian)
+### What #537–#549 changed (Groth16 AGM, P1.2 descent, multivariate Gaussian)
 
 As of 2026-12-15. Merged items since the last revision: #537/#538 (AGM structure,
 rows 21/22/49), #539 (descent, row 30), #540–#547 (P1.1 and its shifted first moments,
 row 44) and #548 (shifted-mean KL identity, shifted `α = 1` theorem, and the `ℝ` → `ℚ`
-rate cast, row 44 and row 30). The matrix
-remains authoritative; its Notes column is append-only history, so read the status cell
+rate cast, row 44 and row 30). #549 adds the P1.2 expectation bridge (row 30): the ambient
+per-round inequality telescoped to the ℝ distance rate, with `DescentStepReal` still a
+premise and a negative result showing what the per-round inequality alone does not imply.
+The matrix remains authoritative; its Notes column is append-only history, so read the status cell
 and search the notes for the dated update rather than treating the first text as final.
 
 **Groth16 knowledge soundness — stated, not assumed silently (rows 21/22/49; #537, #538).**
@@ -447,14 +449,34 @@ smoothness is load-bearing) are in
 `proofs/LeanFormalization/Theorem6MeasureTheoreticConvergence.lean`. The one-step
 bound is now derived at each layer's own level rather than assumed wholesale.
 
-Still open: bridging the pointwise `ℝ` bound to the expectation-valued `g2` of the
-`ℚ` arithmetic model needs the expectation formalism, so `convergence_rate_uniform`
-still takes the arithmetic `DescentLemmaHypothesis`. #548 adds the cast
-`convergence_rate_uniform_via_real`, which shows the `ℚ` rate bound is the cast of
+#549 adds the expectation bridge itself. `PerRoundInequality` / `PerRoundIntegral`
+state the ambient a.s. per-round inequality and its expectation form for all `t`;
+`per_round_of_ambient` bridges them (`descent_inequality_derived_ambient` applied per
+round, merged with `ae_all_iff`), `perRoundIntegral_of_ae` integrates it, and
+`telescope_per_round_integral` derives `η·μsc·∑_{t<T} A t ≤ A0 − AT + T·η²·σ²`
+(not assumed), giving `mean_distance_rate`
+`(1/T)∑_{t<T} A t ≤ A0/(T·η·μsc) + η·σ²/μsc`; `expectation_bridge` states the whole
+chain with its full hypothesis bundle.
+
+`DescentStepReal` + `rate_from_descent_step` give the gradient-norm rate at the
+**averaged** gradient norm, `(1/T)∑_{t<T}‖∇f(θ_t)‖² ≤ (f(θ_0)−f*)/(Tη) + ηLσ²/2`,
+still with `DescentStepReal` as a premise. The negative result
+`per_round_inequality_does_not_imply_gradient_rate` shows the per-round inequality
+alone does not imply it: with `f = 2x²`, `∇f = 4x`, `θ* = 0`, `θ_0 = 1`,
+`η = 1/4`, `L = μsc = 4`, `σ² = 0`, `T = 1`, the per-round inequality holds with
+equality and all four structural hypotheses hold with equality, yet the rate bound
+gives `8 < 16`. The missing premise is exactly `DescentStepReal`, not algebra.
+
+Still open: deriving `DescentStepReal` from the ambient smoothness/convexity/variance
+hypotheses (it is still assumed in `rate_from_descent_step`, and
+`convergence_rate_uniform` still takes the arithmetic `DescentLemmaHypothesis`); the
+pointwise gradient-norm expectation `g2 = E‖∇f‖²` as opposed to the averaged gradient
+norm; and the stochastic `limsup` bound for `V_t` (M-3; the `σ² > 0` biased case
+itself remains proved via general `sigmaAgg` in `biased_multikrum_convergence_ae`).
+#548's cast `convergence_rate_uniform_via_real` shows the `ℚ` rate bound is the cast of
 the `ℝ` one given the telescoped inequality (`TelescopedDescent`); it does not supply
-that inequality, so the full expectation bridge remains open. The row's status is an
-expectation-shaped rational model, not measure-theoretic machinery — the name does
-not imply a measure space.
+that inequality. The row's status is an expectation-shaped rational model, not
+measure-theoretic machinery — the name does not imply a measure space.
 
 **Multivariate Gaussian density and the diagonal RDP recovery (row 44; #540, #541).**
 `proofs/LeanFormalization/RenyiDivergenceMultivariateCovariance.lean` now carries the
@@ -512,7 +534,7 @@ is necessary (#544), not a gap to close.
 Where to look: matrix rows 21/22/30/44/49 (their Notes columns carry the dated
 updates), `docs/FORMAL_CLAIM_BOUNDARY.md` (generated from the 50-row matrix),
 `docs/EXTERNAL_AUDIT_SCOPE.md` §6, `docs/MAJOR_WIN_PLAN.md` A.3, and
-`docs/AUDIT_ASSURANCE_STATUS.md` (amended 2026-12-15 for #537–#548).
+`docs/AUDIT_ASSURANCE_STATUS.md` (amended 2026-12-15 for #537–#549).
 
 ### One-command rebuild
 
