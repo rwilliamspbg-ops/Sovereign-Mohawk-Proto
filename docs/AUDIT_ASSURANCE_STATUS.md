@@ -1,7 +1,7 @@
 # Assurance Status
 
-> **Frozen 2026-12-04; formal-verification row amended 2026-12-13 (v1.3 toolchain-trust disclosure); assurance row amended 2026-12-14 (#537–#546).** Companion to [Claim Boundary v1](CLAIM_BOUNDARY_V1.md).
-> Basis: `main` at `b6560ea00` plus the two documents in this PR. Every row is
+> **Frozen 2026-12-04; formal-verification row amended 2026-12-13 (v1.3 toolchain-trust disclosure); assurance row amended 2026-12-15 (#537–#548).** Companion to [Claim Boundary v1](CLAIM_BOUNDARY_V1.md).
+> Basis: `main` at `8ef9e746d` (#548) plus the two documents in this PR. Every row is
 > a status, not a score. A row moves only when a named artifact is added or a
 > named engagement completes; CI green is not evidence of the row.
 
@@ -9,10 +9,10 @@
 some evidence exists but does not cover the stated scope. **None** = no evidence
 of the stated kind. **Not claimed** = the repository explicitly does not assert it.
 
-## Status as of 2026-12-14
+## Status as of 2026-12-15
 
 The table's dimension verdicts are unchanged. The entries below record what the
-merged items since the last revision established (#537–#546), and name precisely what is
+merged items since the last revision established (#537–#548), and name precisely what is
 still open:
 
 - **#537 — Groth16/q-SDH re-classified.** `docs/GROTH16_AGM_DEPENDENCY_ASSESSMENT.md`
@@ -122,9 +122,32 @@ still open:
   `x ↦ (CFC.sqrt S)⁻¹ x` change of variables), plus `integrable_mvGaussianDensity` for
   the density itself; `integral_mul_log_mul_div_centred` then splits the log-ratio into
   linear and constant parts. The shifted-mean variant `∫ x, N(mu,S)(x) * x dx = mu`
-  still needs a translation change of variables on top of the same lemma. The `α ≠ 1`
+  was supplied by #547 (the same translation change of variables on top of the same lemma),
+  and #548 supplied the shifted-mean KL identity. The `α ≠ 1`
   case is unaffected: its side condition is necessary (#544), not a gap to close.
   `#print axioms` on the five new declarations is standard-only; 0 `sorry`/admit.
+
+- **#548 — P1.1 complete: the shifted-mean KL identity and the `ℝ` → `ℚ` rate cast.**
+  Adds to `RenyiDivergenceMultivariateCovariance.lean` (177 insertions, 0 deletions; no
+  existing theorem modified):
+  - `log_div_mvGaussianDensityWithMean_neg`: `log (N(mu,S)(x) / N(0,S)(x)) = 1/2 · ((x ⬝ᵥ S⁻¹ *ᵥ mu) + (mu ⬝ᵥ S⁻¹ *ᵥ x) - (mu ⬝ᵥ S⁻¹ *ᵥ mu))` — the negated form of #545's log-ratio, so the two linear terms stay distinct and no symmetry of `S⁻¹` is used.
+  - `integrable_mvGaussianDensityWithMean` and `integrable_mvGaussianDensityWithMean_mul_lin`: integrability of the shifted density and of density times a linear form, via the measure-preserving translation `x → x - mu`.
+  - `integral_mul_log_mul_div_shifted`: the shifted KL identity
+    `∫ x, N(mu,S)(x) * log (N(mu,S)(x) / N(0,S)(x)) dx = 1/2 · (mu ⬝ᵥ S⁻¹ *ᵥ mu)`,
+    using the negated log-ratio, #547's shifted first-moment lemma
+    (`integral_mul_mvGaussianDensityWithMean`) and normalization.
+  - `gaussianRDPMeasureKL_of_posDef_shift`: the KL-aware shifted `α = 1` theorem,
+    unconditional (no `alpha` hypothesis).
+  With #546 (centred KL), #547 (shifted first moments) and #548 (this identity) the
+  Gaussian KL pair is complete in both directions: centred vs shifted at order 1,
+  each unconditional for arbitrary `Matrix.PosDef S`.
+  Also adds `convergence_rate_uniform_via_real` in
+  `Theorem6MeasureTheoreticConvergence.lean`: given the telescoped inequality
+  (`TelescopedDescent`), the `ℚ` rate bound is the cast of the `ℝ` one
+  (`convergence_rate_uniform_real`), so the `ℚ` and `ℝ` rate theorems are the same
+  statement. That is the `ℝ` → `ℚ` half of the P1.2 expectation bridge; it does not
+  supply the telescoped inequality itself, so the full expectation bridge remains open.
+  `#print axioms` on the new declarations is standard-only; 0 `sorry`/admit.
 
 ## Table
 

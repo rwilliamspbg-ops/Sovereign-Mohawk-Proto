@@ -402,10 +402,12 @@ condition. The soundness direction is Groth16 knowledge soundness: **stated as a
 explicit assumption, not claimed unconditionally** (see below and matrix row 22,
 #538).
 
-### What #537–#546 changed (Groth16 AGM, P1.2 descent, multivariate Gaussian)
+### What #537–#548 changed (Groth16 AGM, P1.2 descent, multivariate Gaussian)
 
-As of 2026-12-14. Merged items since the last revision: #537/#538 (AGM structure,
-rows 21/22/49), #539 (descent, row 30), and #540–#546 (P1.1, row 44). The matrix
+As of 2026-12-15. Merged items since the last revision: #537/#538 (AGM structure,
+rows 21/22/49), #539 (descent, row 30), #540–#547 (P1.1 and its shifted first moments,
+row 44) and #548 (shifted-mean KL identity, shifted `α = 1` theorem, and the `ℝ` → `ℚ`
+rate cast, row 44 and row 30). The matrix
 remains authoritative; its Notes column is append-only history, so read the status cell
 and search the notes for the dated update rather than treating the first text as final.
 
@@ -447,7 +449,10 @@ bound is now derived at each layer's own level rather than assumed wholesale.
 
 Still open: bridging the pointwise `ℝ` bound to the expectation-valued `g2` of the
 `ℚ` arithmetic model needs the expectation formalism, so `convergence_rate_uniform`
-still takes the arithmetic `DescentLemmaHypothesis`. The row's status is an
+still takes the arithmetic `DescentLemmaHypothesis`. #548 adds the cast
+`convergence_rate_uniform_via_real`, which shows the `ℚ` rate bound is the cast of
+the `ℝ` one given the telescoped inequality (`TelescopedDescent`); it does not supply
+that inequality, so the full expectation bridge remains open. The row's status is an
 expectation-shaped rational model, not measure-theoretic machinery — the name does
 not imply a measure space.
 
@@ -495,13 +500,19 @@ supplied: `integrable_gaussian_mul_lin_isotropic` and
 `integrable_mvGaussianDensity_mul_lin` (the latter via the `x ↦ (CFC.sqrt S)⁻¹ x`
 change of variables), plus `integrable_mvGaussianDensity`. The proof splits the
 log-ratio into linear and constant parts. The shifted-mean variant is proved by #547
-(`integral_mul_mvGaussianDensityWithMean`). The `α ≠ 1` side condition
+(`integral_mul_mvGaussianDensityWithMean`). #548 then proved the shifted-mean KL identity
+(`integral_mul_log_mul_div_shifted`,
+`∫ x, N(mu,S)(x) * log (N(mu,S)(x) / N(0,S)(x)) dx = 1/2 · (mu ⬝ᵥ S⁻¹ *ᵥ mu)`) via its
+negated log-ratio `log_div_mvGaussianDensityWithMean_neg` and the shifted integrability
+lemmas, and the unconditional KL-aware shifted `α = 1` theorem
+`gaussianRDPMeasureKL_of_posDef_shift`. With #546, #547 and #548 the Gaussian KL pair is
+closed in both directions, each unconditional for arbitrary `Matrix.PosDef S`. The `α ≠ 1` side condition
 is necessary (#544), not a gap to close.
 
 Where to look: matrix rows 21/22/30/44/49 (their Notes columns carry the dated
 updates), `docs/FORMAL_CLAIM_BOUNDARY.md` (generated from the 50-row matrix),
 `docs/EXTERNAL_AUDIT_SCOPE.md` §6, `docs/MAJOR_WIN_PLAN.md` A.3, and
-`docs/AUDIT_ASSURANCE_STATUS.md` (amended 2026-12-14 for #537–#546).
+`docs/AUDIT_ASSURANCE_STATUS.md` (amended 2026-12-15 for #537–#548).
 
 ### One-command rebuild
 
