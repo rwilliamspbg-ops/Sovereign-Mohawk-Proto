@@ -1,7 +1,7 @@
 # Assurance Status
 
-> **Frozen 2026-12-04; formal-verification row amended 2026-12-13 (v1.3 toolchain-trust disclosure); assurance row amended 2026-12-15 (#537–#550).** Companion to [Claim Boundary v1](CLAIM_BOUNDARY_V1.md).
-> Basis: `main` at `5b0b72801` (#550) plus the document amendments in this PR. Every row is
+> **Frozen 2026-12-04; formal-verification row amended 2026-12-13 (v1.3 toolchain-trust disclosure); assurance row amended 2026-12-15 (#537–#551).** Companion to [Claim Boundary v1](CLAIM_BOUNDARY_V1.md).
+> Basis: `main` at `5b0b72801` (#550) plus branch `feat/weighted-avg-limsup` @ `4ced5b8ec` (#551, not yet merged) and the document amendments in this PR. Every row is
 > a status, not a score. A row moves only when a named artifact is added or a
 > named engagement completes; CI green is not evidence of the row.
 
@@ -12,7 +12,7 @@ of the stated kind. **Not claimed** = the repository explicitly does not assert 
 ## Status as of 2026-12-15
 
 The table's dimension verdicts are unchanged. The entries below record what the
-merged items since the last revision established (#537–#549), and name precisely what is
+merged items since the last revision established (#537–#551), and name precisely what is
 still open:
 
 - **#537 — Groth16/q-SDH re-classified.** `docs/GROTH16_AGM_DEPENDENCY_ASSESSMENT.md`
@@ -206,7 +206,7 @@ still open:
     the capstone — but only the trivial implication of `V_t → 0` a.s., and it still assumes
     `Summable (fun t => diminishingStep c t₀ t * β t ^ 2)`, so it does **not** cover the
     persistent-bias regime (`∑ η_t β_t² = ∞`).
-    Still open, restated as (i)–(iv): (i) the noisy corrected-coefficient one-step step with the
+    Still open, restated as (i)–(iv) (with (v) added by #551 below): (i) the noisy corrected-coefficient one-step step with the
     variance term is **not** formalised (it needs measurability/integrability of `fval (θ - η•g)`
     plus `condExp`/integral-monotonicity plumbing); (ii) the **pointwise gradient-norm expectation**
     `g2 = E‖∇f‖²` vs the averaged gradient norm; (iii) the **stochastic neighbourhood `limsup`**
@@ -216,6 +216,9 @@ still open:
     `σ² = 0` result, but the *stochastic* neighbourhood limsup is still not proved. `σ² > 0`
     remains proved (`biased_multikrum_convergence_ae`, general `sigmaAgg`).
     `#print axioms` on the new declarations is standard-only; 0 `sorry`/admit.
+
+  - **#551 — P1.2 / M-3: the Toeplitz weighted-average theorem and the centered-variance pair.** Adds to `StochasticNeighbourhoodLimsup.lean`: `weightedAvg_tendsto`, a real Toeplitz theorem (`0 ≤ a u ≤ 1`, `incrSum D → L`, and the full tail family `∀ U, prodFrom a (U+1) t → 0` give `corrSum a D → L`), proved by a complete ε/3 argument; `corrSum_tendsto_of_weightedAvg`, now **unconditional** (body = `weightedAvg_tendsto`), with the previous `hAvg`-taking form kept verbatim as `corrSum_tendsto_of_weightedAvg_avg`; and `recursion_bound`, the pathwise induction `Z_t ≤ noiseSum a D t + prodFrom a 0 t * Z_0` from `V_{t+1} ≤ (1 - a t) * V_t + b_t + D_t` and `u_{t+1} = (1 - a t) * u_t + b_t`. Adds to `Theorem6MeasureTheoreticConvergence.lean`, section `CenteredVariance`: `condExp_centered_sq_id` (the cross-term identity for a fixed `v`, from `‖x - v‖² = ‖x‖² - 2⟨v, x⟩ + ‖v‖²` plus the `condExp` linearity/pull-out lemmas; needs `Integrable g`, `Integrable ‖g‖²`, `IsFiniteMeasure μ`) and `noisy_sgd_centered_variance_le` (`condExp ‖g - v‖² ≤ σ²` from `hunbias_v` + `hvar_v`, fixed `v`).
+    This refines item (iii) of the #550 restatement rather than reopening it: the deterministic half of the limsup assembly is now in, so (iii) reduces to the stochastic layer plus `hM_conv` (a.s. convergence of `M_t = ∑_{s<t} D_s`), which is **not** derivable from the conditional-expectation bound alone (the supermartingale route needs `∑ b_t < ∞`; positive-part contraction needs `∑ D⁺`, diverging since `∑ η_t = ∞`). Note `weightedAvg_tendsto` takes the stronger `∀ U` tail family, not just `Q_{1,t} → 0`. A new (v) is also open: the θ-indexed centered-variance form with centering `grad (θ ω)` does not typecheck inside `filter_upwards` because Mathlib's a.e. lemmas produce null sets depending on `v` — a Mathlib API uniformity limitation, not a mathematical gap; the fixed-`v` theorem is the substantive result. No row is upgraded: the stochastic limsup remains not proved and the #550 items (i)–(iv) stand.
 
 ## Table
 

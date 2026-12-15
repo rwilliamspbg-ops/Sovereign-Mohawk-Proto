@@ -1154,4 +1154,149 @@ theorem noisy_sgd_one_step_descent_pointwise
   exact h1
 end NoisyOneStep
 
+/-!
+## The centered variance form (fixed centering)
+
+The noisy one-step descent above consumes the *uncentered* second-moment bound
+`condExp ‖g‖² ≤ ‖grad f(θ)‖² + σ²`.  The standard "centered variance" form,
+`condExp ‖g - grad f(θ)‖² ≤ σ²`, is the same estimate with the cross term removed
+by conditional unbiasedness.  The algebraic identity behind it is
+
+    condExp ‖g - v‖² = condExp ‖g‖² - 2⟨v, condExp g⟩ + ‖v‖²,
+
+and with `condExp g = v` the cross term collapses to `2‖v‖²`, giving
+`condExp ‖g - v‖² = condExp ‖g‖² - ‖v‖² ≤ σ²`.
+
+The hypotheses below are the ones the identity actually needs:
+
+* `hg_int` / `hsecond_int` -- integrability of `g` and of `‖g‖²` (the latter is what
+  `condExp_add`/`condExp_sub` and the pull-out of the inner product require);
+* `hfin : IsFiniteMeasure μ` -- needed only for the constant term `‖v‖²` in the identity
+  (`condExp_const`).  The existing `noisy_sgd_one_step_descent_condExp` never evaluates
+  a conditional expectation of a constant, which is why it does not need this hypothesis;
+* `hunbias_v` / `hvar_v` -- conditional unbiasedness for the fixed centering `v` and
+  the second-moment bound `condExp ‖g‖² ≤ ‖v‖² + σ²`.
+
+No measurability hypothesis on `grad` is needed in the fixed-centering statement: the
+centering vector `v` is held fixed, so it is automatically `m`-measurable (constant in
+the inner variable `ω'`).  The `θ`-indexed version with the centering
+`grad (θ ω)` at the outer `ω` is the same identity instantiated at `v := grad (θ ω)`;
+see the note after `noisy_sgd_centered_variance_le` for the one caveat about
+`∀ᵐ`-uniformity when `v` depends on the outer variable.
+-/
+
+section CenteredVariance
+
+open MeasureTheory
+
+variable {Ω : Type*} {m : MeasurableSpace Ω} {μ : MeasureTheory.Measure Ω}
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+
+/-- **Centered variance identity (fixed centering).**
+
+For a fixed vector `v : E` and an integrable `g`,
+
+    condExp m μ (fun ω' => ‖g ω' - v‖ ^ 2) =ᵐ[μ]
+      (fun ω => condExp m μ (fun ω' => ‖g ω'‖ ^ 2) ω
+        - 2 * inner (𝕜 := ℝ) v (condExp m μ g ω) + ‖v‖ ^ 2).
+
+This is the expansion `‖x - v‖² = ‖x‖² - 2⟨v, x⟩ + ‖v‖²` together with
+`condExp_add`, `condExp_sub`, `condExp_smul`, `condExp_const`, and the pull-out
+`condExp (fun ω' => inner v (g ω')) = inner v (condExp g)` (via
+`ContinuousLinearMap.comp_condExp_comm` with `innerSL v`).
+
+Requires `Integrable g`, `Integrable (fun ω => ‖g ω‖ ^ 2)`, and `IsFiniteMeasure μ`
+(for the constant term `‖v‖²`).  No measurability condition on `v` is needed: `v` is
+fixed, hence constant in the inner variable `ω'`.
+-/
+theorem condExp_centered_sq_id (v : E) (g : Ω → E)
+    (hg_int : MeasureTheory.Integrable g μ)
+    (hsecond_int : MeasureTheory.Integrable (fun ω => ‖g ω‖ ^ 2) μ)
+    (hfin : IsFiniteMeasure μ) :
+    MeasureTheory.condExp m μ (fun ω' => ‖g ω' - v‖ ^ 2) =ᵐ[μ]
+      (fun ω => MeasureTheory.condExp m μ (fun ω' => ‖g ω'‖ ^ 2) ω
+        - 2 * inner (𝕜 := ℝ) v (MeasureTheory.condExp m μ g ω) + ‖v‖ ^ 2) := by
+  letI : IsFiniteMeasure μ := hfin
+  have hinner_int : MeasureTheory.Integrable (fun ω' => inner (𝕜 := ℝ) v (g ω')) μ :=
+    (innerSL ℝ v).integrable_comp hg_int
+  have h2inner_int : MeasureTheory.Integrable (fun ω' => 2 * inner (𝕜 := ℝ) v (g ω')) μ :=
+    hinner_int.const_mul 2
+  have hsub_int : MeasureTheory.Integrable (fun ω' => ‖g ω'‖ ^ 2 - 2 * inner (𝕜 := ℝ) v (g ω')) μ :=
+    hsecond_int.sub h2inner_int
+  have hconst_int : MeasureTheory.Integrable (fun _ : Ω => ‖v‖ ^ 2) μ := integrable_const _
+  have hsplit : (fun ω' => ‖g ω' - v‖ ^ 2) =ᵐ[μ]
+      (fun ω' => ‖g ω'‖ ^ 2 - 2 * inner (𝕜 := ℝ) v (g ω') + ‖v‖ ^ 2) := by
+    filter_upwards with ω'
+    rw [norm_sub_sq_real, real_inner_comm]
+  have h1 : MeasureTheory.condExp m μ (fun ω' => ‖g ω' - v‖ ^ 2) =ᵐ[μ]
+      MeasureTheory.condExp m μ (fun ω' => ‖g ω'‖ ^ 2 - 2 * inner (𝕜 := ℝ) v (g ω') + ‖v‖ ^ 2) :=
+    MeasureTheory.condExp_congr_ae hsplit
+  have h2 : MeasureTheory.condExp m μ (fun ω' => ‖g ω'‖ ^ 2 - 2 * inner (𝕜 := ℝ) v (g ω') + ‖v‖ ^ 2) =ᵐ[μ]
+      (fun ω => MeasureTheory.condExp m μ (fun ω' => ‖g ω'‖ ^ 2 - 2 * inner (𝕜 := ℝ) v (g ω')) ω
+        + MeasureTheory.condExp m μ (fun _ => ‖v‖ ^ 2) ω) := by
+    rw [show (fun ω' => ‖g ω'‖ ^ 2 - 2 * inner (𝕜 := ℝ) v (g ω') + ‖v‖ ^ 2)
+          = (fun ω' => ‖g ω'‖ ^ 2 - 2 * inner (𝕜 := ℝ) v (g ω')) + (fun _ => ‖v‖ ^ 2) by
+          funext ω'; simp only [Pi.add_apply]]
+    exact MeasureTheory.condExp_add hsub_int hconst_int m
+  have h3 : MeasureTheory.condExp m μ (fun ω' => ‖g ω'‖ ^ 2 - 2 * inner (𝕜 := ℝ) v (g ω')) =ᵐ[μ]
+      (fun ω => (MeasureTheory.condExp m μ (fun ω' => ‖g ω'‖ ^ 2) ω
+        - MeasureTheory.condExp m μ (fun ω' => 2 * inner (𝕜 := ℝ) v (g ω')) ω)) := by
+    rw [show (fun ω' => ‖g ω'‖ ^ 2 - 2 * inner (𝕜 := ℝ) v (g ω'))
+          = (fun ω' => ‖g ω'‖ ^ 2) - (fun ω' => 2 * inner (𝕜 := ℝ) v (g ω')) by
+          funext ω'; simp only [Pi.sub_apply]]
+    exact MeasureTheory.condExp_sub hsecond_int h2inner_int m
+  have h5 : MeasureTheory.condExp m μ (fun ω' => inner (𝕜 := ℝ) v (g ω')) =ᵐ[μ]
+      (fun ω => inner (𝕜 := ℝ) v (MeasureTheory.condExp m μ g ω)) := by
+    have h := (ContinuousLinearMap.comp_condExp_comm (m := m) hg_int (innerSL ℝ v)).symm
+    filter_upwards [h] with ω h'
+    simpa only [ContinuousLinearMap.comp_apply] using h'
+  have h4 : MeasureTheory.condExp m μ (fun ω' => 2 * inner (𝕜 := ℝ) v (g ω')) =ᵐ[μ]
+      (fun ω => 2 * inner (𝕜 := ℝ) v (MeasureTheory.condExp m μ g ω)) := by
+    rw [show (fun ω' => 2 * inner (𝕜 := ℝ) v (g ω'))
+          = (2 : ℝ) • (fun ω' => inner (𝕜 := ℝ) v (g ω')) by
+          funext ω'; simp only [Pi.smul_apply, smul_eq_mul]]
+    calc MeasureTheory.condExp m μ ((2 : ℝ) • (fun ω' => inner (𝕜 := ℝ) v (g ω'))) =ᵐ[μ]
+          (fun ω => 2 * MeasureTheory.condExp m μ (fun ω' => inner (𝕜 := ℝ) v (g ω')) ω) :=
+          MeasureTheory.condExp_smul (2 : ℝ) (fun ω' => inner (𝕜 := ℝ) v (g ω')) m
+      _ =ᵐ[μ] (fun ω => 2 * inner (𝕜 := ℝ) v (MeasureTheory.condExp m μ g ω)) := by
+          filter_upwards [h5] with ω h'
+          simpa using congrArg (fun x : ℝ => 2 * x) h'
+  have h5const : MeasureTheory.condExp m μ (fun _ : Ω => ‖v‖ ^ 2) =ᵐ[μ] (fun _ : Ω => ‖v‖ ^ 2) := by
+    rw [show MeasureTheory.condExp m μ (fun _ : Ω => ‖v‖ ^ 2) = fun _ : Ω => ‖v‖ ^ 2 from
+      MeasureTheory.condExp_const (m := m) (m₀ := m) (le_rfl) (‖v‖ ^ 2)]
+  have h34 : (fun ω => MeasureTheory.condExp m μ (fun ω' => ‖g ω'‖ ^ 2 - 2 * inner (𝕜 := ℝ) v (g ω')) ω
+        + MeasureTheory.condExp m μ (fun _ : Ω => ‖v‖ ^ 2) ω) =ᵐ[μ]
+      (fun ω => MeasureTheory.condExp m μ (fun ω' => ‖g ω'‖ ^ 2) ω
+        - 2 * inner (𝕜 := ℝ) v (MeasureTheory.condExp m μ g ω) + ‖v‖ ^ 2) := by
+    filter_upwards [h3, h4, h5const] with ω h3' h4' h5'
+    rw [h3', h4', h5']
+  exact h1.trans (h2.trans h34)
+
+/-- **Centered variance bound (fixed centering).**
+
+Given `g` conditionally unbiased for a fixed vector `v` and the second-moment bound
+`condExp ‖g‖² ≤ ‖v‖² + σ²`, the centered second moment satisfies
+`condExp ‖g - v‖² ≤ σ²`.
+
+This is the parent identity with `v` in place of `grad f(θ_t)`: the cross term
+`2⟨v, condExp g⟩` collapses to `2‖v‖²` by `hunbias_v`, so
+`condExp ‖g - v‖² = condExp ‖g‖² - ‖v‖² ≤ σ²`.  The hypotheses are exactly those
+of `condExp_centered_sq_id` plus `hunbias_v` and `hvar_v`.
+-/
+theorem noisy_sgd_centered_variance_le (v : E) (g : Ω → E) (σ2 : ℝ)
+    (hunbias_v : ∀ᵐ ω ∂μ, MeasureTheory.condExp m μ g ω = v)
+    (hvar_v : ∀ᵐ ω ∂μ, MeasureTheory.condExp m μ (fun ω' => ‖g ω'‖ ^ 2) ω ≤ ‖v‖ ^ 2 + σ2)
+    (hg_int : MeasureTheory.Integrable g μ)
+    (hsecond_int : MeasureTheory.Integrable (fun ω => ‖g ω‖ ^ 2) μ)
+    (hfin : IsFiniteMeasure μ) :
+    ∀ᵐ ω ∂μ, MeasureTheory.condExp m μ (fun ω' => ‖g ω' - v‖ ^ 2) ω ≤ σ2 := by
+  letI : IsFiniteMeasure μ := hfin
+  filter_upwards [condExp_centered_sq_id v g hg_int hsecond_int hfin, hunbias_v, hvar_v] with ω h1 hu hv
+  rw [hu] at h1
+  have hinner : inner (𝕜 := ℝ) v v = ‖v‖ ^ 2 := by simp
+  rw [hinner] at h1
+  nlinarith
+
+end CenteredVariance
+
 end LeanFormalization

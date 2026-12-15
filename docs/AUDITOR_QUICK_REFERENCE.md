@@ -402,7 +402,7 @@ condition. The soundness direction is Groth16 knowledge soundness: **stated as a
 explicit assumption, not claimed unconditionally** (see below and matrix row 22,
 #538).
 
-### What #537–#550 changed (Groth16 AGM, P1.2 descent, multivariate Gaussian)
+### What #537–#551 changed (Groth16 AGM, P1.2 descent, multivariate Gaussian)
 
 As of 2026-12-15. Merged items since the last revision: #537/#538 (AGM structure,
 rows 21/22/49), #539 (descent, row 30), #540–#547 (P1.1 and its shifted first moments,
@@ -414,6 +414,8 @@ premise and a negative result showing what the per-round inequality alone does n
 (`descent_step_real_coefficient_gap`), the correct coefficient is `-η(1 - ηL/2)`
 (`sgd_one_step_gradient_descent`), and `rate_from_deterministic_smoothness` is an
 unconditional deterministic rate with no `DescentStepReal` and no variance term.
+#551 adds the deterministic half of the M-3 assembly: `weightedAvg_tendsto` (a Toeplitz theorem — `incrSum D → L` plus the full tail family `∀ U, prodFrom a (U+1) t → 0` give `corrSum a D → L`, proved by an ε/3 argument), the now-unconditional `corrSum_tendsto_of_weightedAvg` (the old `hAvg` form kept as `corrSum_tendsto_of_weightedAvg_avg`), and the pathwise `recursion_bound` (`Z_t ≤ noiseSum a D t + prodFrom a 0 t * Z_0`). It also adds the fixed-centering centered-variance pair in `Theorem6MeasureTheoreticConvergence.lean`: `condExp_centered_sq_id` (the identity `condExp ‖g - v‖² = condExp ‖g‖² - 2⟨v, condExp g⟩ + ‖v‖²`) and `noisy_sgd_centered_variance_le` (`condExp ‖g - v‖² ≤ σ²` from `hunbias_v` + `hvar_v`). The stochastic `limsup` is still not assembled: the deterministic lemmas need the probability/filtration layer and `hM_conv` (a.s. convergence of `M_t`), which the conditional-expectation bound does not supply, and `weightedAvg_tendsto` takes the stronger `∀ U` tail family. The θ-indexed centered-variance form is likewise not delivered, only because Mathlib's a.e. lemmas carry null sets depending on `v` — an API limitation, not a mathematical gap.
+
 The matrix remains authoritative; its Notes column is append-only history, so read the status cell
 and search the notes for the dated update rather than treating the first text as final.
 
@@ -480,14 +482,18 @@ per-round inequality alone does not imply it: with `f = 2x²`, `∇f = 4x`, `θ*
 with equality and all four structural hypotheses hold with equality, yet the rate bound
 gives `8 < 16` — so the missing premise is the corrected step, not algebra.
 
-Still open, restated as (i)–(iv): (i) the noisy corrected-coefficient one-step step with
+Still open, restated as (i)–(v): (i) the noisy corrected-coefficient one-step step with
 the variance term is **not** formalised (it needs measurability/integrability of
 `fval (θ - η•g)` plus `condExp`/integral-monotonicity plumbing); (ii) the pointwise
 gradient-norm expectation `g2 = E‖∇f‖²` as opposed to the averaged gradient norm;
 (iii) the stochastic neighbourhood `limsup` in the persistent-bias regime, where
 `∑ η_t β_t² = ∞` and the supermartingale route needs `∑ b_t < ∞`, which fails — a
-direct a.s. route is open; (iv) upper smoothness is a separate hypothesis, not derivable
-from `hsmooth`. The deterministic radius is no longer a `σ² = 0` result: the
+direct a.s. route is open; #551's `weightedAvg_tendsto` / `corrSum_tendsto_of_weightedAvg` /
+`recursion_bound` are deterministic, so the stochastic layer plus `hM_conv` remain the gap;
+(iv) upper smoothness is a separate hypothesis, not derivable
+from `hsmooth`; (v) the θ-indexed centered-variance form (`condExp ‖g - grad (θ ω)‖²`) is
+not delivered only because Mathlib's a.e. lemmas produce null sets depending on `v`, an API
+uniformity limitation rather than a mathematical gap. The deterministic radius is no longer a `σ² = 0` result: the
 `BiasedLimsup` section in `BiasedConvergenceRadius.lean` gives the two-parameter split
 and the `4β²/μsc²` limit for every `σ² ≥ 0` (`biasRecursion_tendsto_radius_noise`,
 `biasRecursion_limsup_radius`, `biasRecursion_sub_radius_limsup_zero`), and
@@ -556,7 +562,7 @@ is necessary (#544), not a gap to close.
 Where to look: matrix rows 21/22/30/44/49 (their Notes columns carry the dated
 updates), `docs/FORMAL_CLAIM_BOUNDARY.md` (generated from the 50-row matrix),
 `docs/EXTERNAL_AUDIT_SCOPE.md` §6, `docs/MAJOR_WIN_PLAN.md` A.3, and
-`docs/AUDIT_ASSURANCE_STATUS.md` (amended 2026-12-15 for #537–#550).
+`docs/AUDIT_ASSURANCE_STATUS.md` (amended 2026-12-15 for #537–#551).
 
 ### One-command rebuild
 
