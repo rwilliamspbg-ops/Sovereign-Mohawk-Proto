@@ -83,6 +83,12 @@ a singular-covariance negative control.
   `mvGaussianDensity_integrates_to_one_of_posDef`, using
   `integral_comp_sub_right_volume` for translation invariance.
 
+* `integral_mul_log_mul_div_shifted` / `gaussianRDPMeasureKL_of_posDef_shift` —
+  the shifted-mean KL identity `KL(N(mu,S) ‖ N(0,S)) = 1/2 * muᵀS⁻¹mu`, obtained
+  from the negated log-ratio, the shifted first moment
+  `integral_mul_mvGaussianDensityWithMean` and the shifted normalisation, mirroring
+  the centred identity `integral_mul_log_mul_div_centred`.
+
 Together these are exactly the missing infrastructure named in
 `docs/MAJOR_WIN_PLAN.md` A.3 and the P1.1 density/link/normalization: the
 `det` change-of-variables layer, the packaged quadratic-form Gaussian integral,
@@ -1218,7 +1224,43 @@ The analytic facts needed for the KL identity
   `integral_dotProduct_mul_mvGaussianDensity`, and normalization.
 * `gaussianRDPMeasureKL_of_posDef` — the unconditional KL-aware divergence at
   order 1, with no hypothesis on `alpha`.
+* `log_div_mvGaussianDensityWithMean_neg` — the same pointwise log-ratio in the
+  reversed direction, `log (N(mu,S)/N(0,S))`, i.e. the negation of
+  `log_div_mvGaussianDensityWithMean`.
+* `integrable_mvGaussianDensityWithMean` / `integrable_mvGaussianDensityWithMean_mul_lin`
+  — integrability of the shifted density and of the shifted density times a linear
+  functional, by translation from the centred integrability lemmas.
+* `integral_mul_log_mul_div_shifted` / `gaussianRDPMeasureKL_of_posDef_shift` —
+  the shifted-mean KL identity and its KL-aware wrapper, proved from the negated
+  log-ratio, the shifted first moments and the shifted normalisation.
 -/
+
+/-- Pointwise log-ratio in the reversed direction:
+`log (N(mu,S)(x) / N(0,S)(x)) = ½((xᵀS⁻¹mu) + (muᵀS⁻¹x) - (muᵀS⁻¹mu))`.
+
+This is the negation of `log_div_mvGaussianDensityWithMean`, obtained from
+`Real.log_div` applied to both ratios and the positivity of both densities; the
+two linear terms stay distinct and no symmetry of `S⁻¹` is used here. -/
+theorem log_div_mvGaussianDensityWithMean_neg
+    (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S) (mu x : ι → ℝ) :
+    Real.log (mvGaussianDensityWithMean S hS mu x / mvGaussianDensityWithMean S hS 0 x)
+      = 1 / 2 * ((x ⬝ᵥ (S⁻¹ *ᵥ mu)) + (mu ⬝ᵥ (S⁻¹ *ᵥ x)) - (mu ⬝ᵥ S⁻¹ *ᵥ mu)) := by
+  have hposmu : 0 < mvGaussianDensityWithMean S hS mu x := mvGaussianDensityWithMean_pos S hS mu x
+  have hpos0 : 0 < mvGaussianDensityWithMean S hS 0 x := mvGaussianDensityWithMean_pos S hS 0 x
+  have hpq : Real.log (mvGaussianDensityWithMean S hS mu x / mvGaussianDensityWithMean S hS 0 x)
+      = Real.log (mvGaussianDensityWithMean S hS mu x) - Real.log (mvGaussianDensityWithMean S hS 0 x) :=
+    Real.log_div (ne_of_gt hposmu) (ne_of_gt hpos0)
+  have hqp : Real.log (mvGaussianDensityWithMean S hS 0 x / mvGaussianDensityWithMean S hS mu x)
+      = Real.log (mvGaussianDensityWithMean S hS 0 x) - Real.log (mvGaussianDensityWithMean S hS mu x) :=
+    Real.log_div (ne_of_gt hpos0) (ne_of_gt hposmu)
+  rw [hpq]
+  have hneg : Real.log (mvGaussianDensityWithMean S hS mu x)
+        - Real.log (mvGaussianDensityWithMean S hS 0 x)
+      = -(Real.log (mvGaussianDensityWithMean S hS 0 x)
+          - Real.log (mvGaussianDensityWithMean S hS mu x)) := by
+    ring
+  rw [hneg, ← hqp, log_div_mvGaussianDensityWithMean S hS mu x]
+  ring
 
 theorem integrable_gaussian_mul_lin_isotropic (d : ι → ℝ) :
     Integrable (fun y : ι → ℝ => Real.exp (-(1/2:ℝ) * ∑ i, (y i)^2) * (y ⬝ᵥ d)) volume := by
@@ -1360,6 +1402,52 @@ theorem integrable_mvGaussianDensity (S : Matrix ι ι ℝ) (hS : Matrix.PosDef 
       rw [Real.enorm_eq_ofReal_abs, abs_of_nonneg (mvGaussianDensity_nonneg S hS x)]]
     exact hne
   exact lt_of_le_of_ne le_top hne'
+
+/-- The shifted Gaussian density itself is integrable: `Integrable` is preserved by
+the measure-preserving translation `x ↦ x - mu`, from the centred density
+`integrable_mvGaussianDensity`. -/
+theorem integrable_mvGaussianDensityWithMean (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S)
+    (mu : ι → ℝ) :
+    Integrable (fun x => mvGaussianDensityWithMean S hS mu x) volume := by
+  have hmp : MeasurePreserving (fun x : ι → ℝ => x - mu) volume volume :=
+    measurePreserving_add_right (μ := volume) (-mu)
+  have h := hmp.integrable_comp_of_integrable (integrable_mvGaussianDensity S hS)
+  change Integrable (fun x => mvGaussianDensity S hS (x - mu)) volume
+  exact h
+
+/-- Integrability of the shifted Gaussian density times a linear functional:
+`Integrable (fun x => N(mu,S)(x) * (x ⬝ᵥ c))`.
+
+The translation `x = y + mu` turns the integrand into the centred density times a
+linear functional plus a constant, both integrable by
+`integrable_mvGaussianDensity_mul_lin` and `integrable_mvGaussianDensity`. -/
+theorem integrable_mvGaussianDensityWithMean_mul_lin (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S)
+    (mu c : ι → ℝ) :
+    Integrable (fun x => mvGaussianDensityWithMean S hS mu x * (x ⬝ᵥ c)) volume := by
+  have hmp : MeasurePreserving (fun x : ι → ℝ => x - mu) volume volume :=
+    measurePreserving_add_right (μ := volume) (-mu)
+  have h : Integrable (fun y => mvGaussianDensity S hS y * ((y + mu) ⬝ᵥ c)) volume := by
+    have h1 : Integrable (fun y => mvGaussianDensity S hS y * (y ⬝ᵥ c)) volume :=
+      integrable_mvGaussianDensity_mul_lin S hS c
+    have h2 : Integrable (fun y => mvGaussianDensity S hS y * (mu ⬝ᵥ c)) volume := by
+      simpa [mul_comm] using (integrable_mvGaussianDensity S hS).const_mul (mu ⬝ᵥ c)
+    have hfun : (fun y => mvGaussianDensity S hS y * ((y + mu) ⬝ᵥ c))
+        = (fun y => mvGaussianDensity S hS y * (y ⬝ᵥ c)
+            + mvGaussianDensity S hS y * (mu ⬝ᵥ c)) := by
+      funext y
+      simp only [dotProduct, Pi.add_apply, add_mul, Finset.sum_add_distrib]
+      ring
+    rw [hfun]
+    exact Integrable.add h1 h2
+  have h' := hmp.integrable_comp_of_integrable h
+  have hEq : (fun x => mvGaussianDensityWithMean S hS mu x * (x ⬝ᵥ c))
+      = (fun x => mvGaussianDensity S hS (x - mu) * ((x - mu + mu) ⬝ᵥ c)) := by
+    funext x
+    simp only [mvGaussianDensityWithMean]
+    rw [show ((x - mu) + mu) ⬝ᵥ c = x ⬝ᵥ c by simp]
+    rfl
+  rw [hEq]
+  exact h'
 
 theorem integral_mul_log_mul_div_centred
     (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S) (mu : ι → ℝ) :
@@ -1567,5 +1655,94 @@ theorem integral_mvGaussianDensityWithMean
   rw [MeasureTheory.eval_integral (integrable_pi_iff.mp hφ) j]
   simp only [Pi.smul_apply]
   exact integral_mvGaussianDensityWithMean_component S hS mu j
+
+
+
+
+
+
+/-! ### The shifted-mean KL identity -/
+
+/-- The shifted-mean KL identity:
+`∫ x, N(mu,S)(x) * log (N(mu,S)(x) / N(0,S)(x)) dx = 1/2 * muᵀS⁻¹mu`.
+
+This is `KL(N(mu,S) ‖ N(0,S))`, the reverse of the centred identity
+`integral_mul_log_mul_div_centred` (which computes `KL(N(0,S) ‖ N(mu,S))`).  The
+proof negates the pointwise log-ratio `log_div_mvGaussianDensityWithMean_neg`, then
+integrates against `N(mu,S)`: the two linear terms are the shifted first moments
+`integral_mul_mvGaussianDensityWithMean` (each equal to `muᵀS⁻¹mu`) and the
+constant term is the normalisation
+`mvGaussianDensityWithMean_integrates_to_one_of_posDef`, giving
+`1/2*(muᵀS⁻¹mu + muᵀS⁻¹mu - muᵀS⁻¹mu) = 1/2*(muᵀS⁻¹mu)`. -/
+theorem integral_mul_log_mul_div_shifted
+    (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S) (mu : ι → ℝ) :
+    ∫ x, mvGaussianDensityWithMean S hS mu x
+        * Real.log (mvGaussianDensityWithMean S hS mu x / mvGaussianDensityWithMean S hS 0 x)
+        ∂volume
+      = 1 / 2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu) := by
+  have hlog : ∀ x, mvGaussianDensityWithMean S hS mu x
+        * Real.log (mvGaussianDensityWithMean S hS mu x / mvGaussianDensityWithMean S hS 0 x)
+      = mvGaussianDensityWithMean S hS mu x
+        * (1 / 2 * ((x ⬝ᵥ (S⁻¹ *ᵥ mu)) + (mu ⬝ᵥ (S⁻¹ *ᵥ x)) - (mu ⬝ᵥ S⁻¹ *ᵥ mu))) := by
+    intro x
+    rw [log_div_mvGaussianDensityWithMean_neg S hS mu x]
+  have hcongr : (∫ x, mvGaussianDensityWithMean S hS mu x
+        * Real.log (mvGaussianDensityWithMean S hS mu x / mvGaussianDensityWithMean S hS 0 x))
+      = ∫ x, mvGaussianDensityWithMean S hS mu x
+        * (1 / 2 * ((x ⬝ᵥ (S⁻¹ *ᵥ mu)) + (mu ⬝ᵥ (S⁻¹ *ᵥ x)) - (mu ⬝ᵥ S⁻¹ *ᵥ mu))) := by
+    apply MeasureTheory.integral_congr_ae
+    filter_upwards with x
+    exact hlog x
+  rw [hcongr]
+  have hSinv_herm : (S⁻¹).IsHermitian := hS.isHermitian.inv
+  have hSinv_trans : (S⁻¹)ᵀ = S⁻¹ := by simpa using hSinv_herm.eq
+  have hsym : ∀ x, (x ⬝ᵥ (S⁻¹ *ᵥ mu)) = (mu ⬝ᵥ (S⁻¹ *ᵥ x)) := by
+    intro x
+    rw [dotProduct_mulVec_transpose (S⁻¹) x mu, hSinv_trans]
+  have hsplit : ∀ x, mvGaussianDensityWithMean S hS mu x
+        * (1 / 2 * ((x ⬝ᵥ (S⁻¹ *ᵥ mu)) + (mu ⬝ᵥ (S⁻¹ *ᵥ x)) - (mu ⬝ᵥ S⁻¹ *ᵥ mu)))
+      = mvGaussianDensityWithMean S hS mu x * (x ⬝ᵥ (S⁻¹ *ᵥ mu))
+        + mvGaussianDensityWithMean S hS mu x * (-(1 / 2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu))) := by
+    intro x
+    rw [hsym x]
+    ring
+  have hfun : (fun x => mvGaussianDensityWithMean S hS mu x
+        * (1 / 2 * ((x ⬝ᵥ (S⁻¹ *ᵥ mu)) + (mu ⬝ᵥ (S⁻¹ *ᵥ x)) - (mu ⬝ᵥ S⁻¹ *ᵥ mu))))
+      = (fun x => mvGaussianDensityWithMean S hS mu x * (x ⬝ᵥ (S⁻¹ *ᵥ mu))
+          + mvGaussianDensityWithMean S hS mu x * (-(1 / 2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu)))) := by
+    funext x
+    exact hsplit x
+  rw [hfun]
+  have h1 : Integrable (fun x => mvGaussianDensityWithMean S hS mu x * (x ⬝ᵥ (S⁻¹ *ᵥ mu))) volume :=
+    integrable_mvGaussianDensityWithMean_mul_lin S hS mu (S⁻¹ *ᵥ mu)
+  have h2 : Integrable (fun x => mvGaussianDensityWithMean S hS mu x
+        * (-(1 / 2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu)))) volume := by
+    simpa [mul_comm] using
+      (integrable_mvGaussianDensityWithMean S hS mu).const_mul (-(1 / 2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu)))
+  rw [MeasureTheory.integral_add h1 h2]
+  have hfirst : (∫ x, mvGaussianDensityWithMean S hS mu x * (x ⬝ᵥ (S⁻¹ *ᵥ mu)) ∂volume)
+      = mu ⬝ᵥ (S⁻¹ *ᵥ mu) :=
+    integral_mul_mvGaussianDensityWithMean S hS mu (S⁻¹ *ᵥ mu)
+  have hconst : (∫ x, mvGaussianDensityWithMean S hS mu x
+        * (-(1 / 2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu))) ∂volume)
+      = -(1 / 2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu)) := by
+    rw [MeasureTheory.integral_mul_const]
+    rw [mvGaussianDensityWithMean_integrates_to_one_of_posDef S hS mu]
+    ring
+  rw [hfirst, hconst]
+  ring
+
+/-- The KL-aware divergence at order 1 from the shifted Gaussian to the centred one,
+with no hypothesis on `alpha`: `KL(N(mu,S) ‖ N(0,S)) = 1/2 * muᵀS⁻¹mu`. -/
+theorem gaussianRDPMeasureKL_of_posDef_shift
+    (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S) (mu : ι → ℝ) :
+    renyiDivergenceMeasureKL
+      (mvGaussianDensityWithMean S hS mu)
+      (mvGaussianDensityWithMean S hS 0)
+      1 (volume : Measure (ι → ℝ))
+      = 1 / 2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu) := by
+  unfold renyiDivergenceMeasureKL
+  rw [if_pos rfl]
+  exact integral_mul_log_mul_div_shifted S hS mu
 
 end LeanFormalization
