@@ -74,6 +74,14 @@ a singular-covariance negative control.
   it. The same square root supplies the general normalisation
   `mvGaussianDensity_integrates_to_one_of_posDef` and
   `mvGaussianDensityWithMean_integrates_to_one_of_posDef`.
+* `integral_mul_mvGaussianDensityWithMean` /
+  `integral_mvGaussianDensityWithMean_component` /
+  `integral_mvGaussianDensityWithMean` — the shifted-mean first moment
+  `∫ x, N(mu,S)(x) * x dx = mu`, in scalar inner-product, component and vector
+  form. It is proved by the translation `x = y + mu` from the centred mean-zero
+  lemma `integral_dotProduct_mul_mvGaussianDensity` and the normalisation
+  `mvGaussianDensity_integrates_to_one_of_posDef`, using
+  `integral_comp_sub_right_volume` for translation invariance.
 
 Together these are exactly the missing infrastructure named in
 `docs/MAJOR_WIN_PLAN.md` A.3 and the P1.1 density/link/normalization: the
@@ -1197,6 +1205,12 @@ The analytic facts needed for the KL identity
   `Real.map_matrix_volume_pi_eq_smul_volume_pi` and `integrable_smul_measure`).
 * `integrable_mvGaussianDensity` — the density itself is integrable (from
   `mvGaussianDensity_integrates_to_one_of_posDef` and nonnegativity).
+* `integral_mul_mvGaussianDensityWithMean` /
+  `integral_mvGaussianDensityWithMean_component` /
+  `integral_mvGaussianDensityWithMean` — the shifted-mean first moment
+  `∫ x, N(mu,S)(x) * x dx = mu`, in scalar inner-product, component and vector
+  form, proved by translation from `integral_dotProduct_mul_mvGaussianDensity`
+  and the normalisation.
 * `integral_mul_log_mul_div_centred` — the centred KL identity
   `∫ N(0,S) log(N(0,S)/N(mu,S)) = 1/2 * muᵀS⁻¹mu`, splitting the log-ratio into
   its linear and constant parts via `integral_add` and `integral_const_mul`, using
@@ -1429,5 +1443,129 @@ theorem gaussianRDPMeasureKL_of_posDef
   rw [if_pos rfl]
   exact integral_mul_log_mul_div_centred S hS mu
 
+
+/-! ### Shifted-mean first moment -/
+
+/-- Component identity: the dot product with a standard basis vector picks out the
+corresponding coordinate, `x ⬝ᵥ Pi.single j 1 = x j`. -/
+private lemma dotProduct_pi_single (x : ι → ℝ) (j : ι) : x ⬝ᵥ Pi.single j 1 = x j := by
+  rw [dotProduct]
+  rw [Finset.sum_eq_single j]
+  · simp
+  · intro b _ hb
+    simp [Pi.single, hb]
+  · intro hn
+    exact False.elim (hn (Finset.mem_univ j))
+
+/-- First moment of the shifted Gaussian, scalar inner-product form:
+`∫ x, N(mu,S)(x) * (x ⬝ᵥ c) dx = mu ⬝ᵥ c`.
+
+Proved by the translation `x = y + mu`: `mvGaussianDensityWithMean S hS mu (y + mu) =
+mvGaussianDensity S hS y`, so the integral splits into the centred mean-zero
+`integral_dotProduct_mul_mvGaussianDensity` plus `mu ⬝ᵥ c` times the normalisation
+`mvGaussianDensity_integrates_to_one_of_posDef`, with translation invariance supplied
+by `integral_comp_sub_right_volume`. -/
+theorem integral_mul_mvGaussianDensityWithMean
+    (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S) (mu c : ι → ℝ) :
+    ∫ x, mvGaussianDensityWithMean S hS mu x * (x ⬝ᵥ c) ∂volume = mu ⬝ᵥ c := by
+  let f : (ι → ℝ) → ℝ := fun x => mvGaussianDensityWithMean S hS mu x * (x ⬝ᵥ c)
+  have hf : Continuous f := by
+    unfold f mvGaussianDensityWithMean mvGaussianDensity
+    fun_prop
+  have htrans : (∫ x, f (x + mu)) = ∫ x, f x := by
+    have h := integral_comp_sub_right_volume f hf (-mu)
+    have hfun : (fun x => f (x - -mu)) = (fun x => f (x + mu)) := by
+      funext x
+      simp
+    rw [hfun] at h
+    exact h
+  have hf' : ∀ x, f (x + mu) = mvGaussianDensity S hS x * ((x + mu) ⬝ᵥ c) := by
+    intro x
+    unfold f mvGaussianDensityWithMean
+    have hsub : (fun i => (x + mu) i - mu i) = x := by
+      funext i
+      simp
+    rw [hsub]
+  have hdot : ∀ x, (x + mu) ⬝ᵥ c = (x ⬝ᵥ c) + (mu ⬝ᵥ c) := by
+    intro x
+    simp only [dotProduct, Pi.add_apply, add_mul]
+    rw [Finset.sum_add_distrib]
+  have hsplit : ∀ x, mvGaussianDensity S hS x * ((x + mu) ⬝ᵥ c)
+      = mvGaussianDensity S hS x * (x ⬝ᵥ c) + mvGaussianDensity S hS x * (mu ⬝ᵥ c) := by
+    intro x
+    rw [hdot x]
+    ring
+  rw [← htrans]
+  rw [show (fun x => f (x + mu)) = (fun x => mvGaussianDensity S hS x * ((x + mu) ⬝ᵥ c)) from funext hf']
+  rw [show (fun x => mvGaussianDensity S hS x * ((x + mu) ⬝ᵥ c))
+        = (fun x => mvGaussianDensity S hS x * (x ⬝ᵥ c) + mvGaussianDensity S hS x * (mu ⬝ᵥ c)) from funext hsplit]
+  rw [MeasureTheory.integral_add]
+  · rw [integral_dotProduct_mul_mvGaussianDensity S hS c]
+    rw [MeasureTheory.integral_mul_const]
+    rw [mvGaussianDensity_integrates_to_one_of_posDef S hS]
+    ring
+  · exact integrable_mvGaussianDensity_mul_lin S hS c
+  · convert (integrable_mvGaussianDensity S hS).const_mul (mu ⬝ᵥ c) using 1
+    ext x
+    ring
+
+/-- Component form of the shifted-mean first moment:
+`∫ x, N(mu,S)(x) * x j dx = mu j`. -/
+theorem integral_mvGaussianDensityWithMean_component
+    (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S) (mu : ι → ℝ) (j : ι) :
+    ∫ x, mvGaussianDensityWithMean S hS mu x * x j ∂volume = mu j := by
+  have h := integral_mul_mvGaussianDensityWithMean S hS mu (Pi.single j 1)
+  rw [show (fun x => mvGaussianDensityWithMean S hS mu x * x j)
+        = (fun x => mvGaussianDensityWithMean S hS mu x * (x ⬝ᵥ Pi.single j 1)) from
+      funext (fun x => by rw [dotProduct_pi_single])]
+  rw [h]
+  rw [dotProduct_pi_single]
+
+/-- Vector form of the shifted-mean first moment:
+`∫ x, N(mu,S)(x) • x dx = mu`.
+
+The Bochner integral is taken componentwise via `MeasureTheory.eval_integral`; the
+integrability of the vector-valued integrand follows from the centred linear-form
+integrability `integrable_mvGaussianDensity_mul_lin`, additivity `Integrable.add`,
+and measure preservation of the translation
+`MeasurePreserving.integrable_comp_of_integrable`. -/
+theorem integral_mvGaussianDensityWithMean
+    (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S) (mu : ι → ℝ) :
+    ∫ x, mvGaussianDensityWithMean S hS mu x • x ∂volume = mu := by
+  have hφ : Integrable (fun x => mvGaussianDensityWithMean S hS mu x • x) volume := by
+    have htrans_mp : MeasurePreserving (fun x : ι → ℝ => x - mu) volume volume :=
+      measurePreserving_add_right (μ := volume) (-mu)
+    have hg : Integrable (fun y => mvGaussianDensity S hS y • (y + mu)) volume := by
+      rw [integrable_pi_iff]
+      intro j
+      have h1 : Integrable (fun y => mvGaussianDensity S hS y * (y ⬝ᵥ Pi.single j 1)) volume :=
+        integrable_mvGaussianDensity_mul_lin S hS (Pi.single j 1)
+      have h2 : Integrable (fun y => mvGaussianDensity S hS y * mu j) volume := by
+        convert (integrable_mvGaussianDensity S hS).const_mul (mu j) using 1
+        ext y
+        ring
+      have hfun : (fun y => (mvGaussianDensity S hS y • (y + mu)) j)
+          = (fun y => mvGaussianDensity S hS y * (y ⬝ᵥ Pi.single j 1))
+            + (fun y => mvGaussianDensity S hS y * mu j) := by
+        funext y
+        simp only [Pi.smul_apply, Pi.add_apply]
+        rw [dotProduct_pi_single]
+        ring
+      rw [hfun]
+      exact Integrable.add h1 h2
+    have hshift : Integrable (fun x => mvGaussianDensity S hS (x - mu) • (x - mu + mu)) volume :=
+      htrans_mp.integrable_comp_of_integrable hg
+    have hfun_eq : (fun x => mvGaussianDensityWithMean S hS mu x • x)
+        = (fun x => mvGaussianDensity S hS (x - mu) • (x - mu + mu)) := by
+      funext x
+      simp only [mvGaussianDensityWithMean]
+      congr 1
+      funext i
+      simp
+    rwa [hfun_eq]
+  ext j
+  rw [MeasureTheory.eval_integral (integrable_pi_iff.mp hφ) j]
+  simp only [Pi.smul_apply]
+  exact integral_mvGaussianDensityWithMean_component S hS mu j
 
 end LeanFormalization
