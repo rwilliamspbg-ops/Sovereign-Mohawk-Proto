@@ -738,3 +738,19 @@ REMAINING OPEN, precise: (a) the stochastic neighbourhood limsup limsup V_t <= 4
 Verified: library build exit 0; #print axioms standard-only on weightedAvg_tendsto / corrSum_tendsto_of_weightedAvg / recursion_bound / noisy_sgd_centered_variance_le; 0 sorry/admit.
 
 - **PR:** #551
+
+### 2026-12-15 -- stochastic layer and hM_conv; the neighbourhood limsup is assembled (#552)
+
+New file proofs/LeanFormalization/StochasticLayer.lean (~499 lines), added to the library root (import LeanFormalization.StochasticLayer in LeanFormalization.lean):
+- NoiseMartingale: the minimal stochastic layer (probability space, filtration, adapted integrable martingale differences D, noiseMartingale M t = sum_{s<t} D s, stronglyMeasurable/integrable/condExp/martingale/submartingale).
+- hM_conv_of_bdd / hM_conv_of_l2bdd: a.s. convergence of the noise martingale under L1-/L2-boundedness, via MeasureTheory.Submartingale.exists_ae_tendsto_of_bdd (M is a martingale hence submartingale). Mathlib v4.30.0-rc2 has no L2 martingale-convergence lemma, so L2 feeds L1 via eLpNorm monotonicity.
+- noiseMartingale_l1_bdd_of_increments: eLpNorm(M t) 1 <= eLpNorm(M 0) 1 + sum' n, eLpNorm(D n) 2 (needs REAL summability of increment norms, not just ENNReal-summability).
+- noiseSum_tendsto_zero_of_martingale_conv (Toeplitz step).
+- stoch_neighbourhood_limsup: THE ASSEMBLY -- forallᵐ omega, limsup_t V_t omega <= 4*beta^2/mu sc^2, from recursion_bound + biasRecursion_tendsto_radius_noise + biasStep_prod_shift_tendsto_zero + hM_conv (Toeplitz + vanishing product). Plus stoch_neighbourhood_limsup_of_bdd / _of_l2bdd. ALL axiom-clean, no sorry.
+
+REMAINING OPEN, precise: (a) the theta-indexed centered-variance form condExp||g - grad(theta omega')||^2 <= sigma^2 is BLOCKED, not proved. The Mathlib gap is structural: condExp_add/sub/smul/comp_condExp_comm produce null sets depending on the inner function (hence v), so forall v, forallᵐ omega, Q omega v does not imply forallᵐ omega, Q omega (grad (theta omega)). condExp_bilin_of_stronglyMeasurable_left (with innerSL) gives the pull-out, but the final identity step (expanding ||g - F omega||^2 with omega-dependent summands) hits omega-indexed null sets with no uniform-continuity lemma (v-independent null set) found. Options to close: state hpull/hident as explicit hypotheses (as per_round_of_ambient does), or a countable-indexed theorem, or add [SeparableSpace E] + a proven uniform-continuity lemma (not found). No theta-indexed theorem was added (no faking).
+(b) Assembly caveats: stated for the pathwise one-step descent hstep plus V >= 0; countable-intersection bookkeeping to a fully forallᵐ-scoped recursion is not layered. noiseMartingale_l1_bdd_of_increments needs real (not just ENNReal) summability of increment norms.
+
+Verified: library build exit 0 (StochasticLayer now in the root); #print axioms standard-only on stoch_neighbourhood_limsup / hM_conv_of_bdd / noiseMartingale_l1_bdd_of_increments; 0 sorry/admit.
+
+- **PR:** #552
