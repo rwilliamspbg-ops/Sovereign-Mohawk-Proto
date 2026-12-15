@@ -754,3 +754,21 @@ REMAINING OPEN, precise: (a) the theta-indexed centered-variance form condExp||g
 Verified: library build exit 0 (StochasticLayer now in the root); #print axioms standard-only on stoch_neighbourhood_limsup / hM_conv_of_bdd / noiseMartingale_l1_bdd_of_increments; 0 sorry/admit.
 
 - **PR:** #552
+
+### 2026-12-15 -- theta-indexed form conditional on hident; noisy telescoping rate (#553)
+
+Added to Theorem6MeasureTheoreticConvergence.lean (two new sections; no existing declaration modified/deleted):
+
+SECTION ThetaIndexedCenteredVariance (CONDITIONAL on a named hypothesis hident; the unconditional uniform form is NOT proved):
+- centered_variance_bound_of_ident (F g sigma2): from hunbias_F (condExp g = F) + hvar_F (condExp||g||^2 <= ||F||^2 + sigma2) + hident (the uniform centered identity for the varying centering) ==> condExp||g-F||^2 <= sigma2.
+- noisy_sgd_centered_variance_theta_indexed (grad theta g sigma2): the same with F omega := grad (theta omega).
+The improved route (condExp_bilin_of_stronglyMeasurable_left for the cross term + F-measurability for the constant) was attempted and does NOT close general-omega uniformity (freezed-F / parameter-dependent null set persists). The unconditional (hident-free) theta-indexed form REMAINS OPEN/BLOCKED: needs a Mathlib lemma with a v-independent null set, or a separability/continuity argument with its own uniformity gap. No unconditional theorem added (no faking).
+
+SECTION NoisyTelescope (12 declarations; the noisy telescoping rate mirroring rate_from_corrected_descent_step):
+- noisy_rate_general_seq / noisy_rate_general / noisy_rate_from_one_step (corrected coefficient c=1-etaL/2, giving (1/T)sum||grad f||^2 <= 2D/(T eta) + eta L sigma2, exact mirror of the deterministic corrected rate) / noisy_rate_unhalved (the literal D/(T eta)+eta L sigma2/2, conditional on the per-step coefficient being exactly 1) / noisy_telescope_summed / noisy_halved_bound.
+- noisy_per_step_condExp / noisy_per_step_pointwise / noisy_per_step_integral_of_condExp / noisy_rate_from_condExp / noisy_rate_from_noisy_one_step(_condExp).
+CAVEATS: the unhalved form D/(T eta)+eta L sigma2/2 is NOT derivable from smoothness (the corrected coefficient eta(1-eta L/2) only yields eta/2, hence the factor 2); noisy_rate_unhalved proves it only under the extra hypothesis that the per-step coefficient is exactly 1 (unattainable per descent_step_real_coefficient_gap). The pointwise end-to-end theorem needs the post-step measurability hypothesis hpostcollapse; the _condExp route avoids it (only hfcollapse for the current iterate). All axiom-clean, no sorry.
+
+Verified: file and library build exit 0; #print axioms standard-only on centered_variance_bound_of_ident / noisy_sgd_centered_variance_theta_indexed / noisy_rate_from_one_step / noisy_rate_from_condExp; 0 sorry/admit.
+
+- **PR:** #553
