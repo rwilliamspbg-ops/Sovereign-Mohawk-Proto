@@ -222,23 +222,7 @@ The diagonal specialisation `mvGaussianDensity_diagonal_normalization` takes
 the zero matrix — singular, and not `Matrix.PosDef` — the un-hypothesised
 formula is identically zero and integrates to `0 ≠ 1`.
 
-**Limits.** The normalization for a general `Matrix.PosDef S` *without* a
-supplied `B` with `S = B*B` is not proved: this Mathlib has
-`CFC.exists_sqrt_of_isSelfAdjoint_of_quasispectrumRestricts` (existence) and
-`Matrix.PosSemidef.det_sqrt`, but no `Matrix.PosDef.sqrt`,
-`ContinuousFunctionalCalculus.sqrt_mul_sqrt_self`, `sq_sqrt`, or `mul_self`
-lemma for `CFC.sqrt`, so the instantiation `S = (CFC.sqrt S) * (CFC.sqrt S)`
-is not closed. The shifted density and its translation-invariance lemma are proved below, and
-`mvGaussianDensityWithMean_diagonal_eq_prodDensityM` plus
-`gaussianRDPMeasure_diagonal_recovered` recover `gaussianRDPMeasure_diagonal`
-from them by reusing the scalar `gaussianRDP_integral`. The correlated
-Rényi divergence `D_α = (α/2) μᵀS⁻¹μ` **is** proved when `S = B*B` with `B`
-invertible Hermitian (see the section at the end of the file):
-`gaussianRDPMeasure_correlated_of_mul_mul` and its explicit-`B*B` form
-`gaussianRDPMeasure_correlated_mulMul`. What remains open is the case of a
-general `Matrix.PosDef S` *without* a supplied `B*B` factorization, which would
-require the CFC square root that this Mathlib lacks (see the second bullet under
-"Scope, stated openly").
+**Limits.** The normalization for a general `Matrix.PosDef S` *without* a supplied `B` with `S = B*B` **is** proved (PR #543), via `B := CFC.sqrt S` and `CFC.sq_sqrt` (`CFC.sqrt a ^ 2 = a` for `0 ≤ a`); `posDef_sqrt_mul_self`, `posDef_sqrt_isHermitian` and `posDef_sqrt_det_ne_zero` give the square root, and `mvGaussianDensity_integrates_to_one_of_posDef` / `mvGaussianDensityWithMean_integrates_to_one_of_posDef` are the corresponding normalisations. The diagonal Rényi theorem is exactly recovered as `gaussianRDPMeasure_diagonal_recovered`, and the correlated divergence `D_α = (α/2) μᵀS⁻¹μ` is proved unconditionally for any `Matrix.PosDef S` as `gaussianRDPMeasure_correlated_of_posDef`. What remains is the `α ≠ 1` side condition, which is **necessary, not incidental**: at `α = 1` the existing `RenyiDivergenceMeasure` has prefactor `1/(α−1) = 0` under Lean's total division while the integral is `1`, so the left side is `0` and the right side `½·μᵀS⁻¹μ` is strictly positive for `μ ≠ 0` -- `gaussianRDPMeasure_correlated_of_posDef_alpha_one_refuted` proves the equality false there and `gaussianRDPMeasure_correlated_of_posDef_alpha_one` records the value `0`. The correct `α = 1` statement is the limit: `gaussianRDPMeasure_correlated_of_posDef_tendsto_alpha_one` shows the divergence tends to `½·μᵀS⁻¹μ` as `α → 1` with `α ≠ 1` (on `nhdsWithin 1 {1}ᶜ`; at `𝓝 1` it would be false, the function having a removable discontinuity). A genuine KL special case at `α = 1` would require changing `RenyiDivergenceMeasure` itself, which is deliberately out of scope here.
 -/
 
 /-- The centred multivariate Gaussian density with covariance `S`, written
@@ -999,4 +983,90 @@ theorem mvGaussianDensityWithMean_integrates_to_one_of_posDef
 
 end PosDefSquareRoot
 
+
+/-!
+### The `alpha = 1` case: the hypothesis is definitional, not removable
+
+`RenyiDivergenceMeasure` is defined as
+`(1 / (order - 1)) * Real.log ∫ x, q x ^ order / p x ^ (order - 1) ∂μ`.
+At `order = 1` the prefactor is `1 / 0 = 0` in Lean's total division, and the integral
+is `∫ x, N(mu, S) x = 1` with `log 1 = 0`; the divergence is therefore `0`, not
+`1 / 2 * muᵀ S⁻¹ mu`.  The equality stated by `gaussianRDPMeasure_correlated_of_posDef`
+is *false* at `alpha = 1` for `mu ≠ 0` (theorems
+`gaussianRDPMeasure_correlated_of_posDef_alpha_one` and
+`..._alpha_one_refuted` below), so `halpha : alpha ≠ 1` is not a removable technicality:
+it is forced by the definition.  What is true without any hypothesis on `alpha` is the
+punctured limit `alpha → 1` (`..._tendsto_alpha_one` below), which equals the closed
+form.  A pointwise statement at `alpha = 1` would require changing the definition of
+`RenyiDivergenceMeasure` to include a KL special case at order `1`.
+-/
+
+open Filter
+
+/-- At `order = 1` the Rényi divergence of the pair
+`(N(0, S), N(mu, S))` is `0`, by the definition alone: the prefactor `1 / (1 - 1)`
+is `0` in Lean's total division, so the whole product vanishes.  (The integral itself
+is `∫ N(mu, S) = 1` and `log 1 = 0`, so the value is `0 * 0 = 0`.) -/
+theorem gaussianRDPMeasure_correlated_of_posDef_alpha_one
+    (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S) (mu : ι → ℝ) :
+    RenyiDivergenceMeasure
+      (mvGaussianDensityWithMean S hS 0)
+      (mvGaussianDensityWithMean S hS mu)
+      1 (volume : Measure (ι → ℝ)) = 0 := by
+  unfold RenyiDivergenceMeasure
+  have hpref : (1 / (1 - 1) : ℝ) = 0 := by norm_num
+  rw [hpref, zero_mul]
+
+/-- The unconditional form of `gaussianRDPMeasure_correlated_of_posDef` is refuted at
+`alpha = 1`: its left side is `0` (previous theorem) while its right side is
+`1 / 2 * muᵀ S⁻¹ mu`, which is strictly positive when `mu ≠ 0` and `S` is positive
+definite (`S⁻¹` is positive definite, so the quadratic form is positive on `mu ≠ 0`).
+Hence no proof of the unconditional statement can exist; the hypothesis
+`alpha ≠ 1` is essential, not a removable side condition. -/
+theorem gaussianRDPMeasure_correlated_of_posDef_alpha_one_refuted
+    (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S) (mu : ι → ℝ) (hmu : mu ≠ 0) :
+    RenyiDivergenceMeasure
+      (mvGaussianDensityWithMean S hS 0)
+      (mvGaussianDensityWithMean S hS mu)
+      1 (volume : Measure (ι → ℝ)) ≠ 1 / 2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu) := by
+  have h0 := gaussianRDPMeasure_correlated_of_posDef_alpha_one S hS mu
+  have hpos : 0 < mu ⬝ᵥ S⁻¹ *ᵥ mu := by
+    simpa using Matrix.PosDef.dotProduct_mulVec_pos (Matrix.PosDef.inv hS) hmu
+  have hne : 1 / 2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu) ≠ 0 :=
+    mul_ne_zero (by norm_num) (ne_of_gt hpos)
+  intro h
+  rw [h0] at h
+  exact hne h.symm
+
+/-- The correct `alpha = 1` statement is the punctured limit: as `alpha → 1` with
+`alpha ≠ 1`, the divergence tends to `1 / 2 * muᵀ S⁻¹ mu`, by
+`gaussianRDPMeasure_correlated_of_posDef` at every `alpha ≠ 1` and continuity of
+`alpha / 2 * muᵀ S⁻¹ mu`.  This is a `Tendsto` on `nhdsWithin 1 {1}ᶜ`, not on `nhds 1`:
+the value at `1` is `0` (previous theorem), so the function is not continuous at `1`
+unless `muᵀ S⁻¹ mu = 0`. -/
+theorem gaussianRDPMeasure_correlated_of_posDef_tendsto_alpha_one
+    (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S) (mu : ι → ℝ) :
+    Tendsto (fun alpha : ℝ =>
+        RenyiDivergenceMeasure
+          (mvGaussianDensityWithMean S hS 0)
+          (mvGaussianDensityWithMean S hS mu)
+          alpha (volume : Measure (ι → ℝ)))
+      (nhdsWithin 1 ({1}ᶜ : Set ℝ)) (nhds (1 / 2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu))) := by
+  have hpoly : Tendsto (fun a : ℝ => a / 2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu))
+      (nhds (1 : ℝ)) (nhds (1 / 2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu))) := by
+    have h1 : Tendsto (fun a : ℝ => (1 / 2 : ℝ) * a) (nhds (1 : ℝ))
+        (nhds ((1 / 2 : ℝ) * 1)) :=
+      (show Tendsto (fun a : ℝ => a) (nhds (1 : ℝ)) (nhds (1 : ℝ)) from tendsto_id).const_mul (1 / 2 : ℝ)
+    simpa [div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc]
+      using h1.mul_const (mu ⬝ᵥ S⁻¹ *ᵥ mu)
+  have hp : Tendsto (fun a : ℝ => a / 2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu))
+      (nhdsWithin 1 ({1}ᶜ : Set ℝ)) (nhds (1 / 2 * (mu ⬝ᵥ S⁻¹ *ᵥ mu))) :=
+    hpoly.mono_left (show nhdsWithin 1 ({1}ᶜ : Set ℝ) ≤ nhds 1 from inf_le_left)
+  refine hp.congr' ?_
+  have hmem : ({1}ᶜ : Set ℝ) ∈ nhdsWithin 1 ({1}ᶜ : Set ℝ) := by
+    simpa only [Set.univ_inter] using
+      (mem_nhdsWithin_inter_self (s := (Set.univ : Set ℝ))
+        (t := ({1}ᶜ : Set ℝ)) (x := (1 : ℝ)))
+  filter_upwards [hmem] with a ha
+  exact (gaussianRDPMeasure_correlated_of_posDef S hS mu a (by simpa using ha)).symm
 end LeanFormalization

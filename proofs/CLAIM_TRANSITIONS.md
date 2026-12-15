@@ -640,4 +640,22 @@ Verified: lake env lean exit 0; lake build LeanFormalization green (8386 jobs); 
 
 Also in this PR: the audit roadmap's M-3 and M-5 entries corrected to their real status (#536/#535), the P1.3/P1.4 Phase 1 rows marked done, the 'Still open from this audit' appendix updated, and AUDITOR_QUICK_REFERENCE.md given a #537-#541 section plus a 22->50 rows correction.
 
-- **PR:** #542
+- **PR:** #542
+
+### 2026-12-14 -- The `alpha != 1` side condition is NECESSARY, not incidental (refutation + punctured limit)
+
+`gaussianRDPMeasure_correlated_of_posDef` carries `alpha != 1 ->`. Attempting to remove it is impossible as a pointwise statement: `RenyiDivergenceMeasure p q 1` has prefactor `1/(1-1) = 0` under Lean's total division while the integral is `∫ p = 1` and `log 1 = 0`, so the LHS is `0`, but the RHS `1/2 * (mu ⬝ᵥ S^-1 *ᵥ mu)` is strictly positive for `mu ≠ 0` (S is PosDef, so the quadratic form is positive on nonzero vectors). The equality is therefore false, not merely unprovable, and a continuity argument cannot fix it either -- the function has a removable discontinuity at 1, so even `Tendsto` at `𝓝 1` is false; only the punctured limit holds.
+
+Added (pure addition, 0 deletions; existing `gaussianRDPMeasure_correlated_of_posDef` unchanged, still carrying `alpha != 1 ->`):
+
+- `gaussianRDPMeasure_correlated_of_posDef_alpha_one` -- at `alpha = 1` the divergence is `0`.
+- `gaussianRDPMeasure_correlated_of_posDef_alpha_one_refuted` -- for `mu ≠ 0` it is `≠ 1/2 * (mu ⬝ᵥ S^-1 *ᵥ mu)`.
+- `gaussianRDPMeasure_correlated_of_posDef_tendsto_alpha_one` -- the genuine route (b): as `alpha → 1` with `alpha ≠ 1` (on `nhdsWithin 1 {1}ᶜ`, deliberately not `𝓝 1`), the divergence tends to `1/2 * (mu ⬝ᵥ S^-1 *ᵥ mu)`.
+
+Route: the existing theorem at every `alpha ≠ 1` plus continuity of `alpha/2 * Q`.
+
+Also corrected the stale "Limits" docstring (lines ~225-241) that claimed `sq_sqrt` did not exist and that the arbitrary-PosDef instantiation was not closed -- both were wrong (see #543), and the same error class appeared in row 44 (i)/(iii) of FORMAL_TRACEABILITY_MATRIX.md, the "Open:" block in AUDIT_ASSURANCE_STATUS.md, the #542 open paragraph, and AUDITOR_QUICK_REFERENCE.md.
+
+Verified: `lake build LeanFormalization` green (8386 jobs); `#print axioms` on all three new declarations standard-only; 0 `sorry`/`admit`; pure addition.
+
+- **PR:** #544
