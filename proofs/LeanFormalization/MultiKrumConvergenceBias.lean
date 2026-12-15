@@ -43,8 +43,15 @@ step size.
 ## What is not claimed
 
 * A constant nonzero bias still converges, but to a **neighbourhood** of the
-  optimum rather than to it; the radius is not quantified here and is recorded
-  as the residual gap.
+  optimum rather than to it. The *deterministic* radius `4β²/μsc²` is now
+  quantified in `BiasedConvergenceRadius.lean` (`biasRecursion_tendsto_radius`,
+  `biasRecursion_tendsto_radius_noise` for `σ² ≥ 0`); the *stochastic*
+  neighbourhood limsup for `V_t` itself is not proved here and remains a residual
+  gap, because `supermartingale_convergence_ae` needs `∑ b_t < ∞` for its L1
+  bound and that fails in the persistent-bias regime
+  (`constant_bias_not_summable`).
+* `biased_multikrum_limsup_ae` records the explicit limsup form that follows from
+  the capstone: under the same hypotheses, `limsup_t V_t ≤ 0` (indeed `= 0`).
 * Nothing here says the real Multi-Krum rule satisfies any particular `β`; the
   bound is a hypothesis about the aggregate, exactly as unbiasedness was.
 -/
@@ -395,6 +402,32 @@ theorem constant_bias_not_summable
   ext t
   field_simp
 
+/-- **Explicit limsup form.** Under exactly the capstone hypotheses, the almost-sure
+    limit `V_t → 0` gives the explicit limsup statement `limsup_t V_t ≤ 0` (indeed `= 0`),
+    which is the form recorded in the module header as not formalised. This is the
+    deterministic implication of the capstone; the genuinely missing statement is the
+    *stochastic neighbourhood limsup* in the persistent-bias regime, which is not a
+    consequence of the capstone because there `∑ η_t β_t² = ∞` and the supermartingale
+    transform has no L1 bound. -/
+theorem biased_multikrum_limsup_ae
+    (hμ : IsProbabilityMeasure μ)
+    (V : ℕ → Ω → ℝ) (c : ℝ) {t₀ : ℕ} (ht₀ : 0 < t₀)
+    (β : ℕ → ℝ)
+    (hV_nonneg : ∀ t ω, 0 ≤ V t ω)
+    (hV_sa : StronglyAdapted ℱ V)
+    (hV_int : ∀ t, Integrable (V t) μ)
+    (hμc : 0 < c) (hμsc : 0 < μsc) (hsigmaAgg : 0 ≤ sigmaAgg)
+    (hstep_size : c * μsc ≤ (t₀ : ℝ))
+    (hbias_summable : Summable (fun t : ℕ => diminishingStep c t₀ t * β t ^ 2))
+    (hstep : ∀ t, ∀ᵐ ω ∂μ,
+      μ[V (t + 1) | ℱ t] ω
+        ≤ (1 - diminishingStep c t₀ t * (μsc / 2)) * V t ω
+          + (diminishingStep c t₀ t ^ 2 * sigmaAgg
+            + (2 * diminishingStep c t₀ t / μsc) * β t ^ 2)) :
+    ∀ᵐ ω ∂μ, Filter.limsup (fun t => V t ω) atTop ≤ 0 := by
+  filter_upwards [biased_multikrum_convergence_ae hμ V c ht₀ β hV_nonneg hV_sa hV_int
+    hμc hμsc hsigmaAgg hstep_size hbias_summable hstep] with ω h
+  exact (h.limsup_eq).le
 end BiasedCapstone
 
 end LeanFormalization
