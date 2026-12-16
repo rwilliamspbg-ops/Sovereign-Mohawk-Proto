@@ -365,14 +365,22 @@ Submit both signatures to `POST /ledger/migration/migrate`:
 }
 ```
 
-This repository has no ML-DSA implementation, so ML-DSA labels are rejected:
-`ml-dsa`, `ml-dsa-44`, `ml-dsa-65`, `ml-dsa-87`, `mldsa`, and the legacy
-`mldsa-ed25519-compat` alias. A submission carrying any of those labels fails
-with an error beginning `ML-DSA signature verification is not implemented`; an
-ML-DSA label is never satisfied by an Ed25519 signature, and an empty PQC
+ML-DSA-44/65/87 are verified for real through github.com/cloudflare/circl
+v1.6.3 (sign/mldsa/mldsa44, mldsa65, mldsa87) against packed FIPS 204 public
+keys and signatures, so a complete bundle with a genuine ML-DSA leg is accepted.
+Ed25519 material under an ML-DSA label is rejected as a verification failure
+(the ML-DSA verifier sees 32 bytes where it expects 1952 for `ml-dsa-65`), and
+Ed25519 is accepted only under the explicit classical `ed25519` label, never as
+an ML-DSA label. Generic `ml-dsa`/`mldsa` (no parameter set) and the deprecated
+`mldsa-ed25519-compat` alias still fail with an error beginning
+`ML-DSA signature verification is not implemented` (`ErrMLDSANotImplemented`)
+rather than defaulting to a parameter set or to Ed25519, and an empty PQC
 algorithm label is an error rather than a default. The PQC leg of the migration
-above is Ed25519 under the explicit `ed25519` label, the only algorithm label
-the verifier in `internal/token/migration_signatures.go` accepts.
+above is Ed25519 under the explicit `ed25519` label, the only classical
+algorithm label the verifier in `internal/token/migration_signatures.go`
+accepts. Scoped to the migration gate: the positive evidence here is one
+fixed-seed ML-DSA-65 round-trip in the pqc-oracle-trace pin, not an ACVP or
+FIPS 204 corpus.
 
 ## Evidence Sources
 
