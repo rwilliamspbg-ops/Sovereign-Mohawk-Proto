@@ -687,6 +687,12 @@ func (l *Ledger) SetAssetPolicy(asset Asset) error {
 	if normalized.Symbol == "" {
 		return fmt.Errorf("asset symbol is required")
 	}
+	if normalized.MaxSupplyUnits < 0 {
+		// A negative cap is not a cap: the write paths treat a non-positive cap
+		// as unbounded, so installing one would silently remove the ceiling.
+		// Reject it so the policy can only be unset (zero) or explicitly capped.
+		return fmt.Errorf("asset max supply must be zero for unbounded or a positive value for a cap, got %d", normalized.MaxSupplyUnits)
+	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.totalSupply > 0 && !strings.EqualFold(normalized.Symbol, l.asset.Symbol) {
@@ -969,10 +975,11 @@ func resolveStateUnits(state persistentState, asset Asset) (map[string]int64, in
 
 // validateLedgerState checks the invariants a loaded ledger must satisfy: every
 // balance is non-negative, the balances sum exactly to totalSupply with checked
-// arithmetic (so a wrapped total cannot slip through), and the asset's
-// max-supply policy is not already exceeded. Pure: it does not modify the
-// ledger. The caller holds the write lock and applies the result only after a
-// nil return.
+// arithmetic (so a wrapped total cannot slip through), the asset's max-supply
+// policy is not negative (a negative cap would silently disable the cap), and
+// the asset's max-supply policy is not already exceeded. Pure: it does not
+// modify the ledger. The caller holds the write lock and applies the result
+// only after a nil return.
 func validateLedgerState(asset Asset, balances map[string]int64, totalSupply int64) error {
 	var sum int64
 	for account, amount := range balances {
@@ -986,6 +993,9 @@ func validateLedgerState(asset Asset, balances map[string]int64, totalSupply int
 	}
 	if sum != totalSupply {
 		return fmt.Errorf("state violates ledger invariants: sum of balances is %d but total_supply is %d", sum, totalSupply)
+	}
+	if asset.MaxSupplyUnits < 0 {
+		return fmt.Errorf("state violates ledger invariants: negative max supply %d for %s (max supply must be zero for unbounded or a positive value for a cap)", asset.MaxSupplyUnits, asset.Symbol)
 	}
 	if asset.MaxSupplyUnits > 0 && totalSupply > asset.MaxSupplyUnits {
 		return fmt.Errorf("state violates ledger invariants: total supply %d exceeds max supply %d for %s", totalSupply, asset.MaxSupplyUnits, asset.Symbol)
