@@ -1554,7 +1554,59 @@ theorem noisy_sgd_centered_variance_theta_indexed
     ∀ᵐ ω ∂μ, MeasureTheory.condExp m μ (fun ω' => ‖g ω' - grad (θ ω)‖ ^ 2) ω ≤ σ2 :=
   centered_variance_bound_of_ident (fun ω => grad (θ ω)) g σ2 hunbias hvar hident
 
-end ThetaIndexedCenteredVariance
+  /-! **OPEN ITEM (unconditional θ-indexed centered variance).** The two theorems above are
+  conditional on `hident`, the uniform centered identity for the varying centering. The
+  *hident-free* (uniform) form
+
+    `∀ᵐ ω ∂μ, condExp m μ (fun ω' => ‖g ω' - F ω‖²) ω ≤ σ²`
+
+  from `hunbias_F`, `hvar_F` and the integrability bundle remains OPEN/blocked. The missing
+  ingredient is a **two-variable conditional-expectation pull-out with a measurable outer
+  parameter**: for `B : F →L[ℝ] E →L[ℝ] ℝ` continuous bilinear, `f : Ω → F` strongly measurable
+  w.r.t. `m`, and integrable `g`,
+
+    `∀ᵐ ω ∂μ, condExp m μ (fun ω' => B (f ω) (g ω')) ω = B (f ω) (condExp m μ g ω).`
+
+  (Mathlib lacks this; it is the `B := inner ℝ` case of the θ-indexed identity's cross term.)
+
+  Why the existing lemmas do not close it:
+
+  * `MeasureTheory.condExp_bilin_of_stronglyMeasurable_left` (PullOut.lean:151) pulls out a factor
+    `f : Ω → F` that is a function of the *conditioning* variable — the lemma conditions
+    `ω ↦ B (f ω) (g ω)`. Here the centering `F ω` is the *outer* value, constant in the inner
+    variable `ω'`, so instantiating `f` with a constant yields only the fixed-centering identity
+    `condExp_centered_sq_id`, whose null set depends on that constant — exactly the uniformity gap.
+    Mathlib's own TODO at `MeasureTheory/Function/ConditionalExpectation/Basic.lean:63-65` flags the
+    one-variable gap ("pull m-measurable continuous linear maps out of the m-conditional
+    expectation"); the two-variable version is further removed.
+
+  Approaches tried and why they fail:
+
+  * Kernel representation (`Probability/Kernel/Condexp.lean`): `condExp_ae_eq_integral_condExpKernel`
+    rewrites `condExp` as an integral against `condExpKernel`, but needs `[StandardBorelSpace Ω]`
+    and is only `ᵐ[a.e.]` with a null set depending on the integrand. Applying it to the
+    outer-parameter-dependent integrand `ω' ↦ B (f ω) (g ω')` reintroduces an ω-dependent null
+    set, and there is no pointwise version (`condExp_eq_integral_condExpKernel` absent), so the
+    outer integral cannot be swapped uniformly.
+
+  * Dense-subset + continuity (approach #2): a countable dense `D ⊆ E` plus the fixed-`d` identity
+    for each `d ∈ D` gives a uniform null set `⋃_{d∈D} N_d` (countable union), but extending from
+    `D` to `v = F ω` needs `v ↦ condExp (fun ω' => ‖g ω' - v‖²) ω` continuous in `v` at a.e. `ω`.
+    Mathlib has only `tendsto_condExpL1_of_dominated_convergence` (L¹) and
+    `Integrable.tendsto_ae_condExp` (a.e. in ω, martingale), not pointwise-in-`v` continuity at a
+    fixed `ω`; the kernel route for that is a.e.-only with function-dependent null sets, so the
+    limit point `v = F ω` lands in an uncontrolled null set.
+
+  * Approximating the inner `g` by simple functions and adapting
+    `condExp_stronglyMeasurable_bilin_of_bound` with the roles swapped fails uniformity: the
+    combining steps (`condExp_add`, `condExp_finset_sum`,
+    `ContinuousLinearMap.comp_condExp_comm`) introduce null sets depending on the ω-dependent
+    scalars, so no single null set covers all ω.
+
+  No `sorry`/`admit` is used and no unconditional theorem is claimed; the conditional-on-`hident`
+  theorems above are left intact and unweakened. -/
+
+  end ThetaIndexedCenteredVariance
 
 /-!
 ## The conditional-expectation one-step, integrated, and the expectation-form rate
