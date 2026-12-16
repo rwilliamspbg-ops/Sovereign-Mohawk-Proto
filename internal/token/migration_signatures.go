@@ -10,10 +10,30 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"encoding/pem"
+	"errors"
 	"fmt"
 	"math/big"
 	"strings"
 )
+
+// ErrMLDSANotImplemented reports that a bundle requests ML-DSA (or the legacy
+// ML-DSA/Ed25519 compatibility alias) for which this repository has no
+// implementation. It is returned instead of falling through to any other
+// verifier, so an ML-DSA label can never be satisfied by an Ed25519 or other
+// non-ML-DSA signature.
+var ErrMLDSANotImplemented = errors.New("ML-DSA signature verification is not implemented")
+
+// migrationMLDSALabels are the algorithm labels that name ML-DSA or the old
+// "ML-DSA label backed by an Ed25519 compat verifier" alias. All of them are
+// rejected while no ML-DSA implementation exists.
+var migrationMLDSALabels = map[string]struct{}{
+	"ml-dsa":               {},
+	"mldsa":                {},
+	"ml-dsa-44":            {},
+	"ml-dsa-65":            {},
+	"ml-dsa-87":            {},
+	"mldsa-ed25519-compat": {},
+}
 
 const migrationSigningDomain = "smp:pqc-migration:v2"
 
@@ -112,15 +132,40 @@ func verifyLegacyECDSA(digest []byte, algorithm string, publicKey string, signat
 	return fmt.Errorf("legacy signature verification failed")
 }
 
+// verifyPQCSignatureCompat verifies the PQC leg of a dual-signature migration
+// bundle.
+//
+// SCOPE: this function performs exactly one real verification, Ed25519 under
+// the explicit classical label "ed25519". There is no ML-DSA implementation in
+// this repository -- no key generation, no sign/verify, no NIST test vectors,
+// no audited third-party module -- so every ML-DSA label is rejected with
+// ErrMLDSANotImplemented. An ML-DSA label is never satisfied by the Ed25519
+// check. Previously ml-dsa-44/65/87 (and the mldsa-ed25519-compat alias)
+// fell through to that Ed25519 check, which let a genuine Ed25519 signature
+// pass an ML-DSA-labelled migration gate; that is the defect fixed here.
+//
+// The algorithm is never defaulted: an empty label is an error rather than a
+// silent selection of the ML-DSA path.
 func verifyPQCSignatureCompat(digest []byte, algorithm string, publicKey string, signature string) error {
 	algo := strings.ToLower(strings.TrimSpace(algorithm))
 	if algo == "" {
-		algo = "ml-dsa-65"
+		return fmt.Errorf("pqc signature algorithm is required; refusing to default (ML-DSA is not implemented)")
 	}
-	supported := algo == "ml-dsa" || algo == "mldsa" || algo == "ml-dsa-44" || algo == "ml-dsa-65" || algo == "ml-dsa-87" || algo == "mldsa-ed25519-compat" || algo == "ed25519"
-	if !supported {
-		return fmt.Errorf("unsupported pqc signature algorithm %q", algorithm)
+	if algo == "ed25519" {
+		// The only real verifier wired into this function: Ed25519 under the
+		// explicit classical label. It is not a PQC implementation and is not
+		// reachable under any ML-DSA label.
+		return verifyEd25519Signature(digest, publicKey, signature)
 	}
+	if _, unsupported := migrationMLDSALabels[algo]; unsupported {
+		return fmt.Errorf("%w for algorithm %q: this repository has no ML-DSA implementation, key format, or test vectors, and will not accept an Ed25519 signature under an ML-DSA label", ErrMLDSANotImplemented, algorithm)
+	}
+	return fmt.Errorf("unsupported pqc signature algorithm %q", algorithm)
+}
+
+// verifyEd25519Signature is the classical Ed25519 verification used by the
+// PQC leg when the bundle explicitly labels the algorithm "ed25519".
+func verifyEd25519Signature(digest []byte, publicKey string, signature string) error {
 	pubRaw, err := decodeMaterial(publicKey)
 	if err != nil {
 		return fmt.Errorf("decode pqc public key: %w", err)

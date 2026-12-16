@@ -72,7 +72,7 @@ func TestUtilityCoinDualSignatureMigrationCryptographic(t *testing.T) {
 		LegacyAlgorithm: "ecdsa-p256-sha256",
 		LegacyPublicKey: base64.StdEncoding.EncodeToString(legacyPubBytes),
 		LegacySignature: base64.StdEncoding.EncodeToString(legacySig),
-		PQCAlgorithm:    "ml-dsa-65",
+		PQCAlgorithm:    "ed25519", // Ed25519 is classical; ML-DSA labels are rejected (no implementation)
 		PQCPublicKey:    base64.StdEncoding.EncodeToString(pqcPub),
 		PQCSignature:    base64.StdEncoding.EncodeToString(pqcSig),
 	}
@@ -221,7 +221,7 @@ func TestUtilityCoinMigrationEpochEnforcesCryptographicPath(t *testing.T) {
 		LegacyAlgorithm: "ecdsa-p256-sha256",
 		LegacyPublicKey: base64.StdEncoding.EncodeToString(legacyPubBytes),
 		LegacySignature: base64.StdEncoding.EncodeToString(legacySig),
-		PQCAlgorithm:    "ml-dsa-65",
+		PQCAlgorithm:    "ed25519", // Ed25519 is classical; ML-DSA labels are rejected (no implementation)
 		PQCPublicKey:    base64.StdEncoding.EncodeToString(pqcPub),
 		PQCSignature:    base64.StdEncoding.EncodeToString(pqcSig),
 	}
