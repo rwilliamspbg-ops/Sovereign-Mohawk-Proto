@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net"
@@ -87,6 +88,18 @@ func newRouterFromEnv() (*router.Router, error) {
 	quoteVerifier := func(nodeID string, quote []byte) error {
 		if allowInsecureQuotes {
 			return nil
+		}
+		// Fail closed with a precise provisioning error when the issuer has not
+		// written the per-(nodeID, signature index) enrollment record to the
+		// shared identity store. The verifier never derives the record from the
+		// quote: that would accept a substituted XMSS key/signature.
+		if err := tpm.CheckEnrollmentProvisioned(quote); err != nil {
+			if errors.Is(err, tpm.ErrEnrollmentNotProvisioned) {
+				log.Printf("federated router rejected quote for node %s: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before publishing this quote: %v", nodeID, err)
+			} else {
+				log.Printf("federated router enrollment check failed for node %s: %v", nodeID, err)
+			}
+			return err
 		}
 		return tpm.Verify(nodeID, quote)
 	}

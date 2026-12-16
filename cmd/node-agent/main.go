@@ -117,6 +117,9 @@ func main() {
 	if err := tpm.Verify(conf.NodeID, quote); err != nil {
 		log.Fatalf("Critical Failure: Local TPM verification failed: %v", err)
 	}
+	if err := provisionQuoteEnrollment(conf, quote); err != nil {
+		log.Fatalf("Critical Failure: %v", err)
+	}
 
 	if err := submitAttestation(ctx, conf, quote); err != nil {
 		log.Printf("Attestation submission deferred: %v", err)
@@ -262,6 +265,9 @@ func runSupervisedRound(rootCtx context.Context, conf Config, meshPlan hva.Plan,
 	}
 	if err := tpm.Verify(conf.NodeID, quote); err != nil {
 		return fmt.Errorf("local quote verification failed: %w", err)
+	}
+	if err := provisionQuoteEnrollment(conf, quote); err != nil {
+		return fmt.Errorf("quote enrollment provisioning failed: %w", err)
 	}
 
 	if err := submitAttestation(roundCtx, conf, quote); err != nil {
@@ -508,6 +514,35 @@ func loadVerifierModule(conf Config) ([]byte, error) {
 
 func insecureFallbackVerifierModule() []byte {
 	return embeddedVerifierModule
+}
+
+// provisionQuoteEnrollment writes the quote's enrollment record to the shared
+// identity store before the quote is handed to another process. The orchestrator
+// and federated router verify quotes in separate processes and fail closed
+// without the per-(nodeID, signature index) record, so a node with a remote peer
+// must provision. A local-only node can rely on in-memory enrollment, but still
+// provisions when a shared store is configured.
+func provisionQuoteEnrollment(conf Config, quote []byte) error {
+	requires, err := tpm.QuoteRequiresEnrollment(quote)
+	if err != nil {
+		return fmt.Errorf("parse quote for enrollment provisioning: %w", err)
+	}
+	if !requires {
+		// RSA quotes are bound by the certificate chain; no per-index enrollment.
+		return nil
+	}
+	crossProcess := strings.TrimSpace(conf.OrchestratorURL) != "" || strings.TrimSpace(conf.RouterURL) != ""
+	if !crossProcess && !tpm.ProvisioningEnabled() {
+		// Local-only: in-memory enrollment is authoritative for this process.
+		return nil
+	}
+	if !tpm.ProvisioningEnabled() {
+		return fmt.Errorf("cross-process attestation configured but MOHAWK_TPM_IDENTITY_STATE_DIR is not set; the issuer must provision the per-(nodeID, signature index) enrollment record to the shared store or the verifier will fail closed")
+	}
+	if err := tpm.ProvisionEnrollmentFromQuote(quote); err != nil {
+		return fmt.Errorf("provision quote enrollment: %w", err)
+	}
+	return nil
 }
 
 func submitAttestation(ctx context.Context, conf Config, quote []byte) error {
