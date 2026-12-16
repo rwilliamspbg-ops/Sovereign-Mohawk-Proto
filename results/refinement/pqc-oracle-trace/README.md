@@ -19,21 +19,28 @@ bridge exists.
 Go pins the concrete gate that the theorem abstracts as `pqc.verify`:
 `internal/token` requires a complete legacy+PQC bundle and re-verifies both
 signatures over the canonical `MigrationSigningDigest` (domain-separated,
-schema-versioned JSON then SHA-256). Three pinned cases: a complete bundle
-is accepted; a mutated PQC leg is rejected with
-`pqc signature verification failed`; an incomplete bundle is rejected
-before any crypto with
-`cryptographic migration signatures were not provided`.
+schema-versioned JSON then SHA-256). Four pinned cases: a complete bundle
+under the explicit classical `ed25519` PQC label is accepted; a mutated PQC
+leg is rejected with `pqc signature verification failed`; an incomplete
+bundle is rejected before any crypto with
+`cryptographic migration signatures were not provided`; and an otherwise
+valid Ed25519 bundle relabelled `ml-dsa-65` is rejected with
+`ML-DSA signature verification is not implemented`, pinning that the label
+is refused rather than satisfied by Ed25519.
 
 **What it does not establish.** No UF-CMA game is run and no security
-reduction is exercised: the Go "PQC" algorithm is the repository's
-`mldsa-ed25519-compat` path (an Ed25519 signature under an ML-DSA label),
-not ML-DSA, and the Lean theorem quantifies over an abstract
-`PQCSig`/`SignOracle`. The window witnesses (`n`, `m`, `k`, `hqueries`,
-`hmsg`, `hsig`, `h_witness`, `h_fresh`) are not discharged by the Go
-program; it pins the gate and the encoding, not the theorem's hypotheses.
-The migration-signature tests in the repo exercise real ECDSA P-256 +
-Ed25519 bundles, but the Lean side never sees them.
+reduction is exercised: the Go "PQC" leg is Ed25519 under the explicit
+classical `ed25519` label, not ML-DSA, and there is no ML-DSA implementation
+in this repository. Every ML-DSA label — `ml-dsa`, `ml-dsa-44`/`65`/`87`,
+`mldsa`, and the former `mldsa-ed25519-compat` alias — is rejected with
+`ErrMLDSANotImplemented`, so the former alias is no longer an active Go
+algorithm and no ML-DSA-labelled bundle is produced as a positive case. The
+Lean theorem quantifies over an abstract `PQCSig`/`SignOracle`. The window
+witnesses (`n`, `m`, `k`, `hqueries`, `hmsg`, `hsig`, `h_witness`,
+`h_fresh`) are not discharged by the Go program; it pins the gate and the
+encoding, not the theorem's hypotheses. The migration-signature tests in the
+repo exercise real ECDSA P-256 + Ed25519 bundles under the explicit classical
+`ed25519` label, but the Lean side never sees them.
 
 ## Files
 
@@ -52,6 +59,7 @@ Ed25519 bundles, but the Lean side never sees them.
 | valid dual-signature bundle | yes | — |
 | tampered PQC leg | no | `pqc signature verification failed` |
 | incomplete bundle | no | `cryptographic migration signatures were not provided` |
+| ML-DSA label on an otherwise valid Ed25519 bundle | no | `ML-DSA signature verification is not implemented` |
 
 Canonical digest: `db7f623751c5c6fa956e62531f743297ddde4f75e40b121081625e1d6fe3afab`.
 PQC public key (fixed Ed25519 seed): `3b6a27bcceb6a42d62a3a8d02a6f0d73653215771de243a63ac048a18b59da29`.
@@ -96,7 +104,9 @@ Requirements: Go, Lean 4.30.0-rc2 with Mathlib built. Warm cache: seconds.
   of signing queries, and `ε < 1` — not an adaptive, real-world RO model;
   the `ε²/q_H` Pointcheval–Stern loss is not recovered.
 * **Not proved**: UF-CMA for the production Ed25519/PQC library stack, ML-DSA
-  security, that the Go `ml-dsa-65` label means ML-DSA, or that the
-  attestation/self-attestation path is independently reviewed (it is not —
-  see `docs/AUDIT_ASSURANCE_STATUS.md`, attestation integrity = **Partial**,
+  security, that the Go `ml-dsa-65` label means ML-DSA is implemented — it is
+  not, since every ML-DSA label is rejected with `ErrMLDSANotImplemented` and
+  no ML-DSA implementation exists — or that the attestation/self-attestation
+  path is independently reviewed (it is not — see
+  `docs/AUDIT_ASSURANCE_STATUS.md`, attestation integrity = **Partial**,
   `self_attested`, `independent_review: false`).
