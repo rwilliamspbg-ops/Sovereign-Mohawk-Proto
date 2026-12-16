@@ -15,6 +15,7 @@
 package main
 
 import (
+	"errors"
 	"log"
 	// Ensure this path matches the module name in your go.mod
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/tpm"
@@ -29,6 +30,19 @@ func StartAttestationWorkers(count int) {
 			// The linter error 'undefined: JobQueue' occurs if server.go
 			// (where JobQueue is defined) isn't included in the linting run.
 			for job := range JobQueue {
+				// Fail closed with a precise provisioning error when the issuer has
+				// not written the per-(nodeID, signature index) enrollment record to
+				// the shared identity store. The verifier never derives the record
+				// from the quote: that would accept a substituted XMSS key/signature.
+				if err := tpm.CheckEnrollmentProvisioned(job.Quote); err != nil {
+					if errors.Is(err, tpm.ErrEnrollmentNotProvisioned) {
+						log.Printf("attestation for node %s rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: %v", job.NodeID, err)
+					} else {
+						log.Printf("attestation enrollment check failed for node %s: %v", job.NodeID, err)
+					}
+					job.Resp <- err
+					continue
+				}
 				// verify the hardware quote
 				err := tpm.Verify(job.NodeID, job.Quote)
 				if err != nil {

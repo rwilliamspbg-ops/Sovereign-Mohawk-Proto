@@ -19,6 +19,7 @@ import (
 	"crypto/x509"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -194,6 +195,111 @@ func enrollIdentity(envelope QuoteEnvelope, cert *x509.Certificate) error {
 	enrollmentMu.Unlock()
 
 	return writeEnrollmentRecord(envelope.NodeID, envelope.SignatureIndex, record)
+}
+
+// ErrEnrollmentNotProvisioned is the verifier-side fail-closed signal for a
+// quote that is well-formed but has no enrollment record for its exact
+// (nodeID, signature index). The issuer/attestor must provision the record to
+// the shared identity store before the quote crosses a process boundary.
+var ErrEnrollmentNotProvisioned = errors.New("xmss enrollment not provisioned")
+
+// ProvisionEnrollment records the enrollment for a quote issued by this process
+// in the process-local registry and, when MOHAWK_TPM_IDENTITY_STATE_DIR is set,
+// in the shared durable identity store so a verifier in another process can
+// accept the quote.
+//
+// This is an issuer/attestor API. A verifier must not call it: copying the
+// enrollment from a quote it received would accept a substituted XMSS
+// public-key/signature pair and re-open the hole that the per-index enrollment
+// gate closes. The record must come from the process that issued the quote.
+func ProvisionEnrollment(envelope QuoteEnvelope, cert *x509.Certificate) error {
+	if cert == nil {
+		return fmt.Errorf("provision enrollment: nil certificate")
+	}
+	if err := verifyEnvelopeCertificateFingerprint(envelope, cert); err != nil {
+		return fmt.Errorf("provision enrollment: %w", err)
+	}
+	if err := verifyNodeIdentity(cert, envelope.NodeID); err != nil {
+		return fmt.Errorf("provision enrollment: %w", err)
+	}
+	if envelope.HashSigPublic == nil || envelope.HashSigPubKeyID == "" {
+		return fmt.Errorf("provision enrollment: quote is missing hash_sig_public/hash_sig_pubkey_id")
+	}
+	if envelope.SignatureAlgo != "" && envelope.SignatureAlgo != string(AttestationSignatureXMSS) {
+		return fmt.Errorf("provision enrollment: quote signature algorithm %q is not XMSS", envelope.SignatureAlgo)
+	}
+	if got := hashSigPubKeyID(envelope.HashSigPublic); got != envelope.HashSigPubKeyID {
+		return fmt.Errorf("provision enrollment: hash_sig_public does not match hash_sig_pubkey_id")
+	}
+	return enrollIdentity(envelope, cert)
+}
+
+// ProvisionEnrollmentFromQuote provisions the enrollment encoded in a quote
+// issued by this process. It is the issuer-side entry point for cross-process
+// and cross-attestor verification, to be called at the point the quote is
+// handed to another process (or another attestor). It is a no-op for RSA quotes,
+// which are bound by the certificate chain and do not use the per-index XMSS
+// enrollment.
+func ProvisionEnrollmentFromQuote(quote []byte) error {
+	var envelope QuoteEnvelope
+	if err := json.Unmarshal(quote, &envelope); err != nil {
+		return fmt.Errorf("parse quote for enrollment provisioning: %w", err)
+	}
+	if envelope.SignatureAlgo != string(AttestationSignatureXMSS) {
+		return nil
+	}
+	cert, err := parseCertificate(envelope.CertificatePEM)
+	if err != nil {
+		return fmt.Errorf("parse quote certificate for enrollment provisioning: %w", err)
+	}
+	return ProvisionEnrollment(envelope, cert)
+}
+
+// ProvisioningEnabled reports whether MOHAWK_TPM_IDENTITY_STATE_DIR is set,
+// i.e. whether enrollment records are written to a shared durable store that a
+// separate verifier process can read. When false, enrollment is in-memory only
+// and cross-process verification fails closed.
+func ProvisioningEnabled() bool {
+	return strings.TrimSpace(os.Getenv(identityStateDirEnv)) != ""
+}
+
+// QuoteRequiresEnrollment reports whether a quote uses the per-signature-index
+// XMSS enrollment gate. RSA quotes are bound by the certificate chain and do not
+// require enrollment provisioning.
+func QuoteRequiresEnrollment(quote []byte) (bool, error) {
+	var envelope QuoteEnvelope
+	if err := json.Unmarshal(quote, &envelope); err != nil {
+		return false, fmt.Errorf("parse quote for enrollment check: %w", err)
+	}
+	mode := ParseAttestationSignatureMode(envelope.SignatureAlgo)
+	if envelope.SignatureAlgo == "" {
+		mode = AttestationSignatureRSA
+	}
+	return mode == AttestationSignatureXMSS, nil
+}
+
+// CheckEnrollmentProvisioned is a read-only verifier-side gate: it returns
+// ErrEnrollmentNotProvisioned when a quote has no enrolled (nodeID, signature
+// index) record, and nil otherwise. It never writes an enrollment, because
+// deriving the record from the quote would accept a substituted XMSS
+// public-key/signature pair. Verifier call sites use it to fail with a precise
+// provisioning error before running the full Verify path.
+func CheckEnrollmentProvisioned(quote []byte) error {
+	requires, err := QuoteRequiresEnrollment(quote)
+	if err != nil {
+		return err
+	}
+	if !requires {
+		return nil
+	}
+	var envelope QuoteEnvelope
+	if err := json.Unmarshal(quote, &envelope); err != nil {
+		return fmt.Errorf("parse quote for enrollment check: %w", err)
+	}
+	if _, ok := lookupIdentityEnrollment(envelope.NodeID, envelope.SignatureIndex); !ok {
+		return fmt.Errorf("%w for node %s signature index %d", ErrEnrollmentNotProvisioned, envelope.NodeID, envelope.SignatureIndex)
+	}
+	return nil
 }
 
 // lookupIdentityEnrollment returns the enrollment record for a node and exact
