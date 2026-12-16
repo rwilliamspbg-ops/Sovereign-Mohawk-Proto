@@ -32,6 +32,12 @@ const (
 // instead of string-matching a message.
 var errLedgerOverflow = errors.New("token ledger: int64 overflow")
 
+// errSelfTransfer is returned when a transfer would move funds from and to the
+// same account. The ledger rejects such transfers instead of applying them, so
+// a self-transfer can never silently change a balance (and therefore mint
+// value) while totalSupply stays flat.
+var errSelfTransfer = errors.New("token ledger: self-transfer")
+
 // checkedAddInt64 returns a+b and whether the result is representable as an
 // int64. It is pure so the boundary can be unit-tested without a ledger.
 func checkedAddInt64(a, b int64) (int64, bool) {
@@ -482,6 +488,9 @@ func (l *Ledger) TransferWithControls(from string, to string, amount float64, op
 	}
 	if from == "" || to == "" {
 		return Tx{}, fmt.Errorf("from and to accounts are required")
+	}
+	if from == to {
+		return Tx{}, fmt.Errorf("self-transfer from %q to %q is not allowed: %w", from, to, errSelfTransfer)
 	}
 
 	l.mu.Lock()
