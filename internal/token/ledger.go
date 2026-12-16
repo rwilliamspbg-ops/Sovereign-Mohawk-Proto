@@ -1,6 +1,7 @@
 package token
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -9,6 +10,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -102,7 +104,29 @@ type Ledger struct {
 	idempotency         map[string]Tx
 	nonces              map[string]uint64
 	migrations          map[string]string
+
+	// commitHook and stateWriteHook are test seams only. Production leaves
+	// both nil, so the durable commit path below behaves exactly as coded
+	// without them. commitHook(stage) observes the durable commit at
+	// "after-audit" (audit fsynced, state not yet renamed) and
+	// "after-commit" (state renamed and memory swapped); returning
+	// errSimulatedCrash simulates a process death at that point so tests can
+	// reload from disk and exercise recovery. stateWriteHook(stage, tmp, final)
+	// observes the state replacement immediately before the rename.
+	commitHook     func(stage string) error
+	stateWriteHook func(stage, tmpPath, finalPath string) error
 }
+
+// errSimulatedCrash is returned only by the commitHook test seam to stand in
+// for a process death between two durable steps. It is never produced in
+// production and must not be treated as a settlement failure by callers.
+var errSimulatedCrash = errors.New("token ledger: simulated crash")
+
+// errStateRenameDone wraps a failure that happened after the state file was
+// atomically renamed into place: the new state is the live on-disk state and
+// the audit already contains the transaction, so the settlement is committed
+// even though the directory fsync reported an error.
+var errStateRenameDone = errors.New("token ledger: state renamed, directory fsync failed")
 
 type persistentState struct {
 	SchemaVersion    int                `json:"schema_version"`
@@ -275,7 +299,6 @@ func (l *Ledger) MintWithControls(actor string, to string, amount float64, memo 
 		if nonce <= last {
 			return Tx{}, fmt.Errorf("replay detected for actor %q: nonce %d <= %d", actor, nonce, last)
 		}
-		l.nonces[actor] = nonce
 	}
 	if l.asset.MaxSupplyUnits > 0 {
 		remaining, ok := checkedSubInt64(l.asset.MaxSupplyUnits, l.totalSupply)
@@ -284,7 +307,9 @@ func (l *Ledger) MintWithControls(actor string, to string, amount float64, memo 
 		}
 	}
 	// Compute both updates before mutating either one so a rejection cannot
-	// leave the balance or supply half-applied.
+	// leave the balance or supply half-applied. The pending maps/slices are
+	// copies; the durable commit swaps them in only after the state rename
+	// succeeds, so a failed commit leaves the in-memory ledger untouched.
 	newBalance, ok := checkedAddInt64(l.balances[to], amountUnits)
 	if !ok {
 		return Tx{}, fmt.Errorf("mint to %q would overflow the int64 balance: %w", to, errLedgerOverflow)
@@ -293,8 +318,6 @@ func (l *Ledger) MintWithControls(actor string, to string, amount float64, memo 
 	if !ok {
 		return Tx{}, fmt.Errorf("mint would overflow the int64 total supply for %s: %w", l.asset.Symbol, errLedgerOverflow)
 	}
-	l.balances[to] = newBalance
-	l.totalSupply = newSupply
 	tx := Tx{
 		Type:        TxMint,
 		To:          to,
@@ -303,14 +326,17 @@ func (l *Ledger) MintWithControls(actor string, to string, amount float64, memo 
 		Memo:        memo,
 		Timestamp:   time.Now().UTC(),
 	}
-	l.txns = append(l.txns, tx)
+	newBalances := cloneInt64Map(l.balances)
+	newBalances[to] = newBalance
+	newNonces := cloneUint64Map(l.nonces)
+	if nonce > 0 {
+		newNonces[actor] = nonce
+	}
+	newIdempotency := cloneTxMap(l.idempotency)
 	if idempotencyKey != "" {
-		l.idempotency[idempotencyKey] = tx
+		newIdempotency[idempotencyKey] = tx
 	}
-	if err := l.appendAuditLocked(tx); err != nil {
-		return Tx{}, err
-	}
-	if err := l.saveStateLocked(); err != nil {
+	if err := l.commitSettlementLocked(tx, newBalances, appendTxCopy(l.txns, tx), newIdempotency, newNonces, l.migrations, newSupply); err != nil {
 		return Tx{}, err
 	}
 	return tx, nil
@@ -379,7 +405,6 @@ func (l *Ledger) migrateWithDualSignatureUnits(legacyAccount string, pqcAccount 
 		if nonce <= last {
 			return Tx{}, fmt.Errorf("replay detected for legacy account %q: nonce %d <= %d", legacyAccount, nonce, last)
 		}
-		l.nonces[legacyAccount] = nonce
 	}
 	if !l.pqcMigration {
 		return Tx{}, fmt.Errorf("pqc migration period is not enabled")
@@ -406,9 +431,6 @@ func (l *Ledger) migrateWithDualSignatureUnits(legacyAccount string, pqcAccount 
 	if !ok {
 		return Tx{}, fmt.Errorf("migration to %q would overflow the int64 balance: %w", pqcAccount, errLedgerOverflow)
 	}
-	l.balances[legacyAccount] = newLegacyBalance
-	l.balances[pqcAccount] = newPqcBalance
-	l.migrations[legacyAccount] = pqcAccount
 	tx := Tx{
 		Type:        TxMigrate,
 		From:        legacyAccount,
@@ -418,14 +440,20 @@ func (l *Ledger) migrateWithDualSignatureUnits(legacyAccount string, pqcAccount 
 		Memo:        memo,
 		Timestamp:   time.Now().UTC(),
 	}
-	l.txns = append(l.txns, tx)
+	newBalances := cloneInt64Map(l.balances)
+	newBalances[legacyAccount] = newLegacyBalance
+	newBalances[pqcAccount] = newPqcBalance
+	newMigrations := cloneStringMap(l.migrations)
+	newMigrations[legacyAccount] = pqcAccount
+	newNonces := cloneUint64Map(l.nonces)
+	if nonce > 0 {
+		newNonces[legacyAccount] = nonce
+	}
+	newIdempotency := cloneTxMap(l.idempotency)
 	if idempotencyKey != "" {
-		l.idempotency[idempotencyKey] = tx
+		newIdempotency[idempotencyKey] = tx
 	}
-	if err := l.appendAuditLocked(tx); err != nil {
-		return Tx{}, err
-	}
-	if err := l.saveStateLocked(); err != nil {
+	if err := l.commitSettlementLocked(tx, newBalances, appendTxCopy(l.txns, tx), newIdempotency, newNonces, newMigrations, l.totalSupply); err != nil {
 		return Tx{}, err
 	}
 	return tx, nil
@@ -468,7 +496,6 @@ func (l *Ledger) TransferWithControls(from string, to string, amount float64, op
 		if opts.Nonce <= last {
 			return Tx{}, fmt.Errorf("replay detected for account %q: nonce %d <= %d", from, opts.Nonce, last)
 		}
-		l.nonces[from] = opts.Nonce
 	}
 	if l.lockLegacyTransfers {
 		if mapped, ok := l.migrations[from]; ok && mapped != "" {
@@ -486,8 +513,6 @@ func (l *Ledger) TransferWithControls(from string, to string, amount float64, op
 	if !ok {
 		return Tx{}, fmt.Errorf("transfer to %q would overflow the int64 balance: %w", to, errLedgerOverflow)
 	}
-	l.balances[from] = newFromBalance
-	l.balances[to] = newToBalance
 	tx := Tx{
 		Type:        TxTransfer,
 		From:        from,
@@ -497,14 +522,18 @@ func (l *Ledger) TransferWithControls(from string, to string, amount float64, op
 		Memo:        opts.Memo,
 		Timestamp:   time.Now().UTC(),
 	}
-	l.txns = append(l.txns, tx)
+	newBalances := cloneInt64Map(l.balances)
+	newBalances[from] = newFromBalance
+	newBalances[to] = newToBalance
+	newNonces := cloneUint64Map(l.nonces)
+	if opts.Nonce > 0 {
+		newNonces[from] = opts.Nonce
+	}
+	newIdempotency := cloneTxMap(l.idempotency)
 	if idempotencyKey != "" {
-		l.idempotency[idempotencyKey] = tx
+		newIdempotency[idempotencyKey] = tx
 	}
-	if err := l.appendAuditLocked(tx); err != nil {
-		return Tx{}, err
-	}
-	if err := l.saveStateLocked(); err != nil {
+	if err := l.commitSettlementLocked(tx, newBalances, appendTxCopy(l.txns, tx), newIdempotency, newNonces, l.migrations, l.totalSupply); err != nil {
 		return Tx{}, err
 	}
 	return tx, nil
@@ -534,7 +563,6 @@ func (l *Ledger) BurnWithControls(from string, amount float64, memo string, idem
 		if nonce <= last {
 			return Tx{}, fmt.Errorf("replay detected for account %q: nonce %d <= %d", from, nonce, last)
 		}
-		l.nonces[from] = nonce
 	}
 	if l.lockLegacyTransfers {
 		if mapped, ok := l.migrations[from]; ok && mapped != "" {
@@ -555,8 +583,6 @@ func (l *Ledger) BurnWithControls(from string, amount float64, memo string, idem
 	if newSupply < 0 {
 		return Tx{}, fmt.Errorf("burn would make total supply negative for %s (underflow): %w", l.asset.Symbol, errLedgerOverflow)
 	}
-	l.balances[from] = newFromBalance
-	l.totalSupply = newSupply
 	tx := Tx{
 		Type:        TxBurn,
 		From:        from,
@@ -565,14 +591,17 @@ func (l *Ledger) BurnWithControls(from string, amount float64, memo string, idem
 		Memo:        memo,
 		Timestamp:   time.Now().UTC(),
 	}
-	l.txns = append(l.txns, tx)
+	newBalances := cloneInt64Map(l.balances)
+	newBalances[from] = newFromBalance
+	newNonces := cloneUint64Map(l.nonces)
+	if nonce > 0 {
+		newNonces[from] = nonce
+	}
+	newIdempotency := cloneTxMap(l.idempotency)
 	if idempotencyKey != "" {
-		l.idempotency[idempotencyKey] = tx
+		newIdempotency[idempotencyKey] = tx
 	}
-	if err := l.appendAuditLocked(tx); err != nil {
-		return Tx{}, err
-	}
-	if err := l.saveStateLocked(); err != nil {
+	if err := l.commitSettlementLocked(tx, newBalances, appendTxCopy(l.txns, tx), newIdempotency, newNonces, l.migrations, newSupply); err != nil {
 		return Tx{}, err
 	}
 	return tx, nil
@@ -634,8 +663,22 @@ func (l *Ledger) SetAssetPolicy(asset Asset) error {
 	if normalized.MaxSupplyUnits > 0 && normalized.MaxSupplyUnits < l.totalSupply {
 		return fmt.Errorf("max supply below current total supply")
 	}
+	if strings.TrimSpace(l.statePath) == "" {
+		l.asset = normalized
+		return nil
+	}
+	// Serialize the pending policy with the current balances/supply and replace
+	// the state file atomically; only then is the in-memory asset switched, so
+	// a failed write leaves both the file and memory on the old policy.
+	state := l.buildStateWithLocked(normalized, l.balances, l.txns, l.idempotency, l.nonces, l.migrations, l.totalSupply, l.auditPrev)
+	if err := l.writeStateAtomicLocked(state, nil); err != nil {
+		if errors.Is(err, errStateRenameDone) {
+			l.asset = normalized
+		}
+		return err
+	}
 	l.asset = normalized
-	return l.saveStateLocked()
+	return nil
 }
 
 // AmountToUnits converts a decimal amount into integer base units.
@@ -667,16 +710,17 @@ func (l *Ledger) Backup(backupPath string) error {
 	if err != nil {
 		return fmt.Errorf("marshal backup state: %w", err)
 	}
-	if err := os.MkdirAll(filepath.Dir(backupPath), 0o755); err != nil {
-		return fmt.Errorf("ensure backup dir: %w", err)
-	}
-	if err := os.WriteFile(backupPath, data, 0o600); err != nil {
+	if err := writeFileAtomic(backupPath, data, 0o600, nil); err != nil {
 		return fmt.Errorf("write backup: %w", err)
 	}
 	return nil
 }
 
-// Restore replaces ledger state with a backup file and persists it.
+// Restore replaces ledger state with a backup file and persists it. The
+// backup is validated and normalized before anything is written; the new state
+// is then replaced atomically and the audit log is rebuilt from it before the
+// in-memory ledger is swapped, so a failed restore leaves the live ledger
+// untouched and a restored state always has a matching audit chain.
 func (l *Ledger) Restore(backupPath string) error {
 	data, err := os.ReadFile(backupPath)
 	if err != nil {
@@ -686,12 +730,25 @@ func (l *Ledger) Restore(backupPath string) error {
 	if err := json.Unmarshal(data, &state); err != nil {
 		return fmt.Errorf("parse backup state: %w", err)
 	}
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if err := l.applyStateLocked(state); err != nil {
+	normalized, err := normalizePersistentState(state, l.minter)
+	if err != nil {
 		return fmt.Errorf("restore state: %w", err)
 	}
-	return l.saveStateLocked()
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	previous := l.buildStateLocked()
+	if err := l.writeStateAtomicLocked(normalized, nil); err != nil {
+		return fmt.Errorf("write restored state: %w", err)
+	}
+	if err := l.reconcileAuditLocked(normalized); err != nil {
+		// Roll the state and audit back to the pre-restore snapshot so a failed
+		// restore cannot leave the ledger pointing at state the audit rejects.
+		rollbackState := l.writeStateAtomicLocked(previous, nil)
+		rollbackAudit := l.reconcileAuditLocked(previous)
+		return fmt.Errorf("reconcile restored audit: %w (rollback: state=%v audit=%v)", err, rollbackState, rollbackAudit)
+	}
+	l.installStateLocked(normalized)
+	return nil
 }
 
 func (l *Ledger) loadState() error {
@@ -709,6 +766,15 @@ func (l *Ledger) loadState() error {
 	raw, err := os.ReadFile(l.statePath)
 	if err != nil {
 		if os.IsNotExist(err) {
+			if strings.TrimSpace(l.auditPath) != "" {
+				read, err := readAuditRecords(l.auditPath)
+				if err != nil {
+					return fmt.Errorf("read audit log while state is missing: %w", err)
+				}
+				if len(read.records) > 0 {
+					return fmt.Errorf("state file %s is missing but audit log %s contains %d records; refusing to start an empty ledger over a non-empty audit", l.statePath, l.auditPath, len(read.records))
+				}
+			}
 			return l.saveStateLocked()
 		}
 		return fmt.Errorf("read state: %w", err)
@@ -718,28 +784,34 @@ func (l *Ledger) loadState() error {
 		return fmt.Errorf("parse state: %w", err)
 	}
 	needsMigration := state.SchemaVersion != currentSchemaVersion || state.BalancesUnits == nil || (state.TotalSupplyUnits == 0 && state.TotalSupply > 0) || strings.TrimSpace(state.Asset.Symbol) == ""
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if err := l.applyStateLocked(state); err != nil {
+	normalized, err := normalizePersistentState(state, l.minter)
+	if err != nil {
 		return fmt.Errorf("load state: %w", err)
 	}
+	// The audit is derived from the committed state; repair it before serving
+	// traffic so a crash between the audit append and the state rename cannot
+	// leave a checkpoint the audit does not contain (or an uncommitted tail).
+	if err := l.reconcileAuditLocked(normalized); err != nil {
+		return fmt.Errorf("reconcile audit: %w", err)
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.installStateLocked(normalized)
 	if needsMigration {
 		return l.saveStateLocked()
 	}
 	return nil
 }
 
-// applyStateLocked replaces the ledger's state with state. The caller must
-// hold l.mu in write mode. Asset, balances, total supply and every other field
-// are computed and validated before anything is assigned, so a state that
-// violates an invariant is rejected without partially replacing the live
-// ledger.
-//
-// The durable settlement index is restored unchanged: a reload must not forget
-// keys whose transactions already committed. cloneIdempotencyLocked never
-// returns nil, so a state file without the key (written by older builds) still
-// leaves a usable empty index.
-func (l *Ledger) applyStateLocked(state persistentState) error {
+// normalizePersistentState validates and normalizes a state document without
+// touching the ledger. It resolves float balances to integer units, normalizes
+// the asset/schema/minter, fills nil maps, fixes transaction amount/unit
+// consistency, and enforces the ledger invariants (non-negative balances, an
+// exact sum equal to total supply, and the max-supply policy). It returns a
+// value the caller can install or persist; a non-nil error means the state is
+// rejected and nothing was mutated. Pure: it reads its arguments and does not
+// touch a ledger or any lock.
+func normalizePersistentState(state persistentState, fallbackMinter string) (persistentState, error) {
 	if state.SchemaVersion <= 0 {
 		state.SchemaVersion = 1
 	}
@@ -747,52 +819,67 @@ func (l *Ledger) applyStateLocked(state persistentState) error {
 	if asset.Symbol == "" {
 		asset = defaultAsset(state.Symbol)
 	}
-	minter := l.minter
+	minter := fallbackMinter
 	if strings.TrimSpace(state.Minter) != "" {
 		minter = strings.TrimSpace(state.Minter)
 	}
 	balances, totalSupply, err := resolveStateUnits(state, asset)
 	if err != nil {
-		return err
+		return persistentState{}, err
 	}
 	if err := validateLedgerState(asset, balances, totalSupply); err != nil {
-		return err
+		return persistentState{}, err
 	}
-	for index := range state.Txns {
-		if state.Txns[index].AmountUnits == 0 && state.Txns[index].Amount > 0 {
-			amountUnits, err := amountToUnitsForAsset(state.Txns[index].Amount, asset)
-			if err == nil {
-				state.Txns[index].AmountUnits = amountUnits
+	txns := make([]Tx, len(state.Txns))
+	copy(txns, state.Txns)
+	for index := range txns {
+		if txns[index].AmountUnits == 0 && txns[index].Amount > 0 {
+			if units, err := amountToUnitsForAsset(txns[index].Amount, asset); err == nil {
+				txns[index].AmountUnits = units
 			}
 		}
-		state.Txns[index].Amount = unitsToAmountForAsset(state.Txns[index].AmountUnits, asset)
+		txns[index].Amount = unitsToAmountForAsset(txns[index].AmountUnits, asset)
 	}
-	l.schemaVersion = currentSchemaVersion
-	l.asset = asset
-	l.minter = minter
-	l.balances = balances
+	if state.Nonces == nil {
+		state.Nonces = map[string]uint64{}
+	}
+	if state.AddressMap == nil {
+		state.AddressMap = map[string]string{}
+	}
+	state.SchemaVersion = currentSchemaVersion
+	state.Asset = asset
+	state.Symbol = asset.Symbol
+	state.Minter = minter
+	state.BalancesUnits = balances
+	state.TotalSupplyUnits = totalSupply
+	state.Balances = amountBalancesForUnits(balances, asset)
+	state.Idempotency = cloneIdempotencyLocked(state.Idempotency)
+	state.Txns = txns
+	return state, nil
+}
+
+// installStateLocked replaces the ledger's in-memory state with an already
+// normalized state. The caller must hold l.mu in write mode. The durable
+// settlement index is restored unchanged: a reload must not forget keys whose
+// transactions already committed. cloneIdempotencyLocked never returns nil, so
+// a state file without the key (written by older builds) still leaves a usable
+// empty index.
+func (l *Ledger) installStateLocked(state persistentState) {
+	l.schemaVersion = state.SchemaVersion
+	l.asset = state.Asset
+	l.minter = state.Minter
+	l.balances = state.BalancesUnits
 	l.txns = state.Txns
-	l.totalSupply = totalSupply
+	l.totalSupply = state.TotalSupplyUnits
 	l.auditPrev = strings.TrimSpace(state.AuditPrev)
 	l.pqcMigration = state.PQCMigration
 	l.migrationETA = state.MigrationETA.UTC()
 	l.migrationEpoch = state.MigrationEpoch.UTC()
 	l.requireCryptoEpoch = state.RequireCryptoEpoch
 	l.lockLegacyTransfers = state.LockLegacyTransfers
-	if state.Nonces == nil {
-		state.Nonces = map[string]uint64{}
-	}
 	l.nonces = state.Nonces
-	if state.AddressMap == nil {
-		state.AddressMap = map[string]string{}
-	}
 	l.migrations = state.AddressMap
-	// Restore the durable settlement index instead of discarding it: a
-	// reload must not forget keys whose transactions already committed.
-	// cloneIdempotencyLocked never returns nil, so a state file without the
-	// key (written by older builds) still leaves a usable empty index.
 	l.idempotency = cloneIdempotencyLocked(state.Idempotency)
-	return nil
 }
 
 // resolveStateUnits converts a persisted state's balance and total-supply
@@ -862,48 +949,23 @@ func (l *Ledger) saveStateLocked() error {
 	if strings.TrimSpace(l.statePath) == "" {
 		return nil
 	}
-	state := l.buildStateLocked()
+	return l.writeStateAtomicLocked(l.buildStateLocked(), nil)
+}
+
+// writeStateAtomicLocked marshals state and replaces the state file atomically
+// (temp + fsync + rename + directory fsync). hook is a test seam and is nil in
+// production.
+func (l *Ledger) writeStateAtomicLocked(state persistentState, hook func(stage, tmpPath, finalPath string) error) error {
 	raw, err := json.MarshalIndent(state, "", "  ")
 	if err != nil {
 		return fmt.Errorf("marshal state: %w", err)
 	}
-	return os.WriteFile(l.statePath, raw, 0o600)
-}
-
-func (l *Ledger) appendAuditLocked(tx Tx) error {
-	if strings.TrimSpace(l.auditPath) == "" {
-		return nil
+	if err := writeFileAtomic(l.statePath, raw, 0o600, hook); err != nil {
+		if errors.Is(err, errStateRenameDone) {
+			return err
+		}
+		return fmt.Errorf("write state: %w", err)
 	}
-	canonical, err := json.Marshal(tx)
-	if err != nil {
-		return fmt.Errorf("marshal tx for audit: %w", err)
-	}
-	sum := sha256.Sum256(append([]byte(l.auditPrev), canonical...))
-	hash := hex.EncodeToString(sum[:])
-	rec := auditRecord{
-		Hash:        hash,
-		PrevHash:    l.auditPrev,
-		Type:        tx.Type,
-		From:        tx.From,
-		To:          tx.To,
-		Amount:      tx.Amount,
-		AmountUnits: tx.AmountUnits,
-		Memo:        tx.Memo,
-		Timestamp:   tx.Timestamp.UTC().Format(time.RFC3339Nano),
-	}
-	line, err := json.Marshal(rec)
-	if err != nil {
-		return fmt.Errorf("marshal audit record: %w", err)
-	}
-	f, err := os.OpenFile(l.auditPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
-	if err != nil {
-		return fmt.Errorf("open audit log: %w", err)
-	}
-	defer f.Close()
-	if _, err := f.Write(append(line, '\n')); err != nil {
-		return fmt.Errorf("append audit log: %w", err)
-	}
-	l.auditPrev = hash
 	return nil
 }
 
@@ -921,31 +983,169 @@ func cloneIdempotencyLocked(src map[string]Tx) map[string]Tx {
 	return dst
 }
 
+// cloneInt64Map returns a copy of src with capacity for one more key.
+func cloneInt64Map(src map[string]int64) map[string]int64 {
+	dst := make(map[string]int64, len(src)+1)
+	for account, amount := range src {
+		dst[account] = amount
+	}
+	return dst
+}
+
+func cloneTxMap(src map[string]Tx) map[string]Tx {
+	dst := make(map[string]Tx, len(src)+1)
+	for key, tx := range src {
+		dst[key] = tx
+	}
+	return dst
+}
+
+func cloneUint64Map(src map[string]uint64) map[string]uint64 {
+	dst := make(map[string]uint64, len(src)+1)
+	for account, nonce := range src {
+		dst[account] = nonce
+	}
+	return dst
+}
+
+func cloneStringMap(src map[string]string) map[string]string {
+	dst := make(map[string]string, len(src)+1)
+	for account, target := range src {
+		dst[account] = target
+	}
+	return dst
+}
+
+// appendTxCopy returns a copy of txns with tx appended, so a failed commit
+// cannot mutate the ledger's existing transaction slice.
+func appendTxCopy(txns []Tx, tx Tx) []Tx {
+	dst := make([]Tx, len(txns)+1)
+	copy(dst, txns)
+	dst[len(txns)] = tx
+	return dst
+}
+
+// commitSettlementLocked durably commits one settlement and swaps the pending
+// in-memory view into place only after the state rename succeeds. The audit
+// append is fsynced before the state rename; the rename is the commit point.
+// If the rename fails, the audit tail written for this settlement is truncated
+// and the in-memory state is left exactly as it was. A process death between
+// the audit fsync and the rename leaves an uncommitted audit tail that the next
+// load reconciles away from the committed state.
+func (l *Ledger) commitSettlementLocked(tx Tx, balances map[string]int64, txns []Tx, idempotency map[string]Tx, nonces map[string]uint64, migrations map[string]string, totalSupply int64) error {
+	if strings.TrimSpace(l.statePath) == "" {
+		// No durable state: the ledger is in-memory only, so there is nothing
+		// to crash and no audit/state pair to keep consistent.
+		l.commitMemoryLocked(balances, txns, idempotency, nonces, migrations, totalSupply, l.auditPrev)
+		return nil
+	}
+	auditSize := int64(0)
+	if strings.TrimSpace(l.auditPath) != "" {
+		if info, err := os.Stat(l.auditPath); err == nil {
+			auditSize = info.Size()
+		} else if !os.IsNotExist(err) {
+			return fmt.Errorf("stat audit log: %w", err)
+		}
+	}
+	newAuditPrev, err := l.appendAuditLocked(tx)
+	if err != nil {
+		return err
+	}
+	if l.commitHook != nil {
+		if err := l.commitHook("after-audit"); err != nil {
+			if errors.Is(err, errSimulatedCrash) {
+				// Test seam: the process is considered dead here. Leave the
+				// audit tail and the prior state on disk; the next load
+				// reconciles the audit to the committed state.
+				return err
+			}
+			if rbErr := l.truncateAuditLocked(auditSize); rbErr != nil {
+				return fmt.Errorf("commit settlement: %v (audit rollback failed: %v)", err, rbErr)
+			}
+			return err
+		}
+	}
+	state := l.buildStateWithLocked(l.asset, balances, txns, idempotency, nonces, migrations, totalSupply, newAuditPrev)
+	if err := l.writeStateAtomicLocked(state, l.stateWriteHook); err != nil {
+		if errors.Is(err, errStateRenameDone) {
+			// The rename already replaced the state file; the new state and the
+			// audit agree. Commit memory and surface the durability warning; a
+			// retry returns the original tx through the idempotency key.
+			l.commitMemoryLocked(balances, txns, idempotency, nonces, migrations, totalSupply, newAuditPrev)
+			return err
+		}
+		if rbErr := l.truncateAuditLocked(auditSize); rbErr != nil {
+			return fmt.Errorf("commit settlement: %v (audit rollback failed: %v)", err, rbErr)
+		}
+		return err
+	}
+	l.commitMemoryLocked(balances, txns, idempotency, nonces, migrations, totalSupply, newAuditPrev)
+	if l.commitHook != nil {
+		if err := l.commitHook("after-commit"); err != nil {
+			// The state and audit are committed and memory matches them; a
+			// retry returns the original tx through the idempotency key.
+			return err
+		}
+	}
+	return nil
+}
+
+func (l *Ledger) commitMemoryLocked(balances map[string]int64, txns []Tx, idempotency map[string]Tx, nonces map[string]uint64, migrations map[string]string, totalSupply int64, auditPrev string) {
+	l.balances = balances
+	l.txns = txns
+	l.idempotency = idempotency
+	l.nonces = nonces
+	l.migrations = migrations
+	l.totalSupply = totalSupply
+	l.auditPrev = auditPrev
+}
+
 // buildStateLocked snapshots the ledger into the persistent state document.
 // It is the single serialization point for the state file and backups so a
-// field applyStateLocked reads cannot be omitted from one writer only. The
+// field the state reader depends on cannot be omitted from one writer only. The
 // caller must hold l.mu (Lock for saveStateLocked, RLock for Backup).
 func (l *Ledger) buildStateLocked() persistentState {
+	return l.buildStateWithLocked(l.asset, l.balances, l.txns, l.idempotency, l.nonces, l.migrations, l.totalSupply, l.auditPrev)
+}
+
+// buildStateWithLocked snapshots the supplied (possibly pending) state into
+// the persistent state document. It is the single serialization point for the
+// state file and backups. The caller must hold l.mu and must not mutate the
+// supplied maps/slices afterwards; the commit path passes copies that are
+// swapped into the ledger only after the state rename succeeds.
+func (l *Ledger) buildStateWithLocked(asset Asset, balances map[string]int64, txns []Tx, idempotency map[string]Tx, nonces map[string]uint64, migrations map[string]string, totalSupply int64, auditPrev string) persistentState {
 	return persistentState{
 		SchemaVersion:       currentSchemaVersion,
-		Symbol:              l.asset.Symbol,
-		Asset:               l.asset,
+		Symbol:              asset.Symbol,
+		Asset:               asset,
 		Minter:              l.minter,
-		Balances:            l.amountBalancesLocked(),
-		BalancesUnits:       l.copyBalancesUnitsLocked(),
-		Txns:                l.txns,
-		TotalSupply:         l.unitsToAmount(l.totalSupply),
-		TotalSupplyUnits:    l.totalSupply,
-		AuditPrev:           l.auditPrev,
-		Nonces:              l.nonces,
-		Idempotency:         cloneIdempotencyLocked(l.idempotency),
+		Balances:            amountBalancesForUnits(balances, asset),
+		BalancesUnits:       cloneInt64Map(balances),
+		Txns:                txns,
+		TotalSupply:         unitsToAmountForUnits(totalSupply, asset),
+		TotalSupplyUnits:    totalSupply,
+		AuditPrev:           auditPrev,
+		Nonces:              nonces,
+		Idempotency:         cloneTxMap(idempotency),
 		PQCMigration:        l.pqcMigration,
 		MigrationETA:        l.migrationETA,
 		MigrationEpoch:      l.migrationEpoch,
 		RequireCryptoEpoch:  l.requireCryptoEpoch,
 		LockLegacyTransfers: l.lockLegacyTransfers,
-		AddressMap:          l.migrations,
+		AddressMap:          migrations,
 	}
+}
+
+func amountBalancesForUnits(balances map[string]int64, asset Asset) map[string]float64 {
+	out := make(map[string]float64, len(balances))
+	for account, units := range balances {
+		out[account] = unitsToAmountForUnits(units, asset)
+	}
+	return out
+}
+
+func unitsToAmountForUnits(units int64, asset Asset) float64 {
+	return float64(units) / float64(unitScale(asset.Decimals))
 }
 
 func (l *Ledger) amountToUnits(amount float64) (int64, error) {
@@ -956,20 +1156,323 @@ func (l *Ledger) unitsToAmount(amountUnits int64) float64 {
 	return unitsToAmountForAsset(amountUnits, l.asset)
 }
 
-func (l *Ledger) amountBalancesLocked() map[string]float64 {
-	balances := make(map[string]float64, len(l.balances))
-	for account, amountUnits := range l.balances {
-		balances[account] = l.unitsToAmount(amountUnits)
+// auditRecordFor builds the hash-chained audit record for tx and returns the
+// record and the new chain head. The hash covers the previous head and the
+// canonical JSON of the tx, matching the on-chain audit format.
+func auditRecordFor(prev string, tx Tx) (auditRecord, string, error) {
+	canonical, err := json.Marshal(tx)
+	if err != nil {
+		return auditRecord{}, "", fmt.Errorf("marshal tx for audit: %w", err)
 	}
-	return balances
+	sum := sha256.Sum256(append([]byte(prev), canonical...))
+	hash := hex.EncodeToString(sum[:])
+	rec := auditRecord{
+		Hash:        hash,
+		PrevHash:    prev,
+		Type:        tx.Type,
+		From:        tx.From,
+		To:          tx.To,
+		Amount:      tx.Amount,
+		AmountUnits: tx.AmountUnits,
+		Memo:        tx.Memo,
+		Timestamp:   tx.Timestamp.UTC().Format(time.RFC3339Nano),
+	}
+	return rec, hash, nil
 }
 
-func (l *Ledger) copyBalancesUnitsLocked() map[string]int64 {
-	balances := make(map[string]int64, len(l.balances))
-	for account, amountUnits := range l.balances {
-		balances[account] = amountUnits
+// appendAuditLocked appends tx to the audit log, fsyncs it, and returns the new
+// chain head. It does not update l.auditPrev: the commit path assigns the head
+// only after the state rename succeeds, so an audit append that is not
+// followed by a committed state remains recoverable as an uncommitted tail.
+func (l *Ledger) appendAuditLocked(tx Tx) (string, error) {
+	if strings.TrimSpace(l.auditPath) == "" {
+		return l.auditPrev, nil
 	}
-	return balances
+	rec, hash, err := auditRecordFor(l.auditPrev, tx)
+	if err != nil {
+		return "", err
+	}
+	line, err := json.Marshal(rec)
+	if err != nil {
+		return "", fmt.Errorf("marshal audit record: %w", err)
+	}
+	f, err := os.OpenFile(l.auditPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+	if err != nil {
+		return "", fmt.Errorf("open audit log: %w", err)
+	}
+	if _, err := f.Write(append(line, '\n')); err != nil {
+		f.Close()
+		return "", fmt.Errorf("append audit log: %w", err)
+	}
+	if err := f.Sync(); err != nil {
+		f.Close()
+		return "", fmt.Errorf("sync audit log: %w", err)
+	}
+	if err := f.Close(); err != nil {
+		return "", fmt.Errorf("close audit log: %w", err)
+	}
+	return hash, nil
+}
+
+type auditRead struct {
+	records []auditRecord
+	end     int64 // byte offset just past the last newline-terminated record
+	partial bool  // trailing fragment without a newline
+}
+
+// readAuditRecords parses the audit log line by line. It returns the valid
+// records and the byte offset just past the last newline-terminated record. A
+// trailing fragment without a newline (possible if a process died mid-write)
+// is reported as partial and left for the caller to truncate; a malformed
+// record before the tail is a hard error.
+func readAuditRecords(path string) (auditRead, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return auditRead{}, nil
+		}
+		return auditRead{}, fmt.Errorf("read audit log: %w", err)
+	}
+	var out auditRead
+	for len(data) > 0 {
+		nl := bytes.IndexByte(data, '\n')
+		if nl < 0 {
+			out.partial = true
+			break
+		}
+		var rec auditRecord
+		if err := json.Unmarshal(data[:nl], &rec); err != nil {
+			return auditRead{}, fmt.Errorf("parse audit record at offset %d: %w", out.end, err)
+		}
+		out.records = append(out.records, rec)
+		out.end += int64(nl + 1)
+		data = data[nl+1:]
+	}
+	return out, nil
+}
+
+// rebuildAuditRecords recomputes the hash-chained audit records for txns from
+// an empty chain head. It is the canonical audit derivation used to repair a
+// log that diverged from the committed state.
+func rebuildAuditRecords(txns []Tx) ([]auditRecord, error) {
+	records := make([]auditRecord, 0, len(txns))
+	prev := ""
+	for _, tx := range txns {
+		rec, hash, err := auditRecordFor(prev, tx)
+		if err != nil {
+			return nil, err
+		}
+		records = append(records, rec)
+		prev = hash
+	}
+	return records, nil
+}
+
+func auditRecordsEqual(a, b []auditRecord) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func auditRecordsArePrefix(prefix, full []auditRecord) bool {
+	if len(prefix) > len(full) {
+		return false
+	}
+	for i := range prefix {
+		if prefix[i] != full[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func writeAuditRecordsAtomic(path string, records []auditRecord) error {
+	var buf bytes.Buffer
+	for _, rec := range records {
+		line, err := json.Marshal(rec)
+		if err != nil {
+			return fmt.Errorf("marshal audit record: %w", err)
+		}
+		buf.Write(line)
+		buf.WriteByte('\n')
+	}
+	if err := writeFileAtomic(path, buf.Bytes(), 0o600, nil); err != nil {
+		return fmt.Errorf("rewrite audit log: %w", err)
+	}
+	return nil
+}
+
+// truncateAuditLocked shortens the audit log to size and fsyncs it.
+func (l *Ledger) truncateAuditLocked(size int64) error {
+	if strings.TrimSpace(l.auditPath) == "" {
+		return nil
+	}
+	f, err := os.OpenFile(l.auditPath, os.O_RDWR, 0o600)
+	if err != nil {
+		if os.IsNotExist(err) && size == 0 {
+			return nil
+		}
+		return fmt.Errorf("open audit log: %w", err)
+	}
+	defer f.Close()
+	if err := f.Truncate(size); err != nil {
+		return fmt.Errorf("truncate audit log: %w", err)
+	}
+	if err := f.Sync(); err != nil {
+		return fmt.Errorf("sync audit log after truncate: %w", err)
+	}
+	return nil
+}
+
+// reconcileAuditLocked makes the append-only audit log match the committed
+// state. The state is authoritative: rebuilt from its txns it must hash to the
+// state's audit checkpoint. If the log is a strict prefix, the missing tail is
+// appended (the state committed a tx whose audit append did not land); if it
+// has extra or divergent records, they are uncommitted or foreign and the log
+// is rewritten from the state, which drops a crash tail or a rolled-back
+// history. A matching log is left untouched.
+func (l *Ledger) reconcileAuditLocked(state persistentState) error {
+	if strings.TrimSpace(l.auditPath) == "" {
+		return nil
+	}
+	rebuilt, err := rebuildAuditRecords(state.Txns)
+	if err != nil {
+		return fmt.Errorf("rebuild audit from state: %w", err)
+	}
+	if len(rebuilt) == 0 {
+		if strings.TrimSpace(state.AuditPrev) != "" {
+			return fmt.Errorf("state declares audit checkpoint %s but has no transactions", state.AuditPrev)
+		}
+	} else if strings.TrimSpace(state.AuditPrev) != "" && rebuilt[len(rebuilt)-1].Hash != state.AuditPrev {
+		return fmt.Errorf("state audit checkpoint %s does not match the hash of its %d transactions (last %s)", state.AuditPrev, len(rebuilt), rebuilt[len(rebuilt)-1].Hash)
+	}
+	// A legacy state with transactions but no audit checkpoint has no
+	// verifiable head; the state is authoritative, so the chain is rebuilt
+	// from its transactions rather than rejected.
+	read, err := readAuditRecords(l.auditPath)
+	if err != nil {
+		return err
+	}
+	if read.partial {
+		// Drop an incomplete trailing line; the valid prefix is retained and
+		// the rebuild below re-appends any transaction the state committed
+		// whose line was torn.
+		if err := l.truncateAuditLocked(read.end); err != nil {
+			return err
+		}
+	}
+	if auditRecordsEqual(read.records, rebuilt) {
+		return nil
+	}
+	if auditRecordsArePrefix(read.records, rebuilt) {
+		prev := ""
+		if len(read.records) > 0 {
+			prev = read.records[len(read.records)-1].Hash
+		}
+		for _, rec := range rebuilt[len(read.records):] {
+			if rec.PrevHash != prev {
+				return fmt.Errorf("audit rebuild chain mismatch at record %d", len(read.records))
+			}
+			line, err := json.Marshal(rec)
+			if err != nil {
+				return fmt.Errorf("marshal audit record: %w", err)
+			}
+			f, err := os.OpenFile(l.auditPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+			if err != nil {
+				return fmt.Errorf("open audit log: %w", err)
+			}
+			if _, err := f.Write(append(line, '\n')); err != nil {
+				f.Close()
+				return fmt.Errorf("append audit log: %w", err)
+			}
+			if err := f.Sync(); err != nil {
+				f.Close()
+				return fmt.Errorf("sync audit log: %w", err)
+			}
+			if err := f.Close(); err != nil {
+				return fmt.Errorf("close audit log: %w", err)
+			}
+			prev = rec.Hash
+		}
+		return nil
+	}
+	// Extra or divergent records: the state wins, so rewrite the log from it.
+	return writeAuditRecordsAtomic(l.auditPath, rebuilt)
+}
+
+// writeFileAtomic replaces path with data atomically: the bytes are written to
+// a temp file in the same directory, fsynced, renamed over path, and the
+// directory is fsynced so the rename is durable. A concurrent reader sees
+// either the complete old file or the complete new file, never a partial or
+// torn write. beforeRename, when non-nil, is a test seam invoked after the
+// temp is fsynced and before the rename.
+func writeFileAtomic(path string, data []byte, perm os.FileMode, beforeRename func(stage, tmpPath, finalPath string) error) error {
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return fmt.Errorf("ensure state dir: %w", err)
+	}
+	tmp, err := os.CreateTemp(dir, "."+filepath.Base(path)+".tmp-*")
+	if err != nil {
+		return fmt.Errorf("create temp state file: %w", err)
+	}
+	tmpPath := tmp.Name()
+	committed := false
+	defer func() {
+		if !committed {
+			tmp.Close()
+			os.Remove(tmpPath)
+		}
+	}()
+	if err := tmp.Chmod(perm); err != nil {
+		return fmt.Errorf("chmod temp state file: %w", err)
+	}
+	if _, err := tmp.Write(data); err != nil {
+		return fmt.Errorf("write temp state file: %w", err)
+	}
+	if err := tmp.Sync(); err != nil {
+		return fmt.Errorf("fsync temp state file: %w", err)
+	}
+	if err := tmp.Close(); err != nil {
+		return fmt.Errorf("close temp state file: %w", err)
+	}
+	if beforeRename != nil {
+		if err := beforeRename("before-rename", tmpPath, path); err != nil {
+			return fmt.Errorf("state pre-rename hook: %w", err)
+		}
+	}
+	if err := os.Rename(tmpPath, path); err != nil {
+		return fmt.Errorf("rename state into place: %w", err)
+	}
+	committed = true
+	if err := syncDirectory(dir); err != nil {
+		return fmt.Errorf("%w: %v", errStateRenameDone, err)
+	}
+	return nil
+}
+
+// syncDirectory fsyncs a directory so a rename is durable. Windows does not
+// expose a portable directory fsync (opening a directory and syncing it fails
+// with access denied), so the directory sync is skipped there; the rename is
+// atomic and the volume journal orders the metadata on NTFS.
+func syncDirectory(dir string) error {
+	if runtime.GOOS == "windows" {
+		return nil
+	}
+	dirFile, err := os.Open(dir)
+	if err != nil {
+		return fmt.Errorf("open state dir: %w", err)
+	}
+	defer dirFile.Close()
+	if err := dirFile.Sync(); err != nil {
+		return fmt.Errorf("fsync state dir: %w", err)
+	}
+	return nil
 }
 
 func defaultAsset(symbol string) Asset {
