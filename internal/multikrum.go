@@ -26,8 +26,15 @@ import (
 // way the ranking would be decided by IEEE sentinels instead of by the updates.
 // A finite pair whose squared distance overflows float64 is likewise rejected
 // rather than capped at MaxFloat64, which would fabricate a finite score for an
-// infinite distance, as is a candidate whose score sum overflows. See the
-// errNonFiniteGradient / errDistanceOverflow / errScoreOverflow sentinels.
+// infinite distance. A candidate whose score sum overflows float64 is recorded
+// as +Inf but no longer rejects the round by itself: the selector rejects only
+// when fewer than m candidates have a finite score, because then the top-m
+// would have to include an overflowing candidate whose float64 score is +Inf
+// and whose order against another +Inf is not determined. With at least m
+// finite scores the m smallest finite scores are selected and every +Inf
+// candidate is provably outside the top-m. See the
+// errNonFiniteGradient / errDistanceOverflow / errScoreOverflow sentinels and
+// docs/REVIEW_PACKET_MULTIKRUM.md ("Saturation semantics").
 func MultiKrumSelect(updates [][]float64, f int, m int) ([]int, []float64, error) {
 	n := len(updates)
 	if n == 0 {
@@ -107,14 +114,10 @@ func MultiKrumSelect(updates [][]float64, f int, m int) ([]int, []float64, error
 		for k := 0; k < neighbors; k++ {
 			sum += rowBuf[k]
 		}
-		if math.IsNaN(sum) || math.IsInf(sum, 0) {
-			// Individual distances are finite (checked above), so a non-finite
-			// score means the sum of the k nearest overflowed float64. Ranking
-			// on an Inf score would let IEEE sentinels decide the winner, so
-			// refuse instead of returning an unusable ranking.
-			return nil, nil, fmt.Errorf("%w: candidate %d has a non-finite Krum score (the sum of its %d nearest squared distances overflows float64); refusing to rank instead of reporting an Inf score",
-				errScoreOverflow, i, neighbors)
-		}
+		// No rejection here: an overflowing sum is +Inf, a valid float64 score.
+		// Whether it can affect the top-m is decided once every score exists.
+		// Distances are non-negative, so a +Inf sum means the exact score exceeds
+		// MaxFloat64 and is strictly greater than every finite score.
 		scores[i] = sum
 	}
 
@@ -122,9 +125,33 @@ func MultiKrumSelect(updates [][]float64, f int, m int) ([]int, []float64, error
 		idx   int
 		score float64
 	}
+	// Collect the finite scores and count them. Overflowing (+Inf) scores are
+	// excluded from the ranking but kept in `scores` for the caller: the value
+	// is the honest IEEE result of the k-nearest sum.
 	ranked := make([]scoredIndex, 0, n)
+	finiteCount := 0
 	for i, s := range scores {
+		if math.IsInf(s, 0) || math.IsNaN(s) {
+			continue
+		}
+		finiteCount++
 		ranked = append(ranked, scoredIndex{idx: i, score: s})
+	}
+	if finiteCount < m {
+		// Fewer than m candidates have a finite score, so any valid top-m must
+		// include at least one candidate whose float64 score is +Inf. +Inf does
+		// not order against another +Inf, and the exact score is only known to
+		// exceed MaxFloat64, so the selected set is not determined: reject the
+		// round (fail-closed) instead of inventing an order by index.
+		for i, s := range scores {
+			if math.IsInf(s, 0) || math.IsNaN(s) {
+				return nil, nil, fmt.Errorf("%w: only %d of %d candidates have a finite Krum score, fewer than m=%d, so the top-m would require an overflowing candidate; its float64 score is +Inf and does not order against another +Inf, so the selection is indeterminate and the round is rejected (first overflowing candidate %d)",
+					errScoreOverflow, finiteCount, n, m, i)
+			}
+		}
+		// Unreachable: finiteCount < m implies at least one non-finite score.
+		return nil, nil, fmt.Errorf("%w: fewer than %d candidates have a finite Krum score (%d finite of %d)",
+			errScoreOverflow, m, finiteCount, n)
 	}
 	sort.Slice(ranked, func(i, j int) bool {
 		if ranked[i].score == ranked[j].score {
@@ -133,6 +160,8 @@ func MultiKrumSelect(updates [][]float64, f int, m int) ([]int, []float64, error
 		return ranked[i].score < ranked[j].score
 	})
 
+	// When every score is finite, `ranked` holds all n candidates and this is
+	// exactly the previous ranking, so all-finite inputs are bit-identical.
 	selected := make([]int, 0, m)
 	for i := 0; i < m; i++ {
 		selected = append(selected, ranked[i].idx)
@@ -192,8 +221,12 @@ var errNonFiniteGradient = errors.New("multi-krum: non-finite gradient component
 // is not representable as a float64. It is wrapped with the pair indices.
 var errDistanceOverflow = errors.New("multi-krum: pairwise squared distance overflow")
 
-// errScoreOverflow reports a candidate whose Krum score (a sum of finite squared
-// distances) is not representable as a float64. It is wrapped with the index.
+// errScoreOverflow reports a round that cannot be ranked because fewer than m
+// candidates have a finite Krum score: the top-m would have to include an
+// overflowing candidate whose float64 score is +Inf and whose order against
+// another +Inf is not determined. An individual overflowing k-nearest sum is
+// not itself an error when at least m candidates have finite scores — its +Inf
+// score is then provably outside the top-m and the round proceeds.
 var errScoreOverflow = errors.New("multi-krum: Krum score overflow")
 
 // validateFiniteGradients rejects any NaN or +/-Inf component before scoring.
