@@ -1,7 +1,7 @@
 # Assurance Status
 
-> **Frozen 2026-12-04; formal-verification row amended 2026-12-13 (v1.3 toolchain-trust disclosure); assurance row amended 2026-12-15 (#537–#552).** Companion to [Claim Boundary v1](CLAIM_BOUNDARY_V1.md).
-> Basis: `main` at `5b0b72801` (#550) plus branches `feat/weighted-avg-limsup` @ `4ced5b8ec` (#551) and `feat/stochastic-layer` @ `3337da7d7` (#552, neither merged to `main`) and the document amendments in this PR. Every row is
+> **Frozen 2026-12-04; formal-verification row amended 2026-12-13 (v1.3 toolchain-trust disclosure); assurance row amended 2026-12-15 (#537–#553).** Companion to [Claim Boundary v1](CLAIM_BOUNDARY_V1.md).
+> Basis: `main` at `5b0b72801` (#550) plus branches `feat/weighted-avg-limsup` @ `4ced5b8ec` (#551) and `feat/stochastic-layer` @ `3337da7d7` (#552, neither merged to `main`) and `feat/theta-indexed-variance2` @ `b4813cee5` (#553, not merged to `main`) and the document amendments in this PR. Every row is
 > a status, not a score. A row moves only when a named artifact is added or a
 > named engagement completes; CI green is not evidence of the row.
 
@@ -12,10 +12,10 @@ of the stated kind. **Not claimed** = the repository explicitly does not assert 
 ## Status as of 2026-12-15
 
 The table's dimension verdicts are unchanged. The entries below record what the
-merged items since the last revision established (#537–#552), and name precisely what is
+merged items since the last revision established (#537–#553), and name precisely what is
 still open. The #552 entry supersedes the "stochastic neighbourhood limsup is still not
 proved" phrasing in the #550/#551 entries: that gap is closed in its pathwise form, while
-the θ-indexed centered-variance form remains blocked:
+the θ-indexed centered-variance form is delivered only **conditionally on `hident`** by #553 (the unconditional `hident`-free form remains open/blocked):
 
 - **#537 — Groth16/q-SDH re-classified.** `docs/GROTH16_AGM_DEPENDENCY_ASSESSMENT.md`
   records that Groth16 knowledge soundness *is* mechanised in Lean 4 in the algebraic
@@ -254,6 +254,14 @@ the θ-indexed centered-variance form remains blocked:
     `[SeparableSpace E]` plus a uniform-continuity lemma. No table row is upgraded; the Lean formal
     verification row stands as **Established, conditional**, whose scope is the stated models, not
     this limsup.
+
+  - **#553 — Theta-indexed centered variance CONDITIONAL on `hident`; noisy telescoping rate (12 declarations).** Two new sections are appended to `Theorem6MeasureTheoreticConvergence.lean` (673 insertions, 1 deletion — the root file's closing `end LeanFormalization` re-emitted after the new sections; no theorem or declaration modified or deleted), all axiom-clean with 0 `sorry`/`admit`.
+
+    - **Section `ThetaIndexedCenteredVariance` — the θ-indexed form is delivered CONDITIONAL on `hident`; the unconditional form remains OPEN/BLOCKED.** `centered_variance_bound_of_ident (F g sigma2)` proves `∀ᵐ ω ∂μ, condExp (fun ω' => ‖g ω' - F ω‖²) ω ≤ σ²` from `hunbias_F` (`condExp g ω = F ω`), `hvar_F` (`condExp ‖g‖² ω ≤ ‖F ω‖² + σ²`) and `hident`, the uniform centered identity for the varying centering `condExp (fun ω' => ‖g ω' - F ω‖²) ω = condExp ‖g‖² ω - 2⟨F ω, condExp g ω⟩ + ‖F ω‖²`. `noisy_sgd_centered_variance_theta_indexed` instantiates `F := fun ω => grad (θ ω)` and gives `condExp ‖g - grad (θ ω)‖² ≤ σ²` under the same three hypotheses. `hident` is precisely the uniformity the fixed-`v` route cannot supply: `condExp_centered_sq_id` is per-`v` and its null set depends on `v`, so instantiating at `v := F ω` yields a null set that may depend on `ω` (and may contain the evaluation point), which cannot be assembled with `hunbias_F`/`hvar_F` at the same `ω`. `MeasureTheory.condExp_bilin_of_stronglyMeasurable_left` does give the pull-out for a fixed strongly-measurable `f` (with `innerSL`), but the improved `condExp_bilin` + `F`-measurability route was attempted and does **not** close general-`ω` uniformity (the freezed-`F` / parameter-dependent-null-set issue persists). The **unconditional, `hident`-free θ-indexed form is not delivered and remains OPEN/BLOCKED**: it needs a Mathlib lemma with a `v`-independent null set, or a separability/continuity argument carrying its own uniformity gap. No unconditional theorem was added (no faking), and no existing statement was weakened.
+
+    - **Section `NoisyTelescope` (with `NoisyTelescopeMeasure` / `NoisyTelescopeSummed` / `NoisyTelescopeEndToEnd`) — the noisy telescoping rate, 12 declarations.** `noisy_rate_general_seq`, `noisy_rate_general` and `noisy_rate_from_one_step` carry the corrected coefficient `c = 1 - ηL/2` and yield `(1/T) Σ_{t<T} ‖∇f(θ_t)‖² ≤ 2(f(θ_0)-f*)/(Tη) + ηLσ²`, the exact noisy mirror of the deterministic `rate_from_corrected_descent_step`. `noisy_rate_unhalved` states the literal `(f(θ_0)-f*)/(Tη) + ηLσ²/2` only under the additional hypothesis that the per-step coefficient is exactly `1`; that coefficient is unattainable (`descent_step_real_coefficient_gap` — the corrected `η(1-ηL/2)` only yields `η/2`, hence the factor 2), so the unhalved form is not derivable from smoothness. `noisy_halved_bound` and `noisy_telescope_summed` supply the algebra and the assembly. The measure-theoretic layer is `noisy_per_step_condExp` / `noisy_per_step_pointwise` (per-round inequality; the pointwise form needs the post-step measurability hypothesis `hpostcollapse`, the `_condExp` route avoids it and needs only `hfcollapse` for the current iterate), `noisy_per_step_integral_of_condExp` (`σ`-finiteness + `IsProbabilityMeasure`), `noisy_rate_from_condExp` (expectation-form telescoping), and `noisy_rate_from_noisy_one_step` / `noisy_rate_from_noisy_one_step_condExp` (end-to-end from the one-step theorem). Caveats carried, not hidden: the unhalved form needs the unattainable coefficient-`1` hypothesis; the pointwise end-to-end theorem needs `hpostcollapse` while the `_condExp` route does not; and the per-step/one-step theorems still take their smoothness, integrability and collapse bundle as hypotheses — #553 delivers the telescoping layer conditional on the per-step inequality, not the derivation of that inequality from `Smooth` + convexity + a variance bound alone.
+
+    - The `σ² > 0` biased case remains proved (`biased_multikrum_convergence_ae`, general `sigmaAgg`); the stochastic layer and `stoch_neighbourhood_limsup` from #552 stand; the Toeplitz/`corrSum`/`recursion_bound` results from #551 are unchanged. This narrows open item (i) of the #550 restatement — the per-round, integral and expectation assemblies are delivered conditional on the per-step inequality — but (i) is not closed: deriving the one-step inequality from the ambient smoothness/convexity/variance bundle remains open. No table row is upgraded: the Lean formal verification row stands as **Established, conditional**.
 
 ## Table
 

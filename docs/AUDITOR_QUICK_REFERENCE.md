@@ -402,7 +402,7 @@ condition. The soundness direction is Groth16 knowledge soundness: **stated as a
 explicit assumption, not claimed unconditionally** (see below and matrix row 22,
 #538).
 
-### What #537–#552 changed (Groth16 AGM, P1.2 descent, multivariate Gaussian, M-3 limsup)
+### What #537–#553 changed (Groth16 AGM, P1.2 descent, multivariate Gaussian, M-3 limsup)
 
 As of 2026-12-15. Merged items since the last revision: #537/#538 (AGM structure,
 rows 21/22/49), #539 (descent, row 30), #540–#547 (P1.1 and its shifted first moments,
@@ -414,7 +414,7 @@ premise and a negative result showing what the per-round inequality alone does n
 (`descent_step_real_coefficient_gap`), the correct coefficient is `-η(1 - ηL/2)`
 (`sgd_one_step_gradient_descent`), and `rate_from_deterministic_smoothness` is an
 unconditional deterministic rate with no `DescentStepReal` and no variance term.
-#551 adds the deterministic half of the M-3 assembly: `weightedAvg_tendsto` (a Toeplitz theorem — `incrSum D → L` plus the full tail family `∀ U, prodFrom a (U+1) t → 0` give `corrSum a D → L`, proved by an ε/3 argument), the now-unconditional `corrSum_tendsto_of_weightedAvg` (the old `hAvg` form kept as `corrSum_tendsto_of_weightedAvg_avg`), and the pathwise `recursion_bound` (`Z_t ≤ noiseSum a D t + prodFrom a 0 t * Z_0`). It also adds the fixed-centering centered-variance pair in `Theorem6MeasureTheoreticConvergence.lean`: `condExp_centered_sq_id` (the identity `condExp ‖g - v‖² = condExp ‖g‖² - 2⟨v, condExp g⟩ + ‖v‖²`) and `noisy_sgd_centered_variance_le` (`condExp ‖g - v‖² ≤ σ²` from `hunbias_v` + `hvar_v`). At #551 the stochastic `limsup` was still not assembled: the deterministic lemmas need the probability/filtration layer and `hM_conv` (a.s. convergence of `M_t`), which the conditional-expectation bound does not supply, and `weightedAvg_tendsto` takes the stronger `∀ U` tail family. The θ-indexed centered-variance form was likewise not delivered, only because Mathlib's a.e. lemmas carry null sets depending on `v` — an API limitation, not a mathematical gap. #552 closes the `limsup`; the θ-indexed form remains blocked.
+#551 adds the deterministic half of the M-3 assembly: `weightedAvg_tendsto` (a Toeplitz theorem — `incrSum D → L` plus the full tail family `∀ U, prodFrom a (U+1) t → 0` give `corrSum a D → L`, proved by an ε/3 argument), the now-unconditional `corrSum_tendsto_of_weightedAvg` (the old `hAvg` form kept as `corrSum_tendsto_of_weightedAvg_avg`), and the pathwise `recursion_bound` (`Z_t ≤ noiseSum a D t + prodFrom a 0 t * Z_0`). It also adds the fixed-centering centered-variance pair in `Theorem6MeasureTheoreticConvergence.lean`: `condExp_centered_sq_id` (the identity `condExp ‖g - v‖² = condExp ‖g‖² - 2⟨v, condExp g⟩ + ‖v‖²`) and `noisy_sgd_centered_variance_le` (`condExp ‖g - v‖² ≤ σ²` from `hunbias_v` + `hvar_v`). At #551 the stochastic `limsup` was still not assembled: the deterministic lemmas need the probability/filtration layer and `hM_conv` (a.s. convergence of `M_t`), which the conditional-expectation bound does not supply, and `weightedAvg_tendsto` takes the stronger `∀ U` tail family. The θ-indexed centered-variance form was likewise not delivered at #551, only because Mathlib's a.e. lemmas carry null sets depending on `v` — an API limitation, not a mathematical gap. #552 closes the `limsup`; #553 delivers the θ-indexed form **conditionally on `hident`** (`centered_variance_bound_of_ident` with `F := fun ω => grad (θ ω)`, plus `noisy_sgd_centered_variance_theta_indexed`), leaving the unconditional `hident`-free form OPEN/BLOCKED.
 
 **#552 — M-3: the stochastic neighbourhood `limsup` is assembled and proved.** New `proofs/LeanFormalization/StochasticLayer.lean` (499 lines, no `sorry`/`admit`) supplies the probability/filtration layer: a probability space, a filtration, adapted integrable martingale differences `D`, and `noiseMartingale M_t = ∑_{s<t} D_s` with strong measurability / integrability / `condExp` / martingale / submartingale. It proves `hM_conv_of_bdd` and `hM_conv_of_l2bdd` — a.s. convergence of `M_t` under L¹- or L²-boundedness, via Mathlib `MeasureTheory.Submartingale.exists_ae_tendsto_of_bdd` (an L¹-bounded submartingale converges a.e.; `M` is a martingale, hence a submartingale); Mathlib v4.30.0-rc2 has no L² martingale-convergence lemma, so L² feeds L¹ through `eLpNorm` monotonicity. It also proves `noiseMartingale_l1_bdd_of_increments` (`‖M_t‖₁ ≤ ‖M_0‖₁ + ∑_n ‖D_n‖₂`, which needs **real** summability of the increment norms, not only `ENNReal` summability), `noiseSum_tendsto_zero_of_martingale_conv` (the Toeplitz step) and the assembly:
 
@@ -425,7 +425,7 @@ The theorem `stoch_neighbourhood_limsup` combines `stoch_recursion_bound` +
 `stoch_neighbourhood_limsup_of_bdd` / `_of_l2bdd` variants replacing the explicit `hMconv`
 by the L¹-/L²-boundedness hypotheses. The root import `import LeanFormalization.StochasticLayer` was added to `proofs/LeanFormalization.lean`, so `lake build LeanFormalization` builds it. This closes item (iii) of the #550/#551 restatement for the persistent-bias regime (`∑ η_t β_t² = ∞`): the route goes through martingale convergence, not through a supermartingale bound, so the old `∑ b_t < ∞` requirement is no longer needed. Carried caveats, not hidden: (i) the assembly is stated for the pathwise one-step descent `hstep` plus `V ≥ 0` (`hV_nonneg`), and countable-intersection bookkeeping to a fully `forallᵐ`-scoped recursion is not layered, so the hypothesis bundle is the pathwise recursion, not a pointwise family of a.e. inequalities; (ii) the L¹-bounded variant needs real summability of `‖D_n‖₂`; (iii) `weightedAvg_tendsto` takes the stronger `∀ U` tail family. `StochasticNeighbourhoodLimsup.lean`'s header comment still says `hM_conv` is the missing input — that is superseded by this file; its deterministic theorems are unchanged.
 
-The θ-indexed centered-variance form remains **blocked** and is not upgraded by #552: `MeasureTheory.condExp_bilin_of_stronglyMeasurable_left` does give the pull-out for a fixed strongly-measurable `f` (with `innerSL`), but the final identity step expanding `‖g - F ω‖²` with `ω`-dependent summands still hits `ω`-indexed null sets, and no `v`-independent null-set lemma (uniform continuity) was found; Mathlib's `condExp_add/sub/smul/comp_condExp_comm` produce null sets depending on the inner function, so `∀ v, ∀ᵐ ω, Q ω v` does not imply `∀ᵐ ω, Q ω (grad (θ ω))`. Honest routes to close: state `hpull`/`hident` as explicit hypotheses (as `per_round_of_ambient` does), a countable-indexed theorem, or `[SeparableSpace E]` plus a proven uniform-continuity lemma for `v ↦ condExp ‖g - v‖²`. The fixed-`v` pair from #551 (`condExp_centered_sq_id`, `noisy_sgd_centered_variance_le`) remains the substantive result.
+The θ-indexed centered-variance form remained **blocked** at #552 and is not upgraded by it: `MeasureTheory.condExp_bilin_of_stronglyMeasurable_left` does give the pull-out for a fixed strongly-measurable `f` (with `innerSL`), but the final identity step expanding `‖g - F ω‖²` with `ω`-dependent summands still hits `ω`-indexed null sets, and no `v`-independent null-set lemma (uniform continuity) was found; Mathlib's `condExp_add/sub/smul/comp_condExp_comm` produce null sets depending on the inner function, so `∀ v, ∀ᵐ ω, Q ω v` does not imply `∀ᵐ ω, Q ω (grad (θ ω))`. Honest routes to close: state `hpull`/`hident` as explicit hypotheses (as `per_round_of_ambient` does), a countable-indexed theorem, or `[SeparableSpace E]` plus a proven uniform-continuity lemma for `v ↦ condExp ‖g - v‖²`. The fixed-`v` pair from #551 (`condExp_centered_sq_id`, `noisy_sgd_centered_variance_le`) remains the substantive result. #553 adds `centered_variance_bound_of_ident` and `noisy_sgd_centered_variance_theta_indexed` in a new section `ThetaIndexedCenteredVariance`, both **conditional on `hident`** (the uniform centered identity for the varying centering `grad (θ ω)`); the unconditional `hident`-free form remains BLOCKED/OPEN for the same null-set reason, and the improved `condExp_bilin` route was attempted without closing general-`ω` uniformity.
 
 The matrix remains authoritative; its Notes column is append-only history, so read the status cell
 and search the notes for the dated update rather than treating the first text as final.
@@ -494,7 +494,11 @@ with equality and all four structural hypotheses hold with equality, yet the rat
 gives `8 < 16` — so the missing premise is the corrected step, not algebra.
 
 Still open, restated as (i)–(v): (i) the noisy corrected-coefficient one-step step with
-the variance term is **not** formalised (it needs measurability/integrability of
+the variance term is **narrowed, not closed**: #553 delivers the per-round/integral/expectation
+telescoping (`noisy_per_step_condExp`/`_pointwise`, `noisy_per_step_integral_of_condExp`,
+`noisy_rate_from_condExp`, `noisy_rate_from_noisy_one_step(_condExp)`) conditional on the
+per-step inequality, but deriving that inequality from the ambient smoothness/convexity/variance
+bundle remains open (it needs measurability/integrability of
 `fval (θ - η•g)` plus `condExp`/integral-monotonicity plumbing); (ii) the pointwise
 gradient-norm expectation `g2 = E‖∇f‖²` as opposed to the averaged gradient norm;
 (iii) is closed in its pathwise form by #552: `stoch_neighbourhood_limsup` gives
@@ -505,9 +509,10 @@ assembly carries the caveats recorded for #552 (pathwise `hstep` plus `V ≥ 0`;
 intersection not layered; real summability of increment norms for the L¹ variant);
 (iv) upper smoothness is a separate hypothesis, not derivable
 from `hsmooth`; (v) the θ-indexed centered-variance form (`condExp ‖g - grad (θ ω)‖²`) is
-still **blocked**, only because Mathlib's a.e. lemmas produce null sets depending on `v` —
-`condExp_bilin_of_stronglyMeasurable_left` supplies the pull-out for a fixed `f`, but the
-final ω-dependent step needs `hident`/explicit hypotheses or `[SeparableSpace E]` plus a
+delivered **conditionally on `hident`** by #553 (`centered_variance_bound_of_ident` with `F := fun ω => grad (θ ω)`, plus `noisy_sgd_centered_variance_theta_indexed`), but the unconditional `hident`-free form remains
+**blocked/open**, only because Mathlib's a.e. lemmas produce null sets depending on `v` —
+`condExp_bilin_of_stronglyMeasurable_left` supplies the pull-out for a fixed `f`, the
+improved `condExp_bilin` route was attempted and does not close general-`ω` uniformity, and the unconditional step still needs `hident`/explicit hypotheses or `[SeparableSpace E]` plus a
 proven uniform-continuity lemma, an API uniformity limitation rather than a mathematical gap. The deterministic radius is no longer a `σ² = 0` result: the
 `BiasedLimsup` section in `BiasedConvergenceRadius.lean` gives the two-parameter split
 and the `4β²/μsc²` limit for every `σ² ≥ 0` (`biasRecursion_tendsto_radius_noise`,
@@ -577,7 +582,7 @@ is necessary (#544), not a gap to close.
 Where to look: matrix rows 21/22/30/44/49 (their Notes columns carry the dated
 updates), `docs/FORMAL_CLAIM_BOUNDARY.md` (generated from the 50-row matrix),
 `docs/EXTERNAL_AUDIT_SCOPE.md` §6, `docs/MAJOR_WIN_PLAN.md` A.3, and
-`docs/AUDIT_ASSURANCE_STATUS.md` (amended 2026-12-15 for #537–#552).
+`docs/AUDIT_ASSURANCE_STATUS.md` (amended 2026-12-15 for #537–#553).
 
 ### One-command rebuild
 
