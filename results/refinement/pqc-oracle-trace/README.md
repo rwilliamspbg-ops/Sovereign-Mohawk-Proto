@@ -116,8 +116,13 @@ Requirements: Go, Lean 4.30.0-rc2 with Mathlib built. Warm cache: seconds.
   the `ε²/q_H` Pointcheval–Stern loss is not recovered.
 * **Not proved**: UF-CMA for the production Ed25519/ML-DSA library stack, ML-DSA
   security, or that one fixed-seed ML-DSA-65 round-trip covers the FIPS 204 /
-  ACVP test vectors (circl's checked-in sigVer corpus is not driven through the
-  public Verify API here) — nor that the attestation/self-attestation path is
-  independently reviewed (it is not — see
+  ACVP test vectors. circl's checked-in sigVer corpus is still not driven through
+  the public Verify API here (public Verify rejects 9 of its 45 positives under
+  circl v1.6.3/v1.6.5 because the public API signs 0x00 0x00 || M while the
+  corpus signs M). The repo's ACVP-format ML-DSA vectors in
+  `internal/token/migration_signatures_mldsa_acvp_test.go` are self-consistent
+  with that public API framing, not independent official ACVP vectors, and are
+  ordinary Go test coverage rather than part of this package's pinned output.
+  Nor is the attestation/self-attestation path independently reviewed (it is not — see
   `docs/AUDIT_ASSURANCE_STATUS.md`, attestation integrity = **Partial**,
   `self_attested`, `independent_review: false`).
