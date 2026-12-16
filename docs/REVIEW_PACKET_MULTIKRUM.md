@@ -249,6 +249,84 @@ clamping behaviour was a spec deviation (finding F2) and is gone; the old
 "NaN batch still selects a finite candidate" behaviour was finding F3 and is
 gone too.
 
+### Saturation semantics: when Go rejects vs saturates (added 2026-12-16)
+
+The deployed `MultiKrumSelect` has **no saturation path**. It never clamps a
+distance or a score to `math.MaxFloat64`, and it never ranks on an IEEE
+sentinel. The word "saturation" here describes only (a) the removed pre-#557
+`math.MaxFloat64` clamp in `squaredL2` (finding F2) and (b) the raw IEEE
+`+Inf`/`NaN` that `squaredL2` returns before the selector rejects it. The
+behavior is fully determined by the input class:
+
+| Input condition | Deployed behavior | Why |
+| --- | --- | --- |
+| Any NaN or ±Inf component in any gradient | reject `errNonFiniteGradient`, naming gradient/component; nil results | NaN propagates into every pairwise distance; ±Inf dominates all of them; either way the ranking would be decided by sentinels, not by the updates |
+| Finite gradients, but some pairwise squared distance is not finite (squared term or intermediate difference overflows float64) | reject `errDistanceOverflow`, naming the pair; nil results | the distance is not representable; capping it would fabricate a finite score for an infinite distance |
+| Finite gradients, all pairwise distances finite, but some candidate's sum of its `k` nearest distances is not finite | reject `errScoreOverflow`, naming the candidate; nil results | the score is not representable; ranking on `+Inf` would let sentinels decide the winner |
+| Finite gradients, every pairwise distance finite and every candidate's `k`-nearest score sum finite | score and select exactly as the pre-#557 implementation; the three checks above are no-ops on this domain | the checks test representability only; they do not alter any value or comparison |
+
+**Finite inputs are unaffected** in the precise sense above: whenever the
+gradients are finite and every squared distance and every score sum is finite,
+`MultiKrumSelect` returns the same selection and the same scores as the
+pre-#557 code, bit for bit. The differential suite
+(`TestMultiKrumSelect_DifferentialAgainstLeanSpec`, `...TieHeavy`,
+`...EdgeRepresentableCasesAgree`, `...FiniteLargeMagnitudesAgree`) and
+`TestMultiKrumSelect_LargeButFiniteStillWorks` plus the boundary tests below
+pin this. Finite gradients whose distance or score sum actually overflows are
+finite inputs but non-representable scores; they are rejected by design
+(fail-closed) rather than capped, which is the intended boundary.
+
+**Over-rejection (residual gap).** The score rule is whole-round: the selector
+rejects if *any* candidate's score overflows, even when that candidate cannot
+affect the selected top-m. Because a score is a sum of non-negative finite
+distances, a `+Inf` score implies the exact score exceeds `MaxFloat64`, hence
+exceeds every finite score; such a candidate can enter the selected top-m only
+when fewer than `m` candidates have finite scores. The current policy therefore
+over-rejects exactly when at least `m` candidates have finite scores and the
+finite-score top-m is still determined, while some other candidate's score
+overflows. This is deliberate fail-closed conservatism, not a claim that the
+overflowing candidate is always selected. The boundary tests pin both sides:
+
+- `TestMultiKrumSelect_BoundaryOverflowLastRankedCandidateOverRejects` — five
+  tight candidates with finite scores plus one last-ranked candidate whose
+  score overflows (`n=6, f=1, m=3`): the round is rejected with
+  `errScoreOverflow` naming candidate 5, although the exact top-3 is determined
+  and the oracle selects `{2,1,0}`. A second subtest moves the same overflow to
+  index 0, showing the rule is not about being last.
+- `TestMultiKrumSelect_BoundaryOverflowPotentialWinnerRejects` — `n=7, f=0,
+  m=6`: five tight finite candidates plus two symmetric outliers with equal
+  exact scores (~1.8e308, above `MaxFloat64`) and finite mutual distance. Only
+  5 candidates have finite scores but `m=6`, so any valid top-6 must include
+  exactly one of the two tied outliers; `+Inf` does not order them, the
+  selected set is genuinely ambiguous, and rejection is required rather than
+  conservative.
+- `TestMultiKrumSelect_BoundaryHugeFiniteLastRankedSelects` — a last-ranked
+  candidate with a huge but finite score (1.04e308, just below `MaxFloat64`)
+  does not reject, and the selection is correct. Magnitude alone is not the
+  trigger; representability of the k-nearest sum is.
+- `TestMultiKrumSelect_BoundaryOverflowThresholdPaired` — same tight batch and
+  outlier position, outlier 7e153 (score ~1.47e308, finite) selects versus
+  8e153 (score ~1.92e308, overflows) rejects, with the five tight scores
+  bit-identical, isolating the flip to the outlier's score crossing `MaxFloat64`.
+
+A scoped reduction — reject only when the overflowing candidate could be in the
+selected top-m (equivalently: select the `m` smallest finite scores when at
+least `m` candidates have finite scores, otherwise reject) — is arithmetically
+sound for the selection, because an overflowing float64 score is strictly
+greater than every finite score. It is **not implemented** here: it would flip
+the pinned negative control `TestMultiKrumSelect_OverflowRejected/
+score_sum_overflow_with_finite_distances`, which asserts whole-round rejection
+in exactly that configuration (candidate 0 overflows with 3 finite scores and
+`m=2`), and it would widen Go's accepted-input envelope beyond the finite
+domain the Go↔Lean correspondence is scoped to. Both are outside this
+documentation-only closure; the residual gap is documented and pinned by the
+boundary tests instead.
+
+Scope note: this section covers `MultiKrumSelect`'s ranking/score path.
+`MultiKrumAggregate` reuses the same rejection for selection and then accumulates
+the selected updates elementwise; an overflow in that separate accumulation is
+not part of this saturation contract and is not changed here.
+
 ### `accumulateFloat64Unrolled` — [`multikrum.go:223`](../internal/multikrum.go#L223)
 
 ```go
@@ -434,8 +512,20 @@ proofs.
   position, including a candidate that is never selected, with no partial
   results), `TestMultiKrumSelect_OverflowRejected` (pairwise-distance and
   score-sum overflow), `TestSquaredL2_DoesNotClamp`,
-  `TestMultiKrumAggregate_RejectsNonFiniteAndOverflow`, and the positive
-  boundary test `TestMultiKrumSelect_LargeButFiniteStillWorks`.
+  `TestMultiKrumAggregate_RejectsNonFiniteAndOverflow`, the positive
+  boundary test `TestMultiKrumSelect_LargeButFiniteStillWorks`, and the #557
+  residual-gap boundary tests
+  `TestMultiKrumSelect_BoundaryOverflowLastRankedCandidateOverRejects`
+  (over-rejection: last-indexed and first-indexed overflow with 5 finite
+  scores and m=3), `TestMultiKrumSelect_BoundaryOverflowPotentialWinnerRejects`
+  (rejection required: 5 finite scores < m=6 with two tied +Inf outliers),
+  `TestMultiKrumSelect_BoundaryHugeFiniteLastRankedSelects` (huge finite
+  last-ranked score selects), and
+  `TestMultiKrumSelect_BoundaryOverflowThresholdPaired` (7e153 selects vs
+  8e153 rejects, tight scores bit-identical). The tests use a test-only oracle
+  (`oracleFiniteSelect`) that records `+Inf` instead of rejecting and selects
+  the `m` smallest finite scores when `m` finite scores exist; it documents the
+  residual gap and is not the deployed behaviour.
 
 All are ordinary Go tests: no new workflow, no required CI gate. The harness
 is non-required in CI by construction.
@@ -552,6 +642,15 @@ applies: such a batch is rejected wholesale.
 | Sort stability / tie-break | Agree on finite inputs (Go's explicit index tie-break = spec's stable insertion sort). NaN no longer reaches ranking: Go rejects, so the old NaN divergence is gone. |
 | NaN/Inf guard | **Accepted-input divergence by design**: Go rejects (`errNonFiniteGradient`), spec propagates. Not a ranking disagreement on the shared finite domain; documented as a stricter Go precondition. |
 | Overflow guard | **Accepted-input divergence by design**: Go rejects (`errDistanceOverflow`/`errScoreOverflow`), spec propagates `+Inf`. The old silent `MaxFloat64` cap is gone. |
+
+**Residual over-rejection gap (documented, not changed).** Go rejects the whole
+round when any candidate's score overflows even if that candidate cannot affect
+the selected top-m; the precise condition and both boundary cases are in the
+saturation-semantics subsection above. The reduction that would avoid it is
+arithmetically sound for the selection but was not implemented because it would
+flip the pinned whole-round negative control and widen Go's accepted-input
+envelope beyond the finite domain the Go↔Lean correspondence covers. No Lean
+theorem was added, weakened, or strengthened.
 
 Open review questions are drafted in
 [`docs/REVIEW_QUESTIONS_MULTIKRUM.md`](REVIEW_QUESTIONS_MULTIKRUM.md) (draft
