@@ -67,23 +67,28 @@ type Ledger struct {
 }
 
 type persistentState struct {
-	SchemaVersion       int                `json:"schema_version"`
-	Symbol              string             `json:"symbol,omitempty"`
-	Asset               Asset              `json:"asset,omitempty"`
-	Minter              string             `json:"minter"`
-	Balances            map[string]float64 `json:"balances,omitempty"`
-	BalancesUnits       map[string]int64   `json:"balances_units,omitempty"`
-	Txns                []Tx               `json:"txns"`
-	TotalSupply         float64            `json:"total_supply,omitempty"`
-	TotalSupplyUnits    int64              `json:"total_supply_units,omitempty"`
-	AuditPrev           string             `json:"audit_prev,omitempty"`
-	Nonces              map[string]uint64  `json:"nonces,omitempty"`
-	PQCMigration        bool               `json:"pqc_migration"`
-	MigrationETA        time.Time          `json:"migration_eta,omitempty"`
-	MigrationEpoch      time.Time          `json:"migration_epoch,omitempty"`
-	RequireCryptoEpoch  bool               `json:"require_crypto_epoch,omitempty"`
-	LockLegacyTransfers bool               `json:"lock_legacy_transfers,omitempty"`
-	AddressMap          map[string]string  `json:"address_map,omitempty"`
+	SchemaVersion    int                `json:"schema_version"`
+	Symbol           string             `json:"symbol,omitempty"`
+	Asset            Asset              `json:"asset,omitempty"`
+	Minter           string             `json:"minter"`
+	Balances         map[string]float64 `json:"balances,omitempty"`
+	BalancesUnits    map[string]int64   `json:"balances_units,omitempty"`
+	Txns             []Tx               `json:"txns"`
+	TotalSupply      float64            `json:"total_supply,omitempty"`
+	TotalSupplyUnits int64              `json:"total_supply_units,omitempty"`
+	AuditPrev        string             `json:"audit_prev,omitempty"`
+	Nonces           map[string]uint64  `json:"nonces,omitempty"`
+	// Idempotency is the durable settlement index: idempotency key -> the
+	// transaction that key committed. It is persisted (unlike the in-memory
+	// Ledger.idempotency map) so a retry after a full restart/reload cannot
+	// replay a transfer or mint that already committed.
+	Idempotency         map[string]Tx     `json:"idempotency,omitempty"`
+	PQCMigration        bool              `json:"pqc_migration"`
+	MigrationETA        time.Time         `json:"migration_eta,omitempty"`
+	MigrationEpoch      time.Time         `json:"migration_epoch,omitempty"`
+	RequireCryptoEpoch  bool              `json:"require_crypto_epoch,omitempty"`
+	LockLegacyTransfers bool              `json:"lock_legacy_transfers,omitempty"`
+	AddressMap          map[string]string `json:"address_map,omitempty"`
 }
 
 type auditRecord struct {
@@ -578,25 +583,7 @@ func (l *Ledger) Backup(backupPath string) error {
 		l.mu.RUnlock()
 		return fmt.Errorf("backup unavailable: persistent state is not configured")
 	}
-	state := persistentState{
-		SchemaVersion:       currentSchemaVersion,
-		Symbol:              l.asset.Symbol,
-		Asset:               l.asset,
-		Minter:              l.minter,
-		Balances:            l.amountBalancesLocked(),
-		BalancesUnits:       l.copyBalancesUnitsLocked(),
-		Txns:                l.txns,
-		TotalSupply:         l.unitsToAmount(l.totalSupply),
-		TotalSupplyUnits:    l.totalSupply,
-		AuditPrev:           l.auditPrev,
-		Nonces:              l.nonces,
-		PQCMigration:        l.pqcMigration,
-		MigrationETA:        l.migrationETA,
-		MigrationEpoch:      l.migrationEpoch,
-		RequireCryptoEpoch:  l.requireCryptoEpoch,
-		LockLegacyTransfers: l.lockLegacyTransfers,
-		AddressMap:          l.migrations,
-	}
+	state := l.buildStateLocked()
 	l.mu.RUnlock()
 	data, err := json.MarshalIndent(state, "", "  ")
 	if err != nil {
@@ -714,32 +701,18 @@ func (l *Ledger) applyStateLocked(state persistentState) {
 		state.AddressMap = map[string]string{}
 	}
 	l.migrations = state.AddressMap
-	l.idempotency = map[string]Tx{}
+	// Restore the durable settlement index instead of discarding it: a
+	// reload must not forget keys whose transactions already committed.
+	// cloneIdempotencyLocked never returns nil, so a state file without the
+	// key (written by older builds) still leaves a usable empty index.
+	l.idempotency = cloneIdempotencyLocked(state.Idempotency)
 }
 
 func (l *Ledger) saveStateLocked() error {
 	if strings.TrimSpace(l.statePath) == "" {
 		return nil
 	}
-	state := persistentState{
-		SchemaVersion:       currentSchemaVersion,
-		Symbol:              l.asset.Symbol,
-		Asset:               l.asset,
-		Minter:              l.minter,
-		Balances:            l.amountBalancesLocked(),
-		BalancesUnits:       l.copyBalancesUnitsLocked(),
-		Txns:                l.txns,
-		TotalSupply:         l.unitsToAmount(l.totalSupply),
-		TotalSupplyUnits:    l.totalSupply,
-		AuditPrev:           l.auditPrev,
-		Nonces:              l.nonces,
-		PQCMigration:        l.pqcMigration,
-		MigrationETA:        l.migrationETA,
-		MigrationEpoch:      l.migrationEpoch,
-		RequireCryptoEpoch:  l.requireCryptoEpoch,
-		LockLegacyTransfers: l.lockLegacyTransfers,
-		AddressMap:          l.migrations,
-	}
+	state := l.buildStateLocked()
 	raw, err := json.MarshalIndent(state, "", "  ")
 	if err != nil {
 		return fmt.Errorf("marshal state: %w", err)
@@ -782,6 +755,47 @@ func (l *Ledger) appendAuditLocked(tx Tx) error {
 	}
 	l.auditPrev = hash
 	return nil
+}
+
+// cloneIdempotencyLocked returns a defensive copy of the in-memory
+// idempotency index. The caller must hold l.mu (read or write).
+//
+// The result is never nil: callers assign into l.idempotency, so a nil map
+// would panic on the first new settlement. State files written before the
+// index was persisted carry no "idempotency" key and load as nil.
+func cloneIdempotencyLocked(src map[string]Tx) map[string]Tx {
+	dst := make(map[string]Tx, len(src))
+	for key, tx := range src {
+		dst[key] = tx
+	}
+	return dst
+}
+
+// buildStateLocked snapshots the ledger into the persistent state document.
+// It is the single serialization point for the state file and backups so a
+// field applyStateLocked reads cannot be omitted from one writer only. The
+// caller must hold l.mu (Lock for saveStateLocked, RLock for Backup).
+func (l *Ledger) buildStateLocked() persistentState {
+	return persistentState{
+		SchemaVersion:       currentSchemaVersion,
+		Symbol:              l.asset.Symbol,
+		Asset:               l.asset,
+		Minter:              l.minter,
+		Balances:            l.amountBalancesLocked(),
+		BalancesUnits:       l.copyBalancesUnitsLocked(),
+		Txns:                l.txns,
+		TotalSupply:         l.unitsToAmount(l.totalSupply),
+		TotalSupplyUnits:    l.totalSupply,
+		AuditPrev:           l.auditPrev,
+		Nonces:              l.nonces,
+		Idempotency:         cloneIdempotencyLocked(l.idempotency),
+		PQCMigration:        l.pqcMigration,
+		MigrationETA:        l.migrationETA,
+		MigrationEpoch:      l.migrationEpoch,
+		RequireCryptoEpoch:  l.requireCryptoEpoch,
+		LockLegacyTransfers: l.lockLegacyTransfers,
+		AddressMap:          l.migrations,
+	}
 }
 
 func (l *Ledger) amountToUnits(amount float64) (int64, error) {
