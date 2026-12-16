@@ -279,22 +279,21 @@ func (l *Ledger) MintWithControls(actor string, to string, amount float64, memo 
 	actor = strings.TrimSpace(actor)
 	to = strings.TrimSpace(to)
 	idempotencyKey = strings.TrimSpace(idempotencyKey)
-	amountUnits, err := l.amountToUnits(amount)
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	amountUnits, err := l.amountToUnitsLocked(amount)
 	if err != nil {
 		return Tx{}, err
 	}
 	if actor == "" {
-		actor = l.Minter()
+		actor = l.minter
 	}
-	if actor != l.Minter() {
+	if actor != l.minter {
 		return Tx{}, fmt.Errorf("actor %q is not authorized minter", actor)
 	}
 	if to == "" {
 		return Tx{}, fmt.Errorf("to account is required")
 	}
-
-	l.mu.Lock()
-	defer l.mu.Unlock()
 	if idempotencyKey != "" {
 		if existing, ok := l.idempotency[idempotencyKey]; ok {
 			return existing, nil
@@ -366,18 +365,24 @@ func (l *Ledger) MigrateWithDualSignatureCryptographic(legacyAccount string, pqc
 	if legacyAccount == "" || pqcAccount == "" {
 		return Tx{}, fmt.Errorf("legacy and pqc accounts are required")
 	}
-	amountUnits, err := l.amountToUnits(amount)
+	// Convert and verify under the write lock: the digest binds the asset
+	// symbol, so the amount and the symbol must be the ones the balances belong
+	// to. Reading l.asset before the lock and installing a new asset in between
+	// would sign one asset and apply the result to another.
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	amountUnits, err := l.amountToUnitsLocked(amount)
 	if err != nil {
 		return Tx{}, err
 	}
-	digest, err := MigrationSigningDigest(l.Symbol(), legacyAccount, pqcAccount, amountUnits, memo, idempotencyKey, nonce)
+	digest, err := MigrationSigningDigest(l.asset.Symbol, legacyAccount, pqcAccount, amountUnits, memo, idempotencyKey, nonce)
 	if err != nil {
 		return Tx{}, err
 	}
 	if err := verifyMigrationSignatureBundle(digest, signatures); err != nil {
 		return Tx{}, err
 	}
-	return l.migrateWithDualSignatureUnits(legacyAccount, pqcAccount, amountUnits, memo, idempotencyKey, nonce, true)
+	return l.migrateWithDualSignatureUnitsLocked(legacyAccount, pqcAccount, amountUnits, memo, idempotencyKey, nonce, true)
 }
 
 // MigrateWithDualSignatureControls moves funds from a legacy account to a PQC account with replay/idempotency controls.
@@ -391,16 +396,34 @@ func (l *Ledger) MigrateWithDualSignatureControls(legacyAccount string, pqcAccou
 	if !legacySigned || !pqcSigned {
 		return Tx{}, fmt.Errorf("dual-signature authorization required for migration")
 	}
-	amountUnits, err := l.amountToUnits(amount)
+	return l.migrateWithDualSignatureAmount(legacyAccount, pqcAccount, amount, memo, idempotencyKey, nonce, false)
+}
+
+// migrateWithDualSignatureAmount is the amount-taking entry point: it converts
+// amount under the write lock and then runs the locked migration, so the units
+// are derived from the same asset the balances belong to. Callers must not
+// convert before acquiring the lock; a concurrent Restore can swap the asset.
+func (l *Ledger) migrateWithDualSignatureAmount(legacyAccount string, pqcAccount string, amount float64, memo string, idempotencyKey string, nonce uint64, cryptographic bool) (Tx, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	amountUnits, err := l.amountToUnitsLocked(amount)
 	if err != nil {
 		return Tx{}, err
 	}
-	return l.migrateWithDualSignatureUnits(legacyAccount, pqcAccount, amountUnits, memo, idempotencyKey, nonce, false)
+	return l.migrateWithDualSignatureUnitsLocked(legacyAccount, pqcAccount, amountUnits, memo, idempotencyKey, nonce, cryptographic)
 }
 
+// migrateWithDualSignatureUnits keeps the amountUnits entry point: it takes the
+// write lock and delegates to the locked implementation.
 func (l *Ledger) migrateWithDualSignatureUnits(legacyAccount string, pqcAccount string, amountUnits int64, memo string, idempotencyKey string, nonce uint64, cryptographic bool) (Tx, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	return l.migrateWithDualSignatureUnitsLocked(legacyAccount, pqcAccount, amountUnits, memo, idempotencyKey, nonce, cryptographic)
+}
+
+// migrateWithDualSignatureUnitsLocked performs a migration with an
+// already-converted amount; the caller must hold l.mu in write mode.
+func (l *Ledger) migrateWithDualSignatureUnitsLocked(legacyAccount string, pqcAccount string, amountUnits int64, memo string, idempotencyKey string, nonce uint64, cryptographic bool) (Tx, error) {
 	if idempotencyKey != "" {
 		if existing, ok := l.idempotency[idempotencyKey]; ok {
 			return existing, nil
@@ -482,7 +505,10 @@ func (l *Ledger) TransferWithControls(from string, to string, amount float64, op
 	from = strings.TrimSpace(from)
 	to = strings.TrimSpace(to)
 	idempotencyKey := strings.TrimSpace(opts.IdempotencyKey)
-	amountUnits, err := l.amountToUnits(amount)
+
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	amountUnits, err := l.amountToUnitsLocked(amount)
 	if err != nil {
 		return Tx{}, err
 	}
@@ -492,9 +518,6 @@ func (l *Ledger) TransferWithControls(from string, to string, amount float64, op
 	if from == to {
 		return Tx{}, fmt.Errorf("self-transfer from %q to %q is not allowed: %w", from, to, errSelfTransfer)
 	}
-
-	l.mu.Lock()
-	defer l.mu.Unlock()
 	if idempotencyKey != "" {
 		if existing, ok := l.idempotency[idempotencyKey]; ok {
 			return existing, nil
@@ -552,16 +575,16 @@ func (l *Ledger) TransferWithControls(from string, to string, amount float64, op
 func (l *Ledger) BurnWithControls(from string, amount float64, memo string, idempotencyKey string, nonce uint64) (Tx, error) {
 	from = strings.TrimSpace(from)
 	idempotencyKey = strings.TrimSpace(idempotencyKey)
-	amountUnits, err := l.amountToUnits(amount)
+
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	amountUnits, err := l.amountToUnitsLocked(amount)
 	if err != nil {
 		return Tx{}, err
 	}
 	if from == "" {
 		return Tx{}, fmt.Errorf("from account is required")
 	}
-
-	l.mu.Lock()
-	defer l.mu.Unlock()
 	if idempotencyKey != "" {
 		if existing, ok := l.idempotency[idempotencyKey]; ok {
 			return existing, nil
@@ -739,12 +762,28 @@ func (l *Ledger) Restore(backupPath string) error {
 	if err := json.Unmarshal(data, &state); err != nil {
 		return fmt.Errorf("parse backup state: %w", err)
 	}
-	normalized, err := normalizePersistentState(state, l.minter)
+	// Snapshot the minter under the read lock: installStateLocked replaces it
+	// under the write lock, so reading it here without one would race with a
+	// concurrent Restore.
+	l.mu.RLock()
+	minter := l.minter
+	l.mu.RUnlock()
+	normalized, err := normalizePersistentState(state, minter)
 	if err != nil {
 		return fmt.Errorf("restore state: %w", err)
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if l.minter != minter {
+		// A concurrent Restore replaced the minter while this backup was being
+		// parsed and normalized; redo it against the current minter so the
+		// empty-Minter fallback cannot bind the restored state to a stale
+		// identity.
+		normalized, err = normalizePersistentState(state, l.minter)
+		if err != nil {
+			return fmt.Errorf("restore state: %w", err)
+		}
+	}
 	previous := l.buildStateLocked()
 	if err := l.writeStateAtomicLocked(normalized, nil); err != nil {
 		return fmt.Errorf("write restored state: %w", err)
@@ -1157,11 +1196,35 @@ func unitsToAmountForUnits(units int64, asset Asset) float64 {
 	return float64(units) / float64(unitScale(asset.Decimals))
 }
 
+// amountToUnits converts amount using a snapshot of the ledger's current
+// asset taken under the read lock, so it is safe to call concurrently with
+// Restore. The snapshot is not pinned to whatever the caller reads later under
+// the write lock: code that applies the units to balances must use
+// amountToUnitsLocked while holding the write lock (all commit paths do).
 func (l *Ledger) amountToUnits(amount float64) (int64, error) {
+	l.mu.RLock()
+	asset := l.asset
+	l.mu.RUnlock()
+	return amountToUnitsForAsset(amount, asset)
+}
+
+// amountToUnitsLocked converts amount with the ledger's current asset. The
+// caller must hold l.mu in write mode. Conversion and balance checks must
+// observe one asset: Restore swaps l.asset under the same write lock, so a
+// units conversion taken before the lock can be paired with balances installed
+// by a concurrent Restore (different decimals would move the wrong number of
+// base units, and the asset fields would be read without synchronization).
+func (l *Ledger) amountToUnitsLocked(amount float64) (int64, error) {
 	return amountToUnitsForAsset(amount, l.asset)
 }
 
 func (l *Ledger) unitsToAmount(amountUnits int64) float64 {
+	return unitsToAmountForAsset(amountUnits, l.asset)
+}
+
+// unitsToAmountLocked converts base units to an amount with the ledger's
+// current asset; the caller must hold l.mu in write mode.
+func (l *Ledger) unitsToAmountLocked(amountUnits int64) float64 {
 	return unitsToAmountForAsset(amountUnits, l.asset)
 }
 
