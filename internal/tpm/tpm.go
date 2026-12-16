@@ -31,16 +31,24 @@ type CachedQuote struct {
 }
 
 type QuoteEnvelope struct {
-	NodeID         string    `json:"node_id"`
-	PCRDigest      []byte    `json:"pcr_digest"`
-	IssuedAt       time.Time `json:"issued_at"`
-	ExpiresAt      time.Time `json:"expires_at"`
-	SignatureAlgo  string    `json:"signature_algo,omitempty"`
-	HashSigKeyID   string    `json:"hash_sig_key_id,omitempty"`
-	SignatureIndex uint64    `json:"signature_index,omitempty"`
-	HashSigPublic  []byte    `json:"hash_sig_public,omitempty"`
-	Signature      []byte    `json:"signature"`
-	CertificatePEM []byte    `json:"certificate_pem"`
+	NodeID        string    `json:"node_id"`
+	PCRDigest     []byte    `json:"pcr_digest"`
+	IssuedAt      time.Time `json:"issued_at"`
+	ExpiresAt     time.Time `json:"expires_at"`
+	SignatureAlgo string    `json:"signature_algo,omitempty"`
+	HashSigKeyID  string    `json:"hash_sig_key_id,omitempty"`
+	// CertFingerprint is the SHA-256 of the leaf certificate DER. It is bound
+	// into the signed payload so the certificate that chains to the trusted CA
+	// cannot be swapped for another valid certificate for the same nodeID.
+	CertFingerprint string `json:"cert_fingerprint"`
+	// HashSigPubKeyID is the SHA-256 of the XMSS public key in HashSigPublic.
+	// It is bound into the signed payload and must match the enrollment record
+	// issued for this node and signature index.
+	HashSigPubKeyID string `json:"hash_sig_pubkey_id,omitempty"`
+	SignatureIndex  uint64 `json:"signature_index,omitempty"`
+	HashSigPublic   []byte `json:"hash_sig_public,omitempty"`
+	Signature       []byte `json:"signature"`
+	CertificatePEM  []byte `json:"certificate_pem"`
 }
 
 type AttestationSignatureMode string
@@ -263,6 +271,17 @@ func Verify(nodeID string, quote []byte) error {
 		return fmt.Errorf("certificate validation failed: %w", err)
 	}
 
+	// Bind the chain-validated certificate to the requested node identity before
+	// trusting anything else in the quote.
+	if err := verifyNodeIdentity(cert, nodeID); err != nil {
+		metrics.ObserveVerification(false)
+		return err
+	}
+	if err := verifyEnvelopeCertificateFingerprint(envelope, cert); err != nil {
+		metrics.ObserveVerification(false)
+		return err
+	}
+
 	payload, err := envelope.payloadDigest()
 	if err != nil {
 		metrics.ObserveVerification(false)
@@ -287,6 +306,26 @@ func Verify(nodeID string, quote []byte) error {
 		if len(envelope.HashSigPublic) == 0 {
 			metrics.ObserveVerification(false)
 			return fmt.Errorf("xmss verification failed: missing hash_sig_public")
+		}
+		if envelope.HashSigPubKeyID == "" {
+			metrics.ObserveVerification(false)
+			return fmt.Errorf("xmss verification failed: missing hash_sig_pubkey_id")
+		}
+		if got := hashSigPubKeyID(envelope.HashSigPublic); got != envelope.HashSigPubKeyID {
+			metrics.ObserveVerification(false)
+			return fmt.Errorf("xmss verification failed: hash_sig_public does not match hash_sig_pubkey_id")
+		}
+		// The XMSS public key is ephemeral per signature index, so the quote is
+		// only accepted when this exact key and index were issued and enrolled
+		// for nodeID. Trusting HashSigPublic from the quote alone is rejected.
+		enrolled, ok := lookupIdentityEnrollment(nodeID, envelope.SignatureIndex)
+		if !ok {
+			metrics.ObserveVerification(false)
+			return fmt.Errorf("xmss verification failed: no enrollment record for node %s signature index %d", nodeID, envelope.SignatureIndex)
+		}
+		if err := verifyEnrolledIdentity(envelope, enrolled); err != nil {
+			metrics.ObserveVerification(false)
+			return err
 		}
 		if err := verifyStatefulHashSignature(payload, envelope.Signature, envelope.HashSigPublic); err != nil {
 			metrics.ObserveVerification(false)
@@ -866,13 +905,14 @@ func saveXMSSIndex(path string, next uint64) error {
 
 func (a *Attestor) GenerateQuote() ([]byte, error) {
 	envelope := QuoteEnvelope{
-		NodeID:         a.nodeID,
-		PCRDigest:      append([]byte(nil), a.pcrDigest...),
-		IssuedAt:       time.Now().UTC(),
-		ExpiresAt:      time.Now().Add(5 * time.Minute).UTC(),
-		SignatureAlgo:  string(a.sigMode),
-		HashSigKeyID:   a.hashKeyID,
-		CertificatePEM: pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: a.leafCert.Raw}),
+		NodeID:          a.nodeID,
+		PCRDigest:       append([]byte(nil), a.pcrDigest...),
+		IssuedAt:        time.Now().UTC(),
+		ExpiresAt:       time.Now().Add(5 * time.Minute).UTC(),
+		SignatureAlgo:   string(a.sigMode),
+		HashSigKeyID:    a.hashKeyID,
+		CertFingerprint: certFingerprint(a.leafCert),
+		CertificatePEM:  pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: a.leafCert.Raw}),
 	}
 	var signature []byte
 	var err error
@@ -901,15 +941,33 @@ func (a *Attestor) GenerateQuote() ([]byte, error) {
 		}
 		a.sigMu.Unlock()
 		envelope.SignatureIndex = index
+
+		// Fix the per-index public key before computing the digest so its
+		// identifier is covered by the signature. The public key depends only
+		// on (seed, index), not on the digest, so it can be derived first.
+		publicKey := buildHashSigPublicKey(a.hashSeed, index)
+		envelope.HashSigPublic = publicKey
+		envelope.HashSigPubKeyID = hashSigPubKeyID(publicKey)
+
 		digest, digestErr := envelope.payloadDigest()
 		if digestErr != nil {
 			return nil, digestErr
 		}
-		signature, envelope.HashSigPublic = signStatefulHashDigest(a.hashSeed, index, digest)
+		signature, err = signStatefulHashDigestWithPublicKey(a.hashSeed, index, digest, publicKey)
+		if err != nil {
+			return nil, err
+		}
 	default:
 		return nil, fmt.Errorf("unsupported attestation signature mode %q", a.sigMode)
 	}
 	envelope.Signature = signature
+	if a.sigMode == AttestationSignatureXMSS {
+		// Refuse to issue a quote that cannot be bound to a recorded identity:
+		// verification is fail-closed without an enrollment record.
+		if err := enrollIdentity(envelope, a.leafCert); err != nil {
+			return nil, fmt.Errorf("enroll xmss identity: %w", err)
+		}
+	}
 	return json.Marshal(envelope)
 }
 
@@ -918,8 +976,10 @@ const (
 	hashSignatureWordBytes = 32
 )
 
-func signStatefulHashDigest(seed [32]byte, index uint64, digest []byte) ([]byte, []byte) {
-	signature := make([]byte, 0, hashSignatureBits*hashSignatureWordBytes)
+// buildHashSigPublicKey derives the per-index XMSS public key from (seed, index).
+// It depends only on the seed and index, not on the signed digest, so the
+// caller can fix it in the envelope before computing the payload digest.
+func buildHashSigPublicKey(seed [32]byte, index uint64) []byte {
 	publicKey := make([]byte, 0, hashSignatureBits*2*hashSignatureWordBytes)
 	for bit := 0; bit < hashSignatureBits; bit++ {
 		zeroSecret := deriveHashSignatureSecret(seed, index, bit, 0)
@@ -928,13 +988,33 @@ func signStatefulHashDigest(seed [32]byte, index uint64, digest []byte) ([]byte,
 		onePub := sha256.Sum256(oneSecret[:])
 		publicKey = append(publicKey, zeroPub[:]...)
 		publicKey = append(publicKey, onePub[:]...)
+	}
+	return publicKey
+}
 
+// signStatefulHashDigestWithPublicKey signs digest with the one-time key
+// identified by index and the already-derived publicKey.
+func signStatefulHashDigestWithPublicKey(seed [32]byte, index uint64, digest []byte, publicKey []byte) ([]byte, error) {
+	expectedPubLen := hashSignatureBits * 2 * hashSignatureWordBytes
+	if len(publicKey) != expectedPubLen {
+		return nil, fmt.Errorf("public key length %d != %d", len(publicKey), expectedPubLen)
+	}
+	signature := make([]byte, 0, hashSignatureBits*hashSignatureWordBytes)
+	for bit := 0; bit < hashSignatureBits; bit++ {
+		zeroSecret := deriveHashSignatureSecret(seed, index, bit, 0)
+		oneSecret := deriveHashSignatureSecret(seed, index, bit, 1)
 		selected := zeroSecret
 		if digestBit(digest, bit) == 1 {
 			selected = oneSecret
 		}
 		signature = append(signature, selected[:]...)
 	}
+	return signature, nil
+}
+
+func signStatefulHashDigest(seed [32]byte, index uint64, digest []byte) ([]byte, []byte) {
+	publicKey := buildHashSigPublicKey(seed, index)
+	signature, _ := signStatefulHashDigestWithPublicKey(seed, index, digest, publicKey)
 	return signature, publicKey
 }
 
@@ -999,21 +1079,28 @@ func equalFixed32(a []byte, b []byte) bool {
 
 func (q QuoteEnvelope) payloadDigest() ([]byte, error) {
 	payload := struct {
-		NodeID         string    `json:"node_id"`
-		PCRDigest      []byte    `json:"pcr_digest"`
-		IssuedAt       time.Time `json:"issued_at"`
-		ExpiresAt      time.Time `json:"expires_at"`
-		SignatureAlgo  string    `json:"signature_algo,omitempty"`
-		HashSigKeyID   string    `json:"hash_sig_key_id,omitempty"`
-		SignatureIndex uint64    `json:"signature_index,omitempty"`
+		NodeID        string    `json:"node_id"`
+		PCRDigest     []byte    `json:"pcr_digest"`
+		IssuedAt      time.Time `json:"issued_at"`
+		ExpiresAt     time.Time `json:"expires_at"`
+		SignatureAlgo string    `json:"signature_algo,omitempty"`
+		HashSigKeyID  string    `json:"hash_sig_key_id,omitempty"`
+		// CertFingerprint and HashSigPubKeyID are bound into the signed payload
+		// so the certificate and the XMSS public key cannot be swapped after
+		// signing.
+		CertFingerprint string `json:"cert_fingerprint"`
+		HashSigPubKeyID string `json:"hash_sig_pubkey_id,omitempty"`
+		SignatureIndex  uint64 `json:"signature_index,omitempty"`
 	}{
-		NodeID:         q.NodeID,
-		PCRDigest:      q.PCRDigest,
-		IssuedAt:       q.IssuedAt,
-		ExpiresAt:      q.ExpiresAt,
-		SignatureAlgo:  q.SignatureAlgo,
-		HashSigKeyID:   q.HashSigKeyID,
-		SignatureIndex: q.SignatureIndex,
+		NodeID:          q.NodeID,
+		PCRDigest:       q.PCRDigest,
+		IssuedAt:        q.IssuedAt,
+		ExpiresAt:       q.ExpiresAt,
+		SignatureAlgo:   q.SignatureAlgo,
+		HashSigKeyID:    q.HashSigKeyID,
+		CertFingerprint: q.CertFingerprint,
+		HashSigPubKeyID: q.HashSigPubKeyID,
+		SignatureIndex:  q.SignatureIndex,
 	}
 	encoded, err := json.Marshal(payload)
 	if err != nil {
