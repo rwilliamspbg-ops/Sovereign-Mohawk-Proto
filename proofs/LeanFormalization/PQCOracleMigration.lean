@@ -42,15 +42,18 @@ consumers that still mention it remain in the repository as superseded
 compatibility definitions. They are not used by the migrated consumers
 below; the new hypotheses are the meaningful `UFCMA` bound.
 
-SCOPE ON THE GO ANALOGUE: the Go verifier behind this bridge is not an ML-DSA
-implementation. `internal/token`'s PQC leg verifies Ed25519 under the explicit
-classical label `ed25519` and rejects every ML-DSA label (`ml-dsa-44`,
-`ml-dsa-65`, `ml-dsa-87`, `ml-dsa`, `mldsa`, `mldsa-ed25519-compat`) with
-`ErrMLDSANotImplemented` because no ML-DSA implementation exists. This module
-therefore models an abstract `PQCSig`/`SignOracle`: it neither implements nor
-claims ML-DSA, and none of the theorems below say anything about ML-DSA
-specifically. They migrate the generic dual-signature consumer, not a concrete
-post-quantum signature scheme. -/
+SCOPE ON THE GO ANALOGUE: the Go verifier behind this bridge verifies
+ML-DSA-44/65/87 for real via github.com/cloudflare/circl v1.6.3
+(sign/mldsa/mldsa44, mldsa65, mldsa87) against packed FIPS 204 public keys
+and signatures, and Ed25519 only under the explicit classical label `ed25519`,
+never as an ML-DSA label (Ed25519 material under an ML-DSA label is rejected
+by the ML-DSA verifier itself). Generic `ml-dsa`/`mldsa` (no parameter set)
+and the deprecated `mldsa-ed25519-compat` alias are still rejected with
+`ErrMLDSANotImplemented`. This module nevertheless models an abstract
+`PQCSig`/`SignOracle`: Lean cannot invoke Go's ML-DSA verifier, so it neither
+implements nor claims ML-DSA, and none of the theorems below say anything
+about ML-DSA specifically. They migrate the generic dual-signature consumer,
+not a concrete post-quantum signature scheme. -/
 
 namespace LeanFormalization.PQCOracleMigration
 
