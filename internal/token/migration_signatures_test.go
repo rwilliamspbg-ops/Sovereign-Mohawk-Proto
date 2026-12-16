@@ -1,6 +1,7 @@
 package token
 
 import (
+	"bytes"
 	"crypto/ecdsa"
 	"crypto/ed25519"
 	"crypto/elliptic"
@@ -9,12 +10,18 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/pem"
+	"errors"
 	"strings"
 	"testing"
 )
 
 // buildValidBundle produces a MigrationSignatureBundle with real ECDSA
 // P-256 (legacy) and Ed25519 (pqc) signatures over the given digest.
+//
+// The PQC leg is deliberately labelled "ed25519": that is the only real
+// verifier wired into the PQC path. Labelling this Ed25519 key/signature
+// "ml-dsa-*" was the vulnerability under test -- see
+// TestVerifyMigrationSignatureBundle_MLDSALabelsRejected.
 func buildValidBundle(t *testing.T, digest []byte) MigrationSignatureBundle {
 	t.Helper()
 	legacyPriv, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
@@ -38,10 +45,22 @@ func buildValidBundle(t *testing.T, digest []byte) MigrationSignatureBundle {
 		LegacyAlgorithm: "ecdsa-p256-sha256",
 		LegacyPublicKey: base64.StdEncoding.EncodeToString(legacyPubBytes),
 		LegacySignature: base64.StdEncoding.EncodeToString(legacySig),
-		PQCAlgorithm:    "ml-dsa-65",
+		PQCAlgorithm:    "ed25519",
 		PQCPublicKey:    base64.StdEncoding.EncodeToString(pqcPub),
 		PQCSignature:    base64.StdEncoding.EncodeToString(pqcSig),
 	}
+}
+
+// buildBundleWithPQCAlgorithm returns buildValidBundle with the PQC algorithm
+// label overridden. The underlying key pair and signature are always Ed25519,
+// so the helper lets a test pin the label independently of the algorithm that
+// produced the signature -- which is exactly the confusion the ML-DSA rejection
+// tests rely on.
+func buildBundleWithPQCAlgorithm(t *testing.T, digest []byte, pqcAlgorithm string) MigrationSignatureBundle {
+	t.Helper()
+	bundle := buildValidBundle(t, digest)
+	bundle.PQCAlgorithm = pqcAlgorithm
+	return bundle
 }
 
 // --- MigrationSigningDigest --------------------------------------------------
@@ -409,18 +428,143 @@ func TestVerifyECDSASignature_InvalidRejected(t *testing.T) {
 	}
 }
 
-// --- algorithm name normalization sanity ---------------------------------------
+// --- algorithm label policy: ML-DSA rejected, Ed25519 classical-only --------
 
-func TestVerifyMigrationSignatureBundle_AcceptsKnownAlgorithmAliases(t *testing.T) {
+// TestVerifyMigrationSignatureBundle_MLDSALabelsRejected is the key negative
+// control for the ML-DSA label defect: a genuine Ed25519 key pair and
+// signature must NOT satisfy a bundle labelled with any ML-DSA algorithm.
+// Before the fix every one of these labels was accepted by an Ed25519-only
+// "compat" path, so an ML-DSA label could be smuggled past the PQC gate with
+// a non-ML-DSA signature.
+func TestVerifyMigrationSignatureBundle_MLDSALabelsRejected(t *testing.T) {
 	digest, err := MigrationSigningDigest("MHC", "legacy", "pqc", 100, "memo", "", 0)
 	if err != nil {
 		t.Fatalf("digest: %v", err)
 	}
-	for _, algo := range []string{"ml-dsa", "mldsa", "ml-dsa-44", "ml-dsa-87", "ed25519", "MLDSA-ED25519-COMPAT"} {
-		bundle := buildValidBundle(t, digest)
-		bundle.PQCAlgorithm = algo
+	for _, algo := range []string{
+		"ml-dsa", "mldsa", "ml-dsa-44", "ml-dsa-65", "ml-dsa-87", "mldsa-ed25519-compat",
+	} {
+		t.Run(algo, func(t *testing.T) {
+			bundle := buildBundleWithPQCAlgorithm(t, digest, algo)
+			err := verifyMigrationSignatureBundle(digest, bundle)
+			if err == nil {
+				t.Fatalf("expected ML-DSA label %q to be rejected, got nil", algo)
+			}
+			if !errors.Is(err, ErrMLDSANotImplemented) {
+				t.Errorf("expected ErrMLDSANotImplemented for %q, got: %v", algo, err)
+			}
+			if !strings.Contains(err.Error(), algo) {
+				t.Errorf("error for %q should name the rejected label, got: %v", algo, err)
+			}
+		})
+	}
+}
+
+// TestVerifyPQCSignatureCompat_Ed25519UnderMLDSALabelRejected pins the defect
+// at the verifier level: the same Ed25519 key/signature verifies under the
+// explicit classical label and is rejected under every ML-DSA label.
+func TestVerifyPQCSignatureCompat_Ed25519UnderMLDSALabelRejected(t *testing.T) {
+	digest := []byte("0123456789abcdef0123456789abcdef0123456789")
+	pub, priv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatalf("keygen: %v", err)
+	}
+	sig := ed25519.Sign(priv, digest)
+	pubB64 := base64.StdEncoding.EncodeToString(pub)
+	sigB64 := base64.StdEncoding.EncodeToString(sig)
+
+	// Control: the identical material is accepted under the classical label.
+	if err := verifyPQCSignatureCompat(digest, "ed25519", pubB64, sigB64); err != nil {
+		t.Fatalf("control: Ed25519 under \"ed25519\" should verify, got: %v", err)
+	}
+
+	for _, algo := range []string{
+		"ml-dsa-44", "ml-dsa-65", "ml-dsa-87", "ml-dsa", "mldsa", "mldsa-ed25519-compat",
+	} {
+		err := verifyPQCSignatureCompat(digest, algo, pubB64, sigB64)
+		if err == nil {
+			t.Errorf("expected %q to reject a genuine Ed25519 signature, got nil", algo)
+			continue
+		}
+		if !errors.Is(err, ErrMLDSANotImplemented) {
+			t.Errorf("expected ErrMLDSANotImplemented for %q, got: %v", algo, err)
+		}
+	}
+}
+
+// TestVerifyPQCSignatureCompat_MLDSALabelRejectedBeforeKeyParsing uses
+// ML-DSA-65-shaped key/signature lengths (1952 / 3301 bytes) to show rejection
+// is driven by the label, not by Ed25519 key/size parsing. A length-based
+// rejection would be a different failure and would leave the door open for a
+// future "accept when the length matches" path.
+func TestVerifyPQCSignatureCompat_MLDSALabelRejectedBeforeKeyParsing(t *testing.T) {
+	digest := bytes.Repeat([]byte{0x42}, 32)
+	mlDSA65Pub := base64.StdEncoding.EncodeToString(make([]byte, 1952))
+	mlDSA65Sig := base64.StdEncoding.EncodeToString(make([]byte, 3301))
+
+	err := verifyPQCSignatureCompat(digest, "ml-dsa-65", mlDSA65Pub, mlDSA65Sig)
+	if !errors.Is(err, ErrMLDSANotImplemented) {
+		t.Fatalf("expected ErrMLDSANotImplemented for ML-DSA-65-shaped input, got: %v", err)
+	}
+	if strings.Contains(err.Error(), "length") {
+		t.Errorf("expected label-based rejection, got length error: %v", err)
+	}
+}
+
+// TestVerifyPQCSignatureCompat_EmptyAlgorithmRejectedWithoutDefaultingToMLDSA
+// pins that an empty label is an error: the previous behaviour defaulted it to
+// "ml-dsa-65", i.e. silently selected the PQC path for an unlabeled bundle.
+func TestVerifyPQCSignatureCompat_EmptyAlgorithmRejectedWithoutDefaultingToMLDSA(t *testing.T) {
+	digest := []byte("0123456789abcdef0123456789abcdef0123456789")
+	pub, priv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatalf("keygen: %v", err)
+	}
+	sig := ed25519.Sign(priv, digest)
+	pubB64 := base64.StdEncoding.EncodeToString(pub)
+	sigB64 := base64.StdEncoding.EncodeToString(sig)
+
+	err = verifyPQCSignatureCompat(digest, "", pubB64, sigB64)
+	if err == nil {
+		t.Fatal("expected an empty PQC algorithm label to be rejected")
+	}
+	if errors.Is(err, ErrMLDSANotImplemented) {
+		t.Fatal("empty algorithm must not silently default to ML-DSA")
+	}
+	if !strings.Contains(err.Error(), "required") {
+		t.Errorf("expected an explicit 'algorithm is required' error, got: %v", err)
+	}
+}
+
+// TestVerifyMigrationSignatureBundle_Ed25519ClassicalLabelAccepted is the
+// positive control: Ed25519 under its explicit classical label still verifies,
+// including case and whitespace tolerance in the label.
+func TestVerifyMigrationSignatureBundle_Ed25519ClassicalLabelAccepted(t *testing.T) {
+	digest, err := MigrationSigningDigest("MHC", "legacy", "pqc", 100, "memo", "", 0)
+	if err != nil {
+		t.Fatalf("digest: %v", err)
+	}
+	for _, algo := range []string{"ed25519", "Ed25519", "  ed25519  "} {
+		bundle := buildBundleWithPQCAlgorithm(t, digest, algo)
 		if err := verifyMigrationSignatureBundle(digest, bundle); err != nil {
-			t.Errorf("expected algorithm alias %q to be accepted, got: %v", algo, err)
+			t.Errorf("expected Ed25519 under classical label %q to verify, got: %v", algo, err)
+		}
+	}
+}
+
+// TestVerifyMigrationSignatureBundle_RejectsUnknownNonMLDSAlgorithm keeps the
+// old unsupported-algorithm behavior for schemes that are neither Ed25519 nor
+// ML-DSA (e.g. Falcon), so the rejection is not a blanket "anything but
+// ed25519 passes".
+func TestVerifyMigrationSignatureBundle_RejectsUnknownNonMLDSAlgorithm(t *testing.T) {
+	digest, err := MigrationSigningDigest("MHC", "legacy", "pqc", 100, "memo", "", 0)
+	if err != nil {
+		t.Fatalf("digest: %v", err)
+	}
+	for _, algo := range []string{"falcon-512", "dilithium3", "rsa-pss"} {
+		bundle := buildBundleWithPQCAlgorithm(t, digest, algo)
+		if err := verifyMigrationSignatureBundle(digest, bundle); err == nil {
+			t.Errorf("expected unsupported algorithm %q to be rejected", algo)
 		}
 	}
 }

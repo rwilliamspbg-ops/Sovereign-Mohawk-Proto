@@ -40,7 +40,19 @@ structure LegacySig where
   verify : List UInt8 → Nat → Bool
   forgeable : Prop
 
-/-- Post-quantum signature scheme. -/
+/-- Post-quantum signature scheme.
+
+    ABSTRACT ONLY. This structure is a formal stand-in for "some signature
+    scheme the migration consumes": it has no algorithm identifier, no key
+    format, and no test vectors. It is NOT a concrete ML-DSA (or any other
+    concrete) implementation, and nothing here claims that ML-DSA exists in,
+    or is implemented by, the Go runtime. In Go the PQC leg verifies Ed25519
+    under the explicit classical label `ed25519` and REJECTS `ml-dsa-44`,
+    `ml-dsa-65`, `ml-dsa-87`, `ml-dsa`, `mldsa`, and
+    `mldsa-ed25519-compat` with `ErrMLDSANotImplemented` because no ML-DSA
+    implementation exists. A `PQCSig` value here may be any scheme, including
+    a future ML-DSA; the Theorem7/8 consumers quantify over it and make no
+    claim about any concrete algorithm. -/
 structure PQCSig where
   verify : List UInt8 → Nat → Bool
   forgeable : Prop

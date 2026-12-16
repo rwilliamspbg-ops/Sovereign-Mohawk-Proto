@@ -39,9 +39,18 @@ infinite legacy domains.
 
 The legacy `pqcUnforgeable` definition and the original Theorem7/Theorem8
 consumers that still mention it remain in the repository as superseded
-compatibility definitions.  They are not used by the migrated consumers
+compatibility definitions. They are not used by the migrated consumers
 below; the new hypotheses are the meaningful `UFCMA` bound.
--/
+
+SCOPE ON THE GO ANALOGUE: the Go verifier behind this bridge is not an ML-DSA
+implementation. `internal/token`'s PQC leg verifies Ed25519 under the explicit
+classical label `ed25519` and rejects every ML-DSA label (`ml-dsa-44`,
+`ml-dsa-65`, `ml-dsa-87`, `ml-dsa`, `mldsa`, `mldsa-ed25519-compat`) with
+`ErrMLDSANotImplemented` because no ML-DSA implementation exists. This module
+therefore models an abstract `PQCSig`/`SignOracle`: it neither implements nor
+claims ML-DSA, and none of the theorems below say anything about ML-DSA
+specifically. They migrate the generic dual-signature consumer, not a concrete
+post-quantum signature scheme. -/
 
 namespace LeanFormalization.PQCOracleMigration
 
