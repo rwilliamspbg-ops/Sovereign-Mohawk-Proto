@@ -9,8 +9,6 @@ import (
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/base64"
-	"encoding/hex"
-	"encoding/pem"
 	"errors"
 	"fmt"
 	"strings"
@@ -403,44 +401,13 @@ func TestVerifyMigrationSignatureBundle_WrongLengthPQCSignatureFails(t *testing.
 	}
 }
 
-// --- decodeMaterial ------------------------------------------------------------
-
-func TestDecodeMaterial(t *testing.T) {
-	raw := []byte{0x01, 0x02, 0x03, 0xFF}
-	pemBlock := string(pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: raw}))
-
-	tests := []struct {
-		name    string
-		input   string
-		wantErr bool
-	}{
-		{"std base64", base64.StdEncoding.EncodeToString(raw), false},
-		{"raw unpadded base64", base64.RawStdEncoding.EncodeToString(raw), false},
-		{"hex no prefix", hex.EncodeToString(raw), false},
-		{"hex with 0x prefix", "0x" + hex.EncodeToString(raw), false},
-		{"pem block", pemBlock, false},
-		{"empty string", "", true},
-		{"whitespace only", "   ", true},
-		{"garbage", "not-valid-material!!", true},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			decoded, err := decodeMaterial(tt.input)
-			if tt.wantErr {
-				if err == nil {
-					t.Fatalf("expected error decoding %q", tt.input)
-				}
-				return
-			}
-			if err != nil {
-				t.Fatalf("unexpected error decoding %q: %v", tt.input, err)
-			}
-			if len(decoded) == 0 {
-				t.Fatalf("expected non-empty decoded material for %q", tt.input)
-			}
-		})
-	}
-}
+// --- material decoding -------------------------------------------------------
+// The old single-argument decodeMaterial was replaced by length- or
+// parse-disambiguated readers (materialReadings, exactMaterialReading,
+// decodeMLDSAMaterial, decodeEd25519PublicKey, decodeECDSAP256PublicKeyField)
+// so hex material cannot be misrouted as base64. Table-driven coverage for the
+// new readers and for hex-encoded ML-DSA/Ed25519 round-trips lives in
+// migration_signatures_hex_regression_test.go.
 
 // --- parseECDSAP256PublicKey ----------------------------------------------------
 
