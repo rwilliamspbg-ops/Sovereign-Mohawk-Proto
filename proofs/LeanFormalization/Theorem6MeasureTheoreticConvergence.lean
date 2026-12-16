@@ -1299,4 +1299,676 @@ theorem noisy_sgd_centered_variance_le (v : E) (g : Ω → E) (σ2 : ℝ)
 
 end CenteredVariance
 
+
+/-!
+## The noisy telescoping rate: averaged gradient norm over `T` rounds
+
+`noisy_sgd_one_step_descent_pointwise` (and its conditional-expectation form
+`noisy_sgd_one_step_descent_condExp`) gives a *one-step* corrected-coefficient bound for the
+noisy update `θ_{t+1} = θ_t - η • g_t`:
+
+```
+fval (θ_{t+1}) - fval θ* ≤ (fval θ_t - fval θ*) - η(1-ηL/2)‖∇f(θ_t)‖² + (η²L/2)σ²
+```
+
+A rate needs `T` rounds. This section telescopes that per-round inequality over `t < T`
+(with `sum_range_sub_eq'`), drops the terminal term by minimality of `θ*`, and divides by
+`T` and by the effective gradient coefficient `η * c`, where `c = 1 - ηL/2` is what
+smoothness supplies. The result mirrors `rate_from_corrected_descent_step` exactly, but for
+the *noisy* iterates and with the variance term `T(η²L/2)σ²` accumulated over the `T` steps.
+
+* `noisy_per_step_pointwise` -- the per-round inequality for a time-indexed family, derived
+  from `noisy_sgd_one_step_descent_pointwise` at each round (needs the update relation and
+  the post-step collapse bundle).
+* `noisy_per_step_condExp` -- the same per-round inequality in conditional-expectation form,
+  derived from `noisy_sgd_one_step_descent_condExp`; this one needs *no* post-collapse
+  hypothesis, only the integrability / unbiasedness / second-moment bundle.
+* `noisy_rate_general_seq` / `noisy_rate_general` -- the telescoping algebra, parameterised by
+  the per-step gradient coefficient `c` and by whether the iterates are points (`θ : ℕ → E`)
+  or expectations (`A G : ℕ → ℝ`).
+* `noisy_rate_from_one_step` -- the clean rate with `c = 1 - ηL/2` and `ηL ≤ 1`:
+  `(1/T)Σ‖∇f(θ_t)‖² ≤ 2(f(θ_0)-f*)/(Tη) + ηLσ²`, the exact noisy counterpart of
+  `rate_from_corrected_descent_step`.
+* `noisy_rate_unhalved` -- the sharper unhalved form `(f(θ_0)-f*)/(Tη) + ηLσ²/2`, which
+  requires the per-step coefficient to be exactly `1` (the *uncorrected* `-η‖∇f‖²`).
+  Smoothness does not supply that coefficient (`descent_step_real_coefficient_gap`), so this
+  is stated as a conditional theorem with the per-step hypothesis explicit.
+* `noisy_rate_from_condExp` -- the expectation-form telescoping: from the per-round inequality
+  in integral form, applies the sequence lemma to
+  `A t = ∫ (fval θ_t - f*)` and `G t = ∫ ‖∇f θ_t‖²`.
+* `noisy_per_step_integral_of_condExp` -- the integration step turning the
+  conditional-expectation per-round inequality into the integral form consumed by
+  `noisy_rate_from_condExp`.
+-/
+
+section NoisyTelescope
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+
+/-- **Telescoping two real sequences with a per-step gradient coefficient `c`.**
+
+Given per-step inequalities `A (t+1) - A t ≤ -η * c * G t + (η²L/2)σ2` for all `t`, the sum
+over `t < T` telescopes (`sum_range_sub_eq`), minimality of the objective (encoded as
+`A t ≥ 0`) drops the terminal term, and dividing by `T` and by `η * c` gives
+`(1/T) Σ_{t<T} G t ≤ A 0/(Tηc) + ηLσ2/(2c)`.
+
+Only `0 < c` is required here; the step-size condition `ηL ≤ 1` is used later, when `c` is
+specialised to `1 - ηL/2`. -/
+theorem noisy_rate_general_seq (A G : ℕ → ℝ) (η c L σ2 : ℝ) (T : ℕ)
+    (hstep : ∀ t : ℕ, A (t + 1) - A t ≤ -η * c * G t + (η ^ 2 * L / 2) * σ2)
+    (hA_nonneg : ∀ t : ℕ, 0 ≤ A t)
+    (hT : 0 < T) (hη : 0 < η) (hc : 0 < c) :
+    Finset.sum (Finset.range T) G / (T : ℝ) ≤
+      A 0 / ((T : ℝ) * η * c) + η * L * σ2 / (2 * c) := by
+  have hsum : Finset.sum (Finset.range T) (fun t => A (t + 1) - A t) ≤
+      Finset.sum (Finset.range T) (fun t => -η * c * G t + (η ^ 2 * L / 2) * σ2) :=
+    Finset.sum_le_sum (fun t _ => hstep t)
+  rw [sum_range_sub_eq] at hsum
+  set S : ℝ := Finset.sum (Finset.range T) G with hSdef
+  set X : ℝ := A 0 + (T : ℝ) * (η ^ 2 * L / 2) * σ2 with hXdef
+  have hR : Finset.sum (Finset.range T) (fun t => -η * c * G t + (η ^ 2 * L / 2) * σ2) =
+      -η * c * S + (T : ℝ) * (η ^ 2 * L / 2) * σ2 := by
+    rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+    simp [hSdef]
+    ring
+  have h1 : η * c * S ≤ A 0 + (T : ℝ) * (η ^ 2 * L / 2) * σ2 := by
+    have hTmin : 0 ≤ A T := hA_nonneg T
+    rw [hR] at hsum
+    linarith
+  have hηc : 0 < η * c := mul_pos hη hc
+  have hS : S ≤ X / (η * c) := by
+    rw [hXdef]
+    exact (le_div_iff₀ hηc).mpr (by simpa [mul_comm, mul_left_comm, mul_assoc] using h1)
+  have hkey : ((A 0 / ((T : ℝ) * η * c) + η * L * σ2 / (2 * c)) * (T : ℝ)) = X / (η * c) := by
+    rw [hXdef]
+    field_simp [ne_of_gt hT, ne_of_gt hη, ne_of_gt hc]
+  rw [div_le_iff₀ (by exact_mod_cast hT)]
+  rw [hkey]
+  simpa [hSdef] using hS
+
+/-- **The noisy telescoping rate for point iterates.** From a per-step inequality with
+gradient coefficient `c`,
+`fval (θ_{t+1}) - f* ≤ (fval θ_t - f*) - η*c*‖∇f(θ_t)‖² + (η²L/2)σ2`,
+telescoping over `t < T` and using minimality of `θ*` gives
+`(1/T) Σ_{t<T} ‖∇f(θ_t)‖² ≤ (f(θ_0)-f*)/(Tηc) + ηLσ2/(2c)`.
+This is the coefficient-parameterised form of `noisy_rate_general_seq`, instantiated at the
+objective gaps and squared gradient norms. -/
+theorem noisy_rate_general (fval : E → ℝ) (grad : E → E) (θ : ℕ → E) (θstar : E)
+    (η c L σ2 : ℝ) (T : ℕ)
+    (hstep : ∀ t : ℕ,
+      fval (θ (t + 1)) - fval θstar ≤
+        (fval (θ t) - fval θstar) - η * c * ‖grad (θ t)‖ ^ 2 + (η ^ 2 * L / 2) * σ2)
+    (hmin : ∀ x : E, fval θstar ≤ fval x)
+    (hT : 0 < T) (hη : 0 < η) (hc : 0 < c) :
+    Finset.sum (Finset.range T) (fun t => ‖grad (θ t)‖ ^ 2) / (T : ℝ) ≤
+      (fval (θ 0) - fval θstar) / ((T : ℝ) * η * c) + η * L * σ2 / (2 * c) := by
+  refine noisy_rate_general_seq (fun t => fval (θ t) - fval θstar)
+    (fun t => ‖grad (θ t)‖ ^ 2) η c L σ2 T ?_ ?_ hT hη hc
+  · intro t
+    have := hstep t
+    linarith
+  · intro t
+    exact sub_nonneg.mpr (hmin (θ t))
+
+/-- **The noisy rate with the smoothness coefficient `c = 1 - ηL/2`.** This is the noisy
+counterpart of `rate_from_corrected_descent_step`: from the corrected one-step inequality
+`fval (θ_{t+1}) - f* ≤ (fval θ_t - f*) - η(1-ηL/2)‖∇f(θ_t)‖² + (η²L/2)σ2` for every round,
+minimality, `0 < η`, `0 < L` and `ηL ≤ 1`, the averaged squared gradient norm over the first
+`T` rounds satisfies
+`(1/T) Σ_{t<T} ‖∇f(θ_t)‖² ≤ 2(f(θ_0)-f*)/(Tη) + ηLσ²`.
+The factor `2` is the same one the deterministic corrected step produces: `ηL ≤ 1` gives
+`1 - ηL/2 ≥ 1/2`, and `η(1-ηL/2) ≥ η/2`. The variance term is the accumulated
+`T(η²L/2)σ²`, i.e. `ηLσ²` per round after division by `T`. -/
+theorem noisy_rate_from_one_step (fval : E → ℝ) (grad : E → E) (θ : ℕ → E) (θstar : E)
+    (η L σ2 : ℝ) (T : ℕ)
+    (hstep : ∀ t : ℕ,
+      fval (θ (t + 1)) - fval θstar ≤
+        (fval (θ t) - fval θstar) - η * (1 - η * L / 2) * ‖grad (θ t)‖ ^ 2 +
+          (η ^ 2 * L / 2) * σ2)
+    (hmin : ∀ x : E, fval θstar ≤ fval x)
+    (hT : 0 < T) (hη : 0 < η) (hL : 0 < L) (hηL : η * L ≤ 1) (hσ2 : 0 ≤ σ2) :
+    Finset.sum (Finset.range T) (fun t => ‖grad (θ t)‖ ^ 2) / (T : ℝ) ≤
+      2 * (fval (θ 0) - fval θstar) / ((T : ℝ) * η) + η * L * σ2 := by
+  have hc : 0 < 1 - η * L / 2 := by nlinarith
+  have hgen := noisy_rate_general fval grad θ θstar η (1 - η * L / 2) L σ2 T hstep hmin hT hη hc
+  have hc_half : (1 : ℝ) / 2 ≤ 1 - η * L / 2 := by nlinarith
+  have hD : 0 ≤ fval (θ 0) - fval θstar := sub_nonneg.mpr (hmin (θ 0))
+  have hTη : 0 < (T : ℝ) * η := mul_pos (by exact_mod_cast hT) hη
+  have hinv : (1 : ℝ) / (1 - η * L / 2) ≤ 2 := by
+    rw [div_le_iff₀ hc]
+    nlinarith
+  have hterm1 : (fval (θ 0) - fval θstar) / ((T : ℝ) * η * (1 - η * L / 2))
+      ≤ 2 * (fval (θ 0) - fval θstar) / ((T : ℝ) * η) := by
+    have hx : 0 ≤ (fval (θ 0) - fval θstar) / ((T : ℝ) * η) := div_nonneg hD hTη.le
+    have hcpos : 0 < 1 - η * L / 2 := by nlinarith
+    rw [show (fval (θ 0) - fval θstar) / ((T : ℝ) * η * (1 - η * L / 2))
+        = ((fval (θ 0) - fval θstar) / ((T : ℝ) * η)) / (1 - η * L / 2) by
+      field_simp [ne_of_gt hTη, ne_of_gt hcpos]]
+    rw [show 2 * (fval (θ 0) - fval θstar) / ((T : ℝ) * η)
+        = ((fval (θ 0) - fval θstar) / ((T : ℝ) * η)) / (1 / 2) by field_simp]
+    rw [div_le_div_iff₀ hcpos (by norm_num : 0 < (1 / 2 : ℝ))]
+    simpa [mul_comm] using (mul_le_mul_of_nonneg_left hc_half hx)
+  have hcoef : (1 : ℝ) / (2 * (1 - η * L / 2)) ≤ 1 := by
+    rw [div_le_iff₀ (by positivity : 0 < 2 * (1 - η * L / 2))]
+    nlinarith
+  have hnonneg : 0 ≤ η * L * σ2 := by positivity
+  have hterm2 : η * L * σ2 / (2 * (1 - η * L / 2)) ≤ η * L * σ2 := by
+    have hcpos : 0 < 2 * (1 - η * L / 2) := by positivity
+    rw [div_le_iff₀ hcpos]
+    have hx : 0 ≤ η * L * σ2 := by positivity
+    nlinarith [mul_le_mul_of_nonneg_left hc_half hx]
+  exact hgen.trans (add_le_add hterm1 hterm2)
+
+/-- **The unhalved noisy rate (conditional on the uncorrected coefficient).**
+
+If the per-step inequality holds with coefficient exactly `1`, i.e.
+`fval (θ_{t+1}) - f* ≤ (fval θ_t - f*) - η‖∇f(θ_t)‖² + (η²L/2)σ2` for every round, then
+the sharper form
+`(1/T) Σ_{t<T} ‖∇f(θ_t)‖² ≤ (f(θ_0)-f*)/(Tη) + ηLσ²/2`
+follows by the same telescoping with `c := 1`.
+
+This is the form quoted in the task, but it is *conditional*: smoothness yields the corrected
+coefficient `η(1-ηL/2)`, not `η`. The deterministic witness in
+`descent_step_real_coefficient_gap` (`f(x)=x²`, `η=1/L`, `σ²=0`) satisfies smoothness,
+strong convexity, minimality and the step-size condition and still violates the uncorrected
+one-step inequality, so `c := 1` is not derivable from the ambient smoothness hypotheses; it
+must be supplied separately (e.g. by an additional descent-direction hypothesis). -/
+theorem noisy_rate_unhalved (fval : E → ℝ) (grad : E → E) (θ : ℕ → E) (θstar : E)
+    (η L σ2 : ℝ) (T : ℕ)
+    (hstep : ∀ t : ℕ,
+      fval (θ (t + 1)) - fval θstar ≤
+        (fval (θ t) - fval θstar) - η * ‖grad (θ t)‖ ^ 2 + (η ^ 2 * L / 2) * σ2)
+    (hmin : ∀ x : E, fval θstar ≤ fval x)
+    (hT : 0 < T) (hη : 0 < η) :
+    Finset.sum (Finset.range T) (fun t => ‖grad (θ t)‖ ^ 2) / (T : ℝ) ≤
+      (fval (θ 0) - fval θstar) / ((T : ℝ) * η) + η * L * σ2 / 2 := by
+  have hstep1 : ∀ t : ℕ,
+        fval (θ (t + 1)) - fval θstar ≤
+          (fval (θ t) - fval θstar) - η * 1 * ‖grad (θ t)‖ ^ 2 + (η ^ 2 * L / 2) * σ2 := by
+    intro t
+    have := hstep t
+    simpa using this
+  have hgen := noisy_rate_general fval grad θ θstar η 1 L σ2 T hstep1 hmin hT hη (by norm_num)
+  convert hgen using 1
+  ring
+
+end NoisyTelescope
+
+
+section ThetaIndexedCenteredVariance
+
+open MeasureTheory
+open scoped MeasureTheory
+
+variable {Ω : Type*} {m : MeasurableSpace Ω} {μ : MeasureTheory.Measure Ω}
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+
+/-- **Theta-indexed centered variance, conditional on the identity (uniform in the centering).**
+
+For a fixed outer function `F : Ω → E` (the centering, e.g. `F ω = grad (θ ω)`), assume
+
+* `hunbias_F` : `condExp g ω = F ω` a.e.  (conditional unbiasedness at the centering),
+* `hvar_F`   : `condExp ‖g‖² ω ≤ ‖F ω‖² + σ²` a.e.  (second-moment bound),
+* `hident`   : the centered identity a.e. with the *varying* centering,
+  `condExp (fun ω' => ‖g ω' - F ω‖²) ω = condExp ‖g‖² ω - 2 ⟨F ω, condExp g ω⟩ + ‖F ω‖²`.
+
+Then `condExp (fun ω' => ‖g ω' - F ω‖²) ω ≤ σ²` a.e.
+
+**Why `hident` is needed (the uniformity gap).**  For a *fixed* vector `v`, the identity
+`condExp ‖g - v‖² = condExp ‖g‖² - 2 ⟨v, condExp g⟩ + ‖v‖²` is `condExp_centered_sq_id`,
+but its null set depends on `v` (it comes from `condExp_add`/`condExp_sub`/`condExp_bilin`
+applied to functions whose parameter is `v`).  Instantiating at `v := F ω` therefore gives a
+null set that may depend on `ω` and may even contain the evaluation point `ω`; the resulting
+a.e. statement cannot be assembled with `hunbias_F`/`hvar_F` at the same `ω` without a
+uniformity hypothesis.  `hident` is exactly that uniformity: the identity holds a.e. with a
+single null set for the varying centering `F ω`.  No `sorry` is used; this is a conditional
+theorem, clearly marked.  The integrability/measure bundle of the fixed-centering theorem is
+subsumed by `hident`. -/
+theorem centered_variance_bound_of_ident (F : Ω → E) (g : Ω → E) (σ2 : ℝ)
+    (hunbias_F : ∀ᵐ ω ∂μ, MeasureTheory.condExp m μ g ω = F ω)
+    (hvar_F : ∀ᵐ ω ∂μ, MeasureTheory.condExp m μ (fun ω' => ‖g ω'‖ ^ 2) ω ≤ ‖F ω‖ ^ 2 + σ2)
+    (hident : ∀ᵐ ω ∂μ, MeasureTheory.condExp m μ (fun ω' => ‖g ω' - F ω‖ ^ 2) ω =
+      MeasureTheory.condExp m μ (fun ω' => ‖g ω'‖ ^ 2) ω
+        - 2 * inner (𝕜 := ℝ) (F ω) (MeasureTheory.condExp m μ g ω) + ‖F ω‖ ^ 2) :
+    ∀ᵐ ω ∂μ, MeasureTheory.condExp m μ (fun ω' => ‖g ω' - F ω‖ ^ 2) ω ≤ σ2 := by
+  filter_upwards [hident, hunbias_F, hvar_F] with ω h1 hu hv
+  rw [hu] at h1
+  have hinner : inner (𝕜 := ℝ) (F ω) (F ω) = ‖F ω‖ ^ 2 := by simp
+  rw [hinner] at h1
+  nlinarith
+
+/-- **Theta-indexed centered variance bound (conditional on the identity).**
+
+Instantiating `F := fun ω => grad (θ ω)` in `centered_variance_bound_of_ident`.  This is the
+`θ`-indexed form `condExp ‖g - grad (θ ω)‖² ≤ σ²`; it is conditional on `hident`, the uniform
+centered identity for the varying centering `grad (θ ω)` (see the docstring of
+`centered_variance_bound_of_ident` for why that uniformity is not delivered by the fixed-`v`
+identity). -/
+theorem noisy_sgd_centered_variance_theta_indexed
+    (grad : E → E) (θ : Ω → E) (g : Ω → E) (σ2 : ℝ)
+    (hunbias : ∀ᵐ ω ∂μ, MeasureTheory.condExp m μ g ω = grad (θ ω))
+    (hvar : ∀ᵐ ω ∂μ, MeasureTheory.condExp m μ (fun ω' => ‖g ω'‖ ^ 2) ω ≤ ‖grad (θ ω)‖ ^ 2 + σ2)
+    (hident : ∀ᵐ ω ∂μ, MeasureTheory.condExp m μ (fun ω' => ‖g ω' - grad (θ ω)‖ ^ 2) ω =
+      MeasureTheory.condExp m μ (fun ω' => ‖g ω'‖ ^ 2) ω
+        - 2 * inner (𝕜 := ℝ) (grad (θ ω)) (MeasureTheory.condExp m μ g ω) + ‖grad (θ ω)‖ ^ 2) :
+    ∀ᵐ ω ∂μ, MeasureTheory.condExp m μ (fun ω' => ‖g ω' - grad (θ ω)‖ ^ 2) ω ≤ σ2 :=
+  centered_variance_bound_of_ident (fun ω => grad (θ ω)) g σ2 hunbias hvar hident
+
+end ThetaIndexedCenteredVariance
+
+/-!
+## The conditional-expectation one-step, integrated, and the expectation-form rate
+
+The preceding section assumed the per-step inequality in pointwise form. This section derives
+that per-round inequality from `noisy_sgd_one_step_descent_condExp` (no post-collapse needed),
+integrates it against `μ`, and telescopes the resulting integral inequalities. The rate is then
+stated for the *expected* squared gradient norms `∫ ‖∇f(θ_t)‖²`, mirroring
+`noisy_rate_from_one_step` with `A t = ∫ (fval θ_t - f*)` and `G t = ∫ ‖∇f(θ_t)‖²`.
+
+The two pieces are deliberately separated: `noisy_per_step_integral_of_condExp` is the
+integration step (it is where `σ`-finiteness and probability of `μ` are used), and
+`noisy_rate_from_condExp` is the telescoping algebra, which consumes the integral form.
+-/
+
+section NoisyTelescopeMeasure
+
+open scoped MeasureTheory
+open MeasureTheory
+
+variable {Ω : Type*} {m : MeasurableSpace Ω} {μ : MeasureTheory.Measure Ω}
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+
+/-- **Halving the coefficient.** If `c = 1 - ηL/2 ≥ 1/2` (i.e. `ηL ≤ 1`) and `D, σ2 ≥ 0`,
+then the `c`-parametrized bound `D/(Tηc) + ηLσ2/(2c)` is at most the halved form
+`2D/(Tη) + ηLσ2`. This is the only place the step-size condition `ηL ≤ 1` is used: it gives
+`1/c ≤ 2` and `1/(2c) ≤ 1`. -/
+theorem noisy_halved_bound (D σ2 : ℝ) (η L : ℝ) (T : ℕ)
+    (hT : 0 < T) (hD : 0 ≤ D) (hσ2 : 0 ≤ σ2) (hη : 0 < η) (hL : 0 < L) (hηL : η * L ≤ 1) :
+    D / ((T : ℝ) * η * (1 - η * L / 2)) + η * L * σ2 / (2 * (1 - η * L / 2))
+      ≤ 2 * D / ((T : ℝ) * η) + η * L * σ2 := by
+  have hc : 0 < 1 - η * L / 2 := by nlinarith
+  have hc_half : (1 : ℝ) / 2 ≤ 1 - η * L / 2 := by nlinarith
+  have hTη : 0 < (T : ℝ) * η := mul_pos (by exact_mod_cast hT) hη
+  have hinv : (1 : ℝ) / (1 - η * L / 2) ≤ 2 := by
+    rw [div_le_iff₀ hc]
+    nlinarith
+  have hterm1 : D / ((T : ℝ) * η * (1 - η * L / 2))
+      ≤ 2 * D / ((T : ℝ) * η) := by
+    have hx : 0 ≤ D / ((T : ℝ) * η) := div_nonneg hD hTη.le
+    have hcpos : 0 < 1 - η * L / 2 := by nlinarith
+    rw [show D / ((T : ℝ) * η * (1 - η * L / 2))
+        = (D / ((T : ℝ) * η)) / (1 - η * L / 2) by
+      field_simp [ne_of_gt hTη, ne_of_gt hcpos]]
+    rw [show 2 * D / ((T : ℝ) * η)
+        = (D / ((T : ℝ) * η)) / (1 / 2) by field_simp]
+    rw [div_le_div_iff₀ hcpos (by norm_num : 0 < (1 / 2 : ℝ))]
+    simpa [mul_comm] using (mul_le_mul_of_nonneg_left hc_half hx)
+  have hterm2 : η * L * σ2 / (2 * (1 - η * L / 2)) ≤ η * L * σ2 := by
+    have hcpos : 0 < 2 * (1 - η * L / 2) := by positivity
+    rw [div_le_iff₀ hcpos]
+    have hx : 0 ≤ η * L * σ2 := by positivity
+    nlinarith [mul_le_mul_of_nonneg_left hc_half hx]
+  linarith
+
+/-- **Per-round noisy inequality (conditional-expectation form), time-indexed.**
+
+Instantiating `noisy_sgd_one_step_descent_condExp` at each round `t` and using the update
+relation `θ_{t+1} = θ_t - η • g_t` gives, for every round simultaneously,
+`condExp (fval (θ_{t+1}) - f*) ≤ (fval θ_t - f*) - η(1-ηL/2)‖∇f(θ_t)‖² + (η²L/2)σ2`.
+Unlike the pointwise form this needs **no** `hpostcollapse`: the conditional expectation is
+taken over the fresh noise `g_t`, and the current iterate's objective stays outside it
+(only `hfcollapse` for `fval θ_t` is required, as in the one-step theorem). -/
+theorem noisy_per_step_condExp
+    (fval : E → ℝ) (grad : E → E) (θstar : E) (θ : ℕ → Ω → E) (g : ℕ → Ω → E)
+    (η L σ2 : ℝ)
+    (hupdate : ∀ (t : ℕ) (ω : Ω), θ (t + 1) ω = θ t ω - η • g t ω)
+    (hsmooth_up : ∀ x y : E, fval y ≤ fval x + inner (𝕜 := ℝ) (grad x) (y - x) + (L / 2) * ‖y - x‖ ^ 2)
+    (hL : 0 ≤ L)
+    (hfpost_int : ∀ t : ℕ,
+      MeasureTheory.Integrable (fun ω => fval (θ t ω - η • g t ω) - fval θstar) μ)
+    (hf_int : ∀ t : ℕ, MeasureTheory.Integrable (fun ω => fval (θ t ω) - fval θstar) μ)
+    (hcross_int : ∀ t : ℕ, MeasureTheory.Integrable (fun ω => inner (𝕜 := ℝ) (grad (θ t ω)) (g t ω)) μ)
+    (hnormg_int : ∀ t : ℕ, MeasureTheory.Integrable (fun ω => ‖g t ω‖ ^ 2) μ)
+    (hfcollapse : ∀ t : ℕ, ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => fval (θ t ω') - fval θstar) ω = fval (θ t ω) - fval θstar)
+    (hpull : ∀ t : ℕ, ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => inner (𝕜 := ℝ) (grad (θ t ω')) (g t ω')) ω
+        = inner (𝕜 := ℝ) (grad (θ t ω)) (MeasureTheory.condExp m μ (g t) ω))
+    (hunbias : ∀ t : ℕ, ∀ᵐ ω ∂μ, MeasureTheory.condExp m μ (g t) ω = grad (θ t ω))
+    (hvar : ∀ t : ℕ, ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => ‖g t ω'‖ ^ 2) ω ≤ ‖grad (θ t ω)‖ ^ 2 + σ2) :
+    ∀ᵐ ω ∂μ, ∀ t : ℕ,
+      MeasureTheory.condExp m μ (fun ω' => fval (θ (t + 1) ω') - fval θstar) ω ≤
+        (fval (θ t ω) - fval θstar) - η * (1 - η * L / 2) * ‖grad (θ t ω)‖ ^ 2 +
+          (η ^ 2 * L / 2) * σ2 := by
+  rw [ae_all_iff]
+  intro t
+  have h1 := noisy_sgd_one_step_descent_condExp fval grad θstar (θ t) (g t) η L σ2
+    hsmooth_up hL (hfpost_int t) (hf_int t) (hcross_int t) (hnormg_int t)
+    (hfcollapse t) (hpull t) (hunbias t) (hvar t)
+  filter_upwards [h1] with ω h
+  rw [show (fun ω' => fval (θ t ω' - η • g t ω') - fval θstar)
+        = fun ω' => fval (θ (t + 1) ω') - fval θstar by
+      funext ω'
+      rw [hupdate t ω']] at h
+  exact h
+
+/-- **Per-round noisy inequality (pointwise form), time-indexed.**
+
+The same per-round inequality with the conditional expectation removed, obtained from
+`noisy_sgd_one_step_descent_pointwise`. This requires the post-step objective to be
+`m`-measurable (`hpostcollapse`, stated here in the update form `fval (θ_{t+1})`), so that the
+conditional expectation of the post-step value is the value itself. It is the form needed for
+a literal telescoping over the realized iterates; the conditional-expectation form
+(`noisy_per_step_condExp`) is the one that avoids this hypothesis. -/
+theorem noisy_per_step_pointwise
+    (fval : E → ℝ) (grad : E → E) (θstar : E) (θ : ℕ → Ω → E) (g : ℕ → Ω → E)
+    (η L σ2 : ℝ)
+    (hupdate : ∀ (t : ℕ) (ω : Ω), θ (t + 1) ω = θ t ω - η • g t ω)
+    (hsmooth_up : ∀ x y : E, fval y ≤ fval x + inner (𝕜 := ℝ) (grad x) (y - x) + (L / 2) * ‖y - x‖ ^ 2)
+    (hL : 0 ≤ L)
+    (hpost_int : ∀ t : ℕ,
+      MeasureTheory.Integrable (fun ω => fval (θ t ω - η • g t ω) - fval θstar) μ)
+    (hf_int : ∀ t : ℕ, MeasureTheory.Integrable (fun ω => fval (θ t ω) - fval θstar) μ)
+    (hcross_int : ∀ t : ℕ, MeasureTheory.Integrable (fun ω => inner (𝕜 := ℝ) (grad (θ t ω)) (g t ω)) μ)
+    (hnormg_int : ∀ t : ℕ, MeasureTheory.Integrable (fun ω => ‖g t ω‖ ^ 2) μ)
+    (hfcollapse : ∀ t : ℕ, ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => fval (θ t ω') - fval θstar) ω = fval (θ t ω) - fval θstar)
+    (hpostcollapse : ∀ t : ℕ, ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => fval (θ (t + 1) ω') - fval θstar) ω
+        = fval (θ (t + 1) ω) - fval θstar)
+    (hpull : ∀ t : ℕ, ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => inner (𝕜 := ℝ) (grad (θ t ω')) (g t ω')) ω
+        = inner (𝕜 := ℝ) (grad (θ t ω)) (MeasureTheory.condExp m μ (g t) ω))
+    (hunbias : ∀ t : ℕ, ∀ᵐ ω ∂μ, MeasureTheory.condExp m μ (g t) ω = grad (θ t ω))
+    (hvar : ∀ t : ℕ, ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => ‖g t ω'‖ ^ 2) ω ≤ ‖grad (θ t ω)‖ ^ 2 + σ2) :
+    ∀ᵐ ω ∂μ, ∀ t : ℕ,
+      fval (θ (t + 1) ω) - fval θstar ≤
+        (fval (θ t ω) - fval θstar) - η * (1 - η * L / 2) * ‖grad (θ t ω)‖ ^ 2 +
+          (η ^ 2 * L / 2) * σ2 := by
+  rw [ae_all_iff]
+  intro t
+  have hpostcollapse_t : ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => fval (θ t ω' - η • g t ω') - fval θstar) ω
+        = fval (θ t ω - η • g t ω) - fval θstar := by
+    filter_upwards [hpostcollapse t] with ω h
+    have hfun : (fun ω' => fval (θ (t + 1) ω') - fval θstar)
+        = fun ω' => fval (θ t ω' - η • g t ω') - fval θstar := by
+      funext ω'
+      rw [hupdate t ω']
+    rw [hfun] at h
+    rwa [hupdate t ω] at h
+  have h1 := noisy_sgd_one_step_descent_pointwise fval grad θstar (θ t) (g t) η L σ2
+    hsmooth_up hL (hpost_int t) (hf_int t) (hcross_int t) (hnormg_int t)
+    (hfcollapse t) hpostcollapse_t (hpull t) (hunbias t) (hvar t)
+  filter_upwards [h1] with ω h
+  rw [hupdate t ω]
+  exact h
+
+/-- **Integrating the conditional-expectation per-round inequality.**
+
+Turns `hper` (the per-round inequality in `condExp` form) into the integral form
+`(A (t+1) - A t) ≤ -η(1-ηL/2) G t + (η²L/2)σ2` with
+`A t = ∫ (fval θ_t - f*)` and `G t = ∫ ‖∇f θ_t‖²`, by
+`integral_mono_ae` plus `integral_condExp`. This is where `σ`-finiteness (`integral_condExp`)
+and `IsProbabilityMeasure` (the constant term) are used. -/
+theorem noisy_per_step_integral_of_condExp
+    (fval : E → ℝ) (grad : E → E) (θstar : E) (θ : ℕ → Ω → E) (g : ℕ → Ω → E)
+    (η L σ2 : ℝ)
+    (hper : ∀ t : ℕ, ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => fval (θ (t + 1) ω') - fval θstar) ω ≤
+        (fval (θ t ω) - fval θstar) - η * (1 - η * L / 2) * ‖grad (θ t ω)‖ ^ 2 +
+          (η ^ 2 * L / 2) * σ2)
+    (hA_int : ∀ t : ℕ, MeasureTheory.Integrable (fun ω => fval (θ t ω) - fval θstar) μ)
+    (hG_int : ∀ t : ℕ, MeasureTheory.Integrable (fun ω => ‖grad (θ t ω)‖ ^ 2) μ)
+    (hσf : MeasureTheory.SigmaFinite μ) (hprob : MeasureTheory.IsProbabilityMeasure μ) :
+    ∀ t : ℕ,
+      (∫ ω, fval (θ (t + 1) ω) - fval θstar ∂μ) - (∫ ω, fval (θ t ω) - fval θstar ∂μ) ≤
+        -η * (1 - η * L / 2) * (∫ ω, ‖grad (θ t ω)‖ ^ 2 ∂μ) + (η ^ 2 * L / 2) * σ2 := by
+  haveI htrim : MeasureTheory.SigmaFinite (μ.trim (le_rfl : m ≤ m)) := by
+    rwa [MeasureTheory.trim_eq_self]
+  haveI : SigmaFinite μ := hσf
+  haveI := hprob
+  intro t
+  have hpost_int : MeasureTheory.Integrable (fun ω => fval (θ (t + 1) ω) - fval θstar) μ :=
+    hA_int (t + 1)
+  have hA := hA_int t
+  have hG := hG_int t
+  have hR_int : MeasureTheory.Integrable (fun ω =>
+      (fval (θ t ω) - fval θstar) - η * (1 - η * L / 2) * ‖grad (θ t ω)‖ ^ 2 +
+        (η ^ 2 * L / 2) * σ2) μ := by
+    have h1 : MeasureTheory.Integrable (fun ω => (fval (θ t ω) - fval θstar) -
+        η * (1 - η * L / 2) * ‖grad (θ t ω)‖ ^ 2) μ := by
+      simpa using hA.sub (hG.const_mul (η * (1 - η * L / 2)))
+    exact h1.add (MeasureTheory.integrable_const ((η ^ 2 * L / 2) * σ2))
+  have hIntCond : MeasureTheory.Integrable
+      (fun ω => MeasureTheory.condExp m μ (fun ω' => fval (θ (t + 1) ω') - fval θstar) ω) μ := by
+    apply MeasureTheory.integrable_condExp
+  have hle := MeasureTheory.integral_mono_ae hIntCond hR_int (hper t)
+  rw [MeasureTheory.integral_condExp (m := m) (m₀ := m) le_rfl] at hle
+  have hRint : (∫ ω, ((fval (θ t ω) - fval θstar) - η * (1 - η * L / 2) * ‖grad (θ t ω)‖ ^ 2 +
+        (η ^ 2 * L / 2) * σ2) ∂μ)
+      = (∫ ω, fval (θ t ω) - fval θstar ∂μ) - η * (1 - η * L / 2) *
+          (∫ ω, ‖grad (θ t ω)‖ ^ 2 ∂μ) + (η ^ 2 * L / 2) * σ2 := by
+    have hk : Integrable (fun _ : Ω => (η ^ 2 * L / 2) * σ2) μ := integrable_const _
+    have hsub : Integrable (fun ω => (fval (θ t ω) - fval θstar) -
+        η * (1 - η * L / 2) * ‖grad (θ t ω)‖ ^ 2) μ :=
+      hA.sub (hG.const_mul (η * (1 - η * L / 2)))
+    rw [MeasureTheory.integral_add hsub hk, MeasureTheory.integral_sub hA (hG.const_mul (η * (1 - η * L / 2)))]
+    simp only [MeasureTheory.integral_const_mul, MeasureTheory.integral_const]
+    simp
+  rw [hRint] at hle
+  linarith
+
+/-- **The noisy telescoping rate in expectation form.**
+
+From the conditional-expectation per-round inequality (`hper`), integrability of the objective
+gaps and the squared gradient norms, minimality of `θ*`, and the step-size conditions
+`0 < η`, `0 < L`, `ηL ≤ 1`, `0 ≤ σ2`, the averaged expected squared gradient norm satisfies
+`(1/T) Σ_{t<T} ∫ ‖∇f(θ_t)‖² ≤ 2 ∫ (f(θ_0) - f*)/(Tη) + ηLσ2`.
+
+This is the measure-theoretic counterpart of `noisy_rate_from_one_step`: the per-step
+inequality is integrated (`noisy_per_step_integral_of_condExp`) and the sequence lemma
+(`noisy_rate_general_seq`) is applied to the expected gaps and expected squared gradient
+norms. -/
+theorem noisy_rate_from_condExp
+    (fval : E → ℝ) (grad : E → E) (θstar : E) (θ : ℕ → Ω → E) (g : ℕ → Ω → E)
+    (η L σ2 : ℝ) (T : ℕ)
+    (hper : ∀ t : ℕ, ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => fval (θ (t + 1) ω') - fval θstar) ω ≤
+        (fval (θ t ω) - fval θstar) - η * (1 - η * L / 2) * ‖grad (θ t ω)‖ ^ 2 +
+          (η ^ 2 * L / 2) * σ2)
+    (hA_int : ∀ t : ℕ, MeasureTheory.Integrable (fun ω => fval (θ t ω) - fval θstar) μ)
+    (hG_int : ∀ t : ℕ, MeasureTheory.Integrable (fun ω => ‖grad (θ t ω)‖ ^ 2) μ)
+    (hmin : ∀ x : E, fval θstar ≤ fval x)
+    (hT : 0 < T) (hη : 0 < η) (hL : 0 < L) (hηL : η * L ≤ 1) (hσ2 : 0 ≤ σ2)
+    (hσf : MeasureTheory.SigmaFinite μ) (hprob : MeasureTheory.IsProbabilityMeasure μ) :
+    Finset.sum (Finset.range T) (fun t => ∫ ω, ‖grad (θ t ω)‖ ^ 2 ∂μ) / (T : ℝ) ≤
+      2 * (∫ ω, fval (θ 0 ω) - fval θstar ∂μ) / ((T : ℝ) * η) + η * L * σ2 := by
+  have hper_int := noisy_per_step_integral_of_condExp fval grad θstar θ g η L σ2 hper hA_int hG_int
+    hσf hprob
+  have hstep : ∀ t : ℕ,
+      (∫ ω, fval (θ (t + 1) ω) - fval θstar ∂μ) - (∫ ω, fval (θ t ω) - fval θstar ∂μ) ≤
+        -η * (1 - η * L / 2) * (∫ ω, ‖grad (θ t ω)‖ ^ 2 ∂μ) + (η ^ 2 * L / 2) * σ2 :=
+    hper_int
+  have hA_nonneg : ∀ t : ℕ, 0 ≤ (∫ ω, fval (θ t ω) - fval θstar ∂μ) := by
+    intro t
+    exact MeasureTheory.integral_nonneg (fun _ => sub_nonneg.mpr (hmin _))
+  have hc : 0 < 1 - η * L / 2 := by nlinarith
+  have hseq := noisy_rate_general_seq (fun t => ∫ ω, fval (θ t ω) - fval θstar ∂μ)
+    (fun t => ∫ ω, ‖grad (θ t ω)‖ ^ 2 ∂μ) η (1 - η * L / 2) L σ2 T hstep hA_nonneg hT hη hc
+  have hD : 0 ≤ ∫ ω, fval (θ 0 ω) - fval θstar ∂μ := by
+    exact MeasureTheory.integral_nonneg (fun ω => sub_nonneg.mpr (hmin (θ 0 ω)))
+  exact hseq.trans (noisy_halved_bound _ _ η L T hT hD hσ2 hη hL hηL)
+
+end NoisyTelescopeMeasure
+
+/-!
+## The summed (accumulated-variance) form
+
+`noisy_rate_general_seq` divides by `T` and by the effective coefficient. This section records
+the intermediate summed inequality that the division consumes, where the noise accumulation is
+visible as the explicit term `T * (η²L/2) * σ²`:
+
+```
+η(1-ηL/2) * Σ_{t<T} ‖∇f(θ_t)‖²  ≤  (f(θ_0) - f*) - (f(θ_T) - f*)  +  T(η²L/2)σ².
+```
+
+Minimality of `θ*` drops the terminal gap, and dividing by `T η(1-ηL/2)` yields
+`noisy_rate_from_one_step`. This is the noisy analogue of the summed inequality behind
+`rate_from_corrected_descent_step`, with the variance accumulated over all `T` rounds rather
+than bounded per round.
+-/
+
+section NoisyTelescopeSummed
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+
+/-- **The summed noisy inequality with accumulated variance.** From the corrected-coefficient
+per-step inequality for every round, summing over `t < T` and telescoping the objective gaps
+(`sum_range_sub_eq'`) gives
+`η(1-ηL/2) * Σ_{t<T} ‖∇f(θ_t)‖² ≤ (f(θ_0) - f*) - (f(θ_T) - f*) + T(η²L/2)σ2`.
+The last term is the variance accumulated over all `T` rounds; the terminal gap is nonneg by
+minimality of `θ*`, which is what the rate statement then discards. -/
+theorem noisy_telescope_summed (fval : E → ℝ) (grad : E → E) (θ : ℕ → E) (θstar : E)
+    (η L σ2 : ℝ) (T : ℕ)
+    (hstep : ∀ t : ℕ,
+      fval (θ (t + 1)) - fval θstar ≤
+        (fval (θ t) - fval θstar) - η * (1 - η * L / 2) * ‖grad (θ t)‖ ^ 2 +
+          (η ^ 2 * L / 2) * σ2)
+    (hmin : ∀ x : E, fval θstar ≤ fval x) :
+    η * (1 - η * L / 2) * (Finset.sum (Finset.range T) (fun t => ‖grad (θ t)‖ ^ 2)) ≤
+      (fval (θ 0) - fval θstar) - (fval (θ T) - fval θstar) +
+        (T : ℝ) * (η ^ 2 * L / 2) * σ2 := by
+  have hstep' : ∀ t : ℕ,
+      (fval (θ (t + 1)) - fval θstar) - (fval (θ t) - fval θstar) ≤
+        -η * (1 - η * L / 2) * ‖grad (θ t)‖ ^ 2 + (η ^ 2 * L / 2) * σ2 := by
+    intro t
+    have := hstep t
+    linarith
+  have hsum : Finset.sum (Finset.range T)
+      (fun t => (fval (θ (t + 1)) - fval θstar) - (fval (θ t) - fval θstar)) ≤
+    Finset.sum (Finset.range T)
+      (fun t => -η * (1 - η * L / 2) * ‖grad (θ t)‖ ^ 2 + (η ^ 2 * L / 2) * σ2) :=
+    Finset.sum_le_sum (fun t _ => hstep' t)
+  rw [sum_range_sub_eq' (g := fun t => fval (θ t)) (c := fval θstar) T] at hsum
+  set S : ℝ := Finset.sum (Finset.range T) (fun t => ‖grad (θ t)‖ ^ 2) with hSdef
+  have hR : Finset.sum (Finset.range T)
+      (fun t => -η * (1 - η * L / 2) * ‖grad (θ t)‖ ^ 2 + (η ^ 2 * L / 2) * σ2) =
+      -η * (1 - η * L / 2) * S + (T : ℝ) * (η ^ 2 * L / 2) * σ2 := by
+    rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+    simp [hSdef]
+    ring
+  rw [hR] at hsum
+  have hTmin : 0 ≤ fval (θ T) - fval θstar := sub_nonneg.mpr (hmin (θ T))
+  linarith
+
+end NoisyTelescopeSummed
+
+/-! ## End-to-end assemblies: from the noisy one-step hypotheses to the rate
+
+The two preceding blocks give the per-round inequality from the one-step theorem
+(`noisy_per_step_pointwise` / `noisy_per_step_condExp`) and the rate from the per-round
+inequality (`noisy_rate_from_one_step` / `noisy_rate_from_condExp`). These two theorems compose
+the chain, so the rate follows from the one-step bundle in a single application.
+-/
+
+section NoisyTelescopeEndToEnd
+
+open scoped MeasureTheory
+open MeasureTheory
+
+variable {Ω : Type*} {m : MeasurableSpace Ω} {μ : MeasureTheory.Measure Ω}
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+
+/-- **End-to-end (pointwise): from the noisy one-step bundle to the averaged gradient rate.**
+
+Given the update relation, the smoothness upper bound, the per-round integrability / collapse /
+pull-out / unbiasedness / second-moment bundle, minimality of `θ*`, and the step-size
+conditions `0 < η`, `0 < L`, `ηL ≤ 1`, `0 ≤ σ2`, the realized iterates satisfy, for almost
+every `ω`,
+`(1/T) Σ_{t<T} ‖∇f(θ_t ω)‖² ≤ 2(f(θ_0 ω) - f*)/(Tη) + ηLσ2`.
+This is `noisy_per_step_pointwise` followed by `noisy_rate_from_one_step`. -/
+theorem noisy_rate_from_noisy_one_step
+    (fval : E → ℝ) (grad : E → E) (θstar : E) (θ : ℕ → Ω → E) (g : ℕ → Ω → E)
+    (η L σ2 : ℝ) (T : ℕ)
+    (hupdate : ∀ (t : ℕ) (ω : Ω), θ (t + 1) ω = θ t ω - η • g t ω)
+    (hsmooth_up : ∀ x y : E, fval y ≤ fval x + inner (𝕜 := ℝ) (grad x) (y - x) + (L / 2) * ‖y - x‖ ^ 2)
+    (hL : 0 ≤ L)
+    (hpost_int : ∀ t : ℕ,
+      MeasureTheory.Integrable (fun ω => fval (θ t ω - η • g t ω) - fval θstar) μ)
+    (hf_int : ∀ t : ℕ, MeasureTheory.Integrable (fun ω => fval (θ t ω) - fval θstar) μ)
+    (hcross_int : ∀ t : ℕ, MeasureTheory.Integrable (fun ω => inner (𝕜 := ℝ) (grad (θ t ω)) (g t ω)) μ)
+    (hnormg_int : ∀ t : ℕ, MeasureTheory.Integrable (fun ω => ‖g t ω‖ ^ 2) μ)
+    (hfcollapse : ∀ t : ℕ, ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => fval (θ t ω') - fval θstar) ω = fval (θ t ω) - fval θstar)
+    (hpostcollapse : ∀ t : ℕ, ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => fval (θ (t + 1) ω') - fval θstar) ω
+        = fval (θ (t + 1) ω) - fval θstar)
+    (hpull : ∀ t : ℕ, ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => inner (𝕜 := ℝ) (grad (θ t ω')) (g t ω')) ω
+        = inner (𝕜 := ℝ) (grad (θ t ω)) (MeasureTheory.condExp m μ (g t) ω))
+    (hunbias : ∀ t : ℕ, ∀ᵐ ω ∂μ, MeasureTheory.condExp m μ (g t) ω = grad (θ t ω))
+    (hvar : ∀ t : ℕ, ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => ‖g t ω'‖ ^ 2) ω ≤ ‖grad (θ t ω)‖ ^ 2 + σ2)
+    (hmin : ∀ x : E, fval θstar ≤ fval x)
+    (hT : 0 < T) (hη : 0 < η) (hLpos : 0 < L) (hηL : η * L ≤ 1) (hσ2 : 0 ≤ σ2) :
+    ∀ᵐ ω ∂μ, Finset.sum (Finset.range T) (fun t => ‖grad (θ t ω)‖ ^ 2) / (T : ℝ) ≤
+      2 * (fval (θ 0 ω) - fval θstar) / ((T : ℝ) * η) + η * L * σ2 := by
+  filter_upwards [noisy_per_step_pointwise fval grad θstar θ g η L σ2 hupdate hsmooth_up hL
+    hpost_int hf_int hcross_int hnormg_int hfcollapse hpostcollapse hpull hunbias hvar] with ω hper
+  have hstep : ∀ t : ℕ,
+      fval (θ (t + 1) ω) - fval θstar ≤
+        (fval (θ t ω) - fval θstar) - η * (1 - η * L / 2) * ‖grad (θ t ω)‖ ^ 2 +
+          (η ^ 2 * L / 2) * σ2 := fun t => hper t
+  exact noisy_rate_from_one_step fval grad (fun t => θ t ω) θstar η L σ2 T hstep hmin hT hη hLpos hηL hσ2
+
+/-- **End-to-end (conditional expectation): from the noisy one-step bundle to the expectation
+rate.** Same bundle, plus integrability of the squared gradient norms, `σ`-finiteness and
+probability of `μ`; concludes the averaged *expected* squared gradient norm bound
+`(1/T) Σ_{t<T} ∫ ‖∇f(θ_t)‖² ≤ 2 ∫ (f(θ_0) - f*)/(Tη) + ηLσ2`.
+This is `noisy_per_step_condExp`, then `noisy_per_step_integral_of_condExp`, then
+`noisy_rate_from_condExp`. -/
+theorem noisy_rate_from_noisy_one_step_condExp
+    (fval : E → ℝ) (grad : E → E) (θstar : E) (θ : ℕ → Ω → E) (g : ℕ → Ω → E)
+    (η L σ2 : ℝ) (T : ℕ)
+    (hupdate : ∀ (t : ℕ) (ω : Ω), θ (t + 1) ω = θ t ω - η • g t ω)
+    (hsmooth_up : ∀ x y : E, fval y ≤ fval x + inner (𝕜 := ℝ) (grad x) (y - x) + (L / 2) * ‖y - x‖ ^ 2)
+    (hL : 0 ≤ L)
+    (hfpost_int : ∀ t : ℕ,
+      MeasureTheory.Integrable (fun ω => fval (θ t ω - η • g t ω) - fval θstar) μ)
+    (hf_int : ∀ t : ℕ, MeasureTheory.Integrable (fun ω => fval (θ t ω) - fval θstar) μ)
+    (hcross_int : ∀ t : ℕ, MeasureTheory.Integrable (fun ω => inner (𝕜 := ℝ) (grad (θ t ω)) (g t ω)) μ)
+    (hnormg_int : ∀ t : ℕ, MeasureTheory.Integrable (fun ω => ‖g t ω‖ ^ 2) μ)
+    (hfcollapse : ∀ t : ℕ, ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => fval (θ t ω') - fval θstar) ω = fval (θ t ω) - fval θstar)
+    (hpull : ∀ t : ℕ, ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => inner (𝕜 := ℝ) (grad (θ t ω')) (g t ω')) ω
+        = inner (𝕜 := ℝ) (grad (θ t ω)) (MeasureTheory.condExp m μ (g t) ω))
+    (hunbias : ∀ t : ℕ, ∀ᵐ ω ∂μ, MeasureTheory.condExp m μ (g t) ω = grad (θ t ω))
+    (hvar : ∀ t : ℕ, ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => ‖g t ω'‖ ^ 2) ω ≤ ‖grad (θ t ω)‖ ^ 2 + σ2)
+    (hG_int : ∀ t : ℕ, MeasureTheory.Integrable (fun ω => ‖grad (θ t ω)‖ ^ 2) μ)
+    (hmin : ∀ x : E, fval θstar ≤ fval x)
+    (hT : 0 < T) (hη : 0 < η) (hLpos : 0 < L) (hηL : η * L ≤ 1) (hσ2 : 0 ≤ σ2)
+    (hσf : MeasureTheory.SigmaFinite μ) (hprob : MeasureTheory.IsProbabilityMeasure μ) :
+    Finset.sum (Finset.range T) (fun t => ∫ ω, ‖grad (θ t ω)‖ ^ 2 ∂μ) / (T : ℝ) ≤
+      2 * (∫ ω, fval (θ 0 ω) - fval θstar ∂μ) / ((T : ℝ) * η) + η * L * σ2 := by
+  have hper0 : ∀ᵐ ω ∂μ, ∀ t : ℕ,
+      MeasureTheory.condExp m μ (fun ω' => fval (θ (t + 1) ω') - fval θstar) ω ≤
+        (fval (θ t ω) - fval θstar) - η * (1 - η * L / 2) * ‖grad (θ t ω)‖ ^ 2 +
+          (η ^ 2 * L / 2) * σ2 :=
+    noisy_per_step_condExp fval grad θstar θ g η L σ2 hupdate hsmooth_up hL hfpost_int hf_int
+      hcross_int hnormg_int hfcollapse hpull hunbias hvar
+  have hper : ∀ t : ℕ, ∀ᵐ ω ∂μ,
+      MeasureTheory.condExp m μ (fun ω' => fval (θ (t + 1) ω') - fval θstar) ω ≤
+        (fval (θ t ω) - fval θstar) - η * (1 - η * L / 2) * ‖grad (θ t ω)‖ ^ 2 +
+          (η ^ 2 * L / 2) * σ2 :=
+    ae_all_iff.mp hper0
+  exact noisy_rate_from_condExp fval grad θstar θ g η L σ2 T hper hf_int hG_int hmin hT hη hLpos
+    hηL hσ2 hσf hprob
+
+end NoisyTelescopeEndToEnd
+
 end LeanFormalization
