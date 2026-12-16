@@ -486,24 +486,24 @@ func TestMultiKrumDifferential_F1SummationOrderTieOnly(t *testing.T) {
 		exact[0].RatString(), goSel, goScores[:2], specSel, specScoreVals[:2], ulpBits(goScores[0], specScoreVals[0]))
 
 	// Each side must pick one of the tied minimizers and must pick its own
-		// lower float64 score. When the selections differ, the cause is the tie,
-		// never a genuine score difference.
-		check := func(name string, sel []int, scores []float64) {
-			t.Helper()
-			if len(sel) != 1 {
-				t.Fatalf("F1: expected one selection, got %v", sel)
-			}
-			winner := sel[0]
-			if winner != 0 && winner != 1 {
-				t.Fatalf("F1: selected %d, which is not one of the tied minimizers 0/1", winner)
-			}
-			other := 1 - winner
-			if scores[winner] > scores[other] {
-				t.Errorf("%s selected %d but scored it higher (%.17g > %.17g)", name, winner, scores[winner], scores[other])
-			}
+	// lower float64 score. When the selections differ, the cause is the tie,
+	// never a genuine score difference.
+	check := func(name string, sel []int, scores []float64) {
+		t.Helper()
+		if len(sel) != 1 {
+			t.Fatalf("F1: expected one selection, got %v", sel)
 		}
-		check("Go", goSel, goScores)
-		check("spec", specSel, specScoreVals)
+		winner := sel[0]
+		if winner != 0 && winner != 1 {
+			t.Fatalf("F1: selected %d, which is not one of the tied minimizers 0/1", winner)
+		}
+		other := 1 - winner
+		if scores[winner] > scores[other] {
+			t.Errorf("%s selected %d but scored it higher (%.17g > %.17g)", name, winner, scores[winner], scores[other])
+		}
+	}
+	check("Go", goSel, goScores)
+	check("spec", specSel, specScoreVals)
 	if !sameIndices(goSel, specSel) {
 		t.Logf("F1: selections differ (%v vs %v) on the EXACT tie; each side chose its own lower float64 score. This is summation-order noise on a tie, not a semantic divergence.", goSel, specSel)
 	} else {
@@ -578,10 +578,21 @@ func TestMultiKrumDifferential_F2NoClampRawIEEE(t *testing.T) {
 	}
 
 	// Score-sum overflow with finite pairwise distances (1e154-scale terms):
-	// every pairwise distance is finite but the k-nearest sum overflows.
+	// every pairwise distance is finite but candidate 0's k-nearest sum
+	// overflows. Candidate 0 is outside the top-2 (three finite scores), so the
+	// fail-closed reduction selects the two smallest finite scores instead of
+	// rejecting and still reports the +Inf score; with fewer than m finite
+	// scores the same overflow must reject because the ambiguity is genuine.
 	scoreOver := [][]float64{{0}, {1e154}, {1.1e154}, {1.2e154}}
-	if _, _, err := MultiKrumSelect(scoreOver, 0, 2); !errors.Is(err, errScoreOverflow) {
-		t.Fatalf("F2: expected errScoreOverflow for the finite-distance score-sum overflow, got %v", err)
+	if selected, scores, err := MultiKrumSelect(scoreOver, 0, 2); err != nil {
+		t.Fatalf("F2: expected selection (3 finite scores >= m=2) for the finite-distance score-sum overflow, got %v", err)
+	} else if want := []int{2, 1}; !sameIntSlices(selected, want) {
+		t.Errorf("F2: selected = %v, want %v (the two smallest finite scores)", selected, want)
+	} else if !math.IsInf(scores[0], 1) {
+		t.Errorf("F2: scores[0] = %v, want +Inf for the overflowing candidate", scores[0])
+	}
+	if _, _, err := MultiKrumSelect([][]float64{{-2}, {-1}, {0}, {1}, {2}, {-6e153}, {6e153}}, 0, 6); !errors.Is(err, errScoreOverflow) {
+		t.Errorf("F2: expected errScoreOverflow when only 5 of 7 scores are finite and m=6, got %v; that ambiguity is genuinely undecidable", err)
 	}
 
 	// Control: large but finite magnitudes still score and select.
@@ -616,14 +627,14 @@ func TestMultiKrumDifferential_F3NonFiniteRejected(t *testing.T) {
 	}
 
 	// The spec side, for the record: it propagates NaN and still returns a
-		// meaningless selection.
-		goErr := err
-		specSel, specErr := specMultiKrumSelectMany(updates, 1, 1)
-		if specErr != nil {
-			t.Fatalf("spec transcription: %v", specErr)
-		}
-		specScoreVals := specScores(updates, 1)
-		t.Logf("F3: Go rejects (%v); spec transcription selects %v with scores %v (NaN propagates)", goErr, specSel, specScoreVals)
+	// meaningless selection.
+	goErr := err
+	specSel, specErr := specMultiKrumSelectMany(updates, 1, 1)
+	if specErr != nil {
+		t.Fatalf("spec transcription: %v", specErr)
+	}
+	specScoreVals := specScores(updates, 1)
+	t.Logf("F3: Go rejects (%v); spec transcription selects %v with scores %v (NaN propagates)", goErr, specSel, specScoreVals)
 	for i, s := range specScoreVals {
 		if !math.IsNaN(s) {
 			t.Errorf("F3: spec score[%d] = %v, want NaN: the unguarded spec propagates NaN", i, s)
