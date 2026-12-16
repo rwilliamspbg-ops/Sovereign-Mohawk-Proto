@@ -31,14 +31,15 @@ import (
 // prefix), these fixtures must be regenerated and this test will fail until it
 // is.
 //
-// The independent official corpus is deliberately NOT embedded. Under circl
-// v1.6.3 and v1.6.5 (and the v1.6.6-0.20260824140020-352600b0a4b2 main
-// pseudo-version), public mldsaXX.Verify rejects 9 of the 45 checked-in sigVer
-// positives (3 per parameter set) while rejecting all 36 negatives, so
-// embedding those positives as passing fixtures would be a false claim. The
-// measured result, the upstream framing note and the regeneration path are in
-// the package comment in migration_signatures_mldsa_coverage_test.go and in the
-// PR that adds this file.
+// Independent official ACVP coverage is embedded separately in
+// migration_signatures_mldsa_acvp_official_test.go, using the genuine NIST
+// vsId-42 external/pure subset (9 positives / 36 negatives) verified through
+// both the public circl Verify path and Go stdlib crypto/mldsa. The 45-vector
+// set in circl's testdata is not the genuine vsId-42 corpus (zero vector
+// overlap) and is not independent evidence; the earlier 9/45 rejection and
+// the 0x00 0x00 prefix attribution are superseded by that measurement (see
+// testdata/SOURCES.md). This self-consistent fixture and its canary are
+// unchanged.
 //
 // Each fixture message carries the "sovereign-mohawk acvp-format" marker so a
 // future swap for genuine ACVP vectors fails the shape test instead of silently
