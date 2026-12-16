@@ -1,7 +1,7 @@
 # Assurance Status
 
 > **Frozen 2026-12-04; formal-verification row amended 2026-12-13 (v1.3 toolchain-trust disclosure); assurance row amended 2026-12-15 (#537–#553).** Companion to [Claim Boundary v1](CLAIM_BOUNDARY_V1.md).
-> Basis: `main` at `5b0b72801` (#550) plus branches `feat/weighted-avg-limsup` @ `4ced5b8ec` (#551) and `feat/stochastic-layer` @ `3337da7d7` (#552, neither merged to `main`) and `feat/theta-indexed-variance2` @ `b4813cee5` (#553, not merged to `main`) and the document amendments in this PR. Every row is
+> Basis: `main` at `ce9a398ac` (#553, which merges #551 `90a8425c8` and #552 `933eb6930`); the branches `feat/weighted-avg-limsup`, `feat/stochastic-layer`, and `feat/p122-closeout` are merged. Every row is
 > a status, not a score. A row moves only when a named artifact is added or a
 > named engagement completes; CI green is not evidence of the row.
 
