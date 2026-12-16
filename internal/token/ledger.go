@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -15,6 +16,43 @@ import (
 )
 
 const currentSchemaVersion = 2
+
+// int64 bounds for balance and total-supply arithmetic. They are local
+// constants rather than math.MaxInt64/math.MinInt64 so the checked helpers
+// below stay correct regardless of the platform int size.
+const (
+	maxInt64 = int64(1<<63 - 1)
+	minInt64 = -maxInt64 - 1
+)
+
+// errLedgerOverflow is wrapped by every rejected balance/supply update so
+// callers can test errors.Is for the overflow/underflow condition itself
+// instead of string-matching a message.
+var errLedgerOverflow = errors.New("token ledger: int64 overflow")
+
+// checkedAddInt64 returns a+b and whether the result is representable as an
+// int64. It is pure so the boundary can be unit-tested without a ledger.
+func checkedAddInt64(a, b int64) (int64, bool) {
+	if b > 0 && a > maxInt64-b {
+		return 0, false
+	}
+	if b < 0 && a < minInt64-b {
+		return 0, false
+	}
+	return a + b, true
+}
+
+// checkedSubInt64 returns a-b and whether the result is representable as an
+// int64. It is pure so the boundary can be unit-tested without a ledger.
+func checkedSubInt64(a, b int64) (int64, bool) {
+	if b > 0 && a < minInt64+b {
+		return 0, false
+	}
+	if b < 0 && a > maxInt64+b {
+		return 0, false
+	}
+	return a - b, true
+}
 
 // TxType enumerates supported utility coin operations.
 type TxType string
@@ -239,11 +277,24 @@ func (l *Ledger) MintWithControls(actor string, to string, amount float64, memo 
 		}
 		l.nonces[actor] = nonce
 	}
-	if l.asset.MaxSupplyUnits > 0 && l.totalSupply > l.asset.MaxSupplyUnits-amountUnits {
-		return Tx{}, fmt.Errorf("mint exceeds max supply for %s", l.asset.Symbol)
+	if l.asset.MaxSupplyUnits > 0 {
+		remaining, ok := checkedSubInt64(l.asset.MaxSupplyUnits, l.totalSupply)
+		if !ok || amountUnits > remaining {
+			return Tx{}, fmt.Errorf("mint exceeds max supply for %s", l.asset.Symbol)
+		}
 	}
-	l.balances[to] += amountUnits
-	l.totalSupply += amountUnits
+	// Compute both updates before mutating either one so a rejection cannot
+	// leave the balance or supply half-applied.
+	newBalance, ok := checkedAddInt64(l.balances[to], amountUnits)
+	if !ok {
+		return Tx{}, fmt.Errorf("mint to %q would overflow the int64 balance: %w", to, errLedgerOverflow)
+	}
+	newSupply, ok := checkedAddInt64(l.totalSupply, amountUnits)
+	if !ok {
+		return Tx{}, fmt.Errorf("mint would overflow the int64 total supply for %s: %w", l.asset.Symbol, errLedgerOverflow)
+	}
+	l.balances[to] = newBalance
+	l.totalSupply = newSupply
 	tx := Tx{
 		Type:        TxMint,
 		To:          to,
@@ -344,11 +395,19 @@ func (l *Ledger) migrateWithDualSignatureUnits(legacyAccount string, pqcAccount 
 	if mapped, exists := l.migrations[legacyAccount]; exists && mapped != pqcAccount {
 		return Tx{}, fmt.Errorf("legacy account %q already mapped to %q", legacyAccount, mapped)
 	}
-	if l.balances[legacyAccount] < amountUnits {
+	newLegacyBalance, ok := checkedSubInt64(l.balances[legacyAccount], amountUnits)
+	if !ok {
+		return Tx{}, fmt.Errorf("migration from %q would underflow the int64 balance: %w", legacyAccount, errLedgerOverflow)
+	}
+	if newLegacyBalance < 0 {
 		return Tx{}, fmt.Errorf("insufficient balance in %q", legacyAccount)
 	}
-	l.balances[legacyAccount] -= amountUnits
-	l.balances[pqcAccount] += amountUnits
+	newPqcBalance, ok := checkedAddInt64(l.balances[pqcAccount], amountUnits)
+	if !ok {
+		return Tx{}, fmt.Errorf("migration to %q would overflow the int64 balance: %w", pqcAccount, errLedgerOverflow)
+	}
+	l.balances[legacyAccount] = newLegacyBalance
+	l.balances[pqcAccount] = newPqcBalance
 	l.migrations[legacyAccount] = pqcAccount
 	tx := Tx{
 		Type:        TxMigrate,
@@ -416,11 +475,19 @@ func (l *Ledger) TransferWithControls(from string, to string, amount float64, op
 			return Tx{}, fmt.Errorf("legacy account %q is migration-locked; transfer from %q", from, mapped)
 		}
 	}
-	if l.balances[from] < amountUnits {
+	newFromBalance, ok := checkedSubInt64(l.balances[from], amountUnits)
+	if !ok {
+		return Tx{}, fmt.Errorf("transfer from %q would underflow the int64 balance: %w", from, errLedgerOverflow)
+	}
+	if newFromBalance < 0 {
 		return Tx{}, fmt.Errorf("insufficient balance in %q", from)
 	}
-	l.balances[from] -= amountUnits
-	l.balances[to] += amountUnits
+	newToBalance, ok := checkedAddInt64(l.balances[to], amountUnits)
+	if !ok {
+		return Tx{}, fmt.Errorf("transfer to %q would overflow the int64 balance: %w", to, errLedgerOverflow)
+	}
+	l.balances[from] = newFromBalance
+	l.balances[to] = newToBalance
 	tx := Tx{
 		Type:        TxTransfer,
 		From:        from,
@@ -474,11 +541,22 @@ func (l *Ledger) BurnWithControls(from string, amount float64, memo string, idem
 			return Tx{}, fmt.Errorf("legacy account %q is migration-locked; burn from %q", from, mapped)
 		}
 	}
-	if l.balances[from] < amountUnits {
+	newFromBalance, ok := checkedSubInt64(l.balances[from], amountUnits)
+	if !ok {
+		return Tx{}, fmt.Errorf("burn from %q would underflow the int64 balance: %w", from, errLedgerOverflow)
+	}
+	if newFromBalance < 0 {
 		return Tx{}, fmt.Errorf("insufficient balance in %q", from)
 	}
-	l.balances[from] -= amountUnits
-	l.totalSupply -= amountUnits
+	newSupply, ok := checkedSubInt64(l.totalSupply, amountUnits)
+	if !ok {
+		return Tx{}, fmt.Errorf("burn would underflow the int64 total supply for %s: %w", l.asset.Symbol, errLedgerOverflow)
+	}
+	if newSupply < 0 {
+		return Tx{}, fmt.Errorf("burn would make total supply negative for %s (underflow): %w", l.asset.Symbol, errLedgerOverflow)
+	}
+	l.balances[from] = newFromBalance
+	l.totalSupply = newSupply
 	tx := Tx{
 		Type:        TxBurn,
 		From:        from,
@@ -610,7 +688,9 @@ func (l *Ledger) Restore(backupPath string) error {
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	l.applyStateLocked(state)
+	if err := l.applyStateLocked(state); err != nil {
+		return fmt.Errorf("restore state: %w", err)
+	}
 	return l.saveStateLocked()
 }
 
@@ -640,53 +720,59 @@ func (l *Ledger) loadState() error {
 	needsMigration := state.SchemaVersion != currentSchemaVersion || state.BalancesUnits == nil || (state.TotalSupplyUnits == 0 && state.TotalSupply > 0) || strings.TrimSpace(state.Asset.Symbol) == ""
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	l.applyStateLocked(state)
+	if err := l.applyStateLocked(state); err != nil {
+		return fmt.Errorf("load state: %w", err)
+	}
 	if needsMigration {
 		return l.saveStateLocked()
 	}
 	return nil
 }
 
-func (l *Ledger) applyStateLocked(state persistentState) {
+// applyStateLocked replaces the ledger's state with state. The caller must
+// hold l.mu in write mode. Asset, balances, total supply and every other field
+// are computed and validated before anything is assigned, so a state that
+// violates an invariant is rejected without partially replacing the live
+// ledger.
+//
+// The durable settlement index is restored unchanged: a reload must not forget
+// keys whose transactions already committed. cloneIdempotencyLocked never
+// returns nil, so a state file without the key (written by older builds) still
+// leaves a usable empty index.
+func (l *Ledger) applyStateLocked(state persistentState) error {
 	if state.SchemaVersion <= 0 {
 		state.SchemaVersion = 1
 	}
-	l.schemaVersion = currentSchemaVersion
-	l.asset = normalizeAsset(state.Asset)
-	if l.asset.Symbol == "" {
-		l.asset = defaultAsset(state.Symbol)
+	asset := normalizeAsset(state.Asset)
+	if asset.Symbol == "" {
+		asset = defaultAsset(state.Symbol)
 	}
+	minter := l.minter
 	if strings.TrimSpace(state.Minter) != "" {
-		l.minter = strings.TrimSpace(state.Minter)
+		minter = strings.TrimSpace(state.Minter)
 	}
-	if state.BalancesUnits == nil {
-		state.BalancesUnits = make(map[string]int64, len(state.Balances))
-		for account, amount := range state.Balances {
-			amountUnits, err := amountToUnitsForAsset(amount, l.asset)
-			if err != nil {
-				continue
-			}
-			state.BalancesUnits[account] = amountUnits
-		}
+	balances, totalSupply, err := resolveStateUnits(state, asset)
+	if err != nil {
+		return err
+	}
+	if err := validateLedgerState(asset, balances, totalSupply); err != nil {
+		return err
 	}
 	for index := range state.Txns {
 		if state.Txns[index].AmountUnits == 0 && state.Txns[index].Amount > 0 {
-			amountUnits, err := amountToUnitsForAsset(state.Txns[index].Amount, l.asset)
+			amountUnits, err := amountToUnitsForAsset(state.Txns[index].Amount, asset)
 			if err == nil {
 				state.Txns[index].AmountUnits = amountUnits
 			}
 		}
-		state.Txns[index].Amount = unitsToAmountForAsset(state.Txns[index].AmountUnits, l.asset)
+		state.Txns[index].Amount = unitsToAmountForAsset(state.Txns[index].AmountUnits, asset)
 	}
-	l.balances = state.BalancesUnits
+	l.schemaVersion = currentSchemaVersion
+	l.asset = asset
+	l.minter = minter
+	l.balances = balances
 	l.txns = state.Txns
-	if state.TotalSupplyUnits == 0 && state.TotalSupply > 0 {
-		amountUnits, err := amountToUnitsForAsset(state.TotalSupply, l.asset)
-		if err == nil {
-			state.TotalSupplyUnits = amountUnits
-		}
-	}
-	l.totalSupply = state.TotalSupplyUnits
+	l.totalSupply = totalSupply
 	l.auditPrev = strings.TrimSpace(state.AuditPrev)
 	l.pqcMigration = state.PQCMigration
 	l.migrationETA = state.MigrationETA.UTC()
@@ -706,6 +792,70 @@ func (l *Ledger) applyStateLocked(state persistentState) {
 	// cloneIdempotencyLocked never returns nil, so a state file without the
 	// key (written by older builds) still leaves a usable empty index.
 	l.idempotency = cloneIdempotencyLocked(state.Idempotency)
+	return nil
+}
+
+// resolveStateUnits converts a persisted state's balance and total-supply
+// fields into integer units, applying the same legacy-format migration as
+// applyStateLocked: a missing balances_units map is derived from the float
+// balances, and a missing total_supply_units from the float total supply.
+// It returns an error instead of silently dropping an account when a value
+// cannot be represented in integer units, because dropping balance entries
+// would break conservation. Pure: it reads its arguments and does not touch a
+// ledger or any lock.
+func resolveStateUnits(state persistentState, asset Asset) (map[string]int64, int64, error) {
+	balances := state.BalancesUnits
+	if balances == nil {
+		balances = make(map[string]int64, len(state.Balances))
+		for account, amount := range state.Balances {
+			if amount == 0 {
+				// A zero balance is representable as zero units even when the
+				// asset has more decimals than the amount has digits.
+				balances[account] = 0
+				continue
+			}
+			amountUnits, err := amountToUnitsForAsset(amount, asset)
+			if err != nil {
+				return nil, 0, fmt.Errorf("balance for account %q cannot be represented in %s units: %w", account, asset.Symbol, err)
+			}
+			balances[account] = amountUnits
+		}
+	}
+	totalSupply := state.TotalSupplyUnits
+	if totalSupply == 0 && state.TotalSupply > 0 {
+		amountUnits, err := amountToUnitsForAsset(state.TotalSupply, asset)
+		if err != nil {
+			return nil, 0, fmt.Errorf("total supply %v cannot be represented in %s units: %w", state.TotalSupply, asset.Symbol, err)
+		}
+		totalSupply = amountUnits
+	}
+	return balances, totalSupply, nil
+}
+
+// validateLedgerState checks the invariants a loaded ledger must satisfy: every
+// balance is non-negative, the balances sum exactly to totalSupply with checked
+// arithmetic (so a wrapped total cannot slip through), and the asset's
+// max-supply policy is not already exceeded. Pure: it does not modify the
+// ledger. The caller holds the write lock and applies the result only after a
+// nil return.
+func validateLedgerState(asset Asset, balances map[string]int64, totalSupply int64) error {
+	var sum int64
+	for account, amount := range balances {
+		if amount < 0 {
+			return fmt.Errorf("state violates ledger invariants: balance for account %q is negative (%d)", account, amount)
+		}
+		if amount > maxInt64-sum {
+			return fmt.Errorf("state violates ledger invariants: balance for account %q overflows the int64 total when summed (balance %d, running total %d)", account, amount, sum)
+		}
+		sum += amount
+	}
+	if sum != totalSupply {
+		return fmt.Errorf("state violates ledger invariants: sum of balances is %d but total_supply is %d", sum, totalSupply)
+	}
+	if asset.MaxSupplyUnits > 0 && totalSupply > asset.MaxSupplyUnits {
+		return fmt.Errorf("state violates ledger invariants: total supply %d exceeds max supply %d for %s", totalSupply, asset.MaxSupplyUnits, asset.Symbol)
+	}
+	return nil
 }
 
 func (l *Ledger) saveStateLocked() error {
