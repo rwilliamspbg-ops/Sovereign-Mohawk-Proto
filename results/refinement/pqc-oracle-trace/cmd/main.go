@@ -18,14 +18,17 @@
 //   - that a mutated PQC leg is rejected by the PQC check,
 //   - that an incomplete bundle is rejected before any crypto.
 //
-// What this does NOT do: it does not run a UF-CMA game, and the Go "PQC" leg is
-// Ed25519 under the explicit classical `ed25519` label, not ML-DSA. There is no
-// ML-DSA implementation in this repository: every ML-DSA label (ml-dsa,
-// ml-dsa-44/65/87, mldsa, mldsa-ed25519-compat) is rejected with
-// ErrMLDSANotImplemented, so no ML-DSA-labelled bundle is produced as a positive
-// case; the ml_dsa_label_rejected case pins the rejection. The Lean theorem
-// quantifies over an abstract PQCSig/SignOracle; the Go program pins the concrete
-// encoding and gate, not a security reduction.
+// What this does NOT do: it does not run a UF-CMA game, and the Lean theorem
+// quantifies over an abstract PQCSig/SignOracle. The default PQC leg is
+// Ed25519 under the explicit classical `ed25519` label, not ML-DSA; one case
+// (`valid_ml_dsa_65_bundle`) does pin a genuine ML-DSA-65 leg verified through
+// github.com/cloudflare/circl v1.6.3 with packed FIPS 204 keys/signatures, and
+// `ml_dsa_label_rejected` keeps Ed25519 material relabelled `ml-dsa-65`, which
+// the ML-DSA verifier rejects (wrong packed key size for the parameter set)
+// rather than satisfying it with Ed25519. Generic `ml-dsa`/`mldsa` labels and
+// the deprecated `mldsa-ed25519-compat` alias are rejected with
+// ErrMLDSANotImplemented because they name no concrete parameter set. The
+// program pins the concrete encoding and gate, not a security reduction.
 package main
 
 import (
@@ -41,6 +44,8 @@ import (
 	"fmt"
 	"os"
 	"time"
+
+	"github.com/cloudflare/circl/sign/mldsa/mldsa65"
 
 	smp "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/token"
 )
@@ -80,6 +85,10 @@ func (r *fixedReader) Read(p []byte) (int, error) {
 
 var pqcSeed = make([]byte, 32) // fixed: Ed25519 is deterministic, so the PQC leg is reproducible
 
+// mlDSASeed is fixed too: ML-DSA-65 signs deterministically (randomized=false),
+// so the positive ML-DSA-65 case is reproducible from the seed.
+var mlDSASeed [mldsa65.SeedSize]byte
+
 func main() {
 	pqcPriv := ed25519.NewKeyFromSeed(pqcSeed)
 	pqcPub := pqcPriv.Public().(ed25519.PublicKey)
@@ -105,6 +114,37 @@ func main() {
 		amount   = 1.0
 	)
 
+	// pqcLeg is the PQC half of a bundle: the algorithm label plus key and
+	// signature material produced for the exact digest the legacy signature
+	// covers. Label and material are bound together so a caller cannot pair an
+	// Ed25519 key with an ML-DSA label by accident.
+	type pqcLeg struct {
+		algo     string
+		material func(digest []byte) (publicKey, signature []byte)
+	}
+
+	// ed25519Leg is the explicit classical PQC leg: Ed25519 is accepted only
+	// under this label and never under an ML-DSA one.
+	ed25519Leg := pqcLeg{algo: "ed25519", material: func(digest []byte) ([]byte, []byte) {
+		return pqcPub, ed25519.Sign(pqcPriv, digest)
+	}}
+
+	// mlDSA65Leg pins one genuine ML-DSA-65 bundle: circl derives the key from
+	// the fixed seed and signs the digest with randomized=false, so both halves
+	// are reproducible and the real verifier is exercised.
+	mlDSA65Leg := pqcLeg{algo: "ml-dsa-65", material: func(digest []byte) ([]byte, []byte) {
+		pubKey, privKey := mldsa65.NewKeyFromSeed(&mlDSASeed)
+		rawPub, err := pubKey.MarshalBinary()
+		if err != nil {
+			fail(err)
+		}
+		sig := make([]byte, mldsa65.SignatureSize)
+		if err := mldsa65.SignTo(privKey, digest, nil, false, sig); err != nil {
+			fail(err)
+		}
+		return rawPub, sig
+	}}
+
 	// One ledger per case: the migration consumes the idempotency key.
 	type fixture struct {
 		l      *smp.Ledger
@@ -112,7 +152,7 @@ func main() {
 		digest []byte
 		build  func(mutatePQC bool) smp.MigrationSignatureBundle
 	}
-	mk := func() fixture {
+	mk := func(pqc pqcLeg) fixture {
 		l := smp.NewLedger(symbol, "protocol")
 		if _, err := l.Mint("protocol", legacyAc, 10_000, "bridge seed"); err != nil {
 			fail(err)
@@ -131,16 +171,16 @@ func main() {
 			if err != nil {
 				fail(err)
 			}
-			pqcSig := ed25519.Sign(pqcPriv, digest)
+			pqcPub, pqcSig := pqc.material(digest)
 			if mutatePQC && len(pqcSig) > 0 {
+				pqcSig = append([]byte(nil), pqcSig...)
 				pqcSig[0] ^= 0x01
 			}
-			// Ed25519 is classical; ML-DSA labels are rejected (no implementation).
 			return smp.MigrationSignatureBundle{
 				LegacyAlgorithm: "ecdsa-p256-sha256",
 				LegacyPublicKey: base64.StdEncoding.EncodeToString(legacyPubDER),
 				LegacySignature: base64.StdEncoding.EncodeToString(legacySig),
-				PQCAlgorithm:    "ed25519",
+				PQCAlgorithm:    pqc.algo,
 				PQCPublicKey:    base64.StdEncoding.EncodeToString(pqcPub),
 				PQCSignature:    base64.StdEncoding.EncodeToString(pqcSig),
 			}
@@ -155,12 +195,16 @@ func main() {
 		if sig, derr := base64.StdEncoding.DecodeString(bundle.PQCSignature); derr == nil {
 			pqcSigHex = hex.EncodeToString(sig)
 		}
+		pqcPubHex := ""
+		if pub, perr := base64.StdEncoding.DecodeString(bundle.PQCPublicKey); perr == nil {
+			pqcPubHex = hex.EncodeToString(pub)
+		}
 		r := result{
 			Name:        name,
 			DigestHex:   hex.EncodeToString(f.digest),
 			Complete:    bundle.Complete(),
 			Enabled:     bundle.Enabled(),
-			PQCPubHex:   hex.EncodeToString(pqcPub),
+			PQCPubHex:   pqcPubHex,
 			PQCSigHex:   pqcSigHex,
 			AmountUnits: f.units,
 		}
@@ -172,9 +216,10 @@ func main() {
 		return r
 	}
 
-	valid := mk()
-	tampered := mk()
+	valid := mk(ed25519Leg)
+	tampered := mk(ed25519Leg)
 	validBundle := valid.build(false)
+	ml65 := mk(mlDSA65Leg)
 	// Incomplete by construction: no PQC public key or signature, so it must be
 	// rejected before any crypto; its label does not affect that rejection.
 	incomplete := smp.MigrationSignatureBundle{
@@ -183,14 +228,17 @@ func main() {
 	}
 
 	// Negative control for the ML-DSA label rejection: identical Ed25519 key and
-	// signature, relabelled ml-dsa-65. The verifier must reject the label, not
-	// the signature.
+	// signature, relabelled ml-dsa-65. The ML-DSA verifier rejects the material
+	// (the Ed25519 key is 32 bytes, not the 1952-byte packed FIPS 204 key), it
+	// does not report the label as unimplemented, and the Ed25519 verifier never
+	// gets to satisfy it.
 	mlDSALabelRejected := validBundle
 	mlDSALabelRejected.PQCAlgorithm = "ml-dsa-65"
 
 	out := map[string]interface{}{
 		"cases": []result{
 			run("valid_dual_signature_bundle", valid, validBundle),
+			run("valid_ml_dsa_65_bundle", ml65, ml65.build(false)),
 			run("tampered_pqc_leg_rejected", tampered, tampered.build(true)),
 			run("incomplete_bundle_rejected", valid, incomplete),
 			// Negative control: same Ed25519 material under an ML-DSA label must be
@@ -200,7 +248,7 @@ func main() {
 		"pqc_compat": map[string]string{
 			"algorithm_label":  "ed25519",
 			"actual_algorithm": "ed25519",
-			"note":             "no ML-DSA implementation exists: ml-dsa, ml-dsa-44/65/87, mldsa and mldsa-ed25519-compat labels are rejected with ErrMLDSANotImplemented; Ed25519 is accepted only under the explicit classical label",
+			"note":             "ml-dsa-44/65/87 are verified for real with circl v1.6.3 (packed FIPS 204 keys/signatures); ml-dsa/mldsa (no parameter set) and the deprecated mldsa-ed25519-compat alias are rejected with ErrMLDSANotImplemented; Ed25519 is accepted only under the explicit classical label and never satisfies an ML-DSA label",
 		},
 	}
 
