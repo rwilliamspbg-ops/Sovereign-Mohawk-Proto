@@ -230,19 +230,64 @@ certificate fingerprint, the XMSS public-key id and the hash-sig key id, so a
 substituted key or re-labelled certificate is rejected. A signing process and a
 separate verifier process share that record only if it was persisted and provisioned:
 
-- Set `MOHAWK_TPM_IDENTITY_STATE_DIR` on the issuing/attesting process so the record
-  is written, and provision the same directory (or copy the
-  `<hex(nodeID)>-<signature index>.identity` records, mode 0600) on every verifier
-  that must accept those quotes.
-- Without that provisioning, verification fails closed with "no enrollment record for node <nodeID> signature index <n>".
-- In-memory enrollment is authoritative only for the life of the process; it is not
-  shared implicitly between processes or attestors. The identity state directory is
-  trusted input to verification, so provision it over a trusted channel.
+#### What the shared identity-state store is
+
+`MOHAWK_TPM_IDENTITY_STATE_DIR` is a directory on disk that holds enrollment
+records so a verifier in another process can accept a quote issued by a different
+process or attestor. It is shared process state (not per-process memory): the
+directory is created mode 0700 and contains one file per enrolled
+``(nodeID, signature index)``:
+
+    <hex(nodeID)>-<signature index>.identity
+
+Each file is one JSON record, mode 0600, written atomically (temp file + rename):
+
+| field | meaning |
+| --- | --- |
+| `node_id` | node identifier the quote is bound to |
+| `cert_fingerprint` | SHA-256 of the exact DER encoding of the chain-validated certificate |
+| `hash_sig_key_id` | XMSS hash-sig key id for the signature index |
+| `hash_sig_pubkey_id` | hash-sig public-key id; must match the quote |
+| `signature_index` | XMSS signature index (the exact per-index key) |
+| `enrolled_at` | UTC enrollment timestamp |
+
+Records are written only by the process that issued the quote. A verifier must not
+copy a record out of a quote it received: the enrollment is issuer-side input, and
+copying would accept a substituted XMSS key/signature pair (the #556 hole).
+
+#### How to provision and share it
+
+1. On the issuing/attesting process (e.g. `cmd/node-agent`), set
+   `MOHAWK_TPM_IDENTITY_STATE_DIR` to the shared store before it issues XMSS
+   quotes. The node agent calls `ProvisionEnrollmentFromQuote` on each quote at the
+   submit/publish boundary, before the orchestrator or federated router can see it,
+   so the record is present before cross-process verification. If cross-process
+   peers are configured and the variable is unset, the node agent fails fast
+   (fatal at startup, error per supervised round) instead of submitting quotes the
+   verifier cannot accept. RSA quotes are bound by the certificate chain and skip
+   provisioning.
+2. Give every verifier process that must accept those quotes the same store. The
+   orchestrator workers and the federated router verify in separate processes and
+   read the directory configured by `MOHAWK_TPM_IDENTITY_STATE_DIR` (mount the same
+   volume/path in each and set the same value). The verifier never derives the
+   enrollment from the quote: the read-only `CheckEnrollmentProvisioned` gate only
+   looks up the record and returns a precise error before `Verify` runs.
+3. Provision the directory over a trusted channel. It is trusted input to
+   verification, so a tampered, partial or stale store must be treated as untrusted.
+
+Without that provisioning, verification fails closed with
+"xmss verification failed: no enrollment record for node <nodeID> signature index <n>";
+the orchestrator and federated router log their enrollment-not-provisioned gate
+error before verification. In-memory enrollment is authoritative only for the life
+of the process; it is not shared implicitly between processes or attestors. Do not
+disable or bypass the gate to make cross-process verification succeed.
 
 This is an enrollment-provisioning requirement, not a claim of hardware TPM binding:
 quote identity and the XMSS public key are bound to the node through the enrollment
 record and the chain-validated certificate, and hardware TPM binding / production
-attestation remain out of scope.
+attestation remain out of scope. Provisioning supplies the issuer's record; it does
+not extend trust to substituted keys, and the #556 claim status and fail-closed
+behavior are unchanged.
 
 ## Incident Escalation
 

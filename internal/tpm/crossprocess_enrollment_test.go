@@ -67,6 +67,51 @@ func TestCrossProcessEnrollmentFailsClosedWithoutProvisioning(t *testing.T) {
 	}
 }
 
+// TestCrossProcessEnrollmentUnsharedStoreFailsClosed covers the deployment
+// residual where the verifier is not actually sharing the issuer's store. The
+// same quote must verify from the issuer's directory (positive control, so the
+// negatives are meaningful), but must fail closed when the verifier is pointed
+// at a different empty directory or has the directory unset: a verifier that
+// is not sharing the issuer's store must not fall back to the quote or to
+// in-memory enrollment.
+func TestCrossProcessEnrollmentUnsharedStoreFailsClosed(t *testing.T) {
+	caCert, caKey := writeCrossProcessCA(t)
+	seed := writeCrossProcessSeed(t)
+	issuerDir := t.TempDir()
+	unsharedDir := t.TempDir() // the verifier's own store: empty, not the issuer's
+	quotePath := filepath.Join(t.TempDir(), "quote.json")
+	nodeID := "crossprocess-node-unshared"
+
+	// Issuer issues with the store unset, then provisions the record to the
+	// issuer's store at the cross-process boundary (the node-agent wiring).
+	runCrossProcessHelper(t, "issue", crossProcessEnv(caCert, caKey, seed, issuerDir, quotePath, nodeID, true))
+
+	quote := readCrossProcessQuote(t, quotePath)
+	if !crossProcessEnrollmentExists(t, issuerDir, quote) {
+		t.Fatalf("expected issuer to provision the enrollment record for %s in %s", nodeID, issuerDir)
+	}
+
+	// Positive control: the same quote verifies from the issuer's store.
+	runCrossProcessHelper(t, "verify", crossProcessVerifyEnv(caCert, caKey, seed, issuerDir, quotePath, nodeID))
+
+	// Unshared store: the verifier has its own empty directory, so the record
+	// the issuer wrote is not visible to it.
+	if out, err := runCrossProcessHelperOutput(t, "verify", crossProcessVerifyEnv(caCert, caKey, seed, unsharedDir, quotePath, nodeID)); err == nil {
+		t.Fatalf("expected verification to fail against an unshared store, got success\n%s", out)
+	} else if !strings.Contains(out, "no enrollment record") {
+		t.Fatalf("expected missing-enrollment failure, got output: %s", out)
+	}
+
+	// Absent store: MOHAWK_TPM_IDENTITY_STATE_DIR is unset, so the verifier has
+	// in-memory enrollment only and must still fail closed.
+	absentEnv := removeEnvVar(crossProcessVerifyEnv(caCert, caKey, seed, issuerDir, quotePath, nodeID), "MOHAWK_TPM_IDENTITY_STATE_DIR")
+	if out, err := runCrossProcessHelperOutput(t, "verify", absentEnv); err == nil {
+		t.Fatalf("expected verification to fail with the identity state dir unset, got success\n%s", out)
+	} else if !strings.Contains(out, "no enrollment record") {
+		t.Fatalf("expected missing-enrollment failure, got output: %s", out)
+	}
+}
+
 // TestCrossProcessVerifierGateDoesNotSelfProvision proves the verifier-side
 // gate is read-only: an enrollment that exists for the real (nodeID, index) does
 // not let a substituted XMSS public-key/signature pair through. This is the
