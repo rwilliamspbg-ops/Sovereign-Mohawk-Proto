@@ -222,6 +222,28 @@ Exception handling:
 4. Validate attestation success and failure ratios stay inside SLO bounds for 30 minutes.
 5. Revoke old tree trust and archive rollover evidence with timestamp and operator signoff.
 
+### Cross-Process / Cross-Attestor XMSS Verification Requires Per-Signature-Index Enrollment
+
+XMSS quote verification is fail-closed without an enrollment record for the exact
+``(nodeID, signature index)`` pair. The record binds the node ID, the chain-validated
+certificate fingerprint, the XMSS public-key id and the hash-sig key id, so a
+substituted key or re-labelled certificate is rejected. A signing process and a
+separate verifier process share that record only if it was persisted and provisioned:
+
+- Set `MOHAWK_TPM_IDENTITY_STATE_DIR` on the issuing/attesting process so the record
+  is written, and provision the same directory (or copy the
+  `<hex(nodeID)>-<signature index>.identity` records, mode 0600) on every verifier
+  that must accept those quotes.
+- Without that provisioning, verification fails closed with "no enrollment record for node <nodeID> signature index <n>".
+- In-memory enrollment is authoritative only for the life of the process; it is not
+  shared implicitly between processes or attestors. The identity state directory is
+  trusted input to verification, so provision it over a trusted channel.
+
+This is an enrollment-provisioning requirement, not a claim of hardware TPM binding:
+quote identity and the XMSS public key are bound to the node through the enrollment
+record and the chain-validated certificate, and hardware TPM binding / production
+attestation remain out of scope.
+
 ## Incident Escalation
 
 ### Severity Levels
@@ -337,13 +359,20 @@ Submit both signatures to `POST /ledger/migration/migrate`:
    "legacy_algo": "ecdsa-p256-sha256",
    "legacy_pub_key": "<base64-or-pem>",
    "legacy_sig": "<base64-or-hex-or-pem>",
-   "pqc_algo": "ml-dsa-65",
+   "pqc_algo": "ed25519",
    "pqc_pub_key": "<base64-or-pem>",
    "pqc_sig": "<base64-or-hex-or-pem>"
 }
 ```
 
-Accepted PQC algorithm aliases currently include `ml-dsa`, `ml-dsa-44`, `ml-dsa-65`, `ml-dsa-87`, and `mldsa`.
+This repository has no ML-DSA implementation, so ML-DSA labels are rejected:
+`ml-dsa`, `ml-dsa-44`, `ml-dsa-65`, `ml-dsa-87`, `mldsa`, and the legacy
+`mldsa-ed25519-compat` alias. A submission carrying any of those labels fails
+with an error beginning `ML-DSA signature verification is not implemented`; an
+ML-DSA label is never satisfied by an Ed25519 signature, and an empty PQC
+algorithm label is an error rather than a default. The PQC leg of the migration
+above is Ed25519 under the explicit `ed25519` label, the only algorithm label
+the verifier in `internal/token/migration_signatures.go` accepts.
 
 ## Evidence Sources
 

@@ -18,10 +18,13 @@
 //   - that a mutated PQC leg is rejected by the PQC check,
 //   - that an incomplete bundle is rejected before any crypto.
 //
-// What this does NOT do: it does not run a UF-CMA game, and the Go "PQC"
-// algorithm is the repository's mldsa-ed25519-compat path (an Ed25519
-// signature under an ML-DSA label), not ML-DSA. The Lean theorem quantifies
-// over an abstract PQCSig/SignOracle; the Go program pins the concrete
+// What this does NOT do: it does not run a UF-CMA game, and the Go "PQC" leg is
+// Ed25519 under the explicit classical `ed25519` label, not ML-DSA. There is no
+// ML-DSA implementation in this repository: every ML-DSA label (ml-dsa,
+// ml-dsa-44/65/87, mldsa, mldsa-ed25519-compat) is rejected with
+// ErrMLDSANotImplemented, so no ML-DSA-labelled bundle is produced as a positive
+// case; the ml_dsa_label_rejected case pins the rejection. The Lean theorem
+// quantifies over an abstract PQCSig/SignOracle; the Go program pins the concrete
 // encoding and gate, not a security reduction.
 package main
 
@@ -132,11 +135,12 @@ func main() {
 			if mutatePQC && len(pqcSig) > 0 {
 				pqcSig[0] ^= 0x01
 			}
+			// Ed25519 is classical; ML-DSA labels are rejected (no implementation).
 			return smp.MigrationSignatureBundle{
 				LegacyAlgorithm: "ecdsa-p256-sha256",
 				LegacyPublicKey: base64.StdEncoding.EncodeToString(legacyPubDER),
 				LegacySignature: base64.StdEncoding.EncodeToString(legacySig),
-				PQCAlgorithm:    "ml-dsa-65",
+				PQCAlgorithm:    "ed25519",
 				PQCPublicKey:    base64.StdEncoding.EncodeToString(pqcPub),
 				PQCSignature:    base64.StdEncoding.EncodeToString(pqcSig),
 			}
@@ -171,21 +175,32 @@ func main() {
 	valid := mk()
 	tampered := mk()
 	validBundle := valid.build(false)
+	// Incomplete by construction: no PQC public key or signature, so it must be
+	// rejected before any crypto; its label does not affect that rejection.
 	incomplete := smp.MigrationSignatureBundle{
 		LegacyAlgorithm: "ecdsa-p256-sha256",
-		PQCAlgorithm:    "ml-dsa-65",
+		PQCAlgorithm:    "ed25519",
 	}
+
+	// Negative control for the ML-DSA label rejection: identical Ed25519 key and
+	// signature, relabelled ml-dsa-65. The verifier must reject the label, not
+	// the signature.
+	mlDSALabelRejected := validBundle
+	mlDSALabelRejected.PQCAlgorithm = "ml-dsa-65"
 
 	out := map[string]interface{}{
 		"cases": []result{
 			run("valid_dual_signature_bundle", valid, validBundle),
 			run("tampered_pqc_leg_rejected", tampered, tampered.build(true)),
 			run("incomplete_bundle_rejected", valid, incomplete),
+			// Negative control: same Ed25519 material under an ML-DSA label must be
+			// rejected, not satisfied by the Ed25519 verifier.
+			run("ml_dsa_label_rejected", valid, mlDSALabelRejected),
 		},
 		"pqc_compat": map[string]string{
-			"algorithm_label":  "ml-dsa-65",
+			"algorithm_label":  "ed25519",
 			"actual_algorithm": "ed25519",
-			"note":             "internal/token verifyPQCSignatureCompat accepts ed25519 keys/sigs under the ml-dsa labels; this is a compat path, not ML-DSA",
+			"note":             "no ML-DSA implementation exists: ml-dsa, ml-dsa-44/65/87, mldsa and mldsa-ed25519-compat labels are rejected with ErrMLDSANotImplemented; Ed25519 is accepted only under the explicit classical label",
 		},
 	}
 

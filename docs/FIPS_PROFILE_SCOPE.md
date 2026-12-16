@@ -29,7 +29,7 @@ Production profile requirements:
 | --- | --- | --- |
 | TLS transport and control plane | TLS 1.2+ with platform crypto provider | `test/fips_regression_test.go` |
 | Legacy migration signature path | ECDSA P-256 SHA-256 | `test/pqc_migration_fuzz_test.go` and `test/utility_coin_test.go` |
-| PQC migration compatibility path | ML-DSA compatibility aliases mapped to Ed25519 verifier path | `test/pqc_migration_fuzz_test.go` |
+| PQC migration compatibility path | Ed25519 under the explicit classical `ed25519` label; ML-DSA labels are rejected (no ML-DSA implementation, key format, or test vectors) | `test/pqc_migration_fuzz_test.go` |
 | TPM identity signatures | XMSS mode default, RSA fallback compatibility | Readiness and TPM metrics checks |
 | WASM hot-reload provenance | SHA-256 + Ed25519 | `internal/wasmhost/integrity_test.go` |
 
