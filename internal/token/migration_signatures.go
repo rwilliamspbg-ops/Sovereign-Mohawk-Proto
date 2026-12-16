@@ -1,6 +1,7 @@
 package token
 
 import (
+	"bytes"
 	"crypto/ecdsa"
 	"crypto/ed25519"
 	"crypto/elliptic"
@@ -121,22 +122,225 @@ func verifyLegacyECDSA(digest []byte, algorithm string, publicKey string, signat
 	if algo != "ecdsa-p256-sha256" && algo != "ecdsa" {
 		return fmt.Errorf("unsupported legacy signature algorithm %q", algorithm)
 	}
-	pubRaw, err := decodeMaterial(publicKey)
+	pub, err := decodeECDSAP256PublicKeyField(publicKey)
 	if err != nil {
-		return fmt.Errorf("decode legacy public key: %w", err)
+		return err
 	}
-	pub, err := parseECDSAP256PublicKey(pubRaw)
-	if err != nil {
-		return fmt.Errorf("parse legacy public key: %w", err)
+	return verifyLegacyECDSASignatureField(pub, digest, signature)
+}
+
+// decodeECDSAP256PublicKeyField resolves the legacy ECDSA public key field. A
+// P-256 public key may be a 65-byte uncompressed point or a PKIX DER encoding
+// whose length varies, so the encoding cannot be fixed by a single length: every
+// reading of the field is tried and the one that parses as a P-256 key is used.
+// If two distinct readings both parse to different keys the field is ambiguous
+// and is rejected rather than guessed.
+func decodeECDSAP256PublicKeyField(publicKey string) (*ecdsa.PublicKey, error) {
+	readings := materialReadings(publicKey)
+	var matched *ecdsa.PublicKey
+	for _, reading := range readings {
+		pub, err := parseECDSAP256PublicKey(reading)
+		if err != nil {
+			continue
+		}
+		if matched == nil {
+			matched = pub
+			continue
+		}
+		if !matched.Equal(pub) {
+			return nil, fmt.Errorf("public key is ambiguous: multiple encodings decode to different P-256 keys")
+		}
 	}
-	sigRaw, err := decodeMaterial(signature)
-	if err != nil {
-		return fmt.Errorf("decode legacy signature: %w", err)
+	if matched == nil {
+		if len(readings) == 0 {
+			return nil, fmt.Errorf("decode legacy public key: value is neither PEM, base64, nor hex")
+		}
+		return nil, fmt.Errorf("parse legacy public key: not a valid P-256 public key (want a 65-byte uncompressed point or PKIX DER; got a reading of %d bytes)", len(readings[0]))
 	}
-	if verifyECDSASignature(pub, digest, sigRaw) {
-		return nil
+	return matched, nil
+}
+
+// verifyLegacyECDSASignatureField verifies the legacy signature field against
+// pub. A P-256 signature may be a 64-byte raw r||s or a DER-encoded
+// ECDSA-Sig-Value of varying length, so every reading of the field is tried; a
+// reading that does not decode cannot verify, and a reading that verifies is
+// authoritative. If no reading verifies, the field is rejected.
+func verifyLegacyECDSASignatureField(pub *ecdsa.PublicKey, digest []byte, signature string) error {
+	readings := materialReadings(signature)
+	if len(readings) == 0 {
+		return fmt.Errorf("decode legacy signature: value is neither PEM, base64, nor hex")
+	}
+	for _, reading := range readings {
+		if verifyECDSASignature(pub, digest, reading) {
+			return nil
+		}
 	}
 	return fmt.Errorf("legacy signature verification failed")
+}
+
+// materialReadings returns every distinct byte sequence that raw can denote: a
+// PEM payload, hex (with or without a 0x prefix), standard base64, and unpadded
+// base64. Hex and base64 overlap on most inputs (a hex string is usually valid
+// base64), so the readings carry no preference and callers must resolve them
+// with a length or a successful parse rather than trusting the first decoding.
+// Empty input, or input that is not decodable in any encoding, yields no
+// readings.
+func materialReadings(raw string) [][]byte {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return nil
+	}
+	readings := make([][]byte, 0, 4)
+	add := func(decoded []byte) {
+		if len(decoded) == 0 {
+			// Empty material is never valid, and a bare "0x" would otherwise
+			// decode to an empty reading and look like accepted empty input.
+			return
+		}
+		for _, existing := range readings {
+			if bytes.Equal(existing, decoded) {
+				return
+			}
+		}
+		readings = append(readings, decoded)
+	}
+	if strings.Contains(trimmed, "-----BEGIN") {
+		if block, _ := pem.Decode([]byte(trimmed)); block != nil {
+			add(block.Bytes)
+		}
+		return readings
+	}
+	if decoded, err := hex.DecodeString(strings.TrimPrefix(trimmed, "0x")); err == nil {
+		add(decoded)
+	}
+	if decoded, err := base64.StdEncoding.DecodeString(trimmed); err == nil {
+		add(decoded)
+	}
+	if decoded, err := base64.RawStdEncoding.DecodeString(trimmed); err == nil {
+		add(decoded)
+	}
+	return readings
+}
+
+// exactMaterialReading returns the unique reading of raw that is exactly want
+// bytes. Hex and base64 cannot both produce the same length for a non-empty
+// value: hex uses two characters per byte while base64 uses about 1.33, and
+// base64 padding can only shorten a reading by at most two bytes. The length
+// is therefore a disambiguator rather than a guess: a hex string that is also
+// valid base64 resolves to the hex reading, and a base64 string resolves to
+// base64 even when every character happens to be a hex digit.
+func exactMaterialReading(raw string, want int) ([]byte, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return nil, fmt.Errorf("empty value")
+	}
+	for _, reading := range materialReadings(trimmed) {
+		if len(reading) == want {
+			return reading, nil
+		}
+	}
+	return nil, fmt.Errorf("no encoding of the value is exactly %d bytes", want)
+}
+
+// decodeMLDSAMaterial decodes one ML-DSA field (public key or signature) whose
+// packed FIPS 204 length is known, returning the reading of exactly that many
+// bytes. Hex-encoded material is therefore accepted without a special case: a
+// hex encoding of want bytes is 2*want characters, while the base64 reading of
+// that same string is about 1.5*want bytes, so the exact-length reading is the
+// hex one. base64 and PEM are unchanged.
+func decodeMLDSAMaterial(raw, label, field string, want int) ([]byte, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return nil, fmt.Errorf("empty value")
+	}
+	if decoded, err := exactMaterialReading(trimmed, want); err == nil {
+		return decoded, nil
+	}
+	// Diagnose with the reading closest to the packed size so the reported
+	// length is the real one for hex as well as base64 input; this path never
+	// accepts.
+	decoded, diagErr := nearestMaterialReading(trimmed, want)
+	if diagErr != nil {
+		return nil, fmt.Errorf("decode ml-dsa %q %s: %w", label, field, diagErr)
+	}
+	return nil, fmt.Errorf("ml-dsa %q %s is %d bytes, want %d (packed FIPS 204 %s)", label, field, len(decoded), want, field)
+}
+
+// nearestMaterialReading returns the reading of raw whose length is closest to
+// want, for error messages only. Hex and base64 of the same text differ by
+// about 50% in length, so the closest reading is the intended encoding in both
+// directions: a hex key reports its own length rather than the 1.5x length the
+// base64 reading would produce. It never accepts material.
+func nearestMaterialReading(raw string, want int) ([]byte, error) {
+	readings := materialReadings(raw)
+	if len(readings) == 0 {
+		return nil, fmt.Errorf("value is neither PEM, base64, nor hex")
+	}
+	best := readings[0]
+	bestDistance := absInt(len(best) - want)
+	for _, reading := range readings[1:] {
+		if d := absInt(len(reading) - want); d < bestDistance {
+			best, bestDistance = reading, d
+		}
+	}
+	return best, nil
+}
+
+func absInt(value int) int {
+	if value < 0 {
+		return -value
+	}
+	return value
+}
+
+// decodeEd25519PublicKey resolves the Ed25519 public key field. The packed key
+// is 32 bytes and a PKIX-encoded key is 44, so the readings are resolved by
+// which one parses as an Ed25519 key rather than by a fixed length; a
+// hex-encoded 32-byte key still resolves to the hex reading because its base64
+// reading is 48 bytes and does not parse.
+func decodeEd25519PublicKey(publicKey string) (ed25519.PublicKey, error) {
+	readings := materialReadings(publicKey)
+	var matched ed25519.PublicKey
+	found := false
+	for _, reading := range readings {
+		pub, err := parseEd25519PublicKey(reading)
+		if err != nil {
+			continue
+		}
+		if !found {
+			matched, found = pub, true
+			continue
+		}
+		if !matched.Equal(pub) {
+			return nil, fmt.Errorf("public key is ambiguous: multiple encodings decode to different Ed25519 keys")
+		}
+	}
+	if !found {
+		if len(readings) == 0 {
+			return nil, fmt.Errorf("decode pqc public key: value is neither PEM, base64, nor hex")
+		}
+		return nil, fmt.Errorf("parse pqc public key: invalid ed25519 public key (want 32 bytes raw or PKIX DER; got a reading of %d bytes)", len(readings[0]))
+	}
+	return matched, nil
+}
+
+// decodeEd25519SignatureMaterial returns the 64-byte Ed25519 signature reading.
+// Hex-encoded signatures are accepted: the hex reading of a 64-byte signature
+// is 128 characters while the base64 reading of that string is 96 bytes, so the
+// exact-length reading is unambiguous.
+func decodeEd25519SignatureMaterial(signature string) ([]byte, error) {
+	trimmed := strings.TrimSpace(signature)
+	if trimmed == "" {
+		return nil, fmt.Errorf("empty value")
+	}
+	if decoded, err := exactMaterialReading(trimmed, ed25519.SignatureSize); err == nil {
+		return decoded, nil
+	}
+	decoded, diagErr := nearestMaterialReading(trimmed, ed25519.SignatureSize)
+	if diagErr != nil {
+		return nil, fmt.Errorf("decode pqc signature: value is neither PEM, base64, nor hex")
+	}
+	return nil, fmt.Errorf("pqc signature length %d != %d", len(decoded), ed25519.SignatureSize)
 }
 
 // mlDSAParams binds one FIPS 204 parameter set label to circl's audited
@@ -206,19 +410,13 @@ var mlDSAParamsByLabel = map[string]mlDSAParams{
 // verifier is called, and a structurally valid but incorrect signature is
 // rejected by circl itself.
 func verifyMLDSAParams(digest []byte, algorithm string, params mlDSAParams, publicKey string, signature string) error {
-	pubRaw, err := decodeMaterial(publicKey)
+	pubRaw, err := decodeMLDSAMaterial(publicKey, algorithm, "public key", params.publicKeySize)
 	if err != nil {
-		return fmt.Errorf("decode ml-dsa %q public key: %w", algorithm, err)
+		return err
 	}
-	if len(pubRaw) != params.publicKeySize {
-		return fmt.Errorf("ml-dsa %q public key is %d bytes, want %d (packed FIPS 204 public key)", algorithm, len(pubRaw), params.publicKeySize)
-	}
-	sigRaw, err := decodeMaterial(signature)
+	sigRaw, err := decodeMLDSAMaterial(signature, algorithm, "signature", params.signatureSize)
 	if err != nil {
-		return fmt.Errorf("decode ml-dsa %q signature: %w", algorithm, err)
-	}
-	if len(sigRaw) != params.signatureSize {
-		return fmt.Errorf("ml-dsa %q signature is %d bytes, want %d (packed FIPS 204 signature)", algorithm, len(sigRaw), params.signatureSize)
+		return err
 	}
 	if !params.verify(pubRaw, digest, sigRaw) {
 		return fmt.Errorf("ml-dsa %q signature verification failed", algorithm)
@@ -264,49 +462,18 @@ func verifyPQCSignatureCompat(digest []byte, algorithm string, publicKey string,
 // verifyEd25519Signature is the classical Ed25519 verification used by the
 // PQC leg when the bundle explicitly labels the algorithm "ed25519".
 func verifyEd25519Signature(digest []byte, publicKey string, signature string) error {
-	pubRaw, err := decodeMaterial(publicKey)
+	pub, err := decodeEd25519PublicKey(publicKey)
 	if err != nil {
-		return fmt.Errorf("decode pqc public key: %w", err)
+		return err
 	}
-	pub, err := parseEd25519PublicKey(pubRaw)
+	sigRaw, err := decodeEd25519SignatureMaterial(signature)
 	if err != nil {
-		return fmt.Errorf("parse pqc public key: %w", err)
-	}
-	sigRaw, err := decodeMaterial(signature)
-	if err != nil {
-		return fmt.Errorf("decode pqc signature: %w", err)
-	}
-	if len(sigRaw) != ed25519.SignatureSize {
-		return fmt.Errorf("pqc signature length %d != %d", len(sigRaw), ed25519.SignatureSize)
+		return err
 	}
 	if !ed25519.Verify(pub, digest, sigRaw) {
 		return fmt.Errorf("pqc signature verification failed")
 	}
 	return nil
-}
-
-func decodeMaterial(raw string) ([]byte, error) {
-	trimmed := strings.TrimSpace(raw)
-	if trimmed == "" {
-		return nil, fmt.Errorf("empty value")
-	}
-	if strings.Contains(trimmed, "-----BEGIN") {
-		block, _ := pem.Decode([]byte(trimmed))
-		if block == nil {
-			return nil, fmt.Errorf("invalid pem block")
-		}
-		return block.Bytes, nil
-	}
-	if decoded, err := base64.StdEncoding.DecodeString(trimmed); err == nil {
-		return decoded, nil
-	}
-	if decoded, err := base64.RawStdEncoding.DecodeString(trimmed); err == nil {
-		return decoded, nil
-	}
-	if decoded, err := hex.DecodeString(strings.TrimPrefix(trimmed, "0x")); err == nil {
-		return decoded, nil
-	}
-	return nil, fmt.Errorf("value is neither PEM, base64, nor hex")
 }
 
 func parseECDSAP256PublicKey(raw []byte) (*ecdsa.PublicKey, error) {
