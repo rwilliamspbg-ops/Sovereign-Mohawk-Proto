@@ -14,24 +14,31 @@ import (
 	"fmt"
 	"math/big"
 	"strings"
+
+	"github.com/cloudflare/circl/sign/mldsa/mldsa44"
+	"github.com/cloudflare/circl/sign/mldsa/mldsa65"
+	"github.com/cloudflare/circl/sign/mldsa/mldsa87"
 )
 
-// ErrMLDSANotImplemented reports that a bundle requests ML-DSA (or the legacy
-// ML-DSA/Ed25519 compatibility alias) for which this repository has no
-// implementation. It is returned instead of falling through to any other
-// verifier, so an ML-DSA label can never be satisfied by an Ed25519 or other
+// ErrMLDSANotImplemented reports that a bundle requests an ML-DSA label this
+// repository cannot verify: a generic label that names no concrete FIPS 204
+// parameter set ("ml-dsa"/"mldsa"), or the deprecated
+// "mldsa-ed25519-compat" alias. Concrete ml-dsa-44/65/87 signatures are
+// verified for real with github.com/cloudflare/circl and never take this
+// path. The error is returned instead of falling through to any other
+// verifier, so no ML-DSA label can be satisfied by an Ed25519 or other
 // non-ML-DSA signature.
 var ErrMLDSANotImplemented = errors.New("ML-DSA signature verification is not implemented")
 
-// migrationMLDSALabels are the algorithm labels that name ML-DSA or the old
-// "ML-DSA label backed by an Ed25519 compat verifier" alias. All of them are
-// rejected while no ML-DSA implementation exists.
+// migrationMLDSALabels are the algorithm labels that name ML-DSA without a
+// concrete parameter set, plus the deprecated "ML-DSA label backed by an
+// Ed25519 compat verifier" alias. They cannot be verified without guessing a
+// parameter set, and the alias must never be satisfied by an Ed25519
+// signature, so all are rejected with ErrMLDSANotImplemented. The concrete
+// ml-dsa-44/65/87 labels are verified for real and are deliberately absent.
 var migrationMLDSALabels = map[string]struct{}{
 	"ml-dsa":               {},
 	"mldsa":                {},
-	"ml-dsa-44":            {},
-	"ml-dsa-65":            {},
-	"ml-dsa-87":            {},
 	"mldsa-ed25519-compat": {},
 }
 
@@ -132,33 +139,124 @@ func verifyLegacyECDSA(digest []byte, algorithm string, publicKey string, signat
 	return fmt.Errorf("legacy signature verification failed")
 }
 
+// mlDSAParams binds one FIPS 204 parameter set label to circl's audited
+// implementation. Public keys and signatures use the packed FIPS 204
+// encodings emitted by circl's MarshalBinary (see mldsaXX.PublicKeySize and
+// mldsaXX.SignatureSize); digest is the exact signed message.
+type mlDSAParams struct {
+	publicKeySize int
+	signatureSize int
+	verify        func(publicKey, message, signature []byte) bool
+}
+
+type mlDSA44Params struct{}
+
+func (mlDSA44Params) verify(publicKey, message, signature []byte) bool {
+	var pk mldsa44.PublicKey
+	if err := pk.UnmarshalBinary(publicKey); err != nil {
+		return false
+	}
+	return mldsa44.Verify(&pk, message, nil, signature)
+}
+
+type mlDSA65Params struct{}
+
+func (mlDSA65Params) verify(publicKey, message, signature []byte) bool {
+	var pk mldsa65.PublicKey
+	if err := pk.UnmarshalBinary(publicKey); err != nil {
+		return false
+	}
+	return mldsa65.Verify(&pk, message, nil, signature)
+}
+
+type mlDSA87Params struct{}
+
+func (mlDSA87Params) verify(publicKey, message, signature []byte) bool {
+	var pk mldsa87.PublicKey
+	if err := pk.UnmarshalBinary(publicKey); err != nil {
+		return false
+	}
+	return mldsa87.Verify(&pk, message, nil, signature)
+}
+
+// mlDSAParamsByLabel maps each supported ML-DSA label to its parameter set.
+// There is no default and no fallback: an unknown or generic label is
+// rejected by the caller rather than mapped to a neighbouring set.
+var mlDSAParamsByLabel = map[string]mlDSAParams{
+	"ml-dsa-44": {
+		publicKeySize: mldsa44.PublicKeySize,
+		signatureSize: mldsa44.SignatureSize,
+		verify:        mlDSA44Params{}.verify,
+	},
+	"ml-dsa-65": {
+		publicKeySize: mldsa65.PublicKeySize,
+		signatureSize: mldsa65.SignatureSize,
+		verify:        mlDSA65Params{}.verify,
+	},
+	"ml-dsa-87": {
+		publicKeySize: mldsa87.PublicKeySize,
+		signatureSize: mldsa87.SignatureSize,
+		verify:        mlDSA87Params{}.verify,
+	},
+}
+
+// verifyMLDSAParams verifies a packed FIPS 204 ML-DSA signature with the
+// given parameter set. Wrong key sizes, a wrong key, and invalid signatures
+// are all rejected; the length checks produce a clear error before circl's
+// verifier is called, and a structurally valid but incorrect signature is
+// rejected by circl itself.
+func verifyMLDSAParams(digest []byte, algorithm string, params mlDSAParams, publicKey string, signature string) error {
+	pubRaw, err := decodeMaterial(publicKey)
+	if err != nil {
+		return fmt.Errorf("decode ml-dsa %q public key: %w", algorithm, err)
+	}
+	if len(pubRaw) != params.publicKeySize {
+		return fmt.Errorf("ml-dsa %q public key is %d bytes, want %d (packed FIPS 204 public key)", algorithm, len(pubRaw), params.publicKeySize)
+	}
+	sigRaw, err := decodeMaterial(signature)
+	if err != nil {
+		return fmt.Errorf("decode ml-dsa %q signature: %w", algorithm, err)
+	}
+	if len(sigRaw) != params.signatureSize {
+		return fmt.Errorf("ml-dsa %q signature is %d bytes, want %d (packed FIPS 204 signature)", algorithm, len(sigRaw), params.signatureSize)
+	}
+	if !params.verify(pubRaw, digest, sigRaw) {
+		return fmt.Errorf("ml-dsa %q signature verification failed", algorithm)
+	}
+	return nil
+}
+
 // verifyPQCSignatureCompat verifies the PQC leg of a dual-signature migration
 // bundle.
 //
-// SCOPE: this function performs exactly one real verification, Ed25519 under
-// the explicit classical label "ed25519". There is no ML-DSA implementation in
-// this repository -- no key generation, no sign/verify, no NIST test vectors,
-// no audited third-party module -- so every ML-DSA label is rejected with
-// ErrMLDSANotImplemented. An ML-DSA label is never satisfied by the Ed25519
-// check. Previously ml-dsa-44/65/87 (and the mldsa-ed25519-compat alias)
-// fell through to that Ed25519 check, which let a genuine Ed25519 signature
-// pass an ML-DSA-labelled migration gate; that is the defect fixed here.
+// ML-DSA-44/65/87 are verified for real with github.com/cloudflare/circl
+// v1.6.3 (sign/mldsa/mldsa44, mldsa65, mldsa87) against the exact digest and
+// the packed FIPS 204 public key/signature encodings. Ed25519 is the only
+// other implemented algorithm and is accepted exclusively under the explicit
+// classical label "ed25519"; an Ed25519 key/signature never reaches an
+// ML-DSA label. Labels that name ML-DSA without a concrete parameter set
+// ("ml-dsa", "mldsa") and the deprecated "mldsa-ed25519-compat" alias are
+// rejected with ErrMLDSANotImplemented rather than defaulting to a parameter
+// set or to Ed25519.
 //
 // The algorithm is never defaulted: an empty label is an error rather than a
 // silent selection of the ML-DSA path.
 func verifyPQCSignatureCompat(digest []byte, algorithm string, publicKey string, signature string) error {
 	algo := strings.ToLower(strings.TrimSpace(algorithm))
 	if algo == "" {
-		return fmt.Errorf("pqc signature algorithm is required; refusing to default (ML-DSA is not implemented)")
+		return fmt.Errorf("pqc signature algorithm is required; refusing to default")
 	}
 	if algo == "ed25519" {
-		// The only real verifier wired into this function: Ed25519 under the
-		// explicit classical label. It is not a PQC implementation and is not
-		// reachable under any ML-DSA label.
+		// The only classical verifier wired into this function: Ed25519 under
+		// the explicit classical label. It is not a PQC implementation and is
+		// not reachable under any ML-DSA label.
 		return verifyEd25519Signature(digest, publicKey, signature)
 	}
+	if params, ok := mlDSAParamsByLabel[algo]; ok {
+		return verifyMLDSAParams(digest, algo, params, publicKey, signature)
+	}
 	if _, unsupported := migrationMLDSALabels[algo]; unsupported {
-		return fmt.Errorf("%w for algorithm %q: this repository has no ML-DSA implementation, key format, or test vectors, and will not accept an Ed25519 signature under an ML-DSA label", ErrMLDSANotImplemented, algorithm)
+		return fmt.Errorf("%w for algorithm %q: no concrete ML-DSA parameter set or deprecated Ed25519-compat alias is available; name ml-dsa-44/65/87 explicitly, and never accept an Ed25519 signature under an ML-DSA label", ErrMLDSANotImplemented, algorithm)
 	}
 	return fmt.Errorf("unsupported pqc signature algorithm %q", algorithm)
 }
