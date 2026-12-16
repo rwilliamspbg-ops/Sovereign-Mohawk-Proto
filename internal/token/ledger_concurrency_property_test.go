@@ -26,9 +26,12 @@ import (
 //     initial minus burned units, tx count equals accepted operations;
 //   - durability: sequential Restore/commit interleavings leave on-disk state
 //     identical to a fresh reload, with the audit log equal to the tx chain.
-//     Concurrent Restore with commits is not covered: ledger.go's Restore is
-//     not safe alongside commits (data race between installStateLocked and
-//     amountToUnits), which needs a production fix and remains a residual gap.
+//     Concurrent Restore with commits is covered by
+//     TestRestoreConcurrentWithCommits and TestRestoreConcurrentIdempotentRetries
+//     (internal/token/ledger_restore_concurrency_race_test.go): Restore and commits
+//     are serialized under the write lock, so the installStateLocked/amountToUnits
+//     data race is fixed and consistent and inconsistent restores are exercised
+//     concurrently.
 //
 // A sequential stress with periodic reloads complements the concurrency tests:
 // it runs over a thousand keyed operations and checks the same invariants plus
@@ -402,12 +405,12 @@ func TestConcurrentSameNonceDifferentKeysSingleWinner(t *testing.T) {
 // chain. Failed restores must leave balances, supply, tx count, audit head,
 // idempotency index, nonce high-water marks and both files untouched.
 //
-// Concurrent Restore is deliberately not exercised here: ledger.go's Restore is
-// not safe to run concurrently with commits (the race detector reports a data
-// race between Ledger.installStateLocked and Ledger.amountToUnits), so that
-// combination needs a production fix before it can be tested. Concurrent
-// commits alone are covered by TestConcurrentKeyedOpsMaintainInvariants and
-// the duplicate/same-nonce tests.
+// Concurrent Restore with commits is covered separately by
+// TestRestoreConcurrentWithCommits and TestRestoreConcurrentIdempotentRetries
+// (internal/token/ledger_restore_concurrency_race_test.go), where Restore and
+// commits are serialized under the write lock. Concurrent commits alone are
+// covered by TestConcurrentKeyedOpsMaintainInvariants and the
+// duplicate/same-nonce tests.
 func TestSequentialRestoreCommitInterleavingsKeepAtomicity(t *testing.T) {
 	dir := t.TempDir()
 	statePath := filepath.Join(dir, "state.json")
