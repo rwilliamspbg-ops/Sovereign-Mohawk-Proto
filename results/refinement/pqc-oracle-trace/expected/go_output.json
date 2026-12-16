@@ -31,11 +31,22 @@
       "pqc_public_key_hex": "3b6a27bcceb6a42d62a3a8d02a6f0d73653215771de243a63ac048a18b59da29",
       "pqc_signature_hex": "",
       "amount_units": 1000000
+    },
+    {
+      "name": "ml_dsa_label_rejected",
+      "accepted": false,
+      "error": "ML-DSA signature verification is not implemented for algorithm \"ml-dsa-65\": this repository has no ML-DSA implementation, key format, or test vectors, and will not accept an Ed25519 signature under an ML-DSA label",
+      "digest_hex": "db7f623751c5c6fa956e62531f743297ddde4f75e40b121081625e1d6fe3afab",
+      "bundle_complete": true,
+      "bundle_enabled": true,
+      "pqc_public_key_hex": "3b6a27bcceb6a42d62a3a8d02a6f0d73653215771de243a63ac048a18b59da29",
+      "pqc_signature_hex": "7e1a8dc0aa64642f1428f258df8686ad8a528a6b5daa9452e9787ca729ed371d336fb0e3b4bc18e102717f3dd58852f2d58f7f9ba6f77e1965a1e0c243637c01",
+      "amount_units": 1000000
     }
   ],
   "pqc_compat": {
     "actual_algorithm": "ed25519",
-    "algorithm_label": "ml-dsa-65",
-    "note": "internal/token verifyPQCSignatureCompat accepts ed25519 keys/sigs under the ml-dsa labels; this is a compat path, not ML-DSA"
+    "algorithm_label": "ed25519",
+    "note": "no ML-DSA implementation exists: ml-dsa, ml-dsa-44/65/87, mldsa and mldsa-ed25519-compat labels are rejected with ErrMLDSANotImplemented; Ed25519 is accepted only under the explicit classical label"
   }
 }
