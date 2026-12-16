@@ -1,6 +1,7 @@
 package internal
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"sort"
@@ -14,9 +15,19 @@ import (
 // @ requires len(updates) > 2*f+2
 // @ requires f >= 0
 // @ requires forall i int :: 0 <= i && i < len(updates) ==> len(updates[i]) == len(updates[0])
+// @ requires forall i int :: 0 <= i && i < len(updates) ==> forall j int :: 0 <= j && j < len(updates[i]) ==> !isNaN(updates[i][j]) && !isInf(updates[i][j])
+// @ requires forall i j int :: 0 <= i && i < len(updates) && 0 <= j && j < len(updates) ==> isFinite(squaredL2(updates[i], updates[j]))
 // @ ensures err == nil ==> 0 < len(selected)
 // @ ensures err == nil ==> len(selected) <= len(updates)
 // @ ensures err == nil ==> forall k int :: 0 <= k && k < len(selected) ==> 0 <= selected[k] && selected[k] < len(updates)
+//
+// Non-finite inputs are rejected, not scored: a NaN component propagates into
+// every pairwise distance and an Inf component dominates all of them, so either
+// way the ranking would be decided by IEEE sentinels instead of by the updates.
+// A finite pair whose squared distance overflows float64 is likewise rejected
+// rather than capped at MaxFloat64, which would fabricate a finite score for an
+// infinite distance, as is a candidate whose score sum overflows. See the
+// errNonFiniteGradient / errDistanceOverflow / errScoreOverflow sentinels.
 func MultiKrumSelect(updates [][]float64, f int, m int) ([]int, []float64, error) {
 	n := len(updates)
 	if n == 0 {
@@ -53,10 +64,27 @@ func MultiKrumSelect(updates [][]float64, f int, m int) ([]int, []float64, error
 
 	// Build a full pairwise distance matrix once, then reuse for per-row Krum scores.
 	// Optimized to flat 1D array of size n*n to require exactly 1 allocation instead of n+1.
+	//
+	// Validation happens before any distance or score exists: non-finite
+	// components are rejected outright (errNonFiniteGradient) and a finite pair
+	// whose squared distance overflows float64 is rejected (errDistanceOverflow)
+	// instead of being capped at MaxFloat64. Both failures leave the selector
+	// with no ranking to report, so callers see an error rather than a selection
+	// produced by sentinels.
+	if err := validateFiniteGradients(updates); err != nil {
+		return nil, nil, err
+	}
 	distMatrix := make([]float64, n*n)
 	for i := 0; i < n; i++ {
 		for j := i + 1; j < n; j++ {
 			d := squaredL2(updates[i], updates[j])
+			if math.IsNaN(d) || math.IsInf(d, 0) {
+				// NaN is unreachable after validateFiniteGradients, but the
+				// check is kept so a future change to squaredL2 cannot silently
+				// reintroduce a capped or NaN distance.
+				return nil, nil, fmt.Errorf("%w: squared distance between gradients %d and %d is not finite (an intermediate difference or squared term overflows float64); refusing to score instead of capping to MaxFloat64",
+					errDistanceOverflow, i, j)
+			}
 			distMatrix[i*n+j] = d
 			distMatrix[j*n+i] = d
 		}
@@ -78,6 +106,14 @@ func MultiKrumSelect(updates [][]float64, f int, m int) ([]int, []float64, error
 		sum := 0.0
 		for k := 0; k < neighbors; k++ {
 			sum += rowBuf[k]
+		}
+		if math.IsNaN(sum) || math.IsInf(sum, 0) {
+			// Individual distances are finite (checked above), so a non-finite
+			// score means the sum of the k nearest overflowed float64. Ranking
+			// on an Inf score would let IEEE sentinels decide the winner, so
+			// refuse instead of returning an unusable ranking.
+			return nil, nil, fmt.Errorf("%w: candidate %d has a non-finite Krum score (the sum of its %d nearest squared distances overflows float64); refusing to rank instead of reporting an Inf score",
+				errScoreOverflow, i, neighbors)
 		}
 		scores[i] = sum
 	}
@@ -122,6 +158,15 @@ func MultiKrumAggregate(updates [][]float64, f int, m int) ([]float64, []int, []
 	return mean, selected, scores, nil
 }
 
+// squaredL2 returns the squared Euclidean distance between a and b.
+//
+// It performs no validation and no saturation. A non-finite component yields
+// NaN/Inf, and a finite pair whose squared terms overflow float64 yields +Inf
+// (IEEE-754). Callers must reject those cases before ranking: MultiKrumSelect
+// validates every gradient and every pairwise distance and returns an error
+// instead of capping. The previous implementation clamped non-finite sums to
+// math.MaxFloat64, which fabricated a finite score for an infinite distance
+// (finding F2); the clamp is gone so the raw IEEE value is observable.
 func squaredL2(a []float64, b []float64) float64 {
 	sum := 0.0
 	i := 0
@@ -136,10 +181,43 @@ func squaredL2(a []float64, b []float64) float64 {
 		d := a[i] - b[i]
 		sum += d * d
 	}
-	if math.IsNaN(sum) || math.IsInf(sum, 0) {
-		return math.MaxFloat64
-	}
 	return sum
+}
+
+// errNonFiniteGradient reports a NaN or +/-Inf component in an input gradient.
+// It is wrapped with the offending index and component in MultiKrumSelect.
+var errNonFiniteGradient = errors.New("multi-krum: non-finite gradient component")
+
+// errDistanceOverflow reports a finite gradient pair whose squared L2 distance
+// is not representable as a float64. It is wrapped with the pair indices.
+var errDistanceOverflow = errors.New("multi-krum: pairwise squared distance overflow")
+
+// errScoreOverflow reports a candidate whose Krum score (a sum of finite squared
+// distances) is not representable as a float64. It is wrapped with the index.
+var errScoreOverflow = errors.New("multi-krum: Krum score overflow")
+
+// validateFiniteGradients rejects any NaN or +/-Inf component before scoring.
+// Non-finite components have no meaningful Krum score: NaN propagates into every
+// pairwise distance and Inf dominates all of them, so either way the ranking
+// would be decided by IEEE sentinels rather than by the updates. Rejecting up
+// front keeps the selection inside the finite domain the Lean spec's FloatOrderLaws
+// side conditions assume and avoids a silent cap that would fabricate scores.
+func validateFiniteGradients(updates [][]float64) error {
+	for i, g := range updates {
+		for j, v := range g {
+			if math.IsNaN(v) || math.IsInf(v, 0) {
+				kind := "NaN"
+				switch {
+				case math.IsInf(v, 1):
+					kind = "+Inf"
+				case math.IsInf(v, -1):
+					kind = "-Inf"
+				}
+				return fmt.Errorf("%w: gradient %d component %d is %s; refusing to score non-finite updates", errNonFiniteGradient, i, j, kind)
+			}
+		}
+	}
+	return nil
 }
 
 func accumulateFloat64Unrolled(dst []float64, src []float64) {

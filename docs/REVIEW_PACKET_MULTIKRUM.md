@@ -62,7 +62,12 @@ def neighborScore (gradients : List FloatArray) (idx k : Nat) : Float :=
 
 Note the fold direction: `dists` is built in **descending** index order
 (`:: acc`), then sorted ascending; the final score fold is over the sorted
-list in ascending distance order. There is no NaN/Inf guard.
+list in ascending distance order. There is no NaN/Inf guard. Go's deployed path
+is stricter: `MultiKrumSelect` rejects non-finite components and overflowing
+distances/sums before ranking (rejection-behaviour section in §2), so the two
+sides agree on the finite domain and differ on accepted inputs by design — the
+Lean spec is the unguarded reference, not a claim that the deployed selector
+accepts non-finite gradients.
 
 ### `multiKrumSelectImpl` — [`System.lean:104`](../proofs/Specification/System.lean#L104)
 
@@ -119,7 +124,7 @@ index order. Selection returns indices, matching Go's `selected []int`.
 
 Source: [`internal/multikrum.go`](../internal/multikrum.go).
 
-### `MultiKrumSelect` — [`multikrum.go:20`](../internal/multikrum.go#L20)
+### `MultiKrumSelect` — [`multikrum.go:31`](../internal/multikrum.go#L31)
 
 ```go
 func MultiKrumSelect(updates [][]float64, f int, m int) ([]int, []float64, error) {
@@ -179,7 +184,7 @@ func MultiKrumSelect(updates [][]float64, f int, m int) ([]int, []float64, error
 }
 ```
 
-### `MultiKrumAggregate` — [`multikrum.go:103`](../internal/multikrum.go#L103)
+### `MultiKrumAggregate` — [`multikrum.go:144`](../internal/multikrum.go#L144)
 
 ```go
 func MultiKrumAggregate(updates [][]float64, f int, m int) ([]float64, []int, []float64, error) {
@@ -194,7 +199,7 @@ func MultiKrumAggregate(updates [][]float64, f int, m int) ([]float64, []int, []
 }
 ```
 
-### `squaredL2` — [`multikrum.go:120`](../internal/multikrum.go#L120)
+### `squaredL2` — [`multikrum.go:170`](../internal/multikrum.go#L170)
 
 ```go
 func squaredL2(a []float64, b []float64) float64 {
@@ -205,20 +210,46 @@ func squaredL2(a []float64, b []float64) float64 {
 		d1 := a[i+1] - b[i+1]
 		d2 := a[i+2] - b[i+2]
 		d3 := a[i+3] - b[i+3]
-		sum += d0*d0 + d1*d1 + d2*d2 + d3*d3      // line 128: 4-way grouping
+		sum += d0*d0 + d1*d1 + d2*d2 + d3*d3      // 4-way grouping
 	}
 	for ; i < len(a); i++ {
 		d := a[i] - b[i]
 		sum += d * d
 	}
-	if math.IsNaN(sum) || math.IsInf(sum, 0) {    // lines 134-136
-		return math.MaxFloat64
-	}
 	return sum
 }
 ```
 
-### `accumulateFloat64Unrolled` — [`multikrum.go:140`](../internal/multikrum.go#L140)
+There is **no saturation and no validation** any more: an overflowing sum
+returns `+Inf` and a NaN input propagates NaN, so the raw IEEE value is
+observable. `MultiKrumSelect` rejects those cases before ranking (see below).
+The previous implementation capped non-finite sums at `math.MaxFloat64`; that
+clamp was finding F2 and has been removed.
+
+### Rejection behaviour (added 2026-12-15)
+
+`MultiKrumSelect` validates before it builds any distance matrix or score:
+
+- `validateFiniteGradients` rejects any NaN/±Inf component with
+  `errNonFiniteGradient`; the message names `gradient i component j is
+  <NaN|+Inf|-Inf>`, so no score is ever computed from an IEEE sentinel.
+- Every pairwise distance is checked: a non-finite squared distance returns
+  `errDistanceOverflow` naming the pair. This also covers finite gradients
+  whose *intermediate difference* overflows (e.g. `MaxFloat64 - (-MaxFloat64)`).
+- Each score sum is checked: a batch whose k-nearest sum overflows returns
+  `errScoreOverflow` naming the candidate.
+
+All three are fail-closed: on rejection `MultiKrumSelect`/`MultiKrumAggregate`
+return nil results and a non-nil error, never a selection built on
+`MaxFloat64`/Inf. This is stricter than the Lean spec, which has no guard and
+propagates IEEE values ("There is no NaN/Inf guard" above); the Go↔Lean
+correspondence is therefore scoped to finite, non-overflowing inputs — exactly
+the domain the `FloatOrderLaws` non-NaN side conditions assume. The old
+clamping behaviour was a spec deviation (finding F2) and is gone; the old
+"NaN batch still selects a finite candidate" behaviour was finding F3 and is
+gone too.
+
+### `accumulateFloat64Unrolled` — [`multikrum.go:223`](../internal/multikrum.go#L223)
 
 ```go
 func accumulateFloat64Unrolled(dst []float64, src []float64) {
@@ -230,6 +261,11 @@ func accumulateFloat64Unrolled(dst []float64, src []float64) {
 	for ; i < len(dst); i++ { dst[i] += src[i] }
 }
 ```
+
+The listing above is condensed: the pre-ranking validation, the per-distance
+overflow check and the per-score overflow check are elided here and specified
+in the rejection-behaviour section above. Inline line references in the listing
+are from the original layout and have moved with the additions.
 
 Signatures worth flagging for reviewers: `MultiKrumSelect` returns **three**
 values `(indices, scores, err)` and `MultiKrumAggregate` returns **four**
@@ -305,12 +341,16 @@ explicitly does **not** claim a Float↔Real bridge: the conditional
 [`:1066`](../proofs/Refinement/MultiKrum.lean#L1066) is scoped to the
 finite testbed `[0,1,2,3]` at `k = 2`.
 
-**The non-NaN side conditions are load-bearing, not cosmetic.** Empirical
-finding F3 below is a concrete divergence: with one NaN gradient component the
-Go path guards it to `MaxFloat64` and still selects a finite candidate, while
-the spec transcription propagates `NaN` into every score and selects a
-different index. Any theorem that dropped the `¬ isNaN` hypotheses would be
-asserting a total order the runtime does not have.
+**The non-NaN side conditions are load-bearing, not cosmetic.** The Go path
+now enforces the same scope at runtime: `MultiKrumSelect` rejects any batch
+containing a NaN/±Inf component (`errNonFiniteGradient`) rather than scoring
+it, so the old F3 artefact — a capped `MaxFloat64` distance letting a finite
+candidate win while the spec propagated `NaN` and selected a different index —
+cannot occur. The spec transcription still propagates `NaN`, which is recorded
+as a precondition gap (Go is strictly stricter), not as a ranking disagreement
+on a domain both accept. Any theorem that dropped the `¬ isNaN` hypotheses
+would be asserting a total order the runtime does not have; the Lean theorems
+remain scoped to finite inputs, and Go now refuses to rank outside that scope.
 
 ---
 
@@ -356,28 +396,46 @@ proofs.
 
 **Differential harness** —
 [`internal/multikrum_lean_differential_test.go`](../internal/multikrum_lean_differential_test.go):
-- `specSqDist` (`:42`), `specNeighborScore` (`:52`),
-  `specMultiKrumSelectMany` (`:84`) are independent Go transcriptions of the
-  Lean definitions.
-- `TestMultiKrumSelect_DifferentialAgainstLeanSpec`
-  ([`:139`](../internal/multikrum_lean_differential_test.go#L139)) and
-  `TestMultiKrumSelect_DifferentialTieHeavy`
-  ([`:189`](../internal/multikrum_lean_differential_test.go#L189)) run
-  `*diffIterations` = 2000 random configurations each (seed `20261118`,
-  overridable with `-multikrum-diff-iterations` / `-multikrum-diff-seed`),
-  using an integer grid so all distances are exactly representable. The
-  tie-heavy variant uses dimension 1 and coordinates `{-1,0,1}`.
-- WS6 additions:
-  `TestMultiKrumDifferential_EdgeRepresentableCasesAgree`
-  ([`:279`](../internal/multikrum_lean_differential_test.go#L279)) covers ties,
+- `specSqDist`, `specNeighborScore` and `specMultiKrumSelectMany` are
+  independent Go transcriptions of the Lean definitions (`sqDist`,
+  `neighborScore`, `multiKrumSelectManyImpl` in `System.lean`); plus
+  `specScores` for per-candidate scores and `exactKrumScores` (exact rational
+  arithmetic via `math/big`) for the tie analysis.
+- `TestMultiKrumSelect_DifferentialAgainstLeanSpec` and
+  `TestMultiKrumSelect_DifferentialTieHeavy` run `*diffIterations` = 2000
+  random configurations each (seed `20261118`, overridable with
+  `-multikrum-diff-iterations` / `-multikrum-diff-seed`), using an integer grid
+  so all distances are exactly representable. The tie-heavy variant uses
+  dimension 1 and coordinates `{-1,0,1}`. Both are finite-only by construction;
+  non-finite inputs are rejected by Go and are covered separately.
+- `TestMultiKrumDifferential_EdgeRepresentableCasesAgree` covers ties,
   duplicates, near-equal *exactly representable* scores, float32-boundary
   values read as doubles, and float64 underflow/large-finite values — all
   require exact agreement of selection **and** score.
-  `TestMultiKrumDifferential_NonGridCharacterization`
-  ([`:425`](../internal/multikrum_lean_differential_test.go#L425)) runs 2000
-  non-exact binary64 vectors of dimension 5–8 and reports divergence counts.
-  `KnownSummationOrderFlip` (`:352`), `KnownOverflowGuard` (`:382`) and
-  `KnownNaNDivergence` (`:402`) pin findings F1–F3 below.
+- `TestMultiKrumDifferential_NonGridCharacterization` runs 2000 non-exact
+  binary64 vectors of dimension 5–8 and reports divergence counts without
+  asserting either count (review evidence, not a contract).
+- `TestMultiKrumDifferential_F1SummationOrderTieOnly` replaces the old
+  `KnownSummationOrderFlip` witness: it proves with exact rationals that the
+  F1 pair is an exact tie, bounds both implementations to a few ULPs of the
+  exact score, and shows the differing selection is tie-break noise.
+  `TestMultiKrumDifferential_F1ExactScoreDifferenceAgrees` is its control:
+  when the exact scores genuinely differ, both sides select the strict winner.
+- `TestMultiKrumDifferential_F2NoClampRawIEEE` replaces
+  `KnownOverflowGuard`: `squaredL2` now returns the raw `+Inf` (matching
+  `specSqDist`), and the selector rejects the overflowing pair/candidate with
+  `errDistanceOverflow`/`errScoreOverflow` instead of ranking on a cap.
+- `TestMultiKrumDifferential_F3NonFiniteRejected` replaces
+  `KnownNaNDivergence`: Go rejects the NaN batch (`errNonFiniteGradient`, no
+  partial results) while the spec still propagates NaN — a documented
+  precondition gap, not a ranking disagreement.
+- `internal/multikrum_nonfinite_test.go` holds the rejection/negative-control
+  tables: `TestMultiKrumSelect_NonFiniteGradientRejected` (NaN/±Inf in every
+  position, including a candidate that is never selected, with no partial
+  results), `TestMultiKrumSelect_OverflowRejected` (pairwise-distance and
+  score-sum overflow), `TestSquaredL2_DoesNotClamp`,
+  `TestMultiKrumAggregate_RejectsNonFiniteAndOverflow`, and the positive
+  boundary test `TestMultiKrumSelect_LargeButFiniteStillWorks`.
 
 All are ordinary Go tests: no new workflow, no required CI gate. The harness
 is non-required in CI by construction.
@@ -387,9 +445,10 @@ is non-required in CI by construction.
 ## 7. Findings — divergences, documented not papered over
 
 All numbers below are verbatim output of
-`CGO_ENABLED=0 go test ./internal -run 'TestMultiKrum.*Differential' -v -count=1`.
+`CGO_ENABLED=0 go test ./internal -run 'TestMultiKrum.*Differential' -v -count=1`
+(run after 2026-12-15; the F1–F3 witnesses were replaced as described below).
 
-### F1 — Accumulation order flips a near-tie winner (selection divergence)
+### F1 — Accumulation order reorders an EXACT TIE only (score-level FP difference, not a semantic divergence)
 
 `dimension = 8`, `n = 4`, `f = 0` → `neighbors = 2`, `m = 1`:
 
@@ -400,71 +459,99 @@ updates[2] = [1000]*8
 updates[3] = [2000]*8
 ```
 
-`updates[0]` and `updates[1]` have the same exact norm, so their exact
-distances to the far vectors are identical. Observed:
+`updates[0]` and `updates[1]` are permutations of each other, so their exact
+squared distances to the far vectors are identical. Exact rational arithmetic
+(`math/big`, `exactKrumScores`) confirms the premise:
 
 ```
-F1 KNOWN DIVERGENCE (summation order): Go selected [1] with scores
-  [7991207.2800000003 7991207.2799999993]; spec selected [0] with scores
-  [7991207.2799999993 7991207.2800000003]
-F1 distance-level cause: squaredL2(base,far)=7991204.04
-  specSqDist(base,far)=7991204.0399999991;
-  squaredL2(perm,far)=7991204.0399999991 specSqDist(perm,far)=7991204.04
+exact scores of 0 and 1 are equal (162080939280643139587031323544096037929/20282409603651670423947251286016)
+```
+
+Observed (current behaviour):
+
+```
+F1 (tie only): exact scores of 0 and 1 are equal (...); Go selected [1] with scores
+  [7.99120728e+06 7.991207279999999e+06], spec selected [0] with scores
+  [7.991207279999999e+06 7.99120728e+06]; ULP gap Go-vs-spec = 1
+F1: selections differ ([1] vs [0]) on the EXACT tie; each side chose its own
+  lower float64 score. This is summation-order noise on a tie, not a semantic
+  divergence.
 ```
 
 Cause: `squaredL2`'s four-way group
-(`multikrum.go:128`, `((d0²+d1²)+d2²)+d3²` per group, groups added to `sum`)
-associates differently from `sqDist`'s sequential fold
-(`System.lean:41`). This is a **finite-input, non-NaN** divergence: the two
-implementations return different selected indices on a valid input. The
-non-grid characterization recorded `scoreDivergences=460` out of 2000 trials
-(`selectionDivergences=0` there; the constructed F1 input is the deliberate
-selection-flip witness).
+(`multikrum.go:128` originally, now in the unrolled loop, `((d0²+d1²)+d2²)+d3²`
+per group, groups added to `sum`) associates differently from `sqDist`'s
+sequential fold (`System.lean:41`). Because the exact scores are equal, the
+flipped index is a tie broken by rounding, not a disagreement about which
+candidate is better. `TestMultiKrumDifferential_F1SummationOrderTieOnly` proves
+the tie, bounds both sides to ≤ 4 ULPs of the exact score, and checks that
+whichever candidate each side picks is an exact minimizer and its own lower
+float64 score.
 
-### F2 — NaN/Inf guard is a spec deviation (score/distance divergence)
+**Control** (`TestMultiKrumDifferential_F1ExactScoreDifferenceAgrees`): moving
+one component of `updates[1]` from `0.1` to `0.099` makes the exact scores
+genuinely differ (0 = 648323757268687037132832061361164308223/81129638414606681695789005144064
+vs 1 = 648323919511819064465142121955277065983/81129638414606681695789005144064),
+and both implementations then select index 0. So the F1 flip is confined to
+exact ties; the harness does detect a real selection difference when one exists.
+
+The non-grid characterization still records `scoreDivergences=460` out of 2000
+trials with `selectionDivergences=0` — consistent with score-level ULP noise
+and no selection divergence on inputs with distinct exact scores.
+
+### F2 — RESOLVED BY REJECTION (was: silent `MaxFloat64` cap)
+
+`squaredL2` no longer clamps: it returns the raw IEEE value, so the distance
+level now agrees with the spec's `sqDist` (`+Inf` on overflow). `MultiKrumSelect`
+rejects the overflowing input instead of ranking on a fabricated finite score:
 
 ```
-F2 KNOWN DIVERGENCE (overflow guard): squaredL2=1.7976931348623157e+308
-  (MaxFloat64=true), specSqDist=+Inf (IsInf=true)
+F2: squaredL2=+Inf (MaxFloat64=false), specSqDist=+Inf (IsInf=true)
 ```
 
-`squaredL2` clamps at `multikrum.go:134-136`; `sqDist` has no guard. At
-`a = [1e200, 1e200]` the squared distance overflows to `+Inf` in the spec but
-becomes `MaxFloat64` in Go. With `neighbors ≥ 2` the summed scores coincide at
-`+Inf`, so this specific case is a distance-level divergence; its selection
-consequence appears via F3.
+Two rejection paths are pinned:
 
-### F3 — NaN handling changes the winner (selection divergence)
+- pairwise distance not finite (finite gradients whose intermediate difference
+  or squared term overflows, e.g. `1.5e154` vs `-1.5e154`):
+  `errDistanceOverflow`, naming the pair;
+- score-sum overflow with all pairwise distances finite (`{0}, {1e154},
+  {1.1e154}, {1.2e154}`, `f=0`, `m=2`): every distance is ≤ 1.44e308 but
+  candidate 0's two-nearest sum is `2.21e308`, so `errScoreOverflow` names the
+  candidate.
+
+The spec still propagates `+Inf` (it has no guard); that is the documented
+spec-side behaviour, not a Go ranking disagreement. The large-but-finite control
+(`{0}, {1e150}, {1.1e150}, {1.2e150}`) still scores and selects normally, so
+the boundary is overflow, not magnitude.
+
+### F3 — RESOLVED BY REJECTION (was: NaN batch still selects a finite candidate)
 
 `n = 5`, `f = 1` → `neighbors = 2`, `updates = [{0,0},{1,1},{2,2},{3,3},{NaN,0}]`:
 
 ```
-F3 KNOWN DIVERGENCE (NaN): Go selected [1] with scores [10 4 4 10 +Inf];
-  spec selected [0] with scores [NaN NaN NaN NaN NaN]
+F3: Go rejects (multi-krum: non-finite gradient component: gradient 4 component 0 is NaN; refusing to score non-finite updates);
+  spec transcription selects [0] with scores [NaN NaN NaN NaN NaN] (NaN propagates)
 ```
 
-Go's guard turns the NaN distance into `MaxFloat64`, so a finite candidate
-wins and `sort.Slice`'s explicit index tie-break still applies. The spec has
-no guard: the NaN propagates to every score, `sort.SliceStable` keeps the
-original index order, and index 0 is selected. This is the empirical reason
-the `¬ isNaN` side conditions on `FloatOrderLaws` are load-bearing and why the
-`NoNaNList` hypothesis appears at
-[`Refinement/MultiKrum.lean:180`](../proofs/Refinement/MultiKrum.lean#L180).
-
-A second observation (not pinned as a separate test): with two NaN candidates,
-`updates = [{0,0},{NaN,0},{NaN,1},{1,1},{2,2}]`, `f = 1`, `m = 3`, Go selected
-`[3 0 4]` while the spec selected `[0 1 2]`. Go's `sort.Slice` is unstable and
-its comparator returns `false` for NaN scores, so no stable ordering is
-guaranteed there; the spec's `sort.SliceStable` preserves index order.
+Go now returns `errNonFiniteGradient` and nil results before any distance or
+score is computed, so the old artefact (a capped `MaxFloat64` distance letting
+a finite candidate win) cannot occur. The spec transcription has no guard and
+still propagates `NaN`; that is a precondition gap between the strict Go
+contract and the unguarded spec, not a ranking disagreement on a domain both
+accept. The non-NaN side conditions of `FloatOrderLaws` remain load-bearing and
+are now enforced by Go at exactly the scope the Lean theorems assume. The old
+second observation (two NaN candidates, unstable `sort.Slice` ordering) no longer
+applies: such a batch is rejected wholesale.
 
 ### Resolution summary
 
 | Question | Verdict |
 | --- | --- |
 | float32 vs Float(double) | Not applicable: Lean `Float` and Go `float64` are both binary64; no float32 path. Verified by the float32-boundary test. |
-| Summation order | **Divergent** (F1), 1 ULP at `dim ≥ 5`; can flip the selected index. |
-| Sort stability / tie-break | Agree on finite non-NaN inputs (Go's explicit index tie-break = spec's stable insertion sort); **diverge under NaN** (F3). |
-| NaN/Inf guard | **Divergent** (F2/F3): Go clamps, spec propagates. |
+| Summation order | **Benign on exact ties** (F1): 1 ULP at `dim ≥ 5`, and it only reorders an exact tie. No selection divergence on inputs with distinct exact scores (control; non-grid `selectionDivergences=0/2000`). |
+| Sort stability / tie-break | Agree on finite inputs (Go's explicit index tie-break = spec's stable insertion sort). NaN no longer reaches ranking: Go rejects, so the old NaN divergence is gone. |
+| NaN/Inf guard | **Accepted-input divergence by design**: Go rejects (`errNonFiniteGradient`), spec propagates. Not a ranking disagreement on the shared finite domain; documented as a stricter Go precondition. |
+| Overflow guard | **Accepted-input divergence by design**: Go rejects (`errDistanceOverflow`/`errScoreOverflow`), spec propagates `+Inf`. The old silent `MaxFloat64` cap is gone. |
 
 Open review questions are drafted in
 [`docs/REVIEW_QUESTIONS_MULTIKRUM.md`](REVIEW_QUESTIONS_MULTIKRUM.md) (draft
