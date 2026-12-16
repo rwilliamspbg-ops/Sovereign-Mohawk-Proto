@@ -1,6 +1,7 @@
 package token
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"math/big"
@@ -146,15 +147,16 @@ type sequenceFixture struct {
 // ledger rejects; the fuzz target should not fail on a malformed script, it
 // should simply exercise fewer valid operations.
 //
-// Self-transfers (transfer A A amount) are skipped on purpose. The current
-// ledger computes the decremented source balance and the incremented
-// destination balance and then writes both, so when the two accounts are the
-// same the second write wins and the balance grows by the amount while
-// totalSupply is unchanged (100 -> 105 units, supply 100): money creation.
-// That is a regression from the checked-arithmetic rewrite and a separate
-// ledger.go defect, so it is tracked outside this property suite rather than
-// asserted here. Remove this skip once the ledger rejects self-transfers or
-// applies them atomically; the grammar then covers the path like any other.
+// Self-transfers (transfer A A amount) are part of the grammar and are
+// asserted rejected by the ledger with errSelfTransfer before any state is
+// touched, so they cannot create value: the harness requires errSelfTransfer
+// whenever the amount itself is valid (an invalid amount is rejected earlier
+// by amount validation) and that balances, total supply and the transaction
+// count are unchanged. Distinct-account transfers stay positive coverage: an
+// accepted transfer moves exactly its units between the two accounts while
+// totalSupply stays flat. The old skip existed only because the ledger used to
+// mis-account self-transfers (balance grows while supply stays flat) as a
+// separate ledger.go regression; PR #566 rejects them instead.
 func parseSequenceScript(script string) []sequenceOp {
 	normalized := strings.ReplaceAll(script, "\n", ";")
 	var ops []sequenceOp
@@ -174,11 +176,9 @@ func parseSequenceScript(script string) []sequenceOp {
 				continue
 			}
 			op.from, op.to = fields[1], fields[2]
-			if op.kind == seqTransfer && op.from == op.to {
-				// Known ledger.go defect: see the note above on why
-				// self-transfers are excluded from this suite.
-				continue
-			}
+			// Self-transfers are kept on purpose: PR #566 rejects them with
+			// errSelfTransfer before mutating state, and applySequenceOp asserts
+			// that rejection plus the absence of money creation.
 			op.amount = parseSequenceAmount(fields[3])
 		case seqBurn:
 			if len(fields) < 3 {
@@ -228,8 +228,15 @@ func generateSequenceScript(rng *rand.Rand, n int) string {
 			fmt.Fprintf(&b, "mint %s %s %s",
 				sequenceAccounts[rng.Intn(len(sequenceAccounts))], sequenceAccounts[rng.Intn(len(sequenceAccounts))], sequenceAmounts[rng.Intn(len(sequenceAmounts))])
 		case 1:
-			fmt.Fprintf(&b, "transfer %s %s %s",
-				sequenceAccounts[rng.Intn(len(sequenceAccounts))], sequenceAccounts[rng.Intn(len(sequenceAccounts))], sequenceAmounts[rng.Intn(len(sequenceAmounts))])
+			from := sequenceAccounts[rng.Intn(len(sequenceAccounts))]
+			to := sequenceAccounts[rng.Intn(len(sequenceAccounts))]
+			// PR #566 rejects self-transfers with errSelfTransfer; keep
+			// generating them so the rejection path (and its no-money-creation
+			// guarantee) stays covered instead of being skipped.
+			if rng.Intn(5) == 0 {
+				to = from
+			}
+			fmt.Fprintf(&b, "transfer %s %s %s", from, to, sequenceAmounts[rng.Intn(len(sequenceAmounts))])
 		case 2:
 			fmt.Fprintf(&b, "burn %s %s",
 				sequenceAccounts[rng.Intn(len(sequenceAccounts))], sequenceAmounts[rng.Intn(len(sequenceAmounts))])
@@ -414,6 +421,20 @@ func applySequenceOp(t *testing.T, l *Ledger, op sequenceOp, step int) bool {
 		t.Fatalf("%s: unknown operation kind %q", ctx, op.kind)
 	}
 	if err != nil {
+		if op.kind == seqTransfer && op.from == op.to {
+			// PR #566 rejects self-transfers with errSelfTransfer before any
+			// mutation, so the fuzz must require that sentinel and the absence
+			// of money creation rather than accepting the rejection as a generic
+			// one. An amount that fails validation never reaches the guard, so
+			// only require errSelfTransfer when the amount is convertible.
+			if _, amtErr := l.amountToUnits(op.amount); amtErr == nil {
+				if !errors.Is(err, errSelfTransfer) {
+					t.Fatalf("%s: self-transfer with valid amount %v failed with %v, want errSelfTransfer", ctx, op.amount, err)
+				}
+			}
+			assertSameLedgerState(t, before, snapshotLedger(t, l), ctx+": rejected self-transfer")
+			return false
+		}
 		assertSameLedgerState(t, before, snapshotLedger(t, l), ctx+": rejected")
 		return false
 	}
@@ -520,6 +541,58 @@ func runSequenceScript(t *testing.T, script string, maxOps int, fixtures []seque
 	return accepted, rejected
 }
 
+// TestLedgerSequenceSelfTransferRejectedAndDistinctTransferPositive is the
+// directed assertion behind the fuzz coverage: a self-transfer must be rejected
+// with errSelfTransfer and leave balances, total supply and the transaction
+// count untouched (no money creation), while a distinct-account transfer still
+// moves exactly its units between the two accounts with supply flat.
+func TestLedgerSequenceSelfTransferRejectedAndDistinctTransferPositive(t *testing.T) {
+	l := newSequenceLedger(t, 0)
+	for _, acct := range []string{"alice", "bob"} {
+		if _, err := l.Mint(seqMinter, acct, 100, "seed"); err != nil {
+			t.Fatalf("mint %s: %v", acct, err)
+		}
+	}
+	checkLedgerInvariants(t, l, "seeded fixture")
+
+	// Negative control: the rejected self-transfer must not spend, mint, burn
+	// or otherwise move value, including from the source account.
+	before := snapshotLedger(t, l)
+	if _, err := l.Transfer("alice", "alice", 7, "self"); !errors.Is(err, errSelfTransfer) {
+		t.Fatalf("self-transfer error = %v, want errSelfTransfer", err)
+	}
+	assertSameLedgerState(t, before, snapshotLedger(t, l), "rejected self-transfer")
+	checkLedgerInvariants(t, l, "after rejected self-transfer")
+	if got := l.BalanceUnits("alice"); got != before.balances["alice"] {
+		t.Fatalf("alice balance = %d after rejected self-transfer, want %d (no money creation)", got, before.balances["alice"])
+	}
+	if got := l.BalanceUnits("bob"); got != before.balances["bob"] {
+		t.Fatalf("bob balance = %d after rejected self-transfer, want %d", got, before.balances["bob"])
+	}
+
+	// Positive control: a distinct-account transfer moves exactly its units
+	// between the two accounts and leaves totalSupply unchanged.
+	before = snapshotLedger(t, l)
+	tx, err := l.Transfer("alice", "bob", 30, "distinct")
+	if err != nil {
+		t.Fatalf("distinct transfer failed: %v", err)
+	}
+	after := snapshotLedger(t, l)
+	if after.totalSupply != before.totalSupply {
+		t.Fatalf("total supply = %d after distinct transfer, want %d (flat)", after.totalSupply, before.totalSupply)
+	}
+	if after.balances["alice"] != before.balances["alice"]-tx.AmountUnits {
+		t.Fatalf("alice balance = %d, want %d after sending %d units", after.balances["alice"], before.balances["alice"]-tx.AmountUnits, tx.AmountUnits)
+	}
+	if after.balances["bob"] != before.balances["bob"]+tx.AmountUnits {
+		t.Fatalf("bob balance = %d, want %d after receiving %d units", after.balances["bob"], before.balances["bob"]+tx.AmountUnits, tx.AmountUnits)
+	}
+	if after.txCount != before.txCount+1 {
+		t.Fatalf("tx count = %d after distinct transfer, want %d", after.txCount, before.txCount+1)
+	}
+	checkLedgerInvariants(t, l, "after distinct transfer")
+}
+
 // FuzzLedgerSequence drives a ledger through a fuzz-supplied operation script
 // and, after every single step on every fixture, asserts the balance/supply
 // invariants, exact supply/balance deltas for accepted operations, and that
@@ -528,6 +601,8 @@ func runSequenceScript(t *testing.T, script string, maxOps int, fixtures []seque
 func FuzzLedgerSequence(f *testing.F) {
 	f.Add(uint64(1), "mint alice bob 1.5;transfer alice bob 0.25;burn bob 0.1;migrate alice pqc 0.5")
 	f.Add(uint64(2), "mint rich 4.6e12;transfer rich alice 1e12;burn alice 1;mint bob 0;transfer alice bob NaN")
+	f.Add(uint64(3), "mint minter alice 100;transfer alice alice 7;transfer alice bob 30;transfer bob bob 0.5;transfer bob carol 1")
+	f.Add(uint64(4), "mint minter rich 1e9;transfer rich rich 1e6;transfer rich alice 1e9;transfer alice alice 1e-9")
 	f.Fuzz(func(t *testing.T, seed uint64, script string) {
 		prologue := generateSequenceScript(rand.New(rand.NewSource(int64(seed))), 4)
 		full := script
