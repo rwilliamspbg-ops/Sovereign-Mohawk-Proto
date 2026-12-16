@@ -310,9 +310,24 @@ func TestVerifyHybridModeMatrix(t *testing.T) {
 		{"both invalid, ModeAny", ModeAny, nil, nil, false, false, false, true},
 		{"default mode", "", validSNARK, validSTARK, true, true, true, false},
 	}
+	// Every STARK proof in this matrix is a simulated_fri hash-commitment
+	// proof: GenFRIProof emits SHA256(content)||content, which is exactly the
+	// simulated_fri wire format (64 bytes for the 32-byte content used here).
+	// Pin that backend explicitly so the matrix does not depend on
+	// MOHAWK_DEFAULT_STARK_BACKEND from the ambient environment: the other
+	// built-in backend, winterfell_mock, requires >=96-byte proofs and would
+	// reject this valid fixture, and an external_cmd default would need an
+	// operator-configured verifier. Neither is a hybrid-policy failure, and
+	// either would fail this test for environmental reasons.
+	const simulatedSTARKBackend = "simulated_fri"
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			res, err := VerifyHybrid(VerifyRequest{Mode: tc.mode, SNARKProof: tc.snark, STARKProof: tc.stark})
+			res, err := VerifyHybrid(VerifyRequest{
+				Mode:         tc.mode,
+				SNARKProof:   tc.snark,
+				STARKProof:   tc.stark,
+				STARKBackend: simulatedSTARKBackend,
+			})
 			if tc.wantErr {
 				if err == nil {
 					t.Fatalf("expected an error, got result %+v", res)
