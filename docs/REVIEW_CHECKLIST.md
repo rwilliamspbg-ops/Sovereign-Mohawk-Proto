@@ -76,7 +76,7 @@ Notes / row list:
   - [ ] Row 43 — `measure_theoretic_verified ... **not** a statement about the deployed binary` (`MultiKrumConvergenceBias.lean`)
   - [ ] Row 45 — `group_law_partially_formalized ... generic fold laws remain conditional` (`Ed25519ScalarMulStructure.lean`)
   - [ ] Row 47 — `group_law_partially_formalized ... concrete affineAdd associativity proved conditionally` (`EdwardsWeierstrassBridge.lean`)
-- [ ] I checked the row 43 note staleness: the Notes still say the stochastic limsup and the `σ² > 0` case are not claimed, while #552 (`933eb6930`) added `StochasticLayer.lean` proving `hM_conv_of_bdd`/`hM_conv_of_l2bdd` and `stoch_neighbourhood_limsup` for every `σ² ≥ 0` under explicit hypotheses. I recorded the note as stale/incomplete and did not edit it.
+- [ ] I checked the row 43 correction: the Notes now cite #552/`StochasticLayer.lean` and close the limsup/`σ² > 0` wording, the Status cell is unchanged, and no `CLAIM_TRANSITIONS.md` entry was added (the gate is Status-only). If the stale sentence is still present, that is a finding.
 - [ ] I verified that `stoch_neighbourhood_limsup` is stated with its hypotheses (a.s. convergence of the noise martingale, pathwise descent recursion, `c`, `μsc`, `t₀` positivity, `c * (μsc / 2) ≤ t₀`, `0 ≤ σ²`) and that its conclusion is `∀ᵐ ω, limsup_t V_t ω ≤ 4 * β ^ 2 / μsc ^ 2`, not an unconditional deployed-binary claim.
 - [ ] I checked the #536 radius correction: the machine-checked fixed point is `4β²/μsc²` (`biasFloor_cancels`, `radius_is_four_not_two`), not the roadmap's `2β²/μsc²`.
 - [ ] I checked the #592 classification-only changes: rows 30/34/45 Status prefixes, three `CLAIM_TRANSITIONS.md` entries, no claim or note change.
@@ -141,7 +141,7 @@ Discrepancies found (row, expected, observed, evidence):
 - [ ] I checked row 26/33: `Ed25519GroupLaws` is assumed, not derived; the capstone composition depends on it.
 - [ ] I checked row 30: the one-step descent bound is derived from smoothness/convexity (#539) and the arithmetic rate is recovered, but the expectation bridge to a measure-theoretic model is open.
 - [ ] I checked row 37: the multivariate theorem is diagonal/independent-coordinates only; the general correlated case is not covered by that row.
-- [ ] I checked row 43: the radius is quantified at `4β²/μsc²`; the limsup assembly is conditional on its hypotheses; the row is not a deployed-binary claim.
+- [ ] I checked row 43: the radius is quantified at `4β²/μsc²`; the limsup assembly is conditional on its hypotheses; the Notes correction is present and the Status cell is unchanged; the row is not a deployed-binary claim.
 - [ ] I checked row 45/47: base cases/invariants and field-level compatibility are proved; associativity and the four consumed scalar-multiplication laws remain conditional/not proved, with row 47 supplying associativity only under `AffineAssocConditions`.
 - [ ] I confirmed the runtime test evidence column is evidence of tests existing/passing at some point, not a claim that this review executed them.
 
