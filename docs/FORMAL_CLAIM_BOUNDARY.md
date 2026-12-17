@@ -32,11 +32,11 @@ Reading order: this boundary → [traceability matrix](../proofs/FORMAL_TRACEABI
 - Row 27 — Convergence / straggler refinement bridges: non-vacuous Lean-spec ↔ Go-monitor correspondence,… — `structural_refinement (exact on the non-saturated / bridged cases; ineq…`
 - Row 28 — Ed25519 / DLP refinement: the runtime's coordinate acceptance check vs the verification equatio… — `refinement_rebuilt_from_vacuous_stub; the byte-level decode is NOT refi…`
 - Row 29 — Hierarchical BFT refinement: Go's `n > 2f+2` precondition implies Lean's `2f < n` safety, with… — `structural_refinement (strictly stronger impl precondition)`
-- Row 30 — SGD convergence: the descent lemma telescoped into a real rate — `g² ≤ D/(T·η) + η·L·σ²/2`, wit… — `expectation-shaped rational model; the one-step descent bound is now de…`
+- Row 30 — SGD convergence: the descent lemma telescoped into a real rate — `g² ≤ D/(T·η) + η·L·σ²/2`, wit… — `model_verified expectation-shaped rational model; the one-step descent…`
 - Row 31 — Schnorr identification in the **random-oracle model**: a quantitative forking reduction — succe… — `fully_formalized (second-moment / Cauchy–Schwarz over a finite challeng…`
 - Row 32 — Schnorr signature **UF-CMA** in the simplified random-oracle model: a **signing oracle** plus a… — `fully_formalized (UF-CMA game with an honest signing oracle, in the uni…`
 - Row 33 — **Crypto capstone**: Ed25519 UF-CMA in the exponent abstraction — the four proved pieces compos… — `fully_formalized (capstone composition; the group laws remain an explic…`
-- Row 34 — **Measure-theoretic Rényi divergence** and the **Gaussian completed-square integral**, both pro… — `α·Δ²/(2σ²), derived — no residual hypothesis`
+- Row 34 — **Measure-theoretic Rényi divergence** and the **Gaussian completed-square integral**, both pro… — `gaussian_rdp_derived α·Δ²/(2σ²), derived — no residual hypothesis`
 - Row 35 — **Rényi divergence over a product measure**: the divergence of product densities w.r.t. a produ… — `fully_formalized (independent / product-measure composition); adaptive…`
 - Row 36 — **Bounded-query programmed random oracle**: the rewind (fork) probability is at least the **squ… — `fully_formalized (fixed-schedule / non-adaptive queries); adaptive quer…`
 - Row 37 — **Diagonal multivariate Gaussian RDP**: for a finite index type `ι`, the product of independent… — `fully_formalized for diagonal Σ (independent coordinates); the ge…`
@@ -46,7 +46,7 @@ Reading order: this boundary → [traceability matrix](../proofs/FORMAL_TRACEABI
 - Row 41 — **Adaptive random-oracle queries**: a deterministic adaptive adversary induces its accepting se… — `fully_formalized for adaptive query schedules (prefix-dependence); th…`
 - Row 43 — **Multi-Krum convergence without exact unbiasedness**: `V_t = ‖θ_t − θ*‖²` converges to `0` alm… — `measure_theoretic_verified (real a.s. convergence via supermartingal…`
 - Row 44 — **Multivariate Gaussian quadratic-form integral (affine change of variables)** — the infrastruc… — `measure_theoretic_verified (real integrals against Lebesgue measure o…`
-- Row 45 — **Ed25519 `affineScalarMulImpl`: base cases and produced-point invariants.** The double-and-add… — `Machine-checked (exact implementation terms; case analysis plus the row…`
+- Row 45 — **Ed25519 `affineScalarMulImpl`: base cases and produced-point invariants.** The double-and-add… — `group_law_partially_formalized Machine-checked (exact implementation te…`
 - Row 46 — **Ed25519 `affineAdd`: birational bridge to a Montgomery model.** `affineAdd`'s group law lives… — `bridge_partial (change of variables both ways proved; addition-law co…`
 - Row 47 — **Ed25519 affine addition law, field-level bridge**: the Edwards to Montgomery addition-law com… — `group_law_partially_formalized (field-level compatibility, completene…`
 - Row 49 — Production private-seed `WeightUpdateCircuitSeeded`: `NoiseSeed = MiMC(SEED_TAG, RoundNonce, Cl… — `circuit_relation_modeled; formal seeded relation now in Lean (surrogate…`
