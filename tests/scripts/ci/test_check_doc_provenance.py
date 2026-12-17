@@ -77,7 +77,9 @@ def make_repo(base: Path, commits: int = 1) -> tuple[Path, list[str]]:
 
 
 def set_tree_sha(text: str, sha: str) -> str:
-    new, count = TREE_SHA_RE.subn(lambda match: match.group(1) + sha + match.group(2), text, count=1)
+    new, count = TREE_SHA_RE.subn(
+        lambda match: match.group(1) + sha + match.group(2), text, count=1
+    )
     if count != 1:
         raise SystemExit("FAIL: fixture setup: could not replace the 'Tree audited:' sha")
     return new
@@ -91,13 +93,13 @@ def strip_banner(text: str) -> str:
     removed = 0
     while index < len(lines):
         if BANNER_LINE_RE.match(lines[index]):
-            if out and set(out[-1].strip()) <={"="} and out[-1].strip():
+            if out and set(out[-1].strip()) <= {"="} and out[-1].strip():
                 out.pop()
             following = index + 1
             while (
                 following < len(lines)
                 and lines[following].strip()
-                and set(lines[following].strip()) <={"="}
+                and set(lines[following].strip()) <= {"="}
             ):
                 following += 1
             index = following
@@ -137,7 +139,28 @@ def fixture_report(tmp: Path) -> Path:
 
 
 def test_real_repository_passes() -> None:
+    # The gate needs the audited commit to exist in the clone. CI jobs that
+    # check out with the default shallow depth do not contain the base commit
+    # the document was audited against, so the real-repo integration case
+    # cannot run there; the gate logic is covered by the isolated-repo
+    # fixtures below. Skip only that specific condition (shallow clone and
+    # the missing-sha failure), so genuine provenance failures still fail.
+    shallow = (
+        subprocess.run(
+            ["git", "rev-parse", "--is-shallow-repository"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        == "true"
+    )
     rc, out = run_gate()
+    if rc != 0 and shallow and "not a commit in this repository" in out:
+        print(
+            "  skip: real repository is a shallow clone without the audited commit "
+            "(gate logic covered by the isolated-repo fixtures)"
+        )
+        return
     check(rc == 0, f"real repository passes (rc={rc})")
     check("doc provenance check passed" in out, "success summary emitted")
 
