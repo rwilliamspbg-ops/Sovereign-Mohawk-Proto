@@ -12,7 +12,7 @@
 ## 0. How to use this checklist
 
 1. Read `docs/REVIEW_BRIEF.md` §3–§5 first (claim boundary, how to read the 50-row matrix, known residuals).
-2. Run `bash scripts/review_repro.sh` (or `--skip-build` for a fast smoke) and copy the step table into §7.
+2. Run `bash scripts/review_repro.sh` (or `--skip-build` for a fast smoke) and copy the step table into §7. The script exits 4 if the tracked tree is dirty (commit/stash first); pre-existing untracked files are allowed.
 3. Do the negative-control mutants in a **scratch clone or throwaway worktree**. Never edit the matrix, manifest, taxonomy, boundary, transitions log, or generated files in the working tree to make a gate pass.
 4. Fill the findings log (§8) for every result, including passes with the exact command and output tail.
 5. Complete the attestation (§9) and state explicitly what was not verified.

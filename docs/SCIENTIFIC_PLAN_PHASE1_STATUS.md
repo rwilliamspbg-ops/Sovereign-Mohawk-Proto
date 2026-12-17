@@ -130,9 +130,10 @@ change).
 - The checklist opens with "Not a certification" and records what a reviewer
   did and did not check; it includes the row 43 staleness check, axiom probe
   sampling, reproduction steps, and a findings section.
-- The script is idempotent and non-modifying (snapshots tracked and untracked
-  content, exits 3 on violation), prints tool versions/HEAD, runs the cheap
-  gates, and labels clean-build/CI/network/probe steps as not run.
+- The script is idempotent and non-modifying: it requires a clean tracked tree at
+  start (exit 4 otherwise), snapshots untracked content, exits 3 on a change during
+  the run, prints tool versions/HEAD, runs the cheap gates, and labels
+  clean-build/CI/network/probe steps as not run.
 
 **In progress:** none.
 
@@ -149,7 +150,7 @@ change).
 | --- | --- | --- |
 | Lean build (all libs) | `cd proofs && lake build LeanFormalization Specification Refinement` | PASS — 8410 jobs, exit 0 |
 | Component gates | `make audit-ready-check` equivalent (see below) | PASS — all 14 component checks exit 0 |
-| Review reproduction script | `bash scripts/review_repro.sh` | PASS — exit 0, 9 steps (preflight + 7 gates + build), build 8388 jobs |
+| Review reproduction script | `bash scripts/review_repro.sh` | PASS — exit 0 on a clean tracked tree, 9 steps (preflight + 7 gates + build), build 8388 jobs; exits 4 on pre-existing tracked modifications |
 | Review script syntax | `bash -n scripts/review_repro.sh` | PASS |
 | Go build | `go build ./...` | PASS, exit 0 |
 | TPM tests | `go test ./internal/tpm/... -count=1` | PASS, `ok ... 14.196s` |

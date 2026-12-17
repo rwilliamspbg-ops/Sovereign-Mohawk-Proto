@@ -18,7 +18,7 @@ Use it in this order:
 
 1. Read §3 (claim boundary) and §4 (how to read the 50-row matrix) before reading any Lean.
 2. Read §5 (known residuals) and mark which rows you intend to verify yourself.
-3. Run `scripts/review_repro.sh` (§6.5). It is non-modifying and prints a step table.
+3. Run `scripts/review_repro.sh` (§6.5). It requires a clean tracked tree (exit 4 otherwise), is non-modifying, and prints a step table.
 4. Work through `docs/REVIEW_CHECKLIST.md`, including the negative-control mutants in a scratch clone, not in this working tree.
 5. Record findings in the checklist's findings log. Do not "fix" claims, statuses, or generated documents as part of review.
 
@@ -269,7 +269,7 @@ Verified at this commit: the umbrella build (`rc=0`, 8388 jobs), plus isolated b
 - It prints tool versions, the git HEAD, and the manifest/taxonomy counts.
 - It runs the read-only gates in §6.2 (lint, placeholder/axiom scan, claim transitions against `origin/main` when available, refinement alignment, traceability, boundary `--check`), then the Lean umbrella build unless `--skip-build` is given.
 - Every step is labelled with its purpose and expected result. Failures stop at the first failing step and print the command, `rc`, and the output tail.
-- It snapshots `git status --porcelain` before and after and exits nonzero if any tracked or untracked non-ignored file changed. The Lean build writes only `proofs/.lake` (gitignored build artifacts); the script never generates, rewrites, or deletes repository files.
+- It requires a clean tracked tree at start (exit 4 if tracked modifications are present; commit/stash first), allows pre-existing untracked files (content-snapshotted), and exits 3 if an untracked file's content changes during the run. The Lean build writes only `proofs/.lake` (gitignored build artifacts); the script never generates, rewrites, or deletes repository files.
 - It does not run `make audit-ready-check`, probe regeneration, provenance, or any network/CI step. Those are listed as not-run in §6.4.
 
 Usage:
