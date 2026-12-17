@@ -772,3 +772,27 @@ CAVEATS: the unhalved form D/(T eta)+eta L sigma2/2 is NOT derivable from smooth
 Verified: file and library build exit 0; #print axioms standard-only on centered_variance_bound_of_ident / noisy_sgd_centered_variance_theta_indexed / noisy_rate_from_one_step / noisy_rate_from_condExp; 0 sorry/admit.
 
 - **PR:** #553
+
+### 2026-12-17 -- Row 30 (convergence rate from the descent lemma): Status cell now carries the explicit taxonomy id
+
+`expectation-shaped rational model; the one-step descent bound is now derived from smoothness and convexity and the arithmetic step recovered, with the expectation bridge still open; NOT measure-theoretic machinery` -> `model_verified  expectation-shaped rational model; the one-step descent bound is now derived from smoothness and convexity and the arithmetic step recovered, with the expectation bridge still open; NOT measure-theoretic machinery`
+
+The Status cell previously carried prose; it now prefixes the canonical taxonomy id `model_verified`. The claim, its evidence and its notes are unchanged; this entry records the classification change required by the status/trust gate.
+
+- **PR:** #592
+
+### 2026-12-17 -- Row 34 (Gaussian completed-square / measure-theoretic Rényi divergence): Status cell now carries the explicit taxonomy id
+
+`α·Δ²/(2σ²)`, derived — no residual hypothesis -> `gaussian_rdp_derived  `α·Δ²/(2σ²)`, derived — no residual hypothesis`
+
+The Status cell previously carried prose; it now prefixes the canonical taxonomy id `gaussian_rdp_derived`. The claim, its evidence and its notes are unchanged; this entry records the classification change required by the status/trust gate.
+
+- **PR:** #592
+
+### 2026-12-17 -- Row 45 (Ed25519 affine scalar multiplication base cases): Status cell now carries the explicit taxonomy id
+
+`Machine-checked (exact implementation terms; case analysis plus the row-40 identity/commutativity/canonical laws)` -> `group_law_partially_formalized  Machine-checked (exact implementation terms; case analysis plus the row-40 identity/commutativity/canonical laws)`
+
+The Status cell previously carried prose; it now prefixes the canonical taxonomy id `group_law_partially_formalized`. The claim, its evidence and its notes are unchanged; this entry records the classification change required by the status/trust gate.
+
+- **PR:** #592

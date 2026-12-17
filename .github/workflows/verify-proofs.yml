@@ -47,6 +47,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
 
       - name: Reject unsafe placeholders (admit/sorry/axiom)
         run: |
@@ -66,6 +68,14 @@ jobs:
         uses: ./.github/actions/lean-build-and-lint
         with:
           remove-tools-dir: 'true'
+
+      - name: Compile coverage, status/trust and provenance gates
+        run: |
+          mkdir -p results/proofs
+          python3 scripts/ci/check_compile_coverage.py
+          python3 scripts/ci/check_native_decide_trust.py --json results/proofs/axiom_probe.json
+          python3 scripts/ci/check_status_trust.py --axiom-probe results/proofs/axiom_probe.json
+          python3 scripts/ci/check_doc_provenance.py
 
       - name: Check spec-to-implementation refinement alignment
         run: |

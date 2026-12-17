@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "note": "Compile-coverage manifest for the Lean development. Every .lean file under proofs/LeanFormalization, proofs/Specification and proofs/Refinement must be reachable from a library entry module (proofs/LeanFormalization.lean, proofs/Specification.lean or proofs/Refinement.lean) or listed here with a non-empty reason and a kind of quarantined or runner. Paths are relative to the repository root. Quarantined files sit in proofs/quarantined/ and are outside every lake_lib target; runner files are deliberately not imported so they cannot be folded into the library build and must still be executed via ci_command. A manifest entry that becomes reachable from the entry modules fails the compile-coverage gate: un-quarantine it (or delete the entry) in the same change.",
+  "entries": [
+    {
+      "path": "proofs/quarantined/Theorem2RDP_GaussianRDP.lean",
+      "kind": "quarantined",
+      "reason": "gaussian_RDP_bound compares RenyiDivergence between two identical constant functions (fun _ => (1 : Real)) instead of real Gaussian likelihoods, and GaussianMechanism is defined as the identity (x) rather than x + sample_from_gaussian(sigma), so the theorem type-checks but establishes nothing about actual Gaussian mechanisms and contradicts its doc comment's claim that it is used in Sovereign Mohawk's accountant (see proofs/quarantined/README.md and the file header).",
+      "added": "2026-12-17"
+    },
+    {
+      "path": "proofs/quarantined/Theorem2RDP_MomentAccountant.lean",
+      "kind": "quarantined",
+      "reason": "moment_rdp_equivalence concludes bare True (proved by trivial) via `by trivial` despite a doc comment claiming it shows the two privacy-accounting methods are equivalent; the rdp_budget/moment_budget quantities it defines with `let` are never actually compared, so the theorem proves nothing (same vacuous-conclusion pattern as the traceability matrix's Theorem 3 True-stub row; see proofs/quarantined/README.md).",
+      "added": "2026-12-17"
+    },
+    {
+      "path": "proofs/quarantined/AffinePointGroupLaws.lean",
+      "kind": "quarantined",
+      "reason": "does not compile: an explicit `lake build LeanFormalization.AffinePointGroupLaws` produces 10 errors (dlL not in scope because DiscreteLogReduction.lean is not imported, positional-vs-named argument mismatch on affineAdd_associative_of_complete, the wrong associativity hypothesis passed to affineScalarMulImpl_addMul_of_laws, and Nat.add_lt_add' absent at this Mathlib pin). It is un-wired #469 track-2 glue whose twenty AffineAssocConditions residuals are assumed rather than discharged, so even repaired it would not close the unconditional group law (quarantined 2026-12-13; see proofs/quarantined/README.md and the file header).",
+      "added": "2026-12-17"
+    },
+    {
+      "path": "proofs/quarantined/DescentInequalityFiltered.lean",
+      "kind": "quarantined",
+      "reason": "does not compile: `unterminated comment` at LeanFormalization/DescentInequalityFiltered.lean:123:21. It is also the only definition site of descent_inequality_derived, which three other artifacts misattribute to DescentInequalityFull.lean (that module declares descent_inequality_derived_ambient instead). The roadmap item it sketches -- restating the ambient descent inequality over the round-t history sigma-algebra -- is real and recorded in the file header (quarantined 2026-12-13; see proofs/quarantined/README.md).",
+      "added": "2026-12-17"
+    },
+    {
+      "path": "proofs/LeanFormalization/Ed25519Test.lean",
+      "kind": "runner",
+      "reason": "deliberately non-imported, assertion-bearing RFC 8032 verification-vector runner with negative controls. It is NOT imported into the library build (its header says so, and importing it would fold runtime assertions and its negative controls into LeanFormalization.lean's closure), so it must not be added to any import list. It is executed instead via ci_command; `lake build LeanFormalization` must have warmed the .olean cache first (the same convention TraceValidator/ uses).",
+      "ci_command": "lake env lean --run LeanFormalization/Ed25519Test.lean",
+      "added": "2026-12-17"
+    }
+  ]
+}

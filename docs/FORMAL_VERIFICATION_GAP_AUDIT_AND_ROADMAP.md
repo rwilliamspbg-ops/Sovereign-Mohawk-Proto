@@ -1,7 +1,7 @@
 # Formal-Verification Gap Audit and Roadmap to Full Coverage
 
-**Date:** 2026-12-13
-**Tree audited:** `main` @ `c97a806ed` (working tree clean; no local modifications)
+**Date:** 2026-12-17
+**Tree audited:** `main` @ `e6f6ce6eb0af893ea01ef33ec2cb21da08fd1c27` (HEAD)
 **Scope:** every formal-verification claim surface in the repository — the Lean development
 under `proofs/`, the traceability matrix, the generated claim boundary, the CI gates that
 enforce them, and the Go runtime surfaces the claims are about.
@@ -11,7 +11,12 @@ read against the declaration it cites. Findings marked **[verified]** were produ
 command whose output is quoted; findings marked **[read]** come from reading the artifact
 without executing it. Nothing here is inferred from the repo's own prose.
 
-This document is a working artifact, not a claim surface. It is not committed.
+This document is a working artifact, not a claim surface. It is tracked in git on
+`main` at commit `e6f6ce6eb0af893ea01ef33ec2cb21da08fd1c27`; its status updates are
+historical records of what changed when, not a claim surface, and nothing in it
+should be read as current.
+
+**Committed:** `e6f6ce6eb0af893ea01ef33ec2cb21da08fd1c27` (recorded 2026-12-17)
 
 > **Status update (2026-12-13, same day).** The Phase 0 batch from §6 was executed on branch
 > `phase0-formal-gate-integrity`. Findings closed by that change:
@@ -880,7 +885,7 @@ precondition for everything else being trustworthy.
 (`integral_mul_mvGaussianDensityWithMean`, via the translation and the centred
 mean-zero lemma). **#548:** the shifted-mean KL identity `integral_mul_log_mul_div_shifted` (`∫ x, N(mu,S)(x) * log (N(mu,S)(x) / N(0,S)(x)) dx = 1/2·(mu ⬝ᵥ S⁻¹ *ᵥ mu)`), its negated log-ratio `log_div_mvGaussianDensityWithMean_neg`, the shifted-density integrability lemmas (`integrable_mvGaussianDensityWithMean`, `_mul_lin`), and the unconditional KL-aware shifted `α = 1` theorem `gaussianRDPMeasureKL_of_posDef_shift`. | `#print axioms` standard-only; a negative control at singular `Σ`; the diagonal case recovered as a specialisation of the general theorem. |
 | P1.2 | Derive the descent lemma (M-2) from smoothness + convexity instead of hypothesising it. **(Mostly done, #539):** `Smooth`, `smooth_one_step_bound`, `smooth_descentStep_form`, `descentStep_eq_shape_of_eq_sigma2_g2` and the `not_smooth_fourth_power` negative control are in `Theorem6MeasureTheoreticConvergence.lean`; the expectation bridge between the pointwise `ℝ` bound and the `ℚ` arithmetic `g2` was the remaining piece until #549. #548 adds the cast `convergence_rate_uniform_via_real`, which shows the `ℚ` rate bound is the cast of the `ℝ` one given the telescoped inequality (`TelescopedDescent`); it does not supply the inequality itself. #549 supplies the expectation bridge itself: `PerRoundInequality` / `PerRoundIntegral` (the ambient a.s. per-round inequality and its expectation form, for all `t`), `per_round_of_ambient`, `perRoundIntegral_of_ae`, the derived `telescope_per_round_integral` (`ημsc·∑_{t<T} A t ≤ A0 − AT + T·η²·σ²`), `mean_distance_rate` and `expectation_bridge`; `DescentStepReal` + `rate_from_descent_step` give the gradient-norm rate at the averaged gradient norm, still with `DescentStepReal` as a premise. The negative result `per_round_inequality_does_not_imply_gradient_rate` shows the per-round inequality does not imply it (`8 < 16` on a deterministic one-round ℝ witness with all structural hypotheses holding with equality), so the missing premise is the corrected step, not algebra — and #550 showed that premise is itself false: `DescentStepReal` with coefficient `-η‖∇f‖²` fails (`descent_step_real_coefficient_gap`, the `f = x²` witness), the correct coefficient is `-η(1 - ηL/2)` (`sgd_one_step_gradient_descent`), `rate_from_corrected_descent_step` gives `2D/(Tη) + ηLσ²`, and `rate_from_deterministic_smoothness` is unconditional with constant `2D/(Tη)`. #553 adds the noisy telescoping rate (12 declarations): the corrected-coefficient form `2(f(θ_0)-f*)/(Tη) + ηLσ²` mirroring `rate_from_corrected_descent_step`, the per-round/integral/expectation assemblies (`noisy_per_step_condExp`/`_pointwise`, `noisy_per_step_integral_of_condExp`, `noisy_rate_from_condExp`, `noisy_rate_from_noisy_one_step(_condExp)`), and `noisy_rate_unhalved` only under the unattainable coefficient-`1` hypothesis; it also adds the conditional θ-indexed centered-variance pair (`centered_variance_bound_of_ident` / `noisy_sgd_centered_variance_theta_indexed` on `hident`), while the unconditional θ-indexed form remains open. | Replace the hypothesis with `SmoothLipschitz f L` + `ConvexOn ℝ univ f` + the variance bound; prove the one-step bound by the standard `f(y) ≤ f(x) + ⟨∇f x, y-x⟩ + (L/2)‖y-x‖²` expansion. | `rate_from_descent_step` still takes the corrected step as a premise (the false `-η` form is refuted, not discharged), and the ℚ `convergence_rate_uniform` still takes `DescentLemmaHypothesis`; the negative controls are `not_smooth_fourth_power`, `per_round_inequality_does_not_imply_gradient_rate` and `descent_step_real_coefficient_gap`. |
-| P1.3 | Quantify the biased-convergence radius or prove divergence for constant bias (M-3). **Done, #536.** | Either `∃ r, V_t → r` with `r ≤ (2β²)/(μsc²)` or the negative result; state which. | The theorem's conclusion names the radius; the constant-bias case is either bounded or refuted, not merely "unquantified". |
+| P1.3 | Quantify the biased-convergence radius or prove divergence for constant bias (M-3). **Done, #536.** | Either `∃ r, V_t → r` with `r ≤ (4β²)/(μsc²)` or the negative result; state which. (The original formulation said `2β²/μsc²`; corrected — `4β²/μsc²` is the machine-checked fixed point, `radius_is_four_not_two`.) | The theorem's conclusion names the radius; the constant-bias case is either bounded or refuted, not merely "unquantified". |
 | P1.4 | Quorum-threshold (c-out-of-r) liveness (M-5). **Done, #535.** | `PMF.binomial` tail sum over `Finset.Icc c r`, using `PMF.binomial_apply`; prove monotonicity in `r`. | The c-out-of-r probability is proved, not just the all-fail case; `chernoff_bound_eq_binomial_zero_prob` becomes a corollary. |
 | P1.5 | Hypergeometric committee model (M-4, §4.6). | Cardinality-ratio formulation over `Finset.powersetCard`; union bound over committees. | The tail is proved; a machine-checked witness where the i.i.d. model's bound is below the without-replacement probability. |
 

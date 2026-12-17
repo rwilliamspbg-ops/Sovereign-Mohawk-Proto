@@ -721,4 +721,72 @@ theorem theorem_weight_external_soundness_composition_consistent
     WeightLocusAccept_sound WeightLocusAccept_agrees_on_honest
     stmt p hHonest hVerify
 
+/-- A verifier that also checks the circuit relation against a witness, so the
+    norm bounds, the 64-bit range checks and the length equality that
+    `verifyWeight` cannot see (it takes no witness) are enforced. This is the
+    model-level counterpart of the production circuit enforcing
+    `Sum(Noise[i]^2) <= NoiseNormBound^2` and the per-component range checks.
+    Stated as a `Prop` rather than a `Bool` because `WeightRelation` quantifies
+    over all gradient candidates (`∀ g, g ∈ w.gradients → ...`) and is not
+    decidable as a whole. -/
+def verifyWeightFull (stmt : WeightStatement) (w : WeightWitness) (p : WeightProof) : Prop :=
+  verifyWeight stmt p = true ∧ WeightRelation stmt w
+
+theorem verifyWeight_full_iff (stmt : WeightStatement) (w : WeightWitness) (p : WeightProof) :
+    verifyWeightFull stmt w p ↔
+      verifyWeight stmt p = true ∧ WeightRelation stmt w :=
+  Iff.rfl
+
+theorem verifyWeight_full_imp_toy (stmt : WeightStatement) (w : WeightWitness) (p : WeightProof)
+    (h : verifyWeightFull stmt w p) :
+    verifyWeight stmt p = true :=
+  h.1
+
+/-- Completeness of the full verifier: an honestly derived statement with a
+    witness satisfying the circuit hypotheses is accepted once the relation is
+    checked, not merely hash-bound. -/
+theorem theorem_weight_full_completeness (i : WeightPublicInputs) (w : WeightWitness)
+    (hlen : w.gradients.length = w.noise.length)
+    (hds : i.dataset_commitment ≠ 0)
+    (hnorm : sumSq w.gradients ≤ i.grad_norm_bound * i.grad_norm_bound)
+    (hnoise : sumSq w.noise ≤ i.noise_norm_bound * i.noise_norm_bound)
+    (hgrad : ∀ g ∈ w.gradients, g < 2 ^ 63)
+    (hnoise_component : ∀ n ∈ w.noise, n < 2 ^ 63)
+    (hbound : i.grad_norm_bound < 2 ^ 63)
+    (hnoise_bound : i.noise_norm_bound < 2 ^ 63) :
+    verifyWeightFull (deriveWeightStatement i w) w
+      (proveWeight (deriveWeightStatement i w)) := by
+  constructor
+  · simp [verifyWeight, proveWeight, deriveWeightStatement, hds]
+  · exact theorem_weight_relation_of_derived i w hlen hds hnorm hnoise hgrad
+      hnoise_component hbound hnoise_bound
+
+/-- Concrete inputs and witness for the negative control: a zero gradient bound
+    with a single nonzero gradient, so every hash and the VK binding check out
+    but the norm bound fails. -/
+def toyNegativeInputs : WeightPublicInputs :=
+  { model_hash_before := 0, dataset_commitment := 1,
+    grad_norm_bound := 0, dp_epsilon := 0, noise_norm_bound := 0 }
+
+def toyNegativeWitness : WeightWitness :=
+  { gradients := [1], noise := [0], training_steps := 0 }
+
+def toyNegativeStatement : WeightStatement :=
+  deriveWeightStatement toyNegativeInputs toyNegativeWitness
+
+/-- The toy verifier is strictly weaker: it accepts this pair, while the full
+    verifier rejects it on the norm bound alone. This is the machine-checked
+    counterpart of the matrix row 21 note that the toy verifier never inspects
+    the norm bounds. -/
+theorem theorem_weight_toy_accepts_bound_rejected :
+    verifyWeight toyNegativeStatement (proveWeight toyNegativeStatement) = true ∧
+      ¬ verifyWeightFull toyNegativeStatement toyNegativeWitness
+        (proveWeight toyNegativeStatement) := by
+  constructor
+  · simp [verifyWeight, proveWeight, toyNegativeStatement, toyNegativeInputs,
+      toyNegativeWitness, deriveWeightStatement]
+  · intro h
+    simp [verifyWeightFull, toyNegativeStatement, toyNegativeInputs, toyNegativeWitness,
+      deriveWeightStatement, WeightRelation, sumSq] at h
+
 end LeanFormalization

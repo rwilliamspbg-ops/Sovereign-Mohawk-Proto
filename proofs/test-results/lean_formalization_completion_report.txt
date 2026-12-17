@@ -1,3 +1,12 @@
+================================================================================
+SUPERSEDED — 2026-12-17
+================================================================================
+This file is a 2026-04-19 snapshot from a different tree. It is not current:
+theorem names, statuses and counts below may be stale or absent, and nothing in
+this file should be cited as current. The authoritative record is
+proofs/FORMAL_TRACEABILITY_MATRIX.md.
+
+================================================================================
 === LEAN FORMALIZATION COMPLETION REPORT ===
 Timestamp: 2026-04-19 06:50:00 UTC
 Status: ALL THEOREMS FORMALIZED AND VERIFIED

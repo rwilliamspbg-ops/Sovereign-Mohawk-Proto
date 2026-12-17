@@ -1,0 +1,116 @@
+[
+  {
+    "id": "fully_formalized",
+    "tier": 5,
+    "requires_axiom_probe": true,
+    "description": "Machine-checked in Lean with no trust beyond propext/Classical.choice/Quot.sound; the strongest tier."
+  },
+  {
+    "id": "measure_theoretic_verified",
+    "tier": 4,
+    "requires_axiom_probe": true,
+    "description": "Proved inside a measure-theoretic framework (Lebesgue integrals, kernels, or measure-valued divergence), still kernel-trust-probeable."
+  },
+  {
+    "id": "bridge_fully_formalized",
+    "tier": 3,
+    "requires_axiom_probe": true,
+    "description": "A Lean bridge is fully proved, but it connects an abstract specification to a runtime model rather than a deployed implementation."
+  },
+  {
+    "id": "group_law_partially_formalized",
+    "tier": 3,
+    "requires_axiom_probe": false,
+    "description": "Some group laws are proved, but associativity or the consumed scalar-multiplication laws remain open or conditional."
+  },
+  {
+    "id": "bridge_partial",
+    "tier": 3,
+    "requires_axiom_probe": false,
+    "description": "A refinement bridge is proved in part, with conditional or leftover cases that are not yet closed."
+  },
+  {
+    "id": "structural_refinement",
+    "tier": 3,
+    "requires_axiom_probe": false,
+    "description": "A structural refinement or correspondence is proved, but it makes no claim about the deployed binary's numerical behavior."
+  },
+  {
+    "id": "model_verified",
+    "tier": 2,
+    "requires_axiom_probe": false,
+    "description": "Verified against an abstract model or a simplified surrogate; the runtime implementation is not covered."
+  },
+  {
+    "id": "circuit_relation_modeled",
+    "tier": 2,
+    "requires_axiom_probe": false,
+    "description": "A circuit relation is modeled in Lean or pinned against a production test, while cryptographic soundness is left to an external assumption."
+  },
+  {
+    "id": "hypothesis_necessity_proved",
+    "tier": 3,
+    "requires_axiom_probe": true,
+    "description": "Machine-checked negative controls show each load-bearing hypothesis is necessary: dropping it falsifies the conclusion."
+  },
+  {
+    "id": "mass_conservation_proved",
+    "tier": 3,
+    "requires_axiom_probe": true,
+    "description": "An exact conservation law (for example total balance) is proved for the modeled transfer operation."
+  },
+  {
+    "id": "empirical_pinned_external",
+    "tier": 2,
+    "requires_axiom_probe": false,
+    "description": "An external project's result is pinned by a test or oracle; it adds no claim to this repository's own proofs."
+  },
+  {
+    "id": "empirically_verified_integration",
+    "tier": 2,
+    "requires_axiom_probe": false,
+    "description": "Integration is exercised end-to-end by runtime tests, but the Lean model covers only part of the behavior."
+  },
+  {
+    "id": "empirically_verified_general_m",
+    "tier": 2,
+    "requires_axiom_probe": false,
+    "description": "Runtime tests verify the general-m behavior and the safety envelope, while the Lean proof covers a restricted case."
+  },
+  {
+    "id": "empirically_verified_ledger",
+    "tier": 2,
+    "requires_axiom_probe": false,
+    "description": "The additive ledger and budget decision are validated empirically, with the formal conversion handled separately."
+  },
+  {
+    "id": "arithmetic_bias_bounds_proved",
+    "tier": 3,
+    "requires_axiom_probe": false,
+    "description": "Arithmetic bias bounds are proved for the sampling model, but the runtime does not instantiate that assignment model."
+  },
+  {
+    "id": "gaussian_rdp_derived",
+    "tier": 4,
+    "requires_axiom_probe": true,
+    "description": "The scalar Gaussian RDP bound is derived from a proved integral, not asserted as an existence witness."
+  },
+  {
+    "id": "fixed_vacuous_stub",
+    "tier": 1,
+    "requires_axiom_probe": false,
+    "description": "A fixed or vacuous stub: the name proves a trivial goal and establishes nothing about the claim."
+  },
+  {
+    "id": "refinement_rebuilt_from_vacuous_stub",
+    "tier": 3,
+    "requires_axiom_probe": false,
+    "description": "A refinement was rebuilt after a vacuous stub, but part of the correspondence (for example byte-level decoding) remains unrefined."
+  },
+  {
+    "id": "phase_model",
+    "tier": 2,
+    "requires_axiom_probe": false,
+    "description": "A phase-scoped model of the protocol or ledger; it states the model's scope and does not by itself prove the deployed behavior."
+  }
+]
