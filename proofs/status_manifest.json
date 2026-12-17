@@ -1,0 +1,252 @@
+[
+  {
+    "row": 1,
+    "status": "fully_formalized",
+    "basis": "LeanFormalization/Theorem1BFT.lean: matrix Status cell begins 'fully_formalized (single-tier arithmetic guard and machine-checked disproof); Chernoff tail bound proved only under an idealized i.i.d. Bernoulli committee mode'"
+  },
+  {
+    "row": 2,
+    "status": "gaussian_rdp_derived",
+    "basis": "LeanFormalization/Theorem2RDP.lean: matrix Status cell begins 'gaussian_rdp_derived; the integer/rational additive ledger remains a surrogate; core composition closed for both independent and adaptive mechanisms'"
+  },
+  {
+    "row": 3,
+    "status": "fully_formalized",
+    "basis": "LeanFormalization/Theorem3Communication.lean: matrix Status cell begins 'fully_formalized'"
+  },
+  {
+    "row": 4,
+    "status": "model_verified",
+    "basis": "LeanFormalization/Theorem4Liveness.lean: matrix Status cell begins 'model_verified'"
+  },
+  {
+    "row": 5,
+    "status": "model_verified",
+    "basis": "LeanFormalization/Theorem5Cryptography.lean: matrix Status cell begins 'model_verified'"
+  },
+  {
+    "row": 6,
+    "status": "measure_theoretic_verified",
+    "basis": "LeanFormalization/Theorem6Convergence.lean: matrix Status cell begins 'measure_theoretic_verified (Gaps 1-3 scaffolding)'"
+  },
+  {
+    "row": 7,
+    "status": "empirically_verified_integration",
+    "basis": "LeanFormalization/Theorem1BFT.lean: matrix Status cell begins 'empirically_verified_integration'"
+  },
+  {
+    "row": 8,
+    "status": "phase_model",
+    "basis": "LeanFormalization/Theorem7PQCMigrationContinuity.lean: matrix Status cell begins 'Phase 4 model'"
+  },
+  {
+    "row": 9,
+    "status": "phase_model",
+    "basis": "LeanFormalization/Theorem8DualSignatureNonHijack.lean: matrix Status cell begins 'Phase 4 model'"
+  },
+  {
+    "row": 10,
+    "status": "phase_model",
+    "basis": "LeanFormalization/Theorem4ChernoffBounds.lean: matrix Status cell begins 'Phase 3b model; redundancy-copy formula and the general c-of-r quorum tail now measure-theoretically grounded'"
+  },
+  {
+    "row": 11,
+    "status": "measure_theoretic_verified",
+    "basis": "LeanFormalization/Theorem6ConvergenceReals.lean: matrix Status cell begins 'measure_theoretic_verified (Gaps 1-4 scaffolding)'"
+  },
+  {
+    "row": 12,
+    "status": "empirically_verified_general_m",
+    "basis": "Refinement/MultiKrum.lean: matrix Status cell begins 'empirically_verified_general_m; precondition_envelope_closed'"
+  },
+  {
+    "row": 13,
+    "status": "empirically_verified_ledger",
+    "basis": "Refinement/RDPAccountant.lean: matrix Status cell begins 'empirically_verified_ledger; conversion_bound_closed_via_computable_sandwich; check_budget_decision_empirically_validated_via_trace'"
+  },
+  {
+    "row": 14,
+    "status": "fixed_vacuous_stub",
+    "basis": "Refinement/Transport.lean: matrix Status cell begins 'fixed_vacuous_stub; formula_level_correspondence_only'"
+  },
+  {
+    "row": 15,
+    "status": "mass_conservation_proved",
+    "basis": "Refinement/Ledger.lean: matrix Status cell begins 'mass_conservation_proved; absent_account_and_insufficient_balance_guards_closed'"
+  },
+  {
+    "row": 16,
+    "status": "measure_theoretic_verified",
+    "basis": "LeanFormalization/MultiKrumConvergence.lean: matrix Status cell begins '`measure_theoretic_verified` (real a.s. convergence via `supermartingale_convergence_ae`); the aggregate-deviation bound is real normed-space algebra; **not** a'"
+  },
+  {
+    "row": 17,
+    "status": "fully_formalized",
+    "basis": "LeanFormalization/ProtocolSafety.lean: matrix Status cell begins '`fully_formalized` (deterministic counting) and `model_verified` (conditional on an idealized i.i.d. Bernoulli assignment; no committee assignment exists in the'"
+  },
+  {
+    "row": 18,
+    "status": "fully_formalized",
+    "basis": "LeanFormalization/SchnorrReduction.lean: matrix Status cell begins '`fully_formalized` (algebra over the additive group `ZMod q`, prime `q`); the forking step is an explicit hypothesis, not a theorem'"
+  },
+  {
+    "row": 19,
+    "status": "fully_formalized",
+    "basis": "LeanFormalization/KrumSelection.lean: matrix Status cell begins '`fully_formalized` under the stated model; **not** unconditional'"
+  },
+  {
+    "row": 20,
+    "status": "empirical_pinned_external",
+    "basis": "CausalMohawkBridge/Chernoff.lean: matrix Status cell begins 'empirically_pinned_external; adds no claim to this repo'"
+  },
+  {
+    "row": 21,
+    "status": "circuit_relation_modeled",
+    "basis": "LeanFormalization/Theorem5Cryptography.lean: matrix Status cell begins 'circuit_relation_modeled; Groth16/q-SDH soundness is an explicit AGM structure, mechanised externally and NOT re-formalised here (row 22)'"
+  },
+  {
+    "row": 22,
+    "status": "structural_refinement",
+    "basis": "Refinement/ZKCircuit.lean: matrix Status cell begins 'structural_refinement; knowledge soundness stated conditional on an explicit AGM structure'"
+  },
+  {
+    "row": 23,
+    "status": "hypothesis_necessity_proved",
+    "basis": "LeanFormalization/HypothesisNecessity.lean: matrix Status cell begins 'hypothesis_necessity_proved'"
+  },
+  {
+    "row": 24,
+    "status": "model_verified",
+    "basis": "LeanFormalization/Theorem5MiMCFormalization.lean: matrix Status cell begins 'model_verified (algebra over `ZMod p`, prime `p`); round constants are a parameter'"
+  },
+  {
+    "row": 25,
+    "status": "fully_formalized",
+    "basis": "LeanFormalization/SchnorrForking.lean: matrix Status cell begins 'fully_formalized (pigeonhole over a finite set); hardness is an explicit `def`, not an axiom'"
+  },
+  {
+    "row": 26,
+    "status": "bridge_fully_formalized",
+    "basis": "LeanFormalization/Ed25519VerificationEquation.lean: matrix Status cell begins 'bridge_fully_formalized; the group laws on `AffinePoint` are **assumed**, not proved'"
+  },
+  {
+    "row": 27,
+    "status": "structural_refinement",
+    "basis": "Refinement/Convergence.lean: matrix Status cell begins 'structural_refinement (exact on the non-saturated / bridged cases; inequality on the capped and floor cases)'"
+  },
+  {
+    "row": 28,
+    "status": "refinement_rebuilt_from_vacuous_stub",
+    "basis": "Refinement/DLP.lean: matrix Status cell begins 'refinement_rebuilt_from_vacuous_stub; the byte-level decode is NOT refined'"
+  },
+  {
+    "row": 29,
+    "status": "structural_refinement",
+    "basis": "Refinement/BFT.lean: matrix Status cell begins 'structural_refinement (strictly stronger impl precondition)'"
+  },
+  {
+    "row": 30,
+    "status": "model_verified",
+    "basis": "LeanFormalization/Theorem6MeasureTheoreticConvergence.lean: expectation-shaped rational model with the arithmetic rate recovered; the bridge to a measure-theoretic model is still open, so this is a model rather than measure-theoretic verification"
+  },
+  {
+    "row": 31,
+    "status": "fully_formalized",
+    "basis": "LeanFormalization/SchnorrUF_CMA.lean: matrix Status cell begins 'fully_formalized (second-moment / Cauchy\\u2013Schwarz over a finite challenge space)'"
+  },
+  {
+    "row": 32,
+    "status": "fully_formalized",
+    "basis": "LeanFormalization/SchnorrUF_CMAWithOracle.lean: matrix Status cell begins 'fully_formalized (UF-CMA game with an honest signing oracle, in the uniform-challenge RO abstraction)'"
+  },
+  {
+    "row": 33,
+    "status": "fully_formalized",
+    "basis": "LeanFormalization/Ed25519UF_CMASecurity.lean: matrix Status cell begins 'fully_formalized (capstone composition; the group laws remain an explicit hypothesis)'"
+  },
+  {
+    "row": 34,
+    "status": "gaussian_rdp_derived",
+    "basis": "LeanFormalization/RenyiDivergenceMeasure.lean: the scalar Gaussian RDP bound is derived from the measure-theoretic divergence and the proved completed-square integral; no residual hypothesis beyond sigma != 0 and alpha != 1"
+  },
+  {
+    "row": 35,
+    "status": "fully_formalized",
+    "basis": "LeanFormalization/RenyiDivergenceCompose.lean: matrix Status cell begins 'fully_formalized (independent / product-measure composition); adaptive composition NOT covered'"
+  },
+  {
+    "row": 36,
+    "status": "fully_formalized",
+    "basis": "LeanFormalization/RenyiDivergenceBoundedRO.lean: matrix Status cell begins 'fully_formalized (fixed-schedule / non-adaptive queries); adaptive query histories NOT covered'"
+  },
+  {
+    "row": 37,
+    "status": "fully_formalized",
+    "basis": "LeanFormalization/RenyiDivergenceMultivariate.lean: matrix Status cell begins 'fully_formalized for **diagonal** `\\u03a3` (independent coordinates); the general correlated case is NOT covered'"
+  },
+  {
+    "row": 38,
+    "status": "fully_formalized",
+    "basis": "LeanFormalization/Ed25519FieldBridge.lean: matrix Status cell begins 'fully_formalized \\u2014 **all five field operations**; the curve group law remains open'"
+  },
+  {
+    "row": 39,
+    "status": "fully_formalized",
+    "basis": "Refinement/GaussianApproxDP.lean: matrix Status cell begins 'fully_formalized as an explicit rational bracket; **exact equality NOT claimed** (`Real.log` is noncomputable)'"
+  },
+  {
+    "row": 40,
+    "status": "group_law_partially_formalized",
+    "basis": "LeanFormalization/Ed25519CurveGroupLaw.lean: matrix Status cell begins '`group_law_partially_formalized` -- commutativity and identity **proved**; associativity and the four consumed scalar-multiplication laws **NOT proved**'"
+  },
+  {
+    "row": 41,
+    "status": "fully_formalized",
+    "basis": "LeanFormalization/RenyiDivergenceAdaptiveRO.lean: matrix Status cell begins '`fully_formalized` for adaptive query schedules (prefix-dependence); the classical forking loss is **NOT** recovered'"
+  },
+  {
+    "row": 42,
+    "status": "fully_formalized",
+    "basis": "LeanFormalization/KrumSelectionAdversarial.lean: matrix Status cell begins '`fully_formalized` for the split-Byzantine model; the honest-cluster/separation model remains an assumption'"
+  },
+  {
+    "row": 43,
+    "status": "measure_theoretic_verified",
+    "basis": "LeanFormalization/MultiKrumConvergenceBias.lean: matrix Status cell begins '`measure_theoretic_verified` (real a.s. convergence via `supermartingale_convergence_ae`); the biased radius is now quantified for the descent recursion; **not*'"
+  },
+  {
+    "row": 44,
+    "status": "measure_theoretic_verified",
+    "basis": "LeanFormalization/RenyiDivergenceMultivariateCovariance.lean: matrix Status cell begins '`measure_theoretic_verified` (real integrals against Lebesgue measure on `\\u03b9 \\u2192 \\u211d` via `Real.map_matrix_volume_pi_eq_smul_volume_pi` and `MeasureTheory.integral_f'"
+  },
+  {
+    "row": 45,
+    "status": "group_law_partially_formalized",
+    "basis": "LeanFormalization/Ed25519ScalarMulStructure.lean: base cases and invariants are machine-checked, but generic fold laws remain conditional on group laws, so the row is partially formalized"
+  },
+  {
+    "row": 46,
+    "status": "bridge_partial",
+    "basis": "LeanFormalization/EdwardsWeierstrassBridge.lean: matrix Status cell begins '`bridge_partial` (change of variables both ways proved; addition-law compatibility now proved in row 47; associativity conditional)'"
+  },
+  {
+    "row": 47,
+    "status": "group_law_partially_formalized",
+    "basis": "LeanFormalization/EdwardsWeierstrassBridge.lean: matrix Status cell begins '`group_law_partially_formalized` (field-level compatibility, completeness and conditional associativity proved; base-field primality and nonsquareness now prove'"
+  },
+  {
+    "row": 48,
+    "status": "arithmetic_bias_bounds_proved",
+    "basis": "LeanFormalization/CommitteeSelection.lean: matrix Status cell begins '`arithmetic_bias_bounds_proved; hypergeometric_sampler_model_proved; assignment model NOT instantiated by the runtime`'"
+  },
+  {
+    "row": 49,
+    "status": "circuit_relation_modeled",
+    "basis": "LeanFormalization/Theorem5Cryptography.lean: matrix Status cell begins 'circuit_relation_modeled; formal seeded relation now in Lean (surrogate hash); production_path_tested; Groth16/q-SDH soundness is an explicit AGM structure (row'"
+  },
+  {
+    "row": 50,
+    "status": "fully_formalized",
+    "basis": "LeanFormalization/GaussianMechanism.lean: matrix Status cell begins 'fully_formalized (mechanism layer: the RDP guarantee, calibration, the attained bound and the sensitivity control); the Go pipeline is NOT refined'"
+  }
+]

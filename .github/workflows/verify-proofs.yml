@@ -67,6 +67,14 @@ jobs:
         with:
           remove-tools-dir: 'true'
 
+      - name: Compile coverage, status/trust and provenance gates
+        run: |
+          mkdir -p results/proofs
+          python3 scripts/ci/check_compile_coverage.py
+          python3 scripts/ci/check_native_decide_trust.py --json results/proofs/axiom_probe.json
+          python3 scripts/ci/check_status_trust.py --axiom-probe results/proofs/axiom_probe.json
+          python3 scripts/ci/check_doc_provenance.py
+
       - name: Check spec-to-implementation refinement alignment
         run: |
           mkdir -p results/proofs

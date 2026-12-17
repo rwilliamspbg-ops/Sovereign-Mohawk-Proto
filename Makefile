@@ -286,6 +286,9 @@ validate-formal-tooling-tests:
 	@python3 tests/scripts/ci/test_formal_verification_bundle_e2e.py
 	@python3 tests/scripts/ci/test_tamper_evident_bundle_e2e.py
 	@python3 tests/scripts/ci/test_workflow_go_toolchain.py
+	@python3 tests/scripts/ci/test_check_compile_coverage.py
+	@python3 tests/scripts/ci/test_check_status_trust.py
+	@python3 tests/scripts/ci/test_check_doc_provenance.py
 
 # Referenced by docs/SUPPLY_CHAIN_SECURITY.md, docs/AUDITOR_QUICK_REFERENCE.md, and
 # README.md as an existing gate; added here because it didn't actually exist -- see
@@ -295,7 +298,11 @@ validate-formal-tooling-tests:
 verify-formal-proofs:
 	@cd proofs && lake build LeanFormalization Specification Refinement
 	@python3 scripts/ci/lint_formal_proof_claims.py --repo-root .
-	@python3 scripts/ci/check_native_decide_trust.py
+	@mkdir -p results/proofs
+	@python3 scripts/ci/check_compile_coverage.py
+	@python3 scripts/ci/check_native_decide_trust.py --json results/proofs/axiom_probe.json
+	@python3 scripts/ci/check_status_trust.py --axiom-probe results/proofs/axiom_probe.json
+	@python3 scripts/ci/check_doc_provenance.py
 	@python3 scripts/ci/generate_formal_claim_boundary.py --check
 	@python3 scripts/ci/check_claim_transition_log.py
 	@python3 scripts/ci/check_refinement_coverage.py --base-ref HEAD --fail-on-unmapped
@@ -306,7 +313,11 @@ audit-ready-check:
 	@cd proofs && lake build LeanFormalization Specification Refinement
 	@python3 scripts/check_refinement.py --lean proofs/Specification/System.lean --go internal/
 	@python3 scripts/ci/lint_formal_proof_claims.py --repo-root .
-	@python3 scripts/ci/check_native_decide_trust.py
+	@mkdir -p results/proofs
+	@python3 scripts/ci/check_compile_coverage.py
+	@python3 scripts/ci/check_native_decide_trust.py --json results/proofs/axiom_probe.json
+	@python3 scripts/ci/check_status_trust.py --axiom-probe results/proofs/axiom_probe.json
+	@python3 scripts/ci/check_doc_provenance.py
 	@python3 scripts/ci/generate_formal_claim_boundary.py --check
 	@python3 scripts/ci/check_theorem_runtime_consistency.py
 	@python3 scripts/ci/check_claim_transition_log.py
