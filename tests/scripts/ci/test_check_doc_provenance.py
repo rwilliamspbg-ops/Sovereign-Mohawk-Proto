@@ -155,7 +155,13 @@ def test_real_repository_passes() -> None:
         == "true"
     )
     rc, out = run_gate()
-    if rc != 0 and shallow and "not a commit in this repository" in out:
+    if rc != 0:
+        print(out)
+    if (
+        rc != 0
+        and shallow
+        and ("not a commit in this repository" in out or "not an ancestor of HEAD" in out)
+    ):
         print(
             "  skip: real repository is a shallow clone without the audited commit "
             "(gate logic covered by the isolated-repo fixtures)"
