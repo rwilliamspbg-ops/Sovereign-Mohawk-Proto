@@ -223,16 +223,21 @@ not run; only `go build ./...` and `./internal/tpm/...` were exercised.
 
 PR #597 (stacked on #596) applies the row 43 Notes correction
 (`2cde59059`: stale sentence replaced, Status unchanged, no transition entry)
-and adds the Stream A §8.1 minimal closure path, Stream B outline updates, and
-Stream D brief/checklist updates. No Lean changes, no Status changes, no claim
-strengthening.
+and adds the Stream A §8.1 minimal closure path, Stream B outline updates,
+Stream D brief/checklist updates, and the conditional Lean expectation bridge
+`LeanFormalization.biased_multikrum_convergence_int` (`1afff8173`): under the
+capstone hypotheses plus measurability and a uniform bound, a.s. convergence
+upgrades to expectation convergence; uniform integrability remains open. No
+Status changes or claim strengthening; the matrix row 43 Status remains
+`measure_theoretic_verified`.
 
 Local verification at `296269065`: boundary `--check`, claim-transitions (no
 Status changes), status trust (50 rows / 27 probe-required OK), claim counts
 (50/5), claim lint (93 Lean / 7 protected docs), placeholder scan (0),
-provenance, and markdown links (216 files) all pass. The PR's remote check
-suite at last look was Snyk-only; the full-validation workflow should be
-confirmed after the push.
+provenance, and markdown links (216 files) all pass. `lake build LeanFormalization`
+passes (8388 jobs); the new theorem's `#print axioms` is
+`[propext, Classical.choice, Quot.sound]`. The PR's remote check suite at last
+look was Snyk-only; the full-validation workflow should be confirmed after the push.
 
 ## Artifacts added in this phase
 
