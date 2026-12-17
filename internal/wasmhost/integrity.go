@@ -11,6 +11,7 @@ import (
 	"encoding/pem"
 	"fmt"
 	"strings"
+	"unicode"
 )
 
 // VerifyHotReloadIntegrity enforces integrity and provenance checks for inline
@@ -63,12 +64,12 @@ func VerifyHotReloadIntegrity(wasmBin []byte, requiredHashHex string, signature 
 }
 
 // materialReadings returns every distinct byte sequence that raw can denote: a
-// PEM payload, hex (with or without a 0x/0X prefix), standard base64, and
-// unpadded base64. Hex and base64 overlap on most inputs (a hex string is
-// usually valid base64), so the readings carry no preference and callers must
-// resolve them with a length or a successful parse rather than trusting the
-// first decoding. Empty input, or input that is not decodable in any encoding,
-// yields no readings.
+// PEM payload, hex (with or without a 0x/0X prefix, tolerating embedded
+// whitespace/newlines), standard base64, and unpadded base64. Hex and base64
+// overlap on most inputs (a hex string is usually valid base64), so the
+// readings carry no preference and callers must resolve them with a length or
+// a successful parse rather than trusting the first decoding. Empty input, or
+// input that is not decodable in any encoding, yields no readings.
 func materialReadings(raw string) [][]byte {
 	trimmed := strings.TrimSpace(raw)
 	if trimmed == "" {
@@ -94,7 +95,7 @@ func materialReadings(raw string) [][]byte {
 		}
 		return readings
 	}
-	if decoded, err := hex.DecodeString(trimHexPrefix(trimmed)); err == nil {
+	if decoded, ok := decodeHexMaterial(trimmed); ok {
 		add(decoded)
 	}
 	if decoded, err := base64.StdEncoding.DecodeString(trimmed); err == nil {
@@ -106,12 +107,36 @@ func materialReadings(raw string) [][]byte {
 	return readings
 }
 
-// trimHexPrefix strips a 0x/0X prefix without case-folding the rest of the
-// value, so uppercase hex digits stay uppercase and hex.DecodeString still
-// accepts them.
-func trimHexPrefix(value string) string {
-	value = strings.TrimPrefix(value, "0x")
-	return strings.TrimPrefix(value, "0X")
+// decodeHexMaterial decodes hex text, tolerating an optional 0x/0X prefix
+// and embedded whitespace (spaces, tabs, CR/LF and other Unicode whitespace).
+// The prefix must be adjacent to the hex digits; whitespace inside the value
+// is ignored so that a key or signature copied across lines still decodes.
+// Whitespace is stripped from the hex reading only: base64 readings keep Go's
+// own decoder rules, so the reading set -- and therefore the packed-size
+// disambiguation used by exactMaterialReading -- is unchanged for base64
+// input. It reports false when the value is not hex, including the empty
+// remainder of a bare "0x"/"0X" prefix.
+func decodeHexMaterial(raw string) ([]byte, bool) {
+	value := strings.TrimSpace(raw)
+	if strings.HasPrefix(value, "0x") {
+		value = value[2:]
+	} else if strings.HasPrefix(value, "0X") {
+		value = value[2:]
+	}
+	value = strings.Map(func(r rune) rune {
+		if unicode.IsSpace(r) {
+			return -1
+		}
+		return r
+	}, value)
+	if value == "" {
+		return nil, false
+	}
+	decoded, err := hex.DecodeString(value)
+	if err != nil {
+		return nil, false
+	}
+	return decoded, true
 }
 
 // exactMaterialReading returns the unique reading of raw that is exactly want
