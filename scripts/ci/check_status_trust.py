@@ -182,7 +182,7 @@ def status_id_from_cell(status_text: str, taxonomy_ids: set[str]) -> str | None:
             return alias
         for status_id in taxonomy_ids:
             if lowered.startswith(status_id):
-                rest = lowered[len(status_id):]
+                rest = lowered[len(status_id) :]
                 if rest and not any(ch.isalnum() for ch in rest):
                     return status_id
     return None
@@ -305,9 +305,11 @@ def load_probe(path: Path) -> tuple[dict[str, dict] | None, list[str]]:
     try:
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
-        return None, [f"axiom probe not found at {path}; run "
-                      f"`python3 scripts/ci/check_native_decide_trust.py --json {path}` "
-                      f"to generate it"]
+        return None, [
+            f"axiom probe not found at {path}; run "
+            f"`python3 scripts/ci/check_native_decide_trust.py --json {path}` "
+            f"to generate it"
+        ]
     except OSError as exc:
         return None, [f"cannot read axiom probe {path}: {exc}"]
     try:
@@ -345,8 +347,9 @@ def load_probe(path: Path) -> tuple[dict[str, dict] | None, list[str]]:
     return probe, []
 
 
-def empty_row_result(row: Row, status: str | None, tier: int | None,
-                    probe: str, errors: list[str]) -> dict:
+def empty_row_result(
+    row: Row, status: str | None, tier: int | None, probe: str, errors: list[str]
+) -> dict:
     return {
         "row": row.number,
         "status": status,
@@ -357,8 +360,13 @@ def empty_row_result(row: Row, status: str | None, tier: int | None,
     }
 
 
-def check(matrix_path: Path, taxonomy_path: Path, manifest_path: Path,
-          probe_path: Path, allow_missing_probe: bool) -> dict:
+def check(
+    matrix_path: Path,
+    taxonomy_path: Path,
+    manifest_path: Path,
+    probe_path: Path,
+    allow_missing_probe: bool,
+) -> dict:
     failures: list[str] = []
     rows, matrix_errors = parse_matrix(matrix_path)
     failures.extend(matrix_errors)
@@ -427,8 +435,10 @@ def check(matrix_path: Path, taxonomy_path: Path, manifest_path: Path,
 
         status = entry["status"]
         if status is None:
-            message = (f"row {row.number}: manifest status is null — requires human review "
-                       f"(basis: {entry['basis']})")
+            message = (
+                f"row {row.number}: manifest status is null — requires human review "
+                f"(basis: {entry['basis']})"
+            )
             failures.append(message)
             unreviewed += 1
             row_results.append(empty_row_result(row, None, None, "fail", [message]))
@@ -542,9 +552,7 @@ def render_human(report: dict) -> None:
     for row in report["rows"]:
         status = row["status"] if row["status"] is not None else "-"
         tier = str(row["tier"]) if row["tier"] is not None else "-"
-        print(
-            f"{row['row']:>4}  {status:<40} {tier:>4}  {row['probe']:<8}  {row['symbols']:>7}"
-        )
+        print(f"{row['row']:>4}  {status:<40} {tier:>4}  {row['probe']:<8}  {row['symbols']:>7}")
 
     summary = report["summary"]
     print()
@@ -576,12 +584,15 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Status taxonomy and kernel-trust gate for the formal traceability matrix."
     )
-    parser.add_argument("--matrix", default=DEFAULT_MATRIX,
-                    help=f"matrix path (default: {DEFAULT_MATRIX})")
-    parser.add_argument("--taxonomy", default=DEFAULT_TAXONOMY,
-                    help=f"taxonomy path (default: {DEFAULT_TAXONOMY})")
-    parser.add_argument("--manifest", default=DEFAULT_MANIFEST,
-                    help=f"manifest path (default: {DEFAULT_MANIFEST})")
+    parser.add_argument(
+        "--matrix", default=DEFAULT_MATRIX, help=f"matrix path (default: {DEFAULT_MATRIX})"
+    )
+    parser.add_argument(
+        "--taxonomy", default=DEFAULT_TAXONOMY, help=f"taxonomy path (default: {DEFAULT_TAXONOMY})"
+    )
+    parser.add_argument(
+        "--manifest", default=DEFAULT_MANIFEST, help=f"manifest path (default: {DEFAULT_MANIFEST})"
+    )
     parser.add_argument(
         "--axiom-probe",
         default=DEFAULT_PROBE,

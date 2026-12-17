@@ -119,9 +119,13 @@ def resolve_audited_sha(text: str) -> tuple[str | None, int | None, str | None]:
         return full.group(0), line_no, None
     short = SHORT_SHA_RE.search(payload)
     if short is not None:
-        return None, line_no, (
-            f"short sha {short.group(0)} on the 'Tree audited:' line; a full 40-hex "
-            "commit sha is required (abbreviated shas can resolve to a different object)"
+        return (
+            None,
+            line_no,
+            (
+                f"short sha {short.group(0)} on the 'Tree audited:' line; a full 40-hex "
+                "commit sha is required (abbreviated shas can resolve to a different object)"
+            ),
         )
     return None, line_no, "no commit sha found on the 'Tree audited:' line"
 
@@ -129,7 +133,9 @@ def resolve_audited_sha(text: str) -> tuple[str | None, int | None, str | None]:
 def check_head(repo_root: Path, checks: list[dict[str, object]], failures: list[str]) -> str | None:
     ok, detail = _git_ok(repo_root, "rev-parse", "--is-inside-work-tree")
     if not ok:
-        _record(checks, failures, "git-repo", False, f"{repo_root} is not a git working tree ({detail})")
+        _record(
+            checks, failures, "git-repo", False, f"{repo_root} is not a git working tree ({detail})"
+        )
         return None
     ok, head = _git_ok(repo_root, "rev-parse", "HEAD")
     if not ok:
@@ -197,7 +203,13 @@ def check_not_committed(
 ) -> None:
     matches = list(NOT_COMMITTED_RE.finditer(text))
     if not matches:
-        _record(checks, failures, "no-uncommitted-self-description", True, "no 'not committed' self-description")
+        _record(
+            checks,
+            failures,
+            "no-uncommitted-self-description",
+            True,
+            "no 'not committed' self-description",
+        )
         return
 
     marker = COMMITTED_MARKER_RE.search(text)
@@ -252,7 +264,9 @@ def check_superseded_banner(
         )
         return
     line_no = _line_of(report_text, match.start())
-    _record(checks, failures, "superseded-banner", True, f"SUPERSEDED banner present (line {line_no})")
+    _record(
+        checks, failures, "superseded-banner", True, f"SUPERSEDED banner present (line {line_no})"
+    )
 
 
 def _emit_json(payload: dict[str, object]) -> None:
@@ -269,10 +283,19 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Fail if an audited document cites a drifted tree or an unstamped stale report.",
     )
-    parser.add_argument("--repo-root", type=Path, default=None, help="repository root (default: checkout containing this script)")
+    parser.add_argument(
+        "--repo-root",
+        type=Path,
+        default=None,
+        help="repository root (default: checkout containing this script)",
+    )
     parser.add_argument("--doc", type=Path, default=DEFAULT_DOC, help="audit document to check")
-    parser.add_argument("--report", type=Path, default=DEFAULT_REPORT, help="completion report to check")
-    parser.add_argument("--json", action="store_true", help="emit a machine-readable JSON report on stdout")
+    parser.add_argument(
+        "--report", type=Path, default=DEFAULT_REPORT, help="completion report to check"
+    )
+    parser.add_argument(
+        "--json", action="store_true", help="emit a machine-readable JSON report on stdout"
+    )
     parser.add_argument("--quiet", action="store_true", help="suppress the success summary")
     parser.add_argument(
         "--require-head",
@@ -307,14 +330,24 @@ def main(argv: list[str] | None = None) -> int:
     else:
         _record(checks, failures, "completion-report-exists", True, str(report_path))
 
-    head = check_head(repo_root, checks, failures) if doc_text is not None or report_text is not None else None
+    head = (
+        check_head(repo_root, checks, failures)
+        if doc_text is not None or report_text is not None
+        else None
+    )
 
     sha: str | None = None
     commits_behind: int | None = None
     if doc_text is not None:
         sha, line_no, problem = resolve_audited_sha(doc_text)
         if problem is not None:
-            _record(checks, failures, "audited-sha-present", False, f"'Tree audited:' line {line_no}: {problem}")
+            _record(
+                checks,
+                failures,
+                "audited-sha-present",
+                False,
+                f"'Tree audited:' line {line_no}: {problem}",
+            )
         elif sha is not None and line_no is not None and head is not None:
             commits_behind = check_audited_sha(
                 repo_root, sha, line_no, args.require_head, head, checks, failures

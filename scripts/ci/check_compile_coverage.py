@@ -236,7 +236,7 @@ def load_manifest(manifest: Path, repo_root: Path) -> tuple[list[object], list[V
     """Read the quarantine/runner manifest, tolerating list-or-object shapes."""
     display = _relative(manifest, repo_root)
     fix = (
-        f"create {display} with an \"entries\" array, then add every "
+        f'create {display} with an "entries" array, then add every '
         "unimported file as an entry with a non-empty reason"
     )
     if not manifest.is_file():
@@ -347,7 +347,7 @@ def build_entries(
                 Violation(
                     "empty_reason",
                     display,
-                    "manifest entry needs a non-empty \"reason\"",
+                    'manifest entry needs a non-empty "reason"',
                     'add a "reason" explaining why the file is not compiled',
                 )
             )
@@ -361,9 +361,9 @@ def build_entries(
                 Violation(
                     "runner_missing_ci_command",
                     display,
-                    "runner entry must name a non-empty \"ci_command\"",
+                    'runner entry must name a non-empty "ci_command"',
                     'add "ci_command": "lake env lean --run LeanFormalization/Ed25519Test.lean" '
-                    "or change the kind to \"quarantined\"",
+                    'or change the kind to "quarantined"',
                 )
             )
 
@@ -440,8 +440,7 @@ def check_coverage(
                 "entry_missing",
                 _relative(entry, repo_root),
                 f"entry module does not exist: {_relative(entry, repo_root)}",
-                "pass an existing entry module with --entry "
-                f"(default: {DEFAULT_ENTRY})",
+                "pass an existing entry module with --entry " f"(default: {DEFAULT_ENTRY})",
             )
         )
 
