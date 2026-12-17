@@ -87,6 +87,12 @@ applied).
   per-index public-key binding and index relabel; persistence across
   attestor restart; single-use advance; and the read-only nature of the
   enrollment gate.
+- Added `internal/tpm/xmss_reset_test.go` with `resetXMSSStateForTest` and
+  called it at the start of every XMSS test. This fixes the `-count>1` leak:
+  fixed node IDs plus package-level `xmssSeenIndex`/attestor caches made
+  iteration 2 reject index 0 as a replay and hit the 10m default test timeout
+  under `-race`. Verified `go test ./internal/tpm/ -count=50` passes (452s).
+  The race job is now `-count=10 -timeout 25m` with a 45m job timeout.
 - Added `CORRESPONDENCE_XMSS.md` with the issuer/boundary/verifier path, test
   inventory, exact rejection strings, guard-sensitivity evidence (temporary
   patch, reverted), negative controls, non-claims/ceilings, remaining empirical
@@ -216,6 +222,16 @@ not run; only `go build ./...` and `./internal/tpm/...` were exercised.
 
 - `docs/CONVERGENCE_RESIDUAL_2026-12-17.md` (Stream A)
 - `docs/research/claim_boundary_paper_outline.md` (Stream B)
-- `CORRESPONDENCE_XMSS.md`, `internal/tpm/xsms_correspondence_test.go` (Stream C)
+- `CORRESPONDENCE_XMSS.md`, `internal/tpm/xsms_correspondence_test.go`,
+  `internal/tpm/xmss_reset_test.go` (Stream C)
 - `docs/REVIEW_BRIEF.md`, `docs/REVIEW_CHECKLIST.md`, `scripts/review_repro.sh` (Stream D)
 - `docs/SCIENTIFIC_PLAN_PHASE1_STATUS.md` (this coordination record)
+
+## CI follow-up (race job)
+
+The `race` check initially failed: `-count=50` reused fixed node IDs and
+package-level XMSS state across iterations (iteration 2 rejected index 0 as a
+replay) and hit the 10m default test timeout under RSA-3072 keygen. Fixed with
+the reset helper (`go test ./internal/tpm/ -count=50` passes, 452s) and changed
+the job to `-count=10 -timeout 25m` with a 45m job timeout. The PR's CI re-run
+is pending at the time of this record.
