@@ -120,6 +120,9 @@ func main() {
 	if err := provisionQuoteEnrollment(conf, quote); err != nil {
 		log.Fatalf("Critical Failure: %v", err)
 	}
+	if d := enrollmentSettleDelay(); d > 0 {
+		time.Sleep(d)
+	}
 
 	if err := submitAttestation(ctx, conf, quote); err != nil {
 		log.Printf("Attestation submission deferred: %v", err)
@@ -268,6 +271,13 @@ func runSupervisedRound(rootCtx context.Context, conf Config, meshPlan hva.Plan,
 	}
 	if err := provisionQuoteEnrollment(conf, quote); err != nil {
 		return fmt.Errorf("quote enrollment provisioning failed: %w", err)
+	}
+	if d := enrollmentSettleDelay(); d > 0 {
+		select {
+		case <-roundCtx.Done():
+			return roundCtx.Err()
+		case <-time.After(d):
+		}
 	}
 
 	if err := submitAttestation(roundCtx, conf, quote); err != nil {
@@ -543,6 +553,20 @@ func provisionQuoteEnrollment(conf Config, quote []byte) error {
 		return fmt.Errorf("provision quote enrollment: %w", err)
 	}
 	return nil
+}
+
+// enrollmentSettleDelay returns a pause inserted between provisioning the
+// per-(nodeID, signature index) enrollment record and submitting the
+// attestation. When the shared identity store is replicated asynchronously
+// (for example a cross-host file sync) the record may not be visible to the
+// verifier yet; this delay lets it land before the verifier checks it.
+// Configured with MOHAWK_ENROLLMENT_SETTLE_MS (default 0 = disabled).
+func enrollmentSettleDelay() time.Duration {
+	ms := defaultInt(os.Getenv("MOHAWK_ENROLLMENT_SETTLE_MS"), 0)
+	if ms <= 0 {
+		return 0
+	}
+	return time.Duration(ms) * time.Millisecond
 }
 
 func submitAttestation(ctx context.Context, conf Config, quote []byte) error {
