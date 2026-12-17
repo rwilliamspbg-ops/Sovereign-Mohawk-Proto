@@ -33,9 +33,44 @@ jobs:
               -subj "/CN=Sovereign-Mohawk TPM Root/O=Sovereign-Mohawk" >/dev/null 2>&1
           fi
 
+      # Docker Hub anonymous pulls share per-IP rate limits and intermittently
+      # return HTTP 429 in CI. When DOCKERHUB_USERNAME and DOCKERHUB_TOKEN
+      # repository secrets are both set, authenticate before any image pull so
+      # pulls use the account quota instead of the anonymous per-IP quota.
+      # If neither is set, fall back to anonymous pulls (today's behavior)
+      # rather than failing; set both or neither.
+      - name: Log in to Docker Hub (optional; needs DOCKERHUB_USERNAME + DOCKERHUB_TOKEN)
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -n "${DOCKERHUB_USERNAME:-}" ] && [ -n "${DOCKERHUB_TOKEN:-}" ]; then
+            printf '%s' "$DOCKERHUB_TOKEN" | docker login docker.io -u "$DOCKERHUB_USERNAME" --password-stdin
+            echo "Authenticated to Docker Hub (docker.io) for this job."
+          elif [ -n "${DOCKERHUB_USERNAME:-}" ] || [ -n "${DOCKERHUB_TOKEN:-}" ]; then
+            echo "::warning::Only one of DOCKERHUB_USERNAME/DOCKERHUB_TOKEN is set; skipping Docker Hub login and pulling anonymously. Set both secrets to enable authenticated pulls."
+          else
+            echo "::warning::DOCKERHUB_USERNAME/DOCKERHUB_TOKEN are not set; Docker Hub images will be pulled anonymously and may hit HTTP 429 rate limits. Add both repository secrets (Docker Hub access token with Read scope) to enable authenticated pulls."
+          fi
       - name: Start monitoring stack
         run: |
-          docker compose up -d --build orchestrator prometheus tpm-metrics pyapi-metrics-exporter grafana ops-assistant
+          # Retry the stack start: Docker Hub image pulls can fail with HTTP 429
+          # or transient registry errors. A retry keeps that from failing the
+          # gate on its own; after three attempts the job fails as before.
+          for attempt in 1 2 3; do
+            if docker compose up -d --build orchestrator prometheus tpm-metrics pyapi-metrics-exporter grafana ops-assistant; then
+              echo "stack started on attempt $attempt"
+              break
+            fi
+            echo "attempt $attempt failed; cleaning up and retrying in 30s"
+            docker compose down -v 2>/dev/null || true
+            sleep 30
+            if [ "$attempt" = "3" ]; then
+              echo "docker compose up failed after 3 attempts"
+              exit 1
+            fi
+          done
 
       - name: Wait for Prometheus and Grafana
         run: |
