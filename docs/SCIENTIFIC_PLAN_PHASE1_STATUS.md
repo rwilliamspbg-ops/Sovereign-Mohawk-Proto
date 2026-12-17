@@ -200,11 +200,12 @@ not run; only `go build ./...` and `./internal/tpm/...` were exercised.
 
 ## Decisions / next actions
 
-1. **Row 43 correction:** recommended as a separate, reviewed follow-up commit
-   that changes only the two stale Notes sentences and adds the #552 citation,
-   leaving the Status cell at `measure_theoretic_verified`. Proposed text is in
-   `docs/REVIEW_BRIEF.md` §5.1. Do not bundle it with this PR if the freeze
-   rule is interpreted strictly.
+1. **Row 43 correction:** applied in the stacked phase-2 branch/PR #597
+   (`2cde59059`): only the stale Notes sentences were replaced, with the #552
+   citation and the row's remaining limits; the Status cell remains
+   `measure_theoretic_verified`, and no transition entry was added (the gate
+   is Status-only). The phase-1 recommendation is resolved; reviewers should
+   verify the new text against `StochasticLayer.lean`.
 2. **External send-out:** not done. Owner decision after reviewing
    `docs/REVIEW_BRIEF.md`; the brief is scoped to status/gate accuracy, not
    project certification.
@@ -217,6 +218,14 @@ not run; only `go build ./...` and `./internal/tpm/...` were exercised.
 5. **Remaining 90-day work:** Stream A residual items (expectation bridge,
    real-rule `β` model), Stream B review cycle and revision, Stream C cross-host
   /race/conformance work, Stream D reviewer logistics and response tracking.
+
+## Phase 2 (2026-12-17)
+
+PR #597 (stacked on #596) applies the row 43 Notes correction
+(`2cde59059`: stale sentence replaced, Status unchanged, no transition entry)
+and adds the Stream A §8.1 minimal closure path, Stream B outline updates, and
+Stream D brief/checklist updates. No Lean changes, no Status changes, no claim
+strengthening.
 
 ## Artifacts added in this phase
 
