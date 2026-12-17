@@ -1,0 +1,219 @@
+# Scientific Execution Plan — Phase 1 status (2026-12-17)
+
+Base: `main` @ `4fe2ca2fd1d37cd10d8ed2f4564c163017571c4c`.
+Scope: the first execution pass of the four workstreams in the 90-day plan.
+This is not a 90-day completion report; the 90-day success criteria remain
+open. All four streams were started in parallel.
+
+**Claim-surface impact: none.** No matrix row or Status cell changed, no new
+Lean theorem was added, no `theorem_claims.json` entry was added, and no
+marketing/WAN/10M-node language was introduced. The one known documentation
+defect — row 43's stale Notes relative to #552 — is recorded and a correction
+is proposed, but was not applied (Status unchanged, per the freeze rule).
+
+## Stream A — Formal: Stochastic Convergence
+
+**Done**
+- Re-verified the #552 assembly and its dependencies: `lake build
+  LeanFormalization Specification Refinement` succeeded (8410 jobs, exit 0).
+- Axiom probes on the key declarations (`stoch_neighbourhood_limsup`,
+  `_of_bdd`, `_of_l2bdd`, `hM_conv_of_bdd`, `hM_conv_of_l2bdd`,
+  `noiseMartingale_l1_bdd_of_increments`, `biased_multikrum_convergence_ae`,
+  `biasRecursion_tendsto_radius_noise`, `stoch_recursion_bound`,
+  `noiseSum_tendsto_zero_of_martingale_conv`, `biasStep_prodFrom_tendsto_zero`,
+  `stochastic_envelope_nonneg`, `stochastic_dominates_deterministic`,
+  `stochastic_large_scale_guard`, `weightedAvg_tendsto`,
+  `corrSum_tendsto_of_weightedAvg`, `recursion_bound`) all report only
+  `[propext, Classical.choice, Quot.sound]`.
+- `sorry`/`admit` scan: no command or proof hole; the single grep hit is a
+  docstring bullet.
+- Wrote a precise residual record: what is proved, the exact hypotheses of the
+  main theorem, what is not claimed (per-step inequality as an assumption,
+  real Multi-Krum `β` not instantiated, L² convergence not stated,
+  `Theorem6StochasticConvergence` remains a rational envelope), and what would
+  close the remaining gap.
+- Documented the row 43 Notes staleness (#552 proves the limsup and the
+  `σ² > 0` case, which the Notes still say are not formalised) and a proposed
+  minimal correction that leaves the Status cell at
+  `measure_theoretic_verified`. The matrix, generated boundary, manifest, and
+  transition log were deliberately not edited.
+
+**In progress:** none.
+
+**Blockers:** none.
+
+**Artifacts:** `docs/CONVERGENCE_RESIDUAL_2026-12-17.md`.
+
+**Claim-surface impact:** none (status-only clarification recommended, not
+applied).
+
+## Stream B — Paper: Methodology + Results
+
+**Done**
+- Wrote `docs/research/claim_boundary_paper_outline.md`: abstract, introduction,
+  methods (matrix, taxonomy, #592 gates, transition log), three result
+  clusters (RDP/Gaussian/product composition; biased Multi-Krum radius plus the
+  #552 limsup assembly; AGM-as-structure and the gate layer), limitations,
+  reproducibility, a 26-row claim ledger, and seven open questions for
+  external review.
+- The outline treats row 43 as "tree-present, not row-certified" and row 44's
+  Status line as the change-of-variables layer only; it does not present
+  correlated multivariate RDP as proved. It explicitly flags the row 43/44
+  status-lag as review questions.
+- No Lean, matrix, manifest, or generated-file edits. Independently re-ran the
+  audit gate suite described below; all passed.
+
+**In progress:** none.
+
+**Blockers:** none.
+
+**Artifacts:** `docs/research/claim_boundary_paper_outline.md` (250 lines).
+
+**Claim-surface impact:** none (narrative only, claim-aligned).
+
+## Stream C — Correspondence: One Critical Path
+
+**Done**
+- Selected the default XMSS enrollment/verify path (unset or `xmss` mode),
+  because it is the default and the cross-host enrollment evidence (#595) is
+  the freshest.
+- Verified the scope fact: 0 Lean files mention XMSS, 0 matrix rows mention
+  XMSS, and no manifest/theorem-claims entry covers it. The correspondence is
+  therefore Go-only and empirical; no Lean statement was invented.
+- Added `internal/tpm/xsms_correspondence_test.go` (10 tests) covering:
+  enrollment record/quote binding; replay and stale-index rejection (including
+  expired-but-validly-signed); substituted key+signature in-process and
+  three-process cross-process; RSA/XMSS label confusion in both directions;
+  per-index public-key binding and index relabel; persistence across
+  attestor restart; single-use advance; and the read-only nature of the
+  enrollment gate.
+- Added `CORRESPONDENCE_XMSS.md` with the issuer/boundary/verifier path, test
+  inventory, exact rejection strings, guard-sensitivity evidence (temporary
+  patch, reverted), negative controls, non-claims/ceilings, remaining empirical
+  work, and reproduction commands.
+- Verified: `go build ./...` exit 0; `go vet ./internal/tpm/...` clean;
+  `go test ./internal/tpm/...` passes (14.196s); all 13 XMSS/XSMS/Verifier
+  tests pass (10 new plus 3 pre-existing); `git diff internal/tpm/tpm.go` is
+  empty, so the guard-sensitivity patch was fully reverted.
+- Recorded findings as residuals, not failures: the replay watermark is
+  last-verified rather than max-verified (a genuine lower index is rejected
+  after a higher one, fail-closed but limits out-of-order verification); the
+  in-memory enrollment bound is 64 per node with oldest-first eviction; the
+  enrollment record is unsigned JSON, so issuer trust is a residual; race
+  detection was unavailable (CGO disabled); no cross-host/network or
+  standard-conformance test was run.
+
+**In progress:** none.
+
+**Blockers:** none. The watermark/eviction/issuer-trust items are documented
+open questions and behavior changes, not test failures.
+
+**Artifacts:** `CORRESPONDENCE_XMSS.md`, `internal/tpm/xsms_correspondence_test.go`.
+
+**Claim-surface impact:** none (test-only/empirical evidence; no Lean or matrix
+change).
+
+## Stream D — External Review Prep
+
+**Done**
+- Added `docs/REVIEW_BRIEF.md` (376 lines), `docs/REVIEW_CHECKLIST.md` (347
+  lines), and `scripts/review_repro.sh` (241 lines).
+- The brief states scope in/out, the claim boundary, how to read the 50-row
+  matrix, known residuals (row 43 staleness, row 14 fixed stub, row 28 decode
+  gap, row 30 expectation bridge, row 37 diagonal-only, partial group-law
+  rows), exact SHAs (#592 `d7638d336`, #552 `933eb6930`, #551 `90a8425c8`,
+  #595 `4fe2ca2`, #536 `4b30ddb7b`, #538 `6d536e243`, #539 `d80a079a0`),
+  entry modules, reproduction commands, and a proposed (not applied) row 43
+  note correction. It asks reviewers to stress-test status accuracy and gate
+  soundness, not to certify the project or confirm over-claims.
+- The checklist opens with "Not a certification" and records what a reviewer
+  did and did not check; it includes the row 43 staleness check, axiom probe
+  sampling, reproduction steps, and a findings section.
+- The script is idempotent and non-modifying (snapshots tracked and untracked
+  content, exits 3 on violation), prints tool versions/HEAD, runs the cheap
+  gates, and labels clean-build/CI/network/probe steps as not run.
+
+**In progress:** none.
+
+**Blockers:** none.
+
+**Artifacts:** `docs/REVIEW_BRIEF.md`, `docs/REVIEW_CHECKLIST.md`,
+`scripts/review_repro.sh`.
+
+**Claim-surface impact:** none (diligence package only).
+
+## Verification ledger (coordinator-run, 2026-12-17)
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Lean build (all libs) | `cd proofs && lake build LeanFormalization Specification Refinement` | PASS — 8410 jobs, exit 0 |
+| Component gates | `make audit-ready-check` equivalent (see below) | PASS — all 14 component checks exit 0 |
+| Review reproduction script | `bash scripts/review_repro.sh` | PASS — exit 0, 9 steps (preflight + 7 gates + build), build 8388 jobs |
+| Review script syntax | `bash -n scripts/review_repro.sh` | PASS |
+| Go build | `go build ./...` | PASS, exit 0 |
+| TPM tests | `go test ./internal/tpm/... -count=1` | PASS, `ok ... 14.196s` |
+| TPM vet | `go vet ./internal/tpm/...` | PASS, no output |
+| XMSS-family tests | `go test ./internal/tpm/ -run 'Test(XMSS|XSMS|Verifier)' -count=1 -v` | PASS — 11/11 listed tests pass (10 new + 3 pre-existing; the package has 32 top-level tests, 30 executing with 2 helpers skipping) |
+| Tracked diff before integration | `git diff --stat` | empty (no production code changes) |
+
+The `make` binary is not on the bash `PATH` on this host, so the
+`audit-ready-check` components were run directly: `lake build` of all three
+libs; `scripts/check_refinement.py`; `lint_formal_proof_claims.py`;
+`check_compile_coverage.py`; `check_native_decide_trust.py`;
+`check_status_trust.py`; `check_doc_provenance.py`;
+`generate_formal_claim_boundary.py --check`;
+`check_theorem_runtime_consistency.py`; `check_claim_transition_log.py`;
+`check_refinement_coverage.py --base-ref HEAD --fail-on-unmapped`;
+`check_claim_scope_citations.py`; `check_claim_counts.py`; and the audit-bundle
+verifier tests. All exited 0.
+
+Notes: the Lean build was incremental (existing `.lake` cache). A clean build
+from an empty `proofs/.lake` was not run. The full `go test ./...` suite was
+not run; only `go build ./...` and `./internal/tpm/...` were exercised.
+
+## What was not verified
+
+- The 90-day horizon itself, external review send-out, or any production
+  certification.
+- A clean Lean build from an empty `.lake` (package fetch/network) and GitHub
+  Actions/CI on the new PR (pending).
+- Race detection for the XMSS tests (CGO/`-race` unavailable).
+- Cross-host/network XMSS behavior, certificate rotation, and the 64-entry
+  eviction boundary (documented as untested).
+- The real Multi-Krum `β`, derivation of the per-step descent inequality, and
+  an expectation-level bridge for `Theorem6StochasticConvergence` (explicit
+  residuals, not closed).
+- The row 43 matrix correction was not applied; the matrix still contains the
+  stale Notes sentence. This is a known documentation defect, not a tested
+  claim.
+- Stream B's outline states that a full Lean build was not re-run for the
+  outline; the coordinator did re-run it (8410 jobs, exit 0), which supersedes
+  that caveat for the current tree.
+
+## Decisions / next actions
+
+1. **Row 43 correction:** recommended as a separate, reviewed follow-up commit
+   that changes only the two stale Notes sentences and adds the #552 citation,
+   leaving the Status cell at `measure_theoretic_verified`. Proposed text is in
+   `docs/REVIEW_BRIEF.md` §5.1. Do not bundle it with this PR if the freeze
+   rule is interpreted strictly.
+2. **External send-out:** not done. Owner decision after reviewing
+   `docs/REVIEW_BRIEF.md`; the brief is scoped to status/gate accuracy, not
+   project certification.
+3. **Lean XMSS model:** out of scope for this phase. Adding one would expand
+   the claim surface and require a new matrix row/transition; the current
+   correspondence is explicitly empirical/Go-only.
+4. **Replay watermark:** last-verified vs max-verified is a behavior change.
+   Documented, not patched; decide separately with the concurrency/ordering
+   requirements.
+5. **Remaining 90-day work:** Stream A residual items (expectation bridge,
+   real-rule `β` model), Stream B review cycle and revision, Stream C cross-host
+  /race/conformance work, Stream D reviewer logistics and response tracking.
+
+## Artifacts added in this phase
+
+- `docs/CONVERGENCE_RESIDUAL_2026-12-17.md` (Stream A)
+- `docs/research/claim_boundary_paper_outline.md` (Stream B)
+- `CORRESPONDENCE_XMSS.md`, `internal/tpm/xsms_correspondence_test.go` (Stream C)
+- `docs/REVIEW_BRIEF.md`, `docs/REVIEW_CHECKLIST.md`, `scripts/review_repro.sh` (Stream D)
+- `docs/SCIENTIFIC_PLAN_PHASE1_STATUS.md` (this coordination record)
