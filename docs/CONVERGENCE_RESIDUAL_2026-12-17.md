@@ -250,22 +250,25 @@ existing #552/#536/#539 results. The phase-2 addendum below is documentation
 only; the row 43 matrix Notes correction (separate commit) leaves the Status
 cell unchanged and adds no theorem.
 
-## 8.1 Phase 2: minimal closure path (no new proofs)
+## 8.1 Phase 2: minimal closure path (one conditional bridge proved)
 
-The three items in §6 are the remaining work. This subsection makes each
-actionable without asserting it. “Usable today” means a consumer may apply the
-existing theorem when it supplies the stated hypotheses; it does not mean the
-missing derivation has been supplied.
+The three items in §6 are the remaining work; phase 2 proved one conditional
+expectation bridge, described below. This subsection makes each actionable
+without asserting more than the cited proofs. “Usable today” means a consumer
+may apply the existing theorem when it supplies the stated hypotheses; it does
+not mean the missing derivation has been supplied.
 
 | Gap | Minimal hypothesis to add | Missing lemma/step | Usable today |
 | --- | --- | --- | --- |
 | Per-step descent inequality | `L`-smoothness of `f`, `μ`-strong convexity, a step size in the admissible range, a bias bound `‖E[ĝ given ℱ] − ∇f(θ)‖² ≤ β²`, and noise variance/integrability hypotheses | Derive the `ℝ`-valued one-step inequality from those assumptions inside the expectation model; `hstep` is currently a hypothesis, not a theorem of these files | `biased_multikrum_convergence_ae` is usable under its stated `hstep`/`b_t` hypotheses; `biased_descent_inequality` is proved as a conditional bound |
-| Expectation bridge for `Theorem6StochasticConvergence` | The a.s. convergence/`supermartingale_convergence_ae` result plus the integrability/regularity needed to pass from a.e. statements to expectations | A conditional-expectation bridge (ℚ descent to `ℝ`/`condExp`) or a direct `ℝ` inequality; the rational envelope is not an expectation theorem | The a.s. theorem and the rational envelope are each usable in their own setting; no bridge is claimed |
+| Expectation bridge for `Theorem6StochasticConvergence` | The a.s. convergence/`supermartingale_convergence_ae` result plus measurability and a uniform upper bound `V t ω ≤ C` (the integrability/regularity needed to pass from a.e. statements to expectations) | A conditional-expectation bridge is now proved as `LeanFormalization.biased_multikrum_convergence_int` under measurability and the uniform bound; dropping the uniform bound (uniform integrability) remains open | The a.s. theorem and the rational envelope are each usable; the conditional bridge is usable under its stated hypotheses |
 | Real Multi-Krum `β` | A model of the aggregate selection plus a separation/clustering or robustness assumption; `β` as an upper bound on aggregate bias | Prove/derive the aggregate bias bound for the real rule; the separation model does not imply it (`WS4`, `docs/MULTIKRUM_SELECTION_BIAS_OBSTRUCTION.md`) | `biased_multikrum_convergence_ae` is usable for any stipulated `β` satisfying the hypothesis; the real-rule `β` is not instantiated |
 
 A “usable partial theorem” statement: the existing theorems are conditional
 theorems with explicit hypotheses. A consumer may use them when it supplies
-those hypotheses. This addendum does not supply the missing derivations, does
-not turn an empirical `β` pin into a theorem, and does not change any Status.
+those hypotheses. Phase 2 supplies one conditional expectation bridge
+(`biased_multikrum_convergence_int`) under measurability and a uniform bound;
+it does not supply the per-step model instantiation, the real-`β` derivation,
+or a uniform-integrability hypothesis, and it does not change any Status.
 The theta-indexed blocked form remains blocked for the API reason recorded in
 §3 and §4; the fixed-v theorem plus `hident` is the honest deliverable.
