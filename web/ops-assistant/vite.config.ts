@@ -7,12 +7,18 @@ export default defineConfig({
   root: './',
   server: {
     port: 5173,
+    // Loopback-only: CVE-2026-140097 / GHSA-p4f5-76q4-ffq7 allows RCE via a
+    // network-exposed Vite dev server. Do not use host: true or --host 0.0.0.0.
+    host: '127.0.0.1',
     proxy: {
       '/api': {
         target: 'http://localhost:3000',
         changeOrigin: true
       }
     }
+  },
+  preview: {
+    host: '127.0.0.1'
   },
   build: {
     outDir: 'dist/client',
