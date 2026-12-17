@@ -40,8 +40,9 @@ model int64 width remains exactly as written).
 - `ledger_restore_extremes_test.go` — `Restore`/load extremes: a single
   `maxInt64` balance with zero peers, two balances summing to `maxInt64`,
   `total == cap == maxInt64`, `cap < total` refused on load and on `Restore`
-  with the live ledger and both raw files preserved, and non-positive caps
-  treated as unbounded (current behavior, pinned). Legacy sub-unit boundary:
+  with the live ledger and both raw files preserved, and negative caps
+  rejected as invalid policy on load/Restore/SetAssetPolicy while zero
+  remains unbounded (pinned). Legacy sub-unit boundary:
   `1e-6` loads as exactly one unit, `1e-7` refuses the whole snapshot, and a
   last-digit legacy fraction is quantized (documented current behavior).
   `FuzzLoadMaxSupplyInvariants` checks the load verdict against an independent
@@ -80,13 +81,12 @@ Related, pinned behavior:
 
 Residuals / limitations (documented, not changed):
 
-1. `MaxSupplyUnits == 0` (or omitted from the state) means unbounded, and a
-   negative value is also treated as unbounded by the same `> 0` guard on both
-   load and write. A state file that omits `max_supply_units` cannot
-   retroactively acquire a cap, so an old snapshot can load unbounded even
-   though the current policy would cap it. Whether a negative cap should be
-   rejected as invalid policy is a separate decision; the current behavior is
-   pinned by a test and deliberately not changed here.
+1. `MaxSupplyUnits == 0` (or omitted from the state) means unbounded. A
+   negative value is rejected as invalid policy on `NewPersistentLedger`/
+   `loadState`, `Restore`, and `SetAssetPolicy` (no install/state rewrite);
+   zero remains the unbounded sentinel. A state file that omits
+   `max_supply_units` cannot retroactively acquire a cap, so an old snapshot
+   can load unbounded even though the current policy would cap it.
 2. Load-time enforcement depends on the snapshot's asset declaration. Restoring
    a legacy/schema-1 snapshot without a cap cannot enforce a cap the operator
    later wants; operators should restore units-based snapshots that carry the
@@ -143,8 +143,8 @@ conversion error.
   through the amount API is not expressible.
 - Max-supply-on-load depends on the snapshot declaring the cap (section 2,
   residual 2); there is no retroactive enforcement.
-- Negative `MaxSupplyUnits` is treated as unbounded (current behavior, pinned,
-  not changed).
+- Negative `MaxSupplyUnits` is rejected as invalid policy on
+  load/Restore/SetAssetPolicy; zero remains the unbounded sentinel.
 
 ## 5. Running the new coverage
 
