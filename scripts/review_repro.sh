@@ -3,9 +3,11 @@
 #
 # Guarantees:
 #   * idempotent: re-running produces the same results and changes no repository file.
-#   * non-modifying: snapshots `git status --porcelain` before and after and exits 3 if
-#     any tracked or untracked non-ignored file changes. The Lean build writes only
-#     proofs/.lake (gitignored build artifacts); nothing else is created, rewritten, or deleted.
+#   * non-modifying: requires a clean tracked tree at start (exit 4 otherwise), then
+#     snapshots untracked non-ignored content and exits 3 if it changes during the run.
+#     The Lean build writes only proofs/.lake (gitignored build artifacts); nothing else
+#     is created, rewritten, or deleted. Pre-existing untracked files are allowed; their
+#     content is snapshotted so a concurrent write is still detected.
 #   * honest about scope: steps that need a clean build, CI, network, or a regenerated
 #     probe are listed as NOT RUN rather than reported as passed.
 #
@@ -17,6 +19,7 @@
 #   1  first failing gate (command, rc, and output tail are printed)
 #   2  usage error or missing required tool
 #   3  working tree changed during the run (non-modification violation)
+#   4  tracked modifications present before the run (clean-tree requirement)
 
 set -euo pipefail
 
@@ -75,6 +78,16 @@ for tool in lake lean go python3 git bash; do
     exit 2
   fi
 done
+
+# Require a clean tracked tree: otherwise the before/after comparison would be
+# based on a dirty baseline and a pre-existing modification could mask a change
+# during the run (false PASS). Untracked files are allowed but content-snapshotted.
+if ! git diff --quiet || ! git diff --cached --quiet; then
+  printf 'ERROR: tracked modifications present; commit or stash them before running.\n' >&2
+  git --no-pager diff --stat
+  git --no-pager diff --cached --stat
+  exit 4
+fi
 
 STEP_N=0
 STATUS_LINES=()
