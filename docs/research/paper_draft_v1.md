@@ -1,0 +1,189 @@
+# Claim Boundaries, Not Claim Inflation
+
+### A formal-methods case study of a federated-learning formalization
+
+**Status.** First draft, narrative only, not for submission. No theorem, Lean change, matrix/status edit, outline, review brief, checklist, or phase-status edit. Claim-aligned to `proofs/FORMAL_TRACEABILITY_MATRIX.md`, `proofs/status_manifest.json`, and the generated `docs/FORMAL_CLAIM_BOUNDARY.md`.
+
+**Date.** 2026-12-17 · **Scope.** Follow-up PR #598 (branch `phase2/expectation-bridge`), building on merged #597 (squash `bc648bf56`), base `main` @ `bc648bf56` (#596).
+
+## Abstract
+
+Formalization in federated learning and cryptography often fails not by inventing a theorem but by retelling one: a surrogate model is described as the deployed system, an integer ledger as a measure-theoretic accountant, a constant verifier-operation count as a soundness proof, or a `model_verified` row is quoted without its tier. Sovereign-Mohawk keeps a 50-row traceability matrix, a machine-readable status manifest, a taxonomy with trust tiers, an axiom probe, compile-coverage and provenance gates, and an append-only claim-transition log. This draft reports three already-closed pieces from the biased Multi-Krum cluster — a descent inequality under a quantitative bias bound, almost-sure convergence when the weighted bias is summable, and a conditional expectation bridge under measurability and a uniform bound — plus the row 43 limsup correction and its `4β²/μsc²` radius. The uniform-bound-free and uniform-integrability variants, the real Multi-Krum `β`, the per-step model instantiation, and any deployed-binary claim are explicitly not made. The RDP and Groth16 clusters are not re-reported and are not strengthened here. No claim is stronger than the matrix or status manifest.
+
+## 1. Introduction
+
+### 1.1 Claim inflation is a status problem, not only a theorem problem
+
+In federated learning and cryptography, the common failure is rarely a fabricated theorem. It is a retelling. A result about a surrogate model is described as a result about the deployed system. An integer ledger is called a measure-theoretic accountant. A constant verifier-operation count is called a soundness proof. A `model_verified` row is quoted as `fully_formalized`, or a tier is dropped. The matrix encodes these distinctions, but prose does not have to obey them.
+
+Three rows make the failure mode concrete. Row 14 is `fixed_vacuous_stub` (tier 1): a name proved a trivial goal and established nothing about its claim. Row 30 is `model_verified` (tier 2): its filename, `Theorem6MeasureTheoreticConvergence`, suggests measure-theoretic machinery, while its Status cell records an expectation-shaped rational model with the expectation bridge still open; the "measure-theoretic" name refers to the bound's expectation-based shape, not to measure-theoretic tooling. A filename is not a status. Row 50 is `fully_formalized` for the mechanism layer only: the additive-noise Gaussian mechanism, calibration, attained bound, and sensitivity control are proved, while the Go pipeline is explicitly not refined. The same word, "proved," covers different objects.
+
+`docs/ACADEMIC_PAPER.md` is read as an example of the risk, not a target. It was synced in #593, but its deployment-scale and performance narrative is not certified by the matrix, and this draft does not adopt it.
+
+### 1.2 Why an enforceable claim surface
+
+Status is a semantic claim, not metadata. A Status cell can be edited from `fully_formalized` to `model_verified` without any Lean change, and a row can gain a status prefix while its claim, evidence, and notes remain unchanged. A status prefix is a classification, not a proof; the proof obligation is whatever the row's theorem names and hypotheses actually are.
+
+The repository's response is to make the claim surface machine-readable and reviewed: a 50-row matrix, a machine-readable status manifest keyed to it, a taxonomy with trust tiers, an axiom probe for symbols whose proofs carry a trust obligation, a compile-coverage gate for unimported Lean files, a provenance gate for audited documents, and an append-only claim-transition log that must explain every Status change in a pull request. The gate layer does not convert an external assumption into a theorem; it prevents an unrecorded assumption from becoming an unlabelled status.
+
+### 1.3 Scope and evidence rule
+
+This draft reports three already-closed pieces from the biased Multi-Krum cluster — `biased_descent_inequality`, `biased_multikrum_convergence_ae`, and `biased_multikrum_convergence_int` — plus the row 43 limsup correction and its `4β²/μsc²` radius. It does not re-report the RDP or Groth16 clusters, and it strengthens nothing there.
+
+Every assertion carries a matrix row, a status tier, named evidence, a repository path, and a PR or commit anchor where one exists. Where a claim has no matrix row, the text says so instead of inferring one. Where the tree contains a theorem that a Status cell does not mention, the draft says "tree-present, not Status-certified." If a sentence and the ledger disagree, the ledger and the matrix win, and the sentence is wrong.
+
+## 2. Methods
+
+### 2.1 The matrix as the claim surface
+
+`proofs/FORMAL_TRACEABILITY_MATRIX.md` has 50 numbered rows, each carrying a claim, claim source, Lean modules and theorem names, runtime test evidence, a status, and notes. The rows are not a partition by assurance: the generated boundary reports 41 of 50 rows with a machine-checked core and 8 rows whose cross-language claim is justified by empirical testing or by a by-definition/by-inspection correspondence rather than a machine-checked equality against the Go runtime. Row 20 is an external project (`CausalMohawkBridge`) and adds no claim. Sections overlap: a machine-checked core can be conditional on an assumption, and a proved Lean side can have an empirical-only Go bridge.
+
+The boundary generator (`scripts/ci/generate_formal_claim_boundary.py --check`) classifies rows mechanically from Status/Notes/Evidence and passes: `formal claim boundary check passed`. `scripts/ci/check_claim_counts.py` also passes: `50 matrix rows; 5 standing assumptions`. The per-row summaries are keyword-derived and not exhaustive; row 44 is the example, where the Status line certifies the change-of-variables layer while its Notes record later work the status line does not carry.
+
+Row 43 is `measure_theoretic_verified` (tier 4), with 16 probe symbols and a clean probe. Its Notes were corrected on 2026-12-17 in commit `83863f094` (included in #597, merged `bc648bf56`) to record the #552 assembly; its Status cell is unchanged. Its evidence lists `MultiKrumConvergenceBias.lean` and `BiasedConvergenceRadius.lean`. The matrix is the input; the boundary is generated; hand-editing the generated boundary is not the workflow.
+
+### 2.2 Status taxonomy and trust probes
+
+`proofs/status_taxonomy.json` defines the ids and trust tiers. Tier 5, `fully_formalized`, is machine-checked in Lean with no trust beyond `propext`, `Classical.choice`, and `Quot.sound`. Tier 4 includes `measure_theoretic_verified` (proved inside a measure-theoretic framework, still kernel-trust-probeable) and `gaussian_rdp_derived` (derived from a proved integral, not asserted as an existence witness). Tier 3 covers structural, conditional, or partial results — `bridge_fully_formalized`, `structural_refinement`, `hypothesis_necessity_proved`, `mass_conservation_proved`, `group_law_partially_formalized`, `bridge_partial`, `refinement_rebuilt_from_vacuous_stub`, `arithmetic_bias_bounds_proved` — each with a specific limit. Tier 2 covers model-, surrogate-, or empirical-level results: `model_verified`, `circuit_relation_modeled`, `empirically_verified_integration`, `empirically_verified_general_m`, `empirically_verified_ledger`, `empirical_pinned_external`, `phase_model`. Tier 1, `fixed_vacuous_stub`, establishes nothing about the claim.
+
+The #592 status/trust gate reported tier counts 17/7/12/13/1 for tiers 5/4/3/2/1, 27 probe-required rows with 27 ok, 0 fail, 0 skipped, and 0 unreviewed or invalid statuses across 50 rows. That is a classification and trust-probe result, not a statement that every theorem is unconditional. Tier measures kernel trust, not applicability: a tier-5 theorem can rest on `SchnorrDLHard`. Two drafting facts follow. Rows 21 and 22 are `circuit_relation_modeled` (tier 2) and `structural_refinement` (tier 3) and carry no axiom probe, because their trust obligation is the external AGM structure, stated separately. The axiom probe has 657 entries: 650 resolve and 7 unresolved are external `CausalMohawkBridge` symbols on row 20, non-gating; #592 reported 588/657 at commit time, and the probe is regenerated by the native-decide gate.
+
+### 2.3 CI/status gates and provenance
+
+PR `d7638d336` (#592, 2026-12-17) added four machine-checked gates and manifests, wired into `Makefile audit-ready-check` and `.github/workflows/full-validation-pr-gate.yml`:
+
+1. `check_status_trust.py` checks the 50-row manifest against the taxonomy and matrix Status cells; in strict mode every probe-required row's symbols must resolve in `results/proofs/axiom_probe.json` with only `propext`/`Classical.choice`/`Quot.sound`.
+2. `check_compile_coverage.py` requires every `.lean` under `proofs/LeanFormalization`, `proofs/Specification`, and `proofs/Refinement` to be reachable from an entry module or listed in `proofs/quarantined/manifest.json` with a non-empty reason and kind (`quarantined` or `runner`).
+3. `check_doc_provenance.py` requires a full 40-hex `Tree audited:` sha that exists and is an ancestor of HEAD, forbids uncommitted self-description (or requires `Committed:`), and requires the 2026-04-19 completion report to carry `SUPERSEDED`.
+4. `check_native_decide_trust.py` keeps its policy, adds a JSON emitter and fixed name matching, and allowlists native-decide results rather than treating them as axioms.
+
+The same workflow runs `check_claim_transitions.py` (Status diffs against `origin/main` require a new, dated `Row <id>` entry and a numeric PR link), `check_claim_transition_log.py`, `check_claim_counts.py`, `check_refinement.py`, `check_refinement_coverage.py`, `check_claim_scope_citations.py`, and `generate_formal_claim_boundary.py --check`.
+
+Verified on the current checkout, all exiting 0: status/trust 27/27 probe-required rows ok, 0 fail; compile coverage 93 files, 92 reachable, 4 quarantined, 1 runner (`proofs/LeanFormalization/Ed25519Test.lean` is the runner); provenance audited commit `e6f6ce6eb0af893ea01ef33ec2cb21da08fd1c27`, 4 commits behind HEAD, SUPERSEDED banner present, no uncommitted self-description; claim transitions `No claim Status transitions in this diff.`; claim counts `50 matrix rows; 5 standing assumptions`; boundary `formal claim boundary check passed`.
+
+The gate layer is enforcement, not assurance: it checks that a status is recorded, classified, probed, covered, and provenance-backed; it does not re-prove mathematics or certify the Go runtime. The provenance gate accepts an ancestor of HEAD, so the audited artifact may lag by design; the SUPERSEDED banner makes that lag legible.
+
+### 2.4 Claim-transition log and draft discipline
+
+`proofs/CLAIM_TRANSITIONS.md` is append-only. `check_claim_transitions.py` diffs every row's Status column between `origin/main` and the PR working tree; any Status change must have a matching new heading in this file in the same PR. A generic pre-seeded entry cannot be reused. Entries record date, row id, old/new status, a 1–3 sentence reason, and the PR. The parser was fixed in #375 to rejoin wrapped table rows, after which a Status change on row 2 had previously been invisible to the gate.
+
+The log is the audit/sign-off mechanism for distinguishing a good transition (a `sorry` closed, a vacuous theorem replaced, a gap honestly demoted) from a bad one (quiet inflation or quiet weakening). It is also why this draft does not propose editing generated files: the matrix is the input, the boundary is generated, and any matrix Status change needs a transition entry and a regeneration check. Notes-only corrections, such as the row 43 correction in `83863f094` (#597, merged `bc648bf56`), need no entry because the Status column does not change; the gate is Status-only.
+
+Each results subsection names its row, status, evidence, and path. If a sentence and the ledger disagree, the ledger and the matrix win.
+
+## 3. Results
+
+**Anchor:** matrix row 43, `measure_theoretic_verified` (tier 4; 16 probe symbols, clean probe); `MultiKrumConvergenceBias.lean`, `BiasedConvergenceRadius.lean`, `StochasticLayer.lean`; PR #597; base #596.
+
+Row 43 strictly generalizes `multikrum_convergence_ae` by replacing conditional-mean-equals-gradient with the quantitative `∑ η_t β_t² < ∞`. Its Status cell reads: real a.s. convergence via `supermartingale_convergence_ae`; the biased radius is quantified for the descent recursion; **not** a statement about the deployed binary. It does not mention #552. The row's limits remain: the hypotheses are not derived from the Multi-Krum selection rule, `β` is a hypothesis about the aggregate, and the real-`β`/per-step model is not instantiated.
+
+### 3.1 Biased descent inequality
+
+`biased_descent_inequality` replaces exact unbiasedness by a bias bound. Given integrability of the squared distance, the inner product, and `‖g‖²`; conditional-expectation invariance for the distance and inner product; the bias bound `‖E[ĝ | ℱ] − ∇f(θ)‖² ≤ β²`; the variance bound `E[‖g‖² | ℱ] ≤ ‖∇f(θ)‖² + σ²`; a strong-convexity condition with coefficient `μsc/2`; upper smoothness `‖∇x‖² ≤ 2L(f(x) − f(θ*))`; minimality of `θ*`; `0 < η ≤ 1/L`; `0 < μsc`; `0 < L`; and `0 ≤ σ²`, it proves, for almost every `ω`,
+
+```
+E[‖θ' − θ*‖² | ℱ] ≤ (1 − ημsc/2)‖θ − θ*‖² + η²σ² + (2η/μsc)β².
+```
+
+The mechanism is an unbiasedness-free conditional-expectation expansion (`sgd_step_condexp_expand`, extracted from `DescentInequalityFull.descent_inequality_derived`), then Young's inequality splitting the strong-convexity budget between the gradient and bias terms. The contraction is therefore `1 − ημsc/2`, not `1 − ημsc`: the price of not assuming zero bias is a weaker contraction. Exact unbiasedness is the special case `β = 0`. The inequality is a conditional bound; it does not assert that the real Multi-Krum rule supplies `β`, nor that the step is the deployed step.
+
+### 3.2 Almost-sure convergence under summable bias
+
+`biased_multikrum_convergence_ae` is the capstone of the summable-bias regime. With `a_t = η_t μsc/2`, `b_t = η_t²σ² + (2η_t/μsc)β_t²`, and `∑ b_t < ∞`, it proves `∀ᵐ ω, Tendsto (fun t => V t ω) atTop (𝓝 0)`, where `V t = ‖θ_t − θ*‖²`. The hypotheses are the probability measure, nonnegativity of `V`, strong adaptation, integrability of each `V t`, `0 < c`, `0 < μsc`, `0 ≤ σ_agg`, `c·μsc ≤ t₀`, summability of `η_t β_t²`, and a one-step conditional-expectation inequality of the form `E[V_{t+1} | ℱ_t] ≤ (1 − a_t)V_t + b_t` (a.e.).
+
+The proof instantiates `supermartingale_convergence_ae`. Exact unbiasedness is the special case `β_t = 0`, so this strictly generalizes `multikrum_convergence_ae`. The negative control `constant_bias_not_summable` shows that a constant `B > 0` makes `∑ η_t B²` diverge, so the summable-bias hypothesis genuinely fails: a persistent bias cannot be averaged away by a diminishing step size. The theorem is conditional on the stated one-step inequality and on `β` being a hypothesis about the aggregate; it does not instantiate the real Multi-Krum selection rule.
+
+### 3.3 Conditional expectation bridge
+
+`biased_multikrum_convergence_int` (commit `a930fcc80`, `feat(lean): add conditional expectation bridge for biased Multi-Krum convergence`) upgrades the almost-sure conclusion to convergence of expectations under two additional regularity hypotheses: measurability, `∀ t, AEStronglyMeasurable (V t) μ`, and a uniform upper bound, `∃ C, 0 ≤ C ∧ ∀ t ω, V t ω ≤ C`. Keeping the capstone hypotheses, it proves `Tendsto (fun t => ∫ ω, V t ω ∂μ) atTop (𝓝 0)`.
+
+The proof is dominated convergence: it extracts the capstone's a.s. convergence, uses the eventual uniform norm bound to control `‖V n ω‖`, and applies `tendsto_integral_filter_of_norm_le_const`. The uniform bound is a hypothesis, not a conclusion. The theorem does not claim a bridge under uniform integrability alone, or with no bound; those formulations are not proved. It also does not supply the per-step model, the real `β`, or any deployed-binary statement. It is a usable conditional theorem for a consumer who supplies its hypotheses, not a new claim about the algorithm.
+
+### 3.4 The row 43 limsup correction and the radius
+
+The row's Notes were stale before #552: they said the stochastic limsup for `V_t` itself was not formalized and that only the `σ² = 0` recursion was proved. #552 (`933eb6930`) added `proofs/LeanFormalization/StochasticLayer.lean` (499 lines), which proves `stoch_neighbourhood_limsup`: for every `σ² ≥ 0`, under nonnegativity of `V`, a pathwise one-step inequality `hstep`, a.s. convergence of the noise martingale `M_t = ∑_{s<t} D_s` to a finite constant, `μsc > 0`, `c > 0`, `t₀ > 0`, and `c·(μsc/2) ≤ t₀`, it proves
+
+```
+∀ᵐ ω, limsup_t V_t ω ≤ 4β²/μsc².
+```
+
+The explicit hypotheses are `hV_nonneg : ∀ t ω, 0 ≤ V t ω`; `hMconv : ∀ᵐ ω, ∃ c, Tendsto (fun t => noiseMartingale D t ω) atTop (𝓝 c)`; `hstep : ∀ t, ∀ ω, V (t+1) ω ≤ (1 − biasStep c μsc t₀ t)V t ω + (biasNoise c σ2 t₀ t + biasTerm c μsc β t₀ t) + D t ω`; `hμsc : 0 < μsc`; `hc : 0 < c`; `ht₀ : 0 < t₀`; `hstepRM : c·(μsc/2) ≤ (t₀ : ℝ)`; and `hσ2 : 0 ≤ σ2`. The variants `stoch_neighbourhood_limsup_of_bdd` and `_of_l2bdd` replace `hMconv` by L¹- or L²-boundedness of the increments and apply Doob's submartingale convergence theorem; `noiseMartingale_l1_bdd_of_increments` needs real summability of the increment norms for a finite Doob constant.
+
+The deterministic half — recursion, Toeplitz step, and radius — is in `StochasticNeighbourhoodLimsup.lean` (`recursion_bound`, `weightedAvg_tendsto`, `corrSum_tendsto_of_weightedAvg`) and `BiasedConvergenceRadius.lean` (`biasRecursion_tendsto_radius_noise`, `biasStep_prodFrom_tendsto_zero`). #536 (`4b30ddb7b`) corrects the radius: `biasFloor_cancels` shows that at `r = 4β²/μsc²` the bias term cancels the contraction exactly, leaving only the summable noise term; `biasRecursion_tendsto_radius` proves the noiseless recursion converges to exactly that value; `radius_is_four_not_two` is the machine-checked witness. The roadmap's `2β²/μsc²` was wrong because the contraction is `1 − ημsc/2`, not `1 − ημsc`; halving the contraction doubles the fixed point.
+
+The Status cell certifies the a.s. theorem and the quantified radius; it does not mention the #552 assembly. The draft therefore reports the assembly as tree-present, not Status-certified. The Notes correction in `83863f094` (#597, merged `bc648bf56`) records the assembly and the row's limits without changing Status; no `CLAIM_TRANSITIONS.md` entry is required because the gate is Status-only. The module docstring in `MultiKrumConvergenceBias.lean` predates #552 and still describes the stochastic limsup as open; the matrix Notes and `StochasticLayer.lean` take precedence.
+
+Two qualifications keep the assembly from becoming a broader claim. `hstep` is a hypothesis, not a theorem derived from smoothness and convexity here; nonnegativity of `V` is also a hypothesis. The real Multi-Krum rule is not asserted to satisfy any particular `β`, and selection-induced bias is not derivable from the separation model (`docs/MULTIKRUM_SELECTION_BIAS_OBSTRUCTION.md`). The theta-indexed centered-variance form remains blocked, not proved: Mathlib's conditional-expectation lemmas produce null sets depending on the centering function, so `∀ᵐ ω, Q ω v` does not yield `∀ᵐ ω, Q ω (grad (θ ω))`; the fixed-v theorem is the substantive result (#553, #586). The rational `Theorem6StochasticConvergence` envelope is a separate model; its expectation bridge is open, and the stochastic limsup is not a theorem about that envelope.
+
+## 4. Limitations
+
+### 4.1 Uniform bound and uniform integrability
+
+The proved bridge in §3.3 assumes a uniform upper bound `∃ C, 0 ≤ C ∧ ∀ t ω, V t ω ≤ C`, plus measurability and integrability. That is stronger than uniform integrability in general; the residual record states the missing piece as uniform integrability, and dropping the uniform bound remains open. This draft does not claim that uniform integrability alone suffices, that a bound-free bridge exists, or that the uniform bound is necessary. It also does not claim the a.s. theorem needs a uniform bound: it needs `∑ b_t < ∞`. The limsup theorem needs a.s. convergence of the noise martingale to a finite constant, not a uniform bound on `V`. These are different hypotheses and are kept separate.
+
+### 4.2 Real `β` and the Multi-Krum model
+
+Nothing here asserts that `internal/multikrum.go::MultiKrumAggregate` has the required aggregate bias `β`, that its selected mean satisfies the pathwise one-step inequality, or that `β` is finite. The theorem is about an abstract noise process `D` and a stipulated recursion. The Multi-Krum selection rule depends on gradient values; selection-induced bias is not derivable from the separation model (`docs/MULTIKRUM_SELECTION_BIAS_OBSTRUCTION.md`). `β` is a hypothesis about the aggregate, exactly as unbiasedness was. An empirical study can pin `β` for a fixed workload, but it cannot turn that pin into a theorem about all workloads. The row 12 Lean/Go correspondence is a spec/implementation correspondence or empirical pin; it is not a derivation of `β`.
+
+### 4.3 Per-step model
+
+The per-step inequality is an assumption, not a theorem of these files. The rational model has `smooth_one_step_bound` (#539), but the bridge from the pointwise real-valued bound to the expectation-valued `g2` of the rational model remains open; that is row 30's stated residual. A paper must not say the stochastic theorem derives the descent lemma. The theta-indexed centered-variance form is blocked for the API reason recorded in the residual and in #553/#586: Mathlib's conditional-expectation lemmas produce null sets depending on the centering function, so the fixed-v theorem does not lift to a theta-indexed statement. The uncorrected `DescentStepReal` with coefficient `−η` is false; the corrected coefficient is `−η(1 − ηL/2)`, and the noisy conditional-expectation step was proved under upper smoothness, unbiasedness, variance, and integrability (#550, #551). L² convergence of `M` is not stated: the L² variant only produces an L¹ bound and then a.s. convergence via Doob, and Mathlib v4.30.0-rc2 lacks the L² martingale-convergence lemma used here.
+
+### 4.4 Deployed-binary non-claim
+
+Row 43 explicitly says it is **not** a statement about the deployed binary. There is no simulation of the real Multi-Krum rule, no WAN/10M-node claim, no production certification, and no performance or scale claim. The theorem is a mathematical statement under stated hypotheses. `docs/ACADEMIC_PAPER.md` contains deployment-scale and performance narrative the matrix does not certify; this draft does not adopt it. The same discipline applies elsewhere: row 50's Go pipeline is not refined; rows 12/13 mix exact rational correspondence and empirical pins; the #532 pin is a discriminating test, not a machine-checked cross-language equality; and the refinement-coverage manifest remains partial/empirical where the Go side is not covered.
+
+### 4.5 Further scope limits
+
+The matrix's other clusters are not re-reported and are not strengthened. Correlated multivariate RDP is not proved (row 37 diagonal only; row 44's Status line is the infrastructure layer); adaptive composition in the measure-theoretic framework is not covered (row 2 is a finite-support worst-case bound); exact `(ε,δ)` equality is not claimed by row 39, which is an explicit rational bracket; Groth16 knowledge soundness is an external AGM assumption in rows 21/22/49; and the rational `Theorem6StochasticConvergence` envelope is not measure-theoretic. Status cells can lag tree work: row 43 does not mention #552, and row 44's Status line does not carry its Notes' later work. The boundary's per-row summaries are keyword-derived and not exhaustive; tier measures kernel trust, not applicability or deployment coverage.
+
+## 5. Threats to validity
+
+**Construct validity.** The matrix is a claim surface, not a proof of the runtime. A Status cell can be edited, a row can gain a prefix without a Lean change, and the generated boundary is keyword-derived. Row 43's Status cell lags the #552 assembly: the assembly is tree-present but not Status-certified. A reader who treats the Status cell as an exhaustive index of tree work will over-read it. The 41/8/34 counts are derived classifications, not independent audits.
+
+**Internal validity.** The Lean proofs depend on the pinned toolchain: Lean v4.30.0-rc2 (`proofs/lean-toolchain`), the Mathlib ref in `proofs/lakefile.lean`, and the Go/gnark pins in `go.mod`. External frameworks can pin a different Mathlib: the Groth16 assessment records that `formal-snarks-project` pins v4.33.0 against this repository's v4.30.0-rc2, so it cannot be adopted with a single Lake Mathlib. Mathlib has no pairing or computational-hardness machinery, so Groth16 knowledge soundness remains external. Tier 5 can be conditional on `SchnorrDLHard` or `Ed25519GroupLaws`; the probe and taxonomy record trust, not unconditional validity. Build/probe results are recorded in the 2026-12-17 residual and #592 gate reports, not re-run here.
+
+**External validity.** Model-level results do not automatically transfer to deployed systems, real data, heterogeneous workloads, or the real Multi-Krum rule. The rational envelopes, diagonal RDP, finite-support composition, and abstract recursion results are models with explicit hypotheses. The paper makes no claim about numerical behavior, real-workload convergence rates, or production behavior. The absence of a deployment claim is a scope limit, not a finding that deployment is safe or unsafe.
+
+**Cross-language validity.** Lean cannot invoke Go. Correspondence is therefore by definition (same quantity transcribed) or by empirical pinned test. Rows 12/13 mix exact rational correspondence and empirical pins; row 50's Go pipeline is not refined; the #532 pin compares values with a negative control, a discriminating test, not a machine-checked equality. The refinement-coverage manifest records partial/empirical status where the Go side is not covered.
+
+**Reproducibility.** The formal verifier container and `make validate-formal` are the supported paths. The guide says not to build on Windows-mounted paths and recommends WSL with native storage. Kani is Unix-only and was blocked on the Windows host per the transition log. The Lean build is large (the #592 commit reports 8,410 jobs; the 2026-12-17 residual reports 8,388 for `lake build LeanFormalization`); a full rebuild was not re-run here. CI checks internal consistency, compiles, and runs gates; it does not re-measure empirical probes or certify Go numerics. Probe artifacts are point-in-time captures from 2026-08-10 and are not re-measured by CI.
+
+**Status and provenance validity.** The provenance gate accepts an audited commit that is an ancestor of HEAD. The audited commit `e6f6ce6eb0af893ea01ef33ec2cb21da08fd1c27` is 4 commits behind HEAD, and the 2026-04-19 completion report carries a SUPERSEDED banner. The gate prevents an unaudited or uncommitted self-description, but it does not guarantee that the audited artifact is the current tree; a claim citing it inherits that lag.
+
+## 6. What is not claimed
+
+Exhaustive for the claims made in this draft; not a claim that the matrix contains no other results.
+
+- **No deployed-binary claim.** Nothing says the real Multi-Krum rule, the deployed update step, or the production runtime satisfies the descent inequality, the summable-bias regime, the limsup, or any particular `β`.
+- **No real-`β` derivation.** `β` is a hypothesis about the aggregate; this draft does not derive it from the selection rule, a separation/clustering model, or an empirical pin.
+- **No per-step model instantiation.** `hstep` and nonnegativity of `V` are hypotheses; they are not claimed to be derived from smoothness/convexity, and the rational-to-real bridge is not claimed complete.
+- **No uniform-bound-free or uniform-integrability-only bridge.** The proved expectation bridge uses a uniform upper bound; UI-only or bound-free versions are not claimed.
+- **No theta-indexed or L²-limit claim.** The fixed-v theorem is the substantive result; the theta-indexed form is blocked. The L² variant stops at Doob/L¹; an L² limit is not claimed.
+- **No rational-envelope expectation bridge.** The stochastic limsup is not a theorem about the rational `Theorem6StochasticConvergence` envelope; that envelope's expectation bridge is open.
+- **No new theorem or strengthened matrix claim.** This draft introduces no Lean declaration, changes no Status cell, and promotes no row; the row 43 Notes correction is documentation-only.
+- **No correlated RDP, adaptive composition, exact `(ε,δ)` equality, or Groth16 knowledge-soundness claim.** Those rows are outside this draft's results and are not upgraded by it.
+- **No performance, scale, WAN, 10M-node, simulation, or production-certification claim.**
+- **No claim that the matrix, boundary, or status manifest is exhaustive or that every Status cell is current.** Row 43's Status cell does not mention #552; row 44's Status line does not carry its Notes' later work.
+- **No claim that the audited commit is HEAD.** The provenance gate accepts an ancestor; the audited commit is 4 commits behind HEAD and the report is SUPERSEDED.
+
+## 7. Artifact and anchor index
+
+| Anchor | What it establishes | Status / evidence |
+| --- | --- | --- |
+| Matrix row 43 | Multi-Krum convergence without exact unbiasedness; three results; radius; limsup correction; deployed-binary non-claim | `measure_theoretic_verified`, tier 4, 16 probe symbols; Notes corrected 2026-12-17 in `83863f094` (included in #597, merged `bc648bf56`); Status unchanged |
+| `biased_descent_inequality` | Bias-bounded conditional descent; contraction `1 − ημsc/2` | `MultiKrumConvergenceBias.lean`; tier 4 row; probe ok |
+| `biased_multikrum_convergence_ae` | `V_t → 0` a.s. when `∑ η_t β_t² < ∞` | `MultiKrumConvergenceBias.lean`; negative control `constant_bias_not_summable` |
+| `biased_multikrum_convergence_int` | Expectations converge to 0 under measurability and a uniform bound | `MultiKrumConvergenceBias.lean`; commit `a930fcc80`; PR #598 |
+| `stoch_neighbourhood_limsup` and `_of_bdd`/`_of_l2bdd` | Pathwise limsup `≤ 4β²/μsc²` for every `σ² ≥ 0` under `hstep` + `hMconv` | `StochasticLayer.lean`; PR #552 (`933eb6930`); tree-present, not Status-certified |
+| `biasFloor_cancels`, `biasRecursion_tendsto_radius`, `radius_is_four_not_two` | Radius `4β²/μsc²`, not roadmap `2β²/μsc²` | `BiasedConvergenceRadius.lean`; PR #536 (`4b30ddb7b`) |
+| `recursion_bound`, `weightedAvg_tendsto`, `corrSum_tendsto_of_weightedAvg` | Deterministic recursion and Toeplitz step | `StochasticNeighbourhoodLimsup.lean`; PR #552 |
+| `hM_conv_of_bdd` / `_of_l2bdd`, `noiseMartingale_l1_bdd_of_increments` | Doob/L¹ and Doob/L² forms of the noise martingale | `StochasticLayer.lean`; PR #552 |
+| PR #592 (`d7638d336`) | Status/trust, compile-coverage, provenance, and native-decide gates | `Makefile audit-ready-check`; `.github/workflows/full-validation-pr-gate.yml`; all gates exit 0 |
+| PR #596 (`5080a79c5`) | Base commit for this draft | `main` @ `5080a79c5` |
+| PR #597 (`bc648bf56`) | Merged matrix correction / continuation docs | `phase2/row43-correction-and-continuation` (merged) |
+| PR #598 (`a930fcc80`) | Conditional expectation bridge + status record | `phase2/expectation-bridge` (open) |
+| `docs/CONVERGENCE_RESIDUAL_2026-12-17.md` | Status/residual record; explicit hypotheses; R1–R6; reproduction | Status-only; no claim-boundary change |
+| `docs/FORMAL_CLAIM_BOUNDARY.md` | Generated reviewer map; 41/8/34 counts | Generated by `generate_formal_claim_boundary.py`; `--check` passes |
+| `proofs/status_manifest.json` | 50-row machine-readable status manifest | Row 43: `measure_theoretic_verified` |
+| `proofs/CLAIM_TRANSITIONS.md` | Append-only Status-change log | No entry required for the Notes-only row 43 correction |
