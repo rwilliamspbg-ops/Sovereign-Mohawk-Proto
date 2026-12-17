@@ -428,6 +428,47 @@ theorem biased_multikrum_limsup_ae
   filter_upwards [biased_multikrum_convergence_ae hμ V c ht₀ β hV_nonneg hV_sa hV_int
     hμc hμsc hsigmaAgg hstep_size hbias_summable hstep] with ω h
   exact (h.limsup_eq).le
+
+/-- **Expectation bridge (conditional).** Under the capstone hypotheses plus
+measurability and a uniform upper bound `V t ω ≤ C`, the almost-sure convergence
+to zero upgrades to convergence of the expectations to zero by dominated
+convergence. This is a usable partial result: it closes the expectation bridge
+under the uniform-bound hypothesis. Dropping that hypothesis (uniform
+integrability) remains open; the theorem does not claim it. -/
+theorem biased_multikrum_convergence_int
+    (hμ : IsProbabilityMeasure μ)
+    (V : ℕ → Ω → ℝ) (c : ℝ) {t₀ : ℕ} (ht₀ : 0 < t₀)
+    (β : ℕ → ℝ)
+    (hV_meas : ∀ t, AEStronglyMeasurable (V t) μ)
+    (hV_bound_const : ∃ C : ℝ, 0 ≤ C ∧ ∀ t ω, V t ω ≤ C)
+    (hV_nonneg : ∀ t ω, 0 ≤ V t ω)
+    (hV_sa : StronglyAdapted ℱ V)
+    (hV_int : ∀ t, Integrable (V t) μ)
+    (hμc : 0 < c) (hμsc : 0 < μsc) (hsigmaAgg : 0 ≤ sigmaAgg)
+    (hstep_size : c * μsc ≤ (t₀ : ℝ))
+    (hbias_summable : Summable (fun t : ℕ => diminishingStep c t₀ t * β t ^ 2))
+    (hstep : ∀ t, ∀ᵐ ω ∂μ,
+      μ[V (t + 1) | ℱ t] ω
+        ≤ (1 - diminishingStep c t₀ t * (μsc / 2)) * V t ω
+          + (diminishingStep c t₀ t ^ 2 * sigmaAgg
+            + (2 * diminishingStep c t₀ t / μsc) * β t ^ 2)) :
+    Tendsto (fun t => ∫ ω, V t ω ∂μ) atTop (𝓝 0) := by
+  obtain ⟨C, -, hCbound⟩ := hV_bound_const
+  haveI : IsFiniteMeasure μ := ⟨by simp [hμ.measure_univ]⟩
+  have h_lim := biased_multikrum_convergence_ae hμ V c ht₀ β hV_nonneg hV_sa hV_int
+    hμc hμsc hsigmaAgg hstep_size hbias_summable hstep
+  have h_dom : ∃ C : ℝ, ∀ᶠ n in atTop, ∀ᵐ ω ∂μ, ‖V n ω‖ ≤ C := by
+    refine ⟨C, ?_⟩
+    filter_upwards with n
+    filter_upwards with ω
+    rw [Real.norm_of_nonneg (hV_nonneg n ω)]
+    exact hCbound n ω
+  have h_meas : ∀ᶠ n in atTop, AEStronglyMeasurable (V n) μ :=
+    Filter.Eventually.of_forall hV_meas
+  have h := tendsto_integral_filter_of_norm_le_const (l := atTop) (F := V) (f := 0)
+    h_meas h_dom h_lim
+  simpa using h
+
 end BiasedCapstone
 
 end LeanFormalization
