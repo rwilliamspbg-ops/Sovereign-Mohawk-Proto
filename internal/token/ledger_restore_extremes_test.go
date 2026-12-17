@@ -3,7 +3,6 @@ package token
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -31,8 +30,9 @@ import (
 //
 // The fuzz oracle is independent of the production validators: it re-derives
 // the accept verdict with math/big and a separate max-supply comparison instead
-// of calling validateLedgerState. ledger.go and all pre-existing test files are
-// untouched.
+// of calling validateLedgerState, and it treats a negative cap as a rejection
+// (invalid policy) rather than as unbounded. ledger.go carries the negative-cap
+// rejection; the pre-existing coverage in this file is otherwise unchanged.
 
 // xov2StateWithMaxSupply builds a schema-2 unit state with the given balances,
 // total supply and per-asset max-supply cap.
@@ -58,8 +58,10 @@ func xov2StateWithTxns(t *testing.T, balances map[string]int64, total int64, txn
 // total above the asset cap) while a total exactly equal to the cap is valid
 // and the next mint is rejected by the same cap on write. The residual is
 // explicit: a cap of zero (or a state file that omits max_supply_units) means
-// unbounded, so an old snapshot cannot retroactively acquire a new cap, and a
-// non-positive cap value is treated as unbounded by both writes and loads.
+// unbounded, so an old snapshot cannot retroactively acquire a new cap. A
+// negative cap is not an unbounded choice but invalid policy, so it is rejected
+// on load and Restore (see ledger_maxsupply_negative_test.go); zero remains the
+// unbounded sentinel and is unchanged.
 func TestLoadAcceptsConsistentExtremeStatesAndEnforcesMaxSupplyOnLoad(t *testing.T) {
 	t.Run("single maxInt64 balance with zero peers capped at maxInt64", func(t *testing.T) {
 		state := xov2StateWithMaxSupply(map[string]int64{"a": maxInt64, "b": 0}, maxInt64, maxInt64)
@@ -233,27 +235,26 @@ func TestLoadAcceptsConsistentExtremeStatesAndEnforcesMaxSupplyOnLoad(t *testing
 		ovcAssertRestoreRejected(t, l, before, backupPath, "max supply below total")
 	})
 
-	t.Run("non-positive max supply is treated as unbounded on load (current behavior)", func(t *testing.T) {
-		// Documented residual/validation gap: MaxSupplyUnits is only honored
-		// when > 0, so 0 (unset) and negative values both mean unbounded. This
-		// test pins the current behavior without changing it; whether a negative
-		// cap should be rejected as invalid policy is a separate decision.
-		for _, maxSupply := range []int64{0, -1, minInt64} {
-			state := xov2StateWithMaxSupply(map[string]int64{"a": 1000}, 1000, maxSupply)
-			path := writeStateFile(t, t.TempDir(), fmt.Sprintf("state_%d.json", maxSupply), state)
-			l, err := NewPersistentLedger("MHC", "protocol", path, "")
-			if err != nil {
-				t.Fatalf("loading with max supply %d failed (non-positive should be unbounded): %v", maxSupply, err)
-			}
-			if got := l.Asset().MaxSupplyUnits; got != maxSupply {
-				t.Errorf("asset max supply = %d, want %d", got, maxSupply)
-			}
-			if _, err := l.MintWithControls("protocol", "b", 0.000001, "past unbounded cap", "unbounded-mint", 0); err != nil {
-				t.Errorf("mint with non-positive max supply %d was rejected: %v", maxSupply, err)
-			}
-			if got := supplyUnitsOf(t, l); got != 1001 {
-				t.Errorf("total supply after mint = %d, want 1001", got)
-			}
+	t.Run("zero max supply is unbounded on load (current behavior)", func(t *testing.T) {
+		// Zero (and an omitted max_supply_units) is the documented unbounded
+		// sentinel: the state loads and mints freely. A negative cap is not
+		// unbounded-by-choice but invalid policy, so it is rejected on load
+		// instead; see TestLoadRejectsNegativeMaxSupplyUnits and
+		// TestSetAssetPolicyRejectsNegativeMaxSupplyUnits.
+		state := xov2StateWithMaxSupply(map[string]int64{"a": 1000}, 1000, 0)
+		path := writeStateFile(t, t.TempDir(), "state_0.json", state)
+		l, err := NewPersistentLedger("MHC", "protocol", path, "")
+		if err != nil {
+			t.Fatalf("loading with max supply 0 failed (zero should be unbounded): %v", err)
+		}
+		if got := l.Asset().MaxSupplyUnits; got != 0 {
+			t.Errorf("asset max supply = %d, want 0", got)
+		}
+		if _, err := l.MintWithControls("protocol", "b", 0.000001, "past unbounded cap", "unbounded-mint", 0); err != nil {
+			t.Errorf("mint with zero max supply was rejected: %v", err)
+		}
+		if got := supplyUnitsOf(t, l); got != 1001 {
+			t.Errorf("total supply after mint = %d, want 1001", got)
 		}
 	})
 }
@@ -459,12 +460,17 @@ func FuzzLoadMaxSupplyInvariants(f *testing.F) {
 	f.Add(maxInt64-1, int64(1), maxInt64, int64(999))
 	f.Add(int64(1000), int64(0), int64(1000), int64(1000))
 	f.Add(int64(1000), int64(0), int64(1000), int64(999))
+	f.Add(int64(1000), int64(0), int64(1000), int64(-1))
+	f.Add(int64(1000), int64(0), int64(1000), minInt64)
 	f.Add(minInt64, int64(0), minInt64, int64(0))
 	f.Fuzz(func(t *testing.T, a, b, total, maxSupply int64) {
 		balances := map[string]int64{"a": a, "b": b}
 		state := xov2StateWithMaxSupply(balances, total, maxSupply)
 		capActive := maxSupply > 0
-		wantAccept := ovcUnitsVerdict(balances, total) && (!capActive || total <= maxSupply)
+		negativeCap := maxSupply < 0
+		// A negative cap is invalid policy, not unbounded: it must be rejected
+		// even when the balances are consistent with the total.
+		wantAccept := ovcUnitsVerdict(balances, total) && !negativeCap && (!capActive || total <= maxSupply)
 
 		dir := t.TempDir()
 		path := filepath.Join(dir, "state.json")
@@ -521,6 +527,10 @@ func FuzzLoadMaxSupplyInvariants(f *testing.F) {
 		case !ovcUnitsVerdict(balances, total):
 			if !strings.Contains(msg, "sum of balances") && !strings.Contains(msg, "exceeds max supply") && !strings.Contains(msg, "overflows the int64 total") {
 				t.Errorf("error %q does not report the balance-sum or max-supply invariant", msg)
+			}
+		case negativeCap && ovcUnitsVerdict(balances, total):
+			if !strings.Contains(msg, "negative max supply") {
+				t.Errorf("error %q does not report the negative max supply policy", msg)
 			}
 		case capActive && total > maxSupply:
 			if !strings.Contains(msg, "exceeds max supply") {
