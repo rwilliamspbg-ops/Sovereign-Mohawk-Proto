@@ -118,7 +118,7 @@ change).
 
 **Done**
 - Added `docs/REVIEW_BRIEF.md` (376 lines), `docs/REVIEW_CHECKLIST.md` (347
-  lines), and `scripts/review_repro.sh` (241 lines).
+  lines), and `scripts/review_repro.sh` (253 lines).
 - The brief states scope in/out, the claim boundary, how to read the 50-row
   matrix, known residuals (row 43 staleness, row 14 fixed stub, row 28 decode
   gap, row 30 expectation bridge, row 37 diagonal-only, partial group-law
