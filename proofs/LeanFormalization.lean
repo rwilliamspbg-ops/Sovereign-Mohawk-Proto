@@ -72,3 +72,6 @@ import LeanFormalization.UFCMAMigrationSecurity
 import LeanFormalization.PQCOracleMigration
 import LeanFormalization.Ed25519BridgeC
 import LeanFormalization.StochasticLayer
+import LeanFormalization.ExpectationBridgeUI
+import LeanFormalization.PerStepSmoothnessBridge
+import LeanFormalization.MultiKrumRealBeta

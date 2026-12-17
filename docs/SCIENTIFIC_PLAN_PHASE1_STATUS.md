@@ -188,8 +188,9 @@ not run; only `go build ./...` and `./internal/tpm/...` were exercised.
 - Race detection for the XMSS tests (CGO/`-race` unavailable).
 - Cross-host/network XMSS behavior, certificate rotation, and the 64-entry
   eviction boundary (documented as untested).
-- The real Multi-Krum `β`, derivation of the per-step descent inequality, and
-  an expectation-level bridge for `Theorem6StochasticConvergence` (explicit
+- The full real Multi-Krum selection rule and stochastic `β_t`; the rational
+  `Theorem6StochasticConvergence` envelope's own expectation bridge; deriving
+  the conditional-expectation noise bundle; and L² convergence (explicit
   residuals, not closed).
 - The row 43 matrix correction was not applied; the matrix still contains the
   stale Notes sentence. This is a known documentation defect, not a tested
@@ -215,8 +216,9 @@ not run; only `go build ./...` and `./internal/tpm/...` were exercised.
 4. **Replay watermark:** last-verified vs max-verified is a behavior change.
    Documented, not patched; decide separately with the concurrency/ordering
    requirements.
-5. **Remaining 90-day work:** Stream A residual items (expectation bridge,
-   real-rule `β` model), Stream B review cycle and revision, Stream C cross-host
+5. **Remaining 90-day work:** Stream A residual items (rational-envelope
+   expectation bridge, full real-rule `β_t`/selection model, noise-bundle
+   derivation), Stream B review cycle and revision, Stream C cross-host
   /race/conformance work, Stream D reviewer logistics and response tracking.
 
 ## Phase 2 (2026-12-17)
@@ -238,6 +240,24 @@ provenance, and markdown links (216 files) all pass. `lake build LeanFormalizati
 passes (8388 jobs); the new theorem's `#print axioms` is
 `[propext, Classical.choice, Quot.sound]`. The PR's remote check suite at last
 look was Snyk-only; the full-validation workflow should be confirmed after the push.
+
+## Phase 2.1 — open-item integration (2026-12-17, PR #600)
+
+PR #600 adds three Lean modules and updates the residual/status records:
+
+- `ExpectationBridgeUI.lean`: full-UI theorem and a stronger no-UI/no-measurability
+  `L¹` Robbins–Siegmund theorem; root build 8391 jobs; standard axiom trio.
+- `PerStepSmoothnessBridge.lean`: corrected `−η(1−ηL/2)` deterministic step,
+  `smooth_hsmooth`, strong-convexity `hsc`, `perRoundInequality/Integral...`,
+  distance rate, noisy expectation per-step/gradient rate under an explicit
+  bundle, and `uncorrected_coefficient_fails`; standard axiom trio.
+- `MultiKrumRealBeta.lean`: aggregate bias bounds for any `S` of size `n-f-2`
+  under diameter/ball, plus the 5-candidate separation obstruction; standard
+  axiom trio.
+
+No Status changes; the matrix row 43 remains `measure_theoretic_verified`.
+Remaining: rational-envelope bridge, full real selection rule/stochastic `β_t`,
+deriving the noise bundle, and L² convergence.
 
 ## Artifacts added in this phase
 
