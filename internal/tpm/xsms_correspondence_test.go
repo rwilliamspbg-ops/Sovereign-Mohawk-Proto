@@ -124,6 +124,7 @@ func enrollmentRecordPath(dir, nodeID string, signatureIndex uint64) string {
 // and the record's public key identifier equals the hash of the quote's public
 // key. This is the cross-host evidence Stream C relies on.
 func TestXMSSEnrollmentRecordMatchesQuote(t *testing.T) {
+	resetXMSSStateForTest()
 	t.Setenv("MOHAWK_TPM_IDENTITY_SIG_MODE", string(AttestationSignatureXMSS))
 	stateDir := t.TempDir()
 	t.Setenv(identityStateDirEnv, stateDir)
@@ -183,6 +184,7 @@ func TestXMSSEnrollmentRecordMatchesQuote(t *testing.T) {
 // rejected; a forward sequence verifies; an expired quote carrying a valid
 // signature and a real enrollment is rejected on expiry.
 func TestXMSSReplayedAndStaleIndexRejected(t *testing.T) {
+	resetXMSSStateForTest()
 	t.Setenv("MOHAWK_TPM_IDENTITY_SIG_MODE", string(AttestationSignatureXMSS))
 
 	t.Run("replayed quote is rejected", func(t *testing.T) {
@@ -281,6 +283,7 @@ func TestXMSSReplayedAndStaleIndexRejected(t *testing.T) {
 // enrollment removed it is the existence gate. Both quotes are cryptographically
 // valid under their own key.
 func TestXMSSSubstitutedKeyAndSignatureRejected(t *testing.T) {
+	resetXMSSStateForTest()
 	t.Setenv("MOHAWK_TPM_IDENTITY_SIG_MODE", string(AttestationSignatureXMSS))
 	t.Setenv(identityStateDirEnv, t.TempDir())
 
@@ -350,6 +353,7 @@ func TestXMSSSubstitutedKeyAndSignatureRejected(t *testing.T) {
 // other primitive genuinely verifies over the same payload, so the rejection is
 // the mode/label binding, not a malformed input.
 func TestXMSSRSAInXMSSModeRejected(t *testing.T) {
+	resetXMSSStateForTest()
 	t.Setenv("MOHAWK_TPM_IDENTITY_SIG_MODE", string(AttestationSignatureXMSS))
 	victim := mustXMSSAttestor(t, "xsms-mode-confusion")
 	quote, err := GetVerifiedQuote(victim.nodeID)
@@ -431,6 +435,7 @@ func TestXMSSRSAInXMSSModeRejected(t *testing.T) {
 // under index-1's key, and a quote relabeled to the next index (carrying the
 // next index's enrolled key but the previous index's signature) is rejected.
 func TestXMSSPerIndexPublicKeyValueBinding(t *testing.T) {
+	resetXMSSStateForTest()
 	seed := [32]byte{0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49,
 		0x4a, 0x4b, 0x4c, 0x4d, 0x4e, 0x4f, 0x50, 0x51,
 		0x52, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59,
@@ -513,6 +518,7 @@ func TestXMSSPerIndexPublicKeyValueBinding(t *testing.T) {
 // rebuilt attestor continues at the next index, and previously issued quotes
 // still verify (same leaf certificate) while a replay is still rejected.
 func TestXMSSIndexPersistsAcrossAttestorRestart(t *testing.T) {
+	resetXMSSStateForTest()
 	t.Setenv("MOHAWK_TPM_IDENTITY_SIG_MODE", string(AttestationSignatureXMSS))
 	caCert, caKey := writeCrossProcessCA(t)
 	seedPath := writeCrossProcessSeed(t)
@@ -589,6 +595,7 @@ func TestXMSSIndexPersistsAcrossAttestorRestart(t *testing.T) {
 // index by one each time, every quote verifies exactly once in order, and any
 // repeated quote is rejected as a replay.
 func TestXMSSSingleUseAdvance(t *testing.T) {
+	resetXMSSStateForTest()
 	t.Setenv("MOHAWK_TPM_IDENTITY_SIG_MODE", string(AttestationSignatureXMSS))
 	t.Setenv(identityStateDirEnv, t.TempDir())
 	nodeID := "xsms-single-use"
@@ -619,6 +626,7 @@ func TestXMSSSingleUseAdvance(t *testing.T) {
 // read-only: CheckEnrollmentProvisioned must not create enrollment records, and
 // it must reject an index with no record instead of deriving one from the quote.
 func TestVerifierEnrollmentGateIsReadOnly(t *testing.T) {
+	resetXMSSStateForTest()
 	t.Setenv("MOHAWK_TPM_IDENTITY_SIG_MODE", string(AttestationSignatureXMSS))
 	// Issue with the shared store unset so the enrollment exists only in memory.
 	t.Setenv(identityStateDirEnv, "")
@@ -677,6 +685,7 @@ func TestVerifierEnrollmentGateIsReadOnly(t *testing.T) {
 // the enrolled-identity binding. C's positive control confirms the substituted
 // signature is valid under its own key, so the rejection is the enrollment gate.
 func TestXSMSCrossProcessSubstitutedKeyRejectedByFreshVerifier(t *testing.T) {
+	resetXMSSStateForTest()
 	caCert, caKey := writeCrossProcessCA(t)
 	victimSeed := writeCrossProcessSeed(t)
 	attackerSeed := writeCrossProcessSeed(t)

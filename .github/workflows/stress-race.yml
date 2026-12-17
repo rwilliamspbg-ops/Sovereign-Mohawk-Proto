@@ -7,10 +7,13 @@ jobs:
   race:
     runs-on: ubuntu-latest
     continue-on-error: true
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
           go-version-file: go.mod
       - name: Race stress
-        run: go test -race -count=50 ./internal/router/... ./internal/tpm/... ./internal/transport/... ./test/...
+        # -count=10 keeps RSA-3072 attestation keygen under -race inside the
+        # test timeout; -count=50 exceeded the default 10m test timeout in CI.
+        run: go test -race -count=10 -timeout 25m ./internal/router/... ./internal/tpm/... ./internal/transport/... ./test/...

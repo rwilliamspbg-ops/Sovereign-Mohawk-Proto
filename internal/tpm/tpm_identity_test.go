@@ -24,6 +24,7 @@ import (
 // a node verifies for that same node, and the envelope carries the certificate
 // fingerprint and XMSS public key identifier that the signature covers.
 func TestVerifyAcceptsMatchingIdentityXMSS(t *testing.T) {
+	resetXMSSStateForTest()
 	t.Setenv("MOHAWK_TPM_IDENTITY_SIG_MODE", string(AttestationSignatureXMSS))
 	nodeID := "identity-binding-positive-xmss"
 
@@ -112,6 +113,7 @@ func TestVerifyRejectsCertIdentityMismatch(t *testing.T) {
 // signature index. The substituted pair is self-consistent; the enrollment
 // record for the victim's index is what must reject it.
 func TestVerifyRejectsSwappedXMSSPubkey(t *testing.T) {
+	resetXMSSStateForTest()
 	t.Setenv("MOHAWK_TPM_IDENTITY_SIG_MODE", string(AttestationSignatureXMSS))
 	victim := mustXMSSAttestor(t, "identity-binding-swap-victim")
 	attacker := mustXMSSAttestor(t, "identity-binding-swap-attacker")
@@ -187,6 +189,7 @@ func TestNegativeControlPreFixAcceptedIdentityMismatch(t *testing.T) {
 // rejects it because the substituted key is not the enrolled key for that
 // node/index.
 func TestNegativeControlPreFixAcceptedSwappedXMSSPubkey(t *testing.T) {
+	resetXMSSStateForTest()
 	t.Setenv("MOHAWK_TPM_IDENTITY_SIG_MODE", string(AttestationSignatureXMSS))
 	victim := mustXMSSAttestor(t, "identity-binding-control2-victim")
 	attacker := mustXMSSAttestor(t, "identity-binding-control2-attacker")
@@ -217,6 +220,7 @@ func TestNegativeControlPreFixAcceptedSwappedXMSSPubkey(t *testing.T) {
 // fail-closed: a well-formed, correctly signed quote is rejected once its
 // enrollment record is unavailable.
 func TestVerifyRejectsUnenrolledXMSSQuote(t *testing.T) {
+	resetXMSSStateForTest()
 	t.Setenv("MOHAWK_TPM_IDENTITY_SIG_MODE", string(AttestationSignatureXMSS))
 	nodeID := "identity-binding-unenrolled"
 
@@ -237,6 +241,7 @@ func TestVerifyRejectsUnenrolledXMSSQuote(t *testing.T) {
 // record is usable as the verifier-side copy: after the in-memory record is
 // gone (process restart), verification still succeeds from the state directory.
 func TestEnrollmentPersistsAcrossAttestorRecreate(t *testing.T) {
+	resetXMSSStateForTest()
 	t.Setenv("MOHAWK_TPM_IDENTITY_SIG_MODE", string(AttestationSignatureXMSS))
 	t.Setenv(identityStateDirEnv, t.TempDir())
 	nodeID := "identity-binding-persist"
