@@ -225,7 +225,7 @@ PR #597 (stacked on #596) applies the row 43 Notes correction
 (`2cde59059`: stale sentence replaced, Status unchanged, no transition entry)
 and adds the Stream A §8.1 minimal closure path, Stream B outline updates,
 Stream D brief/checklist updates, and the conditional Lean expectation bridge
-`LeanFormalization.biased_multikrum_convergence_int` (`1afff8173`): under the
+`LeanFormalization.biased_multikrum_convergence_int` (`a930fcc80`): under the
 capstone hypotheses plus measurability and a uniform bound, a.s. convergence
 upgrades to expectation convergence; uniform integrability remains open. No
 Status changes or claim strengthening; the matrix row 43 Status remains
