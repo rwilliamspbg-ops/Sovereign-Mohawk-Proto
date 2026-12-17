@@ -227,6 +227,13 @@ and adds the Stream A §8.1 minimal closure path, Stream B outline updates, and
 Stream D brief/checklist updates. No Lean changes, no Status changes, no claim
 strengthening.
 
+Local verification at `296269065`: boundary `--check`, claim-transitions (no
+Status changes), status trust (50 rows / 27 probe-required OK), claim counts
+(50/5), claim lint (93 Lean / 7 protected docs), placeholder scan (0),
+provenance, and markdown links (216 files) all pass. The PR's remote check
+suite at last look was Snyk-only; the full-validation workflow should be
+confirmed after the push.
+
 ## Artifacts added in this phase
 
 - `docs/CONVERGENCE_RESIDUAL_2026-12-17.md` (Stream A)
