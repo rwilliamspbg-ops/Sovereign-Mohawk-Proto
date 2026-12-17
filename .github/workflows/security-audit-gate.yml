@@ -36,6 +36,27 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      # Docker Hub anonymous pulls share per-IP rate limits and intermittently
+      # return HTTP 429 in CI. When DOCKERHUB_USERNAME and DOCKERHUB_TOKEN
+      # repository secrets are both set, authenticate before any image pull so
+      # pulls use the account quota instead of the anonymous per-IP quota.
+      # If neither is set, fall back to anonymous pulls (today's behavior)
+      # rather than failing; set both or neither.
+      - name: Log in to Docker Hub (optional; needs DOCKERHUB_USERNAME + DOCKERHUB_TOKEN)
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -n "${DOCKERHUB_USERNAME:-}" ] && [ -n "${DOCKERHUB_TOKEN:-}" ]; then
+            printf '%s' "$DOCKERHUB_TOKEN" | docker login docker.io -u "$DOCKERHUB_USERNAME" --password-stdin
+            echo "Authenticated to Docker Hub (docker.io) for this job."
+          elif [ -n "${DOCKERHUB_USERNAME:-}" ] || [ -n "${DOCKERHUB_TOKEN:-}" ]; then
+            echo "::warning::Only one of DOCKERHUB_USERNAME/DOCKERHUB_TOKEN is set; skipping Docker Hub login and pulling anonymously. Set both secrets to enable authenticated pulls."
+          else
+            echo "::warning::DOCKERHUB_USERNAME/DOCKERHUB_TOKEN are not set; Docker Hub images will be pulled anonymously and may hit HTTP 429 rate limits. Add both repository secrets (Docker Hub access token with Read scope) to enable authenticated pulls."
+          fi
       - name: Trivy FS scan (HIGH/CRITICAL, fail threshold)
         run: |
           docker run --rm \
