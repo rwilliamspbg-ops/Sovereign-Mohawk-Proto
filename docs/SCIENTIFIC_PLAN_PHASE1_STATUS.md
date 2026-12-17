@@ -92,8 +92,9 @@ applied).
   patch, reverted), negative controls, non-claims/ceilings, remaining empirical
   work, and reproduction commands.
 - Verified: `go build ./...` exit 0; `go vet ./internal/tpm/...` clean;
-  `go test ./internal/tpm/...` passes (14.196s); all 13 XMSS/XSMS/Verifier
-  tests pass (10 new plus 3 pre-existing); `git diff internal/tpm/tpm.go` is
+  `go test ./internal/tpm/...` passes (14.196s); 11 XMSS/XSMS/Verifier tests pass
+  and 1 helper skips by design, and the full package's 30 executing tests all
+  pass; `git diff internal/tpm/tpm.go` is
   empty, so the guard-sensitivity patch was fully reverted.
 - Recorded findings as residuals, not failures: the replay watermark is
   last-verified rather than max-verified (a genuine lower index is rejected
@@ -153,7 +154,7 @@ change).
 | Go build | `go build ./...` | PASS, exit 0 |
 | TPM tests | `go test ./internal/tpm/... -count=1` | PASS, `ok ... 14.196s` |
 | TPM vet | `go vet ./internal/tpm/...` | PASS, no output |
-| XMSS-family tests | `go test ./internal/tpm/ -run 'Test(XMSS|XSMS|Verifier)' -count=1 -v` | PASS — 11/11 listed tests pass (10 new + 3 pre-existing; the package has 32 top-level tests, 30 executing with 2 helpers skipping) |
+| XMSS-family tests | `go test ./internal/tpm/ -run 'Test(XMSS|XSMS|Verifier)' -count=1 -v` | PASS — 11 pass and 1 helper skips by design (`TestXSMSCrossProcessHelper`); the package has 32 top-level tests, 30 executing with 2 helpers skipping, all 30 passing |
 | Tracked diff before integration | `git diff --stat` | empty (no production code changes) |
 
 The `make` binary is not on the bash `PATH` on this host, so the
