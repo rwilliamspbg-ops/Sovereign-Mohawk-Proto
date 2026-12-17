@@ -233,5 +233,7 @@ The `race` check initially failed: `-count=50` reused fixed node IDs and
 package-level XMSS state across iterations (iteration 2 rejected index 0 as a
 replay) and hit the 10m default test timeout under RSA-3072 keygen. Fixed with
 the reset helper (`go test ./internal/tpm/ -count=50` passes, 452s) and changed
-the job to `-count=10 -timeout 25m` with a 45m job timeout. The PR's CI re-run
-is pending at the time of this record.
+the job to `-count=10 -timeout 25m` with a 45m job timeout. CI on `c66d232a3`
+was green at the final check: 34 success, 2 skipped, 0 failures, 0 pending
+(`build-and-test` included). This docs-only follow-up does not change code or
+tests.
