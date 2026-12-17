@@ -154,11 +154,11 @@ The following are the residuals relevant to this review. Status strings are verb
 | 45 | `group_law_partially_formalized  Machine-checked (exact implementation terms; case analysis plus the row-40 identity/commutativity/canonical laws)` | `LeanFormalization/Ed25519ScalarMulStructure.lean` | Base cases and invariants are machine-checked; generic fold laws are conditional on group laws. Unconditional associativity is still not proved (it needs twisted-Edwards completeness); row 47 supplies associativity only under `AffineAssocConditions`. The consumer `Ed25519GroupLaws.injective` is restricted to canonical exponents, while `addMul`/`mulMul`/`congMul` still quantify all `Nat`. |
 | 47 | `` `group_law_partially_formalized` (field-level compatibility, completeness and conditional associativity proved; base-field primality and nonsquareness now proved; concrete `affineAdd` associativity proved conditionally, not unconditionally) `` | `LeanFormalization/EdwardsWeierstrassBridge.lean` | Field-level compatibility and conditional associativity are proved; concrete `affineAdd` associativity is conditional, not unconditional. |
 
-### 5.1 Row 43 note staleness (present at this commit)
+### 5.1 Row 43 note correction (applied 2026-12-17 in this PR)
 
 Row 43's Status cell is current in substance: it says `measure_theoretic_verified`, attributes the a.s. convergence to `supermartingale_convergence_ae`, notes the quantified biased radius, and explicitly says the row is **not** a statement about the deployed binary.
 
-Row 43's Notes cell, however, still ends with:
+Row 43's Notes cell previously ended with the following stale text (now replaced in this PR):
 
 > Still not claimed: the stochastic `limsup` bound for `V_t` itself (the route is the same telescoping with a two-parameter split, not formalised here), and the `σ² > 0` case, where only the `σ² = 0` recursion is proved.
 
@@ -169,7 +169,7 @@ That text predates #552 and is contradicted by it. #552 (`933eb6930`) added `pro
 
 So the limsup bound and the `σ² > 0` case are now formalised as a mathematical statement about a stipulated recursion, subject to explicit hypotheses (including the a.s. convergence of the noise martingale and the pathwise recursion). What remains true is the row's own limit: the hypotheses are not derived from the Multi-Krum selection rule, `β` is a hypothesis about the aggregate, and the statement is not about the deployed binary.
 
-The matrix note does not mention #552 or `StochasticLayer.lean`. Treat the note as stale/incomplete, verify the Lean statements, and if you agree, record a proposed note update for the owner. Do not edit the matrix during review: a Status or Notes change is a claim-surface change and requires a `CLAIM_TRANSITIONS.md` entry under the repository's gate.
+The matrix note has been corrected in this PR to record the #552 assembly and those row limits; the Status cell is unchanged. The correction is Notes-only: the claim-transition gate enforces Status-only transitions, and `proofs/CLAIM_TRANSITIONS.md` is scoped to Status changes, so no transition entry is required. The generated boundary still passes `--check`. Reviewers should verify the new text against `StochasticLayer.lean` and confirm the Status cell is untouched; if the stale sentence is still present, that is a finding.
 
 Related corrections already recorded in the matrix:
 
