@@ -141,6 +141,7 @@ check_tree() {
 
   if ((viol)); then
     printf 'NON-MODIFICATION VIOLATION (exit 3)\n'
+    printf 'REVIEW REPRO: FAIL (non-modification violation)\n'
     exit 3
   fi
 }
