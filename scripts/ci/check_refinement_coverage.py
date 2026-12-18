@@ -182,12 +182,16 @@ NON_REFINEMENT_PREFIXES: dict[str, str] = {
     "internal/startup/": "Startup sequencing and readiness gates; no modelled property.",
     "internal/network/discovery.go": "libp2p peer discovery; no modelled property.",
     "internal/network/gradient.go": "Gradient wire encoding; the byte-size convention is pinned in test/transport_byte_size_test.go (matrix row 14).",
+    "internal/hbft/serialized_bench.go": "Serialized TCP committee wire benchmark and fault-injection harness; no modelled property.",
+    "internal/procstats/": "Peak RSS probes (Linux VmHWM, Windows GetProcessMemoryInfo); host telemetry with no modelled property.",
     "internal/transport/": "gRPC/stream transport plumbing; no modelled property.",
 }
 
 ACKNOWLEDGED_OPEN_GAPS: dict[str, str] = {
     "internal/dpmechanism/": "DP mechanism library (clipping, calibration, Gaussian and sampled-Gaussian noise, accountant). The MECHANISM is now machine-checked in Lean -- LeanFormalization/GaussianMechanism.lean, matrix row 50, gives the RDP guarantee D_alpha(M(x) || M(x')) <= alpha*Delta^2/(2*sigma^2) for adjacent inputs, the calibration form, and a sensitivity negative control -- but this Go PIPELINE is still not refined: the clipping, the Box-Muller sampler over crypto/rand, and the concurrency-serialized budget check are unmodelled. docs/DP_RELEASE_BOUNDARY.md and docs/DP_PRODUCTION_POLICY.md record the remaining non-claims.",
     "internal/dpwire/": "Fixed-participation DP release helper. docs/DP_RELEASE_BOUNDARY.md states it is additive and wired into no path, so nothing is refined yet -- but the release predicate itself is unmodelled. Its mechanism layer is now formalized (matrix row 50); the wiring and the ledger file are not.",
+    "internal/dpbatch/": "Fixed-participation DP batch facade over dpwire. It adds a narrow builder/ledger API and fail-closed tests, but no Lean refinement model; the mechanism layer is formalized (matrix row 50) while this Go pipeline is not.",
+    "internal/energy/": "Host energy counters (Linux RAPL, explicit unavailable meters) and power-plan/governor/link-speed host facts. No modelled property; measurements are fail-closed and report unavailable rather than zero.",
     "internal/privacy/": "Orchestrator-side privacy controls; no Lean model and no matrix row.",
     "internal/crypto/": "Batch verification and cryptographic helpers on the attestation path; no Lean model.",
     "internal/mpc/": "Additive secret-sharing MPC used by the in-process ZK setup ceremony; no Lean model of the ceremony.",

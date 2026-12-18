@@ -6,7 +6,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 out="${1:-$root/test-results/bft-bounds/bft-bounds.json}"
-iterations="${ITERATIONS:-100}"
+iterations="${ITERATIONS:-5000}"
 
 mkdir -p "$(dirname "$out")"
 cd "$root"

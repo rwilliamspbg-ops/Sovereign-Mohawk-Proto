@@ -90,3 +90,8 @@ cat: /sys/class/powercap/intel-rapl:0/energy_uj: Permission denied
 go version go1.26.8 linux/amd64
 === binary sha256 ===
 3467ab1096eff7ce6a9c61e0ac6ec07e990c56a5c334c73a39628b17044fb0cf  /tmp/bftbench-linux
+
+=== network media/link ===
+wlp0s20f3: Wi-Fi, 5 GHz 80 MHz, tx/rx bitrate 433.3 MBit/s (VHT-MCS 9), signal -30 dBm
+=== cpu governor ===
+powersave

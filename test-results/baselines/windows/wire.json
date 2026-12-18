@@ -1,0 +1,67 @@
+{
+  "nodes": 27,
+  "dimension": 4,
+  "rounds": 200,
+  "seed": 42,
+  "goos": "windows",
+  "goarch": "amd64",
+  "gomaxprocs": 16,
+  "hostname": "Sovereign1",
+  "fault_levels": [
+    {
+      "fault": "none",
+      "rounds": 200,
+      "successful_rounds": 200,
+      "failed_rounds": 0,
+      "serialized_bytes_per_round": 2065,
+      "serialized_bytes_total": 413011,
+      "modeled_bytes_per_round": 3584,
+      "elapsed_ns": 112420000,
+      "ns_per_round": 562100
+    },
+    {
+      "fault": "link_loss",
+      "rounds": 200,
+      "successful_rounds": 0,
+      "failed_rounds": 200,
+      "serialized_bytes_per_round": 2065,
+      "serialized_bytes_total": 413011,
+      "modeled_bytes_per_round": 3584,
+      "elapsed_ns": 87164300,
+      "ns_per_round": 435821.5
+    },
+    {
+      "fault": "corruption",
+      "rounds": 200,
+      "successful_rounds": 0,
+      "failed_rounds": 200,
+      "serialized_bytes_per_round": 2065,
+      "serialized_bytes_total": 413011,
+      "modeled_bytes_per_round": 3584,
+      "elapsed_ns": 87774500,
+      "ns_per_round": 438872.5
+    },
+    {
+      "fault": "duplicate",
+      "rounds": 200,
+      "successful_rounds": 200,
+      "failed_rounds": 0,
+      "serialized_bytes_per_round": 4130,
+      "serialized_bytes_total": 826022,
+      "modeled_bytes_per_round": 3584,
+      "elapsed_ns": 110132300,
+      "ns_per_round": 550661.5
+    },
+    {
+      "fault": "node_offline",
+      "rounds": 200,
+      "successful_rounds": 0,
+      "failed_rounds": 200,
+      "serialized_bytes_per_round": 2065,
+      "serialized_bytes_total": 413011,
+      "modeled_bytes_per_round": 3584,
+      "elapsed_ns": 58528700,
+      "ns_per_round": 292643.5
+    }
+  ]
+}

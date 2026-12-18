@@ -32,6 +32,7 @@ import (
 
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/energy"
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/hbft"
+	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/procstats"
 )
 
 type benchConfig struct {
@@ -46,28 +47,32 @@ type benchConfig struct {
 }
 
 type result struct {
-	Topo            hbft.TopologyConfig `json:"topology"`
-	Nodes           int                 `json:"nodes"`
-	Dimension       int                 `json:"dimension"`
-	Rounds          int                 `json:"rounds"`
-	BytesPerRound   uint64              `json:"bytes_per_round"`
-	BytesTotal      uint64              `json:"bytes_total"`
-	ElapsedNS       int64               `json:"elapsed_ns"`
-	NSPerRound      float64             `json:"ns_per_round"`
-	ChernoffBound   float64             `json:"chernoff_bound"`
-	EnergySource    string              `json:"energy_source"`
-	JoulesTotal     *float64            `json:"joules_total,omitempty"`
-	JoulesPerRound  *float64            `json:"joules_per_round,omitempty"`
-	BytesPerJoule   *float64            `json:"bytes_per_joule,omitempty"`
-	GoVersion       string              `json:"go_version"`
-	GOOS            string              `json:"goos"`
-	GOARCH          string              `json:"goarch"`
-	GOMAXPROCS      int                 `json:"gomaxprocs"`
-	Hostname        string              `json:"hostname"`
-	HeapAllocBytes  uint64              `json:"heap_alloc_bytes"`
-	HeapSysBytes    uint64              `json:"heap_sys_bytes"`
-	TotalAllocBytes uint64              `json:"total_alloc_bytes"`
-	NumGC           uint32              `json:"num_gc"`
+	Topo              hbft.TopologyConfig `json:"topology"`
+	Nodes             int                 `json:"nodes"`
+	Dimension         int                 `json:"dimension"`
+	Rounds            int                 `json:"rounds"`
+	BytesPerRound     uint64              `json:"bytes_per_round"`
+	BytesTotal        uint64              `json:"bytes_total"`
+	ElapsedNS         int64               `json:"elapsed_ns"`
+	NSPerRound        float64             `json:"ns_per_round"`
+	ChernoffBound     float64             `json:"chernoff_bound"`
+	EnergySource      string              `json:"energy_source"`
+	JoulesTotal       *float64            `json:"joules_total,omitempty"`
+	JoulesPerRound    *float64            `json:"joules_per_round,omitempty"`
+	BytesPerJoule     *float64            `json:"bytes_per_joule,omitempty"`
+	GoVersion         string              `json:"go_version"`
+	GOOS              string              `json:"goos"`
+	GOARCH            string              `json:"goarch"`
+	GOMAXPROCS        int                 `json:"gomaxprocs"`
+	Hostname          string              `json:"hostname"`
+	HeapAllocBytes    uint64              `json:"heap_alloc_bytes"`
+	HeapSysBytes      uint64              `json:"heap_sys_bytes"`
+	TotalAllocBytes   uint64              `json:"total_alloc_bytes"`
+	NumGC             uint32              `json:"num_gc"`
+	PeakRSSBytes      uint64              `json:"peak_rss_bytes"`
+	PeakRSSAvailable  bool                `json:"peak_rss_available"`
+	PeakRSSError      string              `json:"peak_rss_error,omitempty"`
+	ProcessCPUSeconds float64             `json:"process_cpu_seconds"`
 }
 
 func runBench(cfg benchConfig) (result, error) {
@@ -147,6 +152,15 @@ func runBench(cfg benchConfig) (result, error) {
 		TotalAllocBytes: mem.TotalAlloc,
 		NumGC:           mem.NumGC,
 	}
+	if peakRSS, peakErr := procstats.PeakRSSBytes(); peakErr == nil {
+		out.PeakRSSBytes = peakRSS
+		out.PeakRSSAvailable = true
+	} else {
+		out.PeakRSSError = peakErr.Error()
+	}
+	if cpu, cpuErr := procstats.ProcessCPUTime(); cpuErr == nil {
+		out.ProcessCPUSeconds = cpu
+	}
 	if energyErr != nil {
 		out.EnergySource = "unavailable"
 	} else if joules >= 0 {
@@ -190,7 +204,7 @@ func main() {
 	flag.IntVar(&cfg.CommitteesPerTier, "committees", 6, "committees per tier")
 	flag.IntVar(&cfg.NodesPerCommittee, "nodes", 27, "nodes per committee")
 	flag.IntVar(&cfg.Dimension, "dimension", 4, "gradient dimension")
-	flag.IntVar(&cfg.Iterations, "iterations", 20, "rounds to measure")
+	flag.IntVar(&cfg.Iterations, "iterations", 5000, "rounds to measure")
 	flag.Uint64Var(&cfg.Seed, "seed", 42, "deterministic simulator seed")
 	flag.Float64Var(&cfg.Byzantine, "byzantine", 0.1, "ground-truth Byzantine rate")
 	flag.StringVar(&cfg.Out, "out", "", "write JSON report to path (default: stdout)")

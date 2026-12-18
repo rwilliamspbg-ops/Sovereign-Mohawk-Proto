@@ -31,8 +31,8 @@ fabricated joule number from this harness.
 ## Run
 
 ```bash
-go run ./cmd/bftbench -iterations 20
-go run ./cmd/bftbench -iterations 1000 -out test-results/bft-bounds/bft-bounds.json
+go run ./cmd/bftbench -iterations 5000
+go run ./cmd/bftbench -iterations 5000 -out test-results/bft-bounds/bft-bounds.json
 ```
 
 Or use the script:
@@ -44,6 +44,16 @@ Or use the script:
 `scripts/bench_bft_bounds.sh` prints `bytes/op`, `ns/op`, the Chernoff bound,
 and either measured `joules/op` plus `bytes/joule` or an explicit unavailable
 marker.
+
+## Wire serialized baseline
+
+`cmd/bftnetbench` is deliberately separate from `cmd/bftbench`. It serializes one committee's gradients over a real TCP loopback connection, deserializes them, and runs `internal.MultiKrumSelect`; it then injects independent wire faults: clean, link loss, corruption, duplicate traffic, and node-offline. It uses a 27-node committee and 4-dimensional gradients, not the full 486-node topology, so the wire numbers isolate transport/serialization rather than simulating the whole BFT tree.
+
+```bash
+go run ./cmd/bftnetbench -rounds 200 -out test-results/bftnetbench.json
+```
+
+The report records serialized bytes per round, modeled bytes per round, success/failure counts, and elapsed time. Clean and duplicate rounds complete; lossy, corrupting, and offline rounds fail by design and are counted rather than hidden. This is a loopback transport benchmark, not a LAN BFT deployment; the separate LAN TCP probe below measures bulk transfer, not BFT rounds.
 
 ## Tests
 
@@ -64,16 +74,6 @@ reports `bytes/op` and, when a RAPL counter is usable, `joules/op`.
 
 ## Host and network baseline
 
-`cmd/bftbench` now records Go version, GOOS/GOARCH, `GOMAXPROCS`, hostname,
-and Go heap statistics alongside the BFT result. It still reports joules only
-when a usable hardware counter exists; otherwise it explicitly says
-`energy_source=unavailable`.
+`cmd/bftbench` records Go version, GOOS/GOARCH, `GOMAXPROCS`, hostname, Go heap statistics, GC count, peak RSS, and process CPU time alongside the BFT result. Peak RSS uses `/proc/self/status` `VmHWM` on Linux and `GetProcessMemoryInfo` on Windows; it is unavailable explicitly rather than reported as zero. The harness still reports joules only when a usable hardware counter exists; otherwise it explicitly says `energy_source=unavailable`.
 
-For a two-host LAN baseline, `scripts/net_throughput.py` provides a minimal
-single-stream TCP probe (server/client, exact byte count, MiB/s). It is useful
-for a directional throughput and interface-counter baseline, but it is not a
-BFT protocol or energy measurement. Report host hardware, CPU governor,
-`GOMAXPROCS`, network interface/MTU/route, clock source, and the exact binary
-hash with any result. RAPL/perf access is often root-only or restricted; if
-Joules or CPU events are required, grant a dedicated measurement account
-rather than inferring energy from wall time.
+For a two-host LAN baseline, `scripts/net_throughput.py` provides a minimal single-stream TCP probe (server/client, exact byte count, MiB/s). It is useful for a directional throughput and interface-counter baseline, but it is not a BFT protocol or energy measurement. Report host hardware, CPU governor/power plan, link speed and media (Wi-Fi vs GbE), `GOMAXPROCS`, network interface/MTU/route, clock source, and the exact binary hash with any result. The measured Wi-Fi link speeds explain the ~25 MiB/s single-stream ceiling: 433.3 Mbps negotiated on Desk-Mini and 866.7 Mbps PHY on Windows, with TCP throughput well below the PHY rate. RAPL/perf access is often root-only or restricted; if Joules or CPU events are required, grant a dedicated measurement account rather than inferring energy from wall time.

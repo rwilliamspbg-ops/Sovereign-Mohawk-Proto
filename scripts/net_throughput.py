@@ -35,15 +35,22 @@ def run_server(args):
                 conn.sendall(chunk[:n])
                 remaining -= n
             elapsed = time.perf_counter() - started
-    print(json.dumps({
-        "role": "server",
-        "bind": args.bind,
-        "port": args.port,
-        "peer": addr[0],
-        "bytes": args.bytes,
-        "seconds": elapsed,
-        "mib_per_second": args.bytes / elapsed / (1024 * 1024) if elapsed > 0 else None,
-    }, separators=(",", ":")))
+    print(
+        json.dumps(
+            {
+                "role": "server",
+                "bind": args.bind,
+                "port": args.port,
+                "peer": addr[0],
+                "bytes": args.bytes,
+                "seconds": elapsed,
+                "mib_per_second": (
+                    args.bytes / elapsed / (1024 * 1024) if elapsed > 0 else None
+                ),
+            },
+            separators=(",", ":"),
+        )
+    )
 
 
 def run_client(args):
@@ -63,14 +70,21 @@ def run_client(args):
         elapsed = time.perf_counter() - started
     if received != args.bytes:
         raise SystemExit(f"received {received} bytes, expected {args.bytes}")
-    print(json.dumps({
-        "role": "client",
-        "host": args.host,
-        "port": args.port,
-        "bytes": received,
-        "seconds": elapsed,
-        "mib_per_second": received / elapsed / (1024 * 1024) if elapsed > 0 else None,
-    }, separators=(",", ":")))
+    print(
+        json.dumps(
+            {
+                "role": "client",
+                "host": args.host,
+                "port": args.port,
+                "bytes": received,
+                "seconds": elapsed,
+                "mib_per_second": (
+                    received / elapsed / (1024 * 1024) if elapsed > 0 else None
+                ),
+            },
+            separators=(",", ":"),
+        )
+    )
 
 
 def main():
