@@ -434,3 +434,20 @@ go test ./internal/dpwire/ ./internal/ ./cmd/fl-aggregator/
   is unit/HTTP-tested wiring, not a field-validated production deployment.
 - The ZK circuit, seeded noise, nonce semantics, and all pre-existing
   aggregation paths are unchanged and remain outside this claim.
+
+---
+
+## 10. Batch facade and BFT bounds harness
+
+- `internal/dpbatch` is a reusable fixed-participation facade over
+  `internal/dpwire`. It rejects data-dependent selection, requires a ledger,
+  and returns no vector when the ledger rejects a step. See
+  `docs/DP_BATCH_AGGREGATOR.md`.
+- `cmd/bftbench` plus `scripts/bench_bft_bounds.sh` measures BFT simulation
+  rounds and reports modeled bytes per round and measured Joules when a Linux
+  RAPL counter is available. Without a counter the report explicitly says
+  `energy_source=unavailable`; it never fabricates zero joules. See
+  `docs/BFT_BOUNDS_BENCHMARK.md`.
+- The batch facade and benchmark are additive; they do not change the
+  accounting-only aggregator, the ZK seeded-noise path, or any existing
+  production aggregation route.
