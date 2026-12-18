@@ -103,22 +103,16 @@ a theorem derived from smoothness in this file.
 
 ## 4. What is not claimed (residuals)
 
-**R1 — The clean per-step inequality is now derived; the noisy/rational bridge remains open.** `PerStepSmoothnessBridge.lean` proves the corrected deterministic one-step inequality `f(x - η∇f x) ≤ f x - η(1 - ηL/2)‖∇f x‖²` from `Smooth f L`, and, with `StronglyConvexOn f μsc` plus `deriv f 0 = 0`, the strong-convexity/minimum hypotheses needed by `perRoundInequality_from_smooth_strong` / `perRoundIntegral_from_smooth_strong`. The uncorrected `−η` coefficient is false and is recorded as `uncorrected_coefficient_fails`; the earlier task phrasing with `−η‖∇f‖²` was a premise error, not a proof gap. The expectation-valued per-round/integral theorem is proved only with an explicit conditional-expectation bundle (unbiasedness, second-moment bound, integrability, collapse, pull-out); that bundle is a modelling assumption about `g_t`, not a smoothness fact. The noisy/external-`σ²` per-step inequality and gradient rate are proved under the same explicit bundle. The bridge from the pointwise ℝ bound to the expectation-valued `g2` of the rational `ℚ` model remains open for the zero-external-noise arithmetic case; the `ℚ` model cannot be instantiated by a real `deriv`. A paper must not say the stochastic theorem derives the rational envelope.
+**R1 — The clean per-step inequality is now derived; the noisy/rational bridge remains open.** `PerStepSmoothnessBridge.lean` proves the corrected deterministic one-step inequality `f(x - η∇f x) ≤ f x - η(1 - ηL/2)‖∇f x‖²` from `Smooth f L`, and, with `StronglyConvexOn f μsc` plus `deriv f 0 = 0`, the strong-convexity/minimum hypotheses needed by `perRoundInequality_from_smooth_strong` / `perRoundIntegral_from_smooth_strong`. The uncorrected `−η` coefficient is false and is recorded as `uncorrected_coefficient_fails`; the earlier task phrasing with `−η‖∇f‖²` was a premise error, not a proof gap. The expectation-valued per-round/integral theorem is proved only with an explicit conditional-expectation bundle (unbiasedness, second-moment bound, integrability, collapse, pull-out); that bundle is a modelling assumption about `g_t`, not a smoothness fact. The noisy/external-`σ²` per-step inequality and gradient rate are proved under the same explicit bundle. The bridge from the pointwise ℝ bound to the expectation-valued `g2` of the rational `ℚ` model remains open for the zero-external-noise arithmetic case; the `ℚ` model cannot be instantiated by a real `deriv`. The 1D aggregate-`N` measure-theoretic bridge is proved separately in R4; the rational `ℚ g2`/zero-noise arithmetic bridge remains open. A paper must not say the stochastic theorem derives the rational envelope.
 
-**R2 — Aggregate bias is instantiated for an arbitrary selected subset; the full real rule is not.** `MultiKrumRealBeta.lean` proves, for any `S` of cardinality `n-f-2`, `‖mkAggregate g S - mkAggregate g univ‖ ≤ ((f+2)/n) R` under a diameter bound `R`, and `≤ 2((f+2)/n) ρ` under a ball radius `ρ`; the obstruction theorem shows separation alone cannot bound the bias (a five-candidate construction with `D=1` and bias `t/5`). This is a real instantiation of `β` as an aggregate-bias bound for whatever subset the rule returns, but it does not model the real selection statistic/honesty, and it does not give `β_t` for the stochastic process; `∑ η_t β_t² < ∞` and the real-rule pathwise inequality remain hypotheses. Row 43 still says the real rule does not supply `β`.
+**R2 — Aggregate bias and the finite selection core are instantiated; the full Float/overflow/honesty rule and a stochastic process are not.** `MultiKrumRealBeta.lean` proves, for any `S` of cardinality `n-f-2`, `‖mkAggregate g S - mkAggregate g univ‖ ≤ ((f+2)/n) R` under a diameter bound `R`, and `≤ 2((f+2)/n) ρ` under a ball radius `ρ`; the obstruction theorem shows separation alone cannot bound the bias. `MultiKrumSelectionRule.lean` adds a finite `ℝ` model of the Go deterministic core: `goSelection`/`goSelectionOf` have cardinality `m` (default `n-f-2`), the default complement has `f+2`, the score equals the abstract Krum score under the guard, and the default selection inherits the aggregate bounds (`betaDiameter`/`betaRadius`). It also proves conditional `hbias_summable` results for `stochasticBeta n f R t = betaDiameter n f (R t)` from a summable `R t²`, and a machine-checked non-summability negative control for constant nonzero `β`. This is not the Float64/NaN/±Inf/rounding/`sort.Slice`/overflow-rejection behavior, not Byzantine honesty/separation, and not an actual stochastic process (no probability space, filtration, conditional expectation, integrability, or adaptedness); `β_t` is a real sequence with an explicit `R : ℕ → ℝ`. Row 43 still says the real rule does not supply `β`.
 
 **R3 — L² convergence of `M` is not stated.** Mathlib v4.30.0-rc2 has no L²
 martingale-convergence lemma used here. The L² variant only produces an L¹
 bound and then a.s. convergence via Doob. An L² limit statement would need
 additional work (or an L² convergence theorem upstream).
 
-**R4 — `Theorem6StochasticConvergence` is a rational envelope, not
-measure-theoretic.** Its statements are algebraic inequalities over `ℚ` with
-guard parameters. The measure-theoretic capstone now has a full-UI and a
-bound-free expectation bridge (`ExpectationBridgeUI.lean`); the rational
-envelope's own expectation bridge remains open. The stochastic limsup is a
-separate pathwise theorem and must not be presented as a theorem about the
-`Theorem6` envelope.
+**R4 — `Theorem6StochasticConvergence` is a rational envelope, not measure-theoretic.** Its statements are algebraic inequalities over `ℚ` with guard parameters. The measure-theoretic capstone has full-UI and bound-free expectation bridges (`ExpectationBridgeUI.lean`), and `Theorem6StochasticBridge.lean` proves a 1D aggregate bridge: with `N = σ²/K + ζ² + δ²`, `L=1`, and the explicit conditional-expectation bundle, `PerRoundInequality`/`PerRoundIntegral` hold with `σ2=N`, and the rational `descentStep` equals the negative arithmetic decrease. Remaining: a general-`E`/Hilbert-space instance, the literal equality to the corrected `−η(1−ηL/2)` real decrease (the arithmetic model omits the `(η²L/2)g2` correction), and the gradient-norm rate (distance contraction does not imply it). The stochastic limsup is a separate pathwise theorem and must not be presented as a theorem about the `Theorem6` envelope.
 
 **R5 — No deployment, performance, or scale claim.** No simulation of the real
 Multi-Krum rule, no WAN/10M-node claim, no production certification. The theorem
@@ -200,29 +194,41 @@ Observed: one hit, a docstring bullet ("No `sorry`/`admit`"); no command or
 proof hole. The repository gate `scripts/ci/check_no_unsafe_placeholders.py`
 is the authoritative scan and should be run in CI.
 
-## 6. Remaining gap after Phase 2.1
+## 6. Remaining gap after Phase 2.2
 
-1. **Expectation bridge.** The measure-theoretic capstone is now closed by
+1. **Expectation bridge.** The measure-theoretic capstone is closed by
    `ExpectationBridgeUI.lean` (full UI; and a stronger no-UI/no-measurability
-   `L¹` Robbins–Siegmund theorem). The remaining bridge is the rational
-   `Theorem6StochasticConvergence` envelope itself; lifting its `ℚ` descent
-   lemma to a measure-theoretic statement (or proving the `ℝ` one-step
-   inequality and integrating it) is still open. The repo has the
-   filtration/`condExp` infrastructure (`StochasticLayer.lean`, `Filtration.lean`),
-   so the missing piece is the envelope bridge, not the martingale convergence.
-2. **Real Multi-Krum `β`.** The aggregate bias is now instantiated for an
-   arbitrary `S` of size `n-f-2` under a diameter/ball bound, and the separation
-   obstruction is machine-checked. What remains is a model of the real selection
-   statistic/honesty, a stochastic `β_t` with `∑ η_t β_t² < ∞`, and the real-rule
-   pathwise inequality; an empirical study can pin `β` for a fixed workload but
+   `L¹` Robbins–Siegmund theorem). `Theorem6StochasticBridge.lean` proves the
+   1D aggregate-`N` bridge: with `N = σ²/K + ζ² + δ²`, `L=1`, and the explicit
+   conditional-expectation bundle, `PerRoundInequality`/`PerRoundIntegral`
+   hold with `σ2=N`, and the rational `descentStep` equals the negative
+   arithmetic decrease. Remaining: a general-`E`/Hilbert-space instance, the
+   literal equality to the corrected `−η(1−ηL/2)` real decrease (the arithmetic
+   model omits the `(η²L/2)g2` correction), and the gradient-norm rate (distance
+   contraction does not imply it); the rational `ℚ g2`/zero-noise arithmetic
+   bridge remains open. The repo has the filtration/`condExp` infrastructure
+   (`StochasticLayer.lean`, `Filtration.lean`), so the missing pieces are the
+   general-E/literal-equality formalization and the gradient rate, not the
+   martingale convergence.
+2. **Real Multi-Krum `β`.** The aggregate bias is instantiated for an arbitrary
+   `S` of size `n-f-2` under a diameter/ball bound, and `MultiKrumSelectionRule`
+   adds the finite `ℝ` Go core: default selection cardinality `n-f-2`, complement
+   `f+2`, score equality under the guard, default aggregate bounds, and
+   conditional `hbias_summable` from summable `R t²`, plus a constant-`β`
+   non-summability negative control. Remaining: Float64/NaN/±Inf/rounding/
+   `sort.Slice`/overflow-rejection semantics, Byzantine honesty/separation, and
+   an actual stochastic process (probability space, filtration, conditional
+   expectation, integrability, adaptedness); `β_t` is a real sequence with an
+   explicit `R : ℕ → ℝ`. An empirical study can pin `β` for a fixed workload but
    cannot turn it into a theorem about all workloads.
 3. **L² convergence.** Would require an L² martingale-convergence theorem or a
    different argument; the current L² variant intentionally stops at Doob/L¹.
 
 None of these should be described as "the stochastic gap is still open" without
-qualification: the pathwise limsup/radius gap and the measure-theoretic
-expectation-level gap are closed; the rational-envelope and full real-rule
-gaps remain.
+qualification: the pathwise limsup/radius gap, the measure-theoretic
+expectation-level gap, the 1D rational aggregate bridge, and the finite selection
+core are closed; the general-E/literal-equality, Float/overflow/honesty, and
+stochastic-process gaps remain.
 
 ## 7. Handoff to Stream B (one paragraph)
 
@@ -235,10 +241,7 @@ step, `BiasedConvergenceRadius` supplies the `4β²/μsc²` radius for every
 `V`, `0 < μsc`, `0 < c`, `0 < t₀`, `c·μsc/2 ≤ t₀`, and `0 ≤ σ²`. The
 summable-bias regime is covered separately by `biased_multikrum_convergence_ae`,
 with `constant_bias_not_summable` as the negative control showing why the
-persistent-bias route is needed. What remains is not the limsup: the clean per-step inequality and the
-measure-theoretic expectation bridge are now closed (corrected coefficient;
-full UI and bound-free), while the rational-envelope bridge, the full real
-selection rule/stochastic `β_t`, and the explicit noise bundle remain open. Use this
+persistent-bias route is needed. What remains is not the limsup: the clean per-step inequality, the measure-theoretic expectation bridge, the 1D rational aggregate bridge, and the finite selection core are now closed (corrected coefficient; full UI and bound-free; explicit bundle; finite `ℝ` model), while the general-E/literal-equality, Float/overflow/honesty, stochastic-process, noise-bundle, and L² items remain open. Use this
 framing in the paper; do not claim the theorem derives the descent inequality
 or instantiates the full real selection rule.
 
@@ -249,28 +252,31 @@ existing #552/#536/#539 results. The phase-2 addendum below is documentation
 only; the row 43 matrix Notes correction (separate commit) leaves the Status
 cell unchanged and adds no theorem.
 
-## 8.1 Phase 2 / 2.1: minimal closure path (one uniform-bound bridge, then three modules)
+## 8.1 Phase 2 / 2.1 / 2.2: minimal closure path (one uniform-bound bridge, then five modules)
 
 Phase 2 proved one uniform-bound conditional expectation bridge; Phase 2.1
-additions close the per-step and UI/bound-free pieces and instantiate aggregate
-`β` for an arbitrary selected subset. This subsection makes each actionable
-without asserting more than the cited proofs. “Usable today” means a consumer
-may apply the existing theorem when it supplies the stated hypotheses; it does
-not mean the missing derivation has been supplied.
+adds the UI/bound-free bridges, the clean per-step/per-round theorems, and
+aggregate `β` bounds; Phase 2.2 adds the 1D rational aggregate bridge and the
+finite Go selection core. This subsection makes each actionable without
+asserting more than the cited proofs. “Usable today” means a consumer may apply
+the existing theorem when it supplies the stated hypotheses; it does not mean
+the missing derivation has been supplied.
 
 | Gap | Minimal hypothesis to add | Missing lemma/step | Usable today |
 | --- | --- | --- | --- |
-| Per-step descent inequality | `L`-smoothness of `f`, `μ`-strong convexity, `deriv f 0 = 0`, a step size in the admissible range, and an explicit conditional-expectation bundle (unbiasedness, second-moment bound, integrability, collapse, pull-out) | Deterministic `smooth_one_step_corrected`; `perRoundInequality_from_smooth_strong` / `perRoundIntegral_from_smooth_strong`; noisy `per_step_inequality_from_smooth_expectation` / `gradient_rate_from_smooth_expectation`; rational `ℚ` zero-noise bridge remains | Clean ℝ per-step/per-round/integral with the bundle; noisy expectation under the bundle; not the rational `ℚ` bridge |
-| Expectation bridge for the measure-theoretic capstone | Capstone hypotheses + `StronglyAdapted`/`Integrable` (bound-free) or full `UniformIntegrable` | `ExpectationBridgeUI` proves both the full-UI theorem and a stronger no-UI/no-measurability `L¹` Robbins–Siegmund theorem; the rational envelope bridge remains | Measure-theoretic capstone expectation convergence; rational `Theorem6StochasticConvergence` envelope still open |
-| Real Multi-Krum `β` | `n > 2f+2`, `S.card = n-f-2`, and either a diameter `R` or ball radius `ρ` on the gradients | `mkAggregate_bias_of_diameter` / `_of_ball` and `separation_does_not_bound_bias` are proved; the full selection statistic/honesty and stochastic `β_t` remain | Aggregate bias bound for any such `S`; not the full real selection rule or a stochastic `β_t` |
+| Per-step descent inequality | `L`-smoothness of `f`, `μ`-strong convexity, `deriv f 0 = 0`, a step size in the admissible range, and an explicit conditional-expectation bundle (unbiasedness, second-moment bound, integrability, collapse, pull-out) | Deterministic `smooth_one_step_corrected`; `perRoundInequality_from_smooth_strong` / `perRoundIntegral_from_smooth_strong`; noisy `per_step_inequality_from_smooth_expectation` / `gradient_rate_from_smooth_expectation`; the 1D aggregate-`N` bridge is in Phase 2.2; the rational `ℚ g2`/zero-noise bridge remains | Clean ℝ per-step/per-round/integral with the bundle; noisy expectation under the bundle; 1D aggregate-`N` bridge; not the rational `ℚ g2` bridge |
+| Expectation bridge for the measure-theoretic capstone | Capstone hypotheses + `StronglyAdapted`/`Integrable` (bound-free) or full `UniformIntegrable`; for the 1D aggregate bridge, `Smooth`/`StronglyConvexOn`/critical point + the same bundle | `ExpectationBridgeUI` proves the full-UI and bound-free capstone theorems; `Theorem6StochasticBridge` proves the 1D aggregate-`N` `PerRoundInequality`/`PerRoundIntegral`/telescope | Measure-theoretic capstone and 1D aggregate-`N` expectation convergence; general-`E`/literal-equality/rational `ℚ g2` bridge remains |
+| Real Multi-Krum `β` | `n > 2f+2`, `S.card = n-f-2`, diameter `R` or ball `ρ`; for the finite core, `m ≤ n`, `0 < m ≤ n-f`, and the guard `n > 2f+2` | `mkAggregate_bias_of_diameter`/`_of_ball`, `separation_does_not_bound_bias`, and `MultiKrumSelectionRule` cardinality/score/default-bias/`hbias_summable` theorems are proved; Float64/overflow/honesty and an actual stochastic process remain | Aggregate bias bound for any such `S`; finite `ℝ` Go-core cardinality/default bounds; conditional `β_t` summability; not Float64/overflow/honesty/stochastic process |
 
 A “usable partial theorem” statement: the existing theorems are conditional
 theorems with explicit hypotheses. A consumer may use them when it supplies
 those hypotheses. Phase 2 supplied the uniform-bound conditional bridge
 (`biased_multikrum_convergence_int`); Phase 2.1 adds the UI/bound-free bridges,
 the clean per-step/per-round theorems under an explicit noise bundle, and
-aggregate `β` bounds for arbitrary `S`. It still does not supply the
-rational-envelope bridge, the full real selection rule/stochastic `β_t`, or a
+aggregate `β` bounds for arbitrary `S`; Phase 2.2 adds the 1D rational aggregate
+bridge and the finite `ℝ` Go selection core. It still does not supply the
+general-`E`/literal-equality/rational-`ℚ g2` bridge, the Float64/overflow/
+honesty rule, an actual stochastic process, the noise-bundle derivation, or a
 Status change. The theta-indexed blocked form remains blocked for the API reason
 recorded in §3 and §4; the fixed-v theorem plus `hident` is the honest deliverable.
 
@@ -294,3 +300,15 @@ extra beyond convexity. The `ℚ` bridge is the zero-external-noise case only.
 The real-`β` module is an aggregate/selected-subset bound, not a model of the
 Go selection statistic; `separation_does_not_bound_bias` is a machine-checked
 obstruction to any separation-only bound.
+
+## 8.3 Phase 2.2 — rational aggregate bridge and finite selection core (2026-12-17)
+
+Two new modules were added and wired into `LeanFormalization.lean`; both
+standalone builds pass, the root build passes (8393 jobs), and the claim lint
+passes after removing a vacuous `FiniteScore` placeholder from the selection
+module. None changes a Status cell or the matrix.
+
+| Module | Result | Build / axioms | Deliberately not claimed |
+| --- | --- | --- | --- |
+| `Theorem6StochasticBridge.lean` | `aggregateNoise`/`aggregateNoise_nonneg`/`stochasticEnvelope_eq_rate_add_aggregate`; `descentStep_eq_neg_aggregate_decrease`; `telescoped_descent_of_aggregate_bound`; `convergence_rate_uniform_of_aggregate`; coefficient bookkeeping (`arithmeticDecrease_eq_correctedDecrease_add_correction`, `one_mul_correction`); `stochasticBridge_perRoundInequality` / `_perRoundIntegral` / `_telescope` (1D, explicit bundle) | Standalone build succeeds; standard axiom trio | General-`E`/Hilbert instance; literal equality to the corrected `−η(1−ηL/2)` decrease (the arithmetic model omits `(η²L/2)g2`); gradient-norm rate; rational `ℚ g2`/zero-noise arithmetic bridge |
+| `MultiKrumSelectionRule.lean` | Finite `ℝ` Go core: `goScore`/`goRanked`/`goSelectionOf`/`goSelection`, cardinality `m` and default `n-f-2`, complement `f+2`, `goEffectiveM` cap/default, score equality under the guard, `goSelectionOf_bias_of_diameter`/`_of_ball`, default `betaDiameter`/`betaRadius`, `stochasticBeta`, `hbias_summable_stochastic`, `not_summable_const_beta` | Standalone build succeeds; standard axiom trio | Float64/NaN/±Inf/rounding/`sort.Slice`/overflow rejection; Byzantine honesty/separation; an actual stochastic process; empirical pins |
