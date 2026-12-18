@@ -211,11 +211,7 @@ NON_REFINEMENT_FILES = {
 
 
 def is_internal_go(rel: str) -> bool:
-    return (
-        rel.startswith("internal/")
-        and rel.endswith(".go")
-        and not rel.endswith("_test.go")
-    )
+    return rel.startswith("internal/") and rel.endswith(".go") and not rel.endswith("_test.go")
 
 
 def classify(rel: str) -> str:
@@ -257,9 +253,7 @@ def git_changed_files(base_ref: str, head_ref: str) -> list[str]:
         check=False,
     )
     if proc.returncode != 0:
-        raise RuntimeError(
-            f"git diff {base_ref}..{head_ref} failed: {proc.stderr.strip()}"
-        )
+        raise RuntimeError(f"git diff {base_ref}..{head_ref} failed: {proc.stderr.strip()}")
     return [line for line in proc.stdout.splitlines() if line]
 
 
@@ -280,9 +274,7 @@ def audit_tree() -> tuple[list[str], list[tuple[str, str]], list[str], list[str]
 
     unmapped = [rel for rel in all_files if classify(rel) == "unmapped"]
     open_gap_files = [rel for rel in all_files if classify(rel) == "open_gap"]
-    non_refinement_files = [
-        rel for rel in all_files if classify(rel) == "non_refinement"
-    ]
+    non_refinement_files = [rel for rel in all_files if classify(rel) == "non_refinement"]
     missing_evidence: list[tuple[str, str]] = []
     for impl, evidence in REFINEMENT_SURFACES.items():
         if not (REPO_ROOT / impl).exists():
@@ -332,9 +324,7 @@ def main() -> int:
         help="Head ref for the PR diff (default: HEAD).",
     )
     parser.add_argument("--json", action="store_true", help="Emit a JSON report.")
-    parser.add_argument(
-        "--list", action="store_true", help="Print the refinement manifest."
-    )
+    parser.add_argument("--list", action="store_true", help="Print the refinement manifest.")
     parser.add_argument(
         "--audit",
         action="store_true",
@@ -390,9 +380,7 @@ def main() -> int:
         except RuntimeError:
             changed = []
         changed_open_gaps = sorted(
-            rel
-            for rel in set(changed)
-            if is_internal_go(rel) and classify(rel) == "open_gap"
+            rel for rel in set(changed) if is_internal_go(rel) and classify(rel) == "open_gap"
         )
         for rel in unmapped:
             print(f"unmapped: {rel}")
@@ -413,9 +401,7 @@ def main() -> int:
             if n:
                 print(f"    - {prefix} ({n} file(s)): {ACKNOWLEDGED_OPEN_GAPS[prefix]}")
         if changed_open_gaps:
-            print(
-                f"  open-gap files touched by this change: {', '.join(changed_open_gaps)}"
-            )
+            print(f"  open-gap files touched by this change: {', '.join(changed_open_gaps)}")
         if not unmapped and not missing_evidence:
             print(
                 "  no unmapped internal Go files; declared evidence present. "
@@ -431,9 +417,7 @@ def main() -> int:
     missing_evidence = sorted(set(missing_evidence) | set(changed_missing))
 
     changed_open_gaps = sorted(
-        rel
-        for rel in set(changed)
-        if is_internal_go(rel) and classify(rel) == "open_gap"
+        rel for rel in set(changed) if is_internal_go(rel) and classify(rel) == "open_gap"
     )
 
     ok = not unmapped and not missing_evidence and not evidence_not_updated
@@ -447,17 +431,14 @@ def main() -> int:
                     "changed_files": len(changed),
                     "unmapped": unmapped,
                     "missing_evidence": [
-                        {"implementation": impl, "evidence": ev}
-                        for impl, ev in missing_evidence
+                        {"implementation": impl, "evidence": ev} for impl, ev in missing_evidence
                     ],
                     "evidence_not_updated": evidence_not_updated,
                     "non_refinement_files": len(non_refinement_files),
                     "open_gap_files": open_gap_files,
                     "acknowledged_open_gaps": {
                         prefix: {
-                            "files": sum(
-                                1 for rel in open_gap_files if rel.startswith(prefix)
-                            ),
+                            "files": sum(1 for rel in open_gap_files if rel.startswith(prefix)),
                             "reason": reason,
                         }
                         for prefix, reason in sorted(ACKNOWLEDGED_OPEN_GAPS.items())
