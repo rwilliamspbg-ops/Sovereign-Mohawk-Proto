@@ -1,11 +1,14 @@
 # Committee selection audit — i.i.d. repair has no runtime instantiation
 
-Status: **negative result**. The probabilistic Byzantine repair in rows 1 and 17 of
+Status: **negative result; runtime election blocked (2026-12-18)**. The probabilistic Byzantine repair in rows 1 and 17 of
 `proofs/FORMAL_TRACEABILITY_MATRIX.md` is a theorem about an *idealized* i.i.d.
 Bernoulli committee model. No production path in this repository assigns nodes to
 Byzantine committees, and the only in-tree committee assignment is a deterministic,
-seeded simulator shuffle used by tests. Reading the tail bounds as deployment
-guarantees is therefore an overclaim; the affected rows are demoted.
+seeded simulator shuffle used by tests. The requested replacement election is not
+implemented: there is no production HBFT path, epoch beacon, or VRF/sortition proof
+to replace the simulator baseline. Reading the tail bounds as deployment guarantees
+is therefore an overclaim; the affected rows are demoted and the runtime gap is
+blocked rather than faked.
 
 ## What the code does today
 
@@ -86,3 +89,34 @@ not a bridge proof.
 
 TODO(citation): an external reference for hypergeometric-versus-binomial tail
 comparison would strengthen the unproved model step; none is claimed here.
+
+## Runtime committee election blocker (2026-12-18)
+
+The requested replacement election is **not implemented**; this is a blocker, not a
+partial fallback. The repository has no production committee-election path and
+no beacon/VRF/sortition primitive:
+
+1. **No production HBFT runtime entry point.** `internal/hbft` is imported only by
+   `test/hbft_statistical_sanity_test.go` and `test/hbft_trace_test.go`; no `cmd/`
+   or non-test `internal/` package imports it. There is no coordinator or
+   hierarchical-aggregation path to wire the election into without adding new
+   production architecture.
+2. **No epoch randomness beacon source.** There is no drand/HTTP randomness
+   service, commit-reveal beacon, or in-tree public beacon with a verifiable
+   epoch digest. The only randomness is the seeded PCG shuffle in
+   `internal/hbft/simulator.go`, which is test-only by construction.
+3. **No VRF or signed sortition proof.** Ed25519 is used for ordinary signatures
+   in batch/token paths and ML-DSA material is handled in `internal/token`, but
+   neither is a VRF or a signed beacon-derived sortition proof. Using an Ed25519
+   signature as a VRF/sortition output would be unvetted custom cryptography.
+   `github.com/cloudflare/circl` is a dependency for ML-DSA material, but no VRF
+   or sortition-proof scheme is wired.
+4. **No election interface, test vectors, or runtime adapter.** Therefore no
+   canonical JSON/CSV vectors can be generated from a real election, and no
+   `empirically_verified` matrix row is warranted.
+
+The simulator's PCG shuffle remains strictly `test-only deterministic baseline`.
+Any implementation that supplied a beacon through a test-only mock or used an
+unvetted signature-as-VRF construction would violate the fail-closed/crypto
+requirement, so none was added. The exact blocker is the missing production
+beacon/VRF/sortition design and the absent production HBFT runtime path.
