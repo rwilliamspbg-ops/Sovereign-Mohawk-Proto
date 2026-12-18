@@ -112,7 +112,7 @@ martingale-convergence lemma used here. The L² variant only produces an L¹
 bound and then a.s. convergence via Doob. An L² limit statement would need
 additional work (or an L² convergence theorem upstream).
 
-**R4 — `Theorem6StochasticConvergence` is a rational envelope, not measure-theoretic.** Its statements are algebraic inequalities over `ℚ` with guard parameters. The measure-theoretic capstone has full-UI and bound-free expectation bridges (`ExpectationBridgeUI.lean`), and `Theorem6StochasticBridge.lean` proves a 1D aggregate bridge: with `N = σ²/K + ζ² + δ²`, `L=1`, and the explicit conditional-expectation bundle, `PerRoundInequality`/`PerRoundIntegral` hold with `σ2=N`, and the rational `descentStep` equals the negative arithmetic decrease. Remaining: a general-`E`/Hilbert-space instance, the literal equality to the corrected `−η(1−ηL/2)` real decrease (the arithmetic model omits the `(η²L/2)g2` correction), and the gradient-norm rate (distance contraction does not imply it). The stochastic limsup is a separate pathwise theorem and must not be presented as a theorem about the `Theorem6` envelope.
+**R4 — `Theorem6StochasticConvergence` is a rational envelope, not measure-theoretic.** Its statements are algebraic inequalities over `ℚ` with guard parameters. The measure-theoretic capstone has full-UI and bound-free expectation bridges (`ExpectationBridgeUI.lean`), and `Theorem6StochasticBridge.lean` proves a 1D aggregate bridge: with `N = σ²/K + ζ² + δ²`, `L=1`, and the explicit conditional-expectation bundle, `PerRoundInequality`/`PerRoundIntegral` hold with `σ2=N`, and the rational `descentStep` equals the negative arithmetic decrease. The real general-`E`/Hilbert instance, the literal corrected-coefficient equality, and the gradient-norm rate are closed in `Theorem6MeasureTheoreticConvergence.lean`: `sgd_one_step_gradient_descent` (literal corrected step), `rate_from_corrected_descent_step`, `noisy_rate_from_one_step`, and `noisy_rate_from_noisy_one_step`/`_condExp` (general `E`, full bundle, standard axiom trio), with `descent_step_real_coefficient_gap` as the negative control. Remaining: the rational `ℚ` literal equality/zero-noise bridge (a separate arithmetic module) and the rational envelope's own expectation bridge. The stochastic limsup is a separate pathwise theorem and must not be presented as a theorem about the `Theorem6` envelope.
 
 **R5 — No deployment, performance, or scale claim.** No simulation of the real
 Multi-Krum rule, no WAN/10M-node claim, no production certification. The theorem
@@ -202,33 +202,35 @@ is the authoritative scan and should be run in CI.
    1D aggregate-`N` bridge: with `N = σ²/K + ζ² + δ²`, `L=1`, and the explicit
    conditional-expectation bundle, `PerRoundInequality`/`PerRoundIntegral`
    hold with `σ2=N`, and the rational `descentStep` equals the negative
-   arithmetic decrease. Remaining: a general-`E`/Hilbert-space instance, the
-   literal equality to the corrected `−η(1−ηL/2)` real decrease (the arithmetic
-   model omits the `(η²L/2)g2` correction), and the gradient-norm rate (distance
-   contraction does not imply it); the rational `ℚ g2`/zero-noise arithmetic
-   bridge remains open. The repo has the filtration/`condExp` infrastructure
-   (`StochasticLayer.lean`, `Filtration.lean`), so the missing pieces are the
-   general-E/literal-equality formalization and the gradient rate, not the
-   martingale convergence.
+   arithmetic decrease. The real general-`E`/Hilbert instance, literal corrected-coefficient equality, and gradient-norm rate are closed in `Theorem6MeasureTheoreticConvergence.lean` (`sgd_one_step_gradient_descent`, `rate_from_corrected_descent_step`, `noisy_rate_from_one_step`, `noisy_rate_from_noisy_one_step`/`_condExp`, standard axioms; `descent_step_real_coefficient_gap` is the negative control). Remaining: the rational `ℚ g2`/zero-noise arithmetic bridge and the rational envelope's own expectation bridge. The repo has the filtration/`condExp` infrastructure (`StochasticLayer.lean`, `Filtration.lean`), so the remaining work is the arithmetic/rational bridge, not the martingale convergence.
 2. **Real Multi-Krum `β`.** The aggregate bias is instantiated for an arbitrary
    `S` of size `n-f-2` under a diameter/ball bound, and `MultiKrumSelectionRule`
    adds the finite `ℝ` Go core: default selection cardinality `n-f-2`, complement
    `f+2`, score equality under the guard, default aggregate bounds, and
    conditional `hbias_summable` from summable `R t²`, plus a constant-`β`
-   non-summability negative control. Remaining: Float64/NaN/±Inf/rounding/
-   `sort.Slice`/overflow-rejection semantics, Byzantine honesty/separation, and
-   an actual stochastic process (probability space, filtration, conditional
-   expectation, integrability, adaptedness); `β_t` is a real sequence with an
-   explicit `R : ℕ → ℝ`. An empirical study can pin `β` for a fixed workload but
-   cannot turn it into a theorem about all workloads.
-3. **L² convergence.** Would require an L² martingale-convergence theorem or a
-   different argument; the current L² variant intentionally stops at Doob/L¹.
+      non-summability negative control. `GoFloatSemantics.lean` adds a scoped
+      float64/overflow/selection model: NaN/sentinel ordering, threshold-based
+      overflow saturation, finite-score cardinality/fail-closed rejection,
+      `sort.Slice` non-stability, and a score-only selection/identity separation
+      obstruction. Remaining: full IEEE/Go runtime/bit-exact `MaxFloat64`/rounding
+      semantics, a Byzantine honesty/separation guarantee, and an actual stochastic
+      process (probability space, filtration, conditional expectation, integrability,
+      adaptedness); `β_t` is a real sequence with an explicit `R : ℕ → ℝ`. An
+      empirical study can pin `β` for a fixed workload but cannot turn it into a
+      theorem about all workloads.
+   3. **L² convergence.** `L2MartingaleConvergence.lean` proves the general
+      real-valued L²-bounded martingale convergence theorem (a.e. finite limit)
+      via `L² → L¹` and Doob's L¹ theorem, with increment/zero-condExp
+      corollaries. It is not an SGD L² limit-in-L² theorem, not `E`-valued/general
+      `Lp` convergence, and not a concrete stochastic process.
 
 None of these should be described as "the stochastic gap is still open" without
 qualification: the pathwise limsup/radius gap, the measure-theoretic
-expectation-level gap, the 1D rational aggregate bridge, and the finite selection
-core are closed; the general-E/literal-equality, Float/overflow/honesty, and
-stochastic-process gaps remain.
+expectation-level gap, the 1D rational aggregate bridge, the finite selection
+core, the real general-E/literal/gradient rate, the rational `ℚ` boundary
+shapes, the scoped Go float model, and the general real-valued L² martingale
+convergence are closed; full IEEE/Go semantics, Byzantine honesty/separation,
+a concrete stochastic process, and an SGD L² limit-in-L² remain.
 
 ## 7. Handoff to Stream B (one paragraph)
 
@@ -241,7 +243,11 @@ step, `BiasedConvergenceRadius` supplies the `4β²/μsc²` radius for every
 `V`, `0 < μsc`, `0 < c`, `0 < t₀`, `c·μsc/2 ≤ t₀`, and `0 ≤ σ²`. The
 summable-bias regime is covered separately by `biased_multikrum_convergence_ae`,
 with `constant_bias_not_summable` as the negative control showing why the
-persistent-bias route is needed. What remains is not the limsup: the clean per-step inequality, the measure-theoretic expectation bridge, the 1D rational aggregate bridge, and the finite selection core are now closed (corrected coefficient; full UI and bound-free; explicit bundle; finite `ℝ` model), while the general-E/literal-equality, Float/overflow/honesty, stochastic-process, noise-bundle, and L² items remain open. Use this
+persistent-bias route is needed. What remains is not the limsup: the clean per-step inequality, the measure-theoretic expectation bridge, the 1D rational aggregate bridge, the finite selection core, and the real general-E/literal/gradient rate are now closed (corrected coefficient; full UI and bound-free; explicit bundle; finite `ℝ` model; real Hilbert-space rate), while the full IEEE/Go semantics, Byzantine
+honesty/separation, concrete stochastic process, SGD L² limit, noise-bundle
+derivation, and rational-envelope expectation bridge remain open. The scoped
+Go float model and the general real-valued L² martingale convergence are
+closed. Use this
 framing in the paper; do not claim the theorem derives the descent inequality
 or instantiates the full real selection rule.
 
@@ -310,5 +316,88 @@ module. None changes a Status cell or the matrix.
 
 | Module | Result | Build / axioms | Deliberately not claimed |
 | --- | --- | --- | --- |
-| `Theorem6StochasticBridge.lean` | `aggregateNoise`/`aggregateNoise_nonneg`/`stochasticEnvelope_eq_rate_add_aggregate`; `descentStep_eq_neg_aggregate_decrease`; `telescoped_descent_of_aggregate_bound`; `convergence_rate_uniform_of_aggregate`; coefficient bookkeeping (`arithmeticDecrease_eq_correctedDecrease_add_correction`, `one_mul_correction`); `stochasticBridge_perRoundInequality` / `_perRoundIntegral` / `_telescope` (1D, explicit bundle) | Standalone build succeeds; standard axiom trio | General-`E`/Hilbert instance; literal equality to the corrected `−η(1−ηL/2)` decrease (the arithmetic model omits `(η²L/2)g2`); gradient-norm rate; rational `ℚ g2`/zero-noise arithmetic bridge |
+| `Theorem6StochasticBridge.lean` | `aggregateNoise`/`aggregateNoise_nonneg`/`stochasticEnvelope_eq_rate_add_aggregate`; `descentStep_eq_neg_aggregate_decrease`; `telescoped_descent_of_aggregate_bound`; `convergence_rate_uniform_of_aggregate`; coefficient bookkeeping (`arithmeticDecrease_eq_correctedDecrease_add_correction`, `one_mul_correction`); `stochasticBridge_perRoundInequality` / `_perRoundIntegral` / `_telescope` (1D, explicit bundle) | Standalone build succeeds; standard axiom trio | General-`E`/Hilbert instance (closed in `Theorem6MeasureTheoreticConvergence`); literal equality to the corrected `−η(1−ηL/2)` decrease (real general-`E` closed; rational `ℚ` is B); gradient-norm rate (real general-`E` closed); rational `ℚ g2`/zero-noise arithmetic bridge (B) |
 | `MultiKrumSelectionRule.lean` | Finite `ℝ` Go core: `goScore`/`goRanked`/`goSelectionOf`/`goSelection`, cardinality `m` and default `n-f-2`, complement `f+2`, `goEffectiveM` cap/default, score equality under the guard, `goSelectionOf_bias_of_diameter`/`_of_ball`, default `betaDiameter`/`betaRadius`, `stochasticBeta`, `hbias_summable_stochastic`, `not_summable_const_beta` | Standalone build succeeds; standard axiom trio | Float64/NaN/±Inf/rounding/`sort.Slice`/overflow rejection; Byzantine honesty/separation; an actual stochastic process; empirical pins |
+
+## 8.4 Phase 2.3 — rational ℚ g2 zero-noise bridge and real-rate verification (2026-12-18)
+
+The rational `g2` boundary bridge is now proved in `RationalG2ZeroNoiseBridge.lean`
+(249 lines; 17 declarations), wired into the aggregator; the root build is 8394
+jobs and the module builds standalone. It proves the two boundary shapes and
+their distinction:
+
+* zero external noise (`σ² = 0`): `descentStep h = -η g2` (the uncorrected
+  shape), plus nonpositivity, the negated decrease `η g2`, and the
+  `arithmeticDecrease` bookkeeping with the correction;
+* `σ² = g²` (and `L = 1`): `descentStep h = -η (1 - η/2) g2`, the corrected
+  smoothness shape, plus the `L`-general corrected form and the cross-check
+  against `PerStepSmoothnessBridge.descentStep_eq_corrected_coefficient`;
+* the gap is exactly `(η²L/2) g2` (and `(η²/2) g2` at `L = 1`), nonnegative
+  for `L ≥ 0`, `g² ≥ 0`; the two shapes are distinct for `g² ≠ 0`, with
+  negative controls and the degenerate `g² = 0` positive control;
+* `arithmeticDecrease_zeroNoise_eq_correctedShapeAddCorrection` and its `L=1`
+  specialization record the correction bookkeeping.
+
+Build/axioms: standalone `lake build LeanFormalization.RationalG2ZeroNoiseBridge`
+succeeds; root build 8394; `#print axioms` on the key declarations reports only
+`[propext, Classical.choice, Quot.sound]`; no `sorry`/`admit`/custom axiom.
+
+Deliberately not claimed: a real `deriv` equals the rational `g2`; any
+expectation, stochastic process, or measure-theoretic decrease at `σ²=0` or
+`σ²=g²`; the real general-`E`/literal/gradient-rate results are separately
+closed in `Theorem6MeasureTheoreticConvergence.lean` (see R4/§6), not re-proved
+here. The module is intentionally ℚ-only.
+
+## 8.5 Phase 2.4 — general real-valued L²-bounded martingale convergence (2026-12-18)
+
+`L2MartingaleConvergence.lean` (163 lines; 5 declarations) proves the general
+real-valued result: on a probability space, a strongly adapted, integrable,
+martingale `f : ℕ → Ω → ℝ` with a uniform `L²` bound converges almost everywhere
+to a finite limit. It is self-contained (`import Mathlib` only) and proves the
+`L² → L¹` comparison (`l1Bdd_of_l2Bdd`), the main theorem
+(`l2Bdd_martingale_tendsto_ae`), the zero-conditional-expectation-increment
+form, the increment form, and the trivial increment bound. The proof is
+`L² ≤ L¹` on a probability space plus Doob's `L¹` submartingale theorem; the
+noise-martingale special case is already `StochasticLayer.hM_conv_of_l2bdd`.
+
+Build/axioms: standalone build 8313 jobs; root build 8395 after wiring;
+`#print axioms` on the main/increment theorems reports only
+`[propext, Classical.choice, Quot.sound]`; no `sorry`/`admit`/custom axiom.
+
+Deliberately not claimed: real-valued only (no `E`-valued/Banach or general
+`Lp`/p ≠ 2 martingale convergence); almost-everywhere convergence only (no
+`L²`/`L¹` limit-in-norm, no limit-measurability identification in this file);
+no `L²` limit-in-`L²`; no concrete stochastic process or Multi-Krum model. The
+`L²` bound is a hypothesis, not derived. This is a general martingale input,
+not an SGD `L²`-limit theorem.
+
+## 8.6 Phase 2.5 — scoped Go float64/overflow/selection model (2026-12-18)
+
+`GoFloatSemantics.lean` (240 lines; named declarations) models the scoped
+Go float64/selection behavior relevant to Multi-Krum:
+
+* value classification `finite ℚ` / `-Inf` / `+Inf` / `NaN`, NaN-unordered
+  comparisons, sentinel bounds, and the failure of totality at NaN
+  (`not_total_lt`);
+* an explicit threshold `B`: `satAdd_overflow`/`satAdd_finite` model saturation
+  to `+Inf` (not capping) versus finite addition;
+* `finiteScores`/`mem_finiteScores`/`finiteScores_subset` and
+  `no_full_selection_when_fewer`: with `m` finite scores a size-`m` selected set
+  is finite-score-contained; with fewer than `m` finite scores no full selection
+  exists (fail-closed cardinality);
+* `sort_not_stable`: two different orders of equal scores are both sorted, so
+  sortedness does not determine the order;
+* `selection_eq_of_scores_eq` (a score-based selector depends only on the score
+  list) and `separation_does_not_determine_selection` (same scores, different
+  identity-separation property), a machine-checked obstruction to a
+  separation-only selection/honesty guarantee.
+
+Build/axioms: standalone build 8313; root build 8396 after wiring; `#print
+axioms` on the key theorems reports only the standard trio (some use only
+`propext`/`Quot.sound`); no `sorry`/`admit`/custom axiom.
+
+Deliberately not claimed: full IEEE-754/Go runtime, bit-exact `MaxFloat64`/
+rounding/subnormals/signed zero, the actual Go ranking/`sort.Slice`
+implementation, a Byzantine honesty/separation guarantee, or a stochastic
+process. `B` is an explicit threshold, not a particular binary64 literal; the
+real-valued core remains `MultiKrumSelectionRule` over `ℝ`.

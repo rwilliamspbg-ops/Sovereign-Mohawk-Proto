@@ -189,9 +189,9 @@ not run; only `go build ./...` and `./internal/tpm/...` were exercised.
 - Cross-host/network XMSS behavior, certificate rotation, and the 64-entry
   eviction boundary (documented as untested).
 - The full Float64/overflow/honesty Multi-Krum rule, an actual stochastic
-  process, the general-`E`/literal-equality and rational `ℚ g2` parts of the
-  rational aggregate bridge, deriving the conditional-expectation noise bundle,
-  and L² convergence (explicit residuals, not closed).
+  process, the rational `ℚ` literal/zero-noise bridge, deriving the
+  conditional-expectation noise bundle, and L² convergence (explicit residuals,
+  not closed).
 - The row 43 matrix correction was not applied; the matrix still contains the
   stale Notes sentence. This is a known documentation defect, not a tested
   claim.
@@ -216,8 +216,8 @@ not run; only `go build ./...` and `./internal/tpm/...` were exercised.
 4. **Replay watermark:** last-verified vs max-verified is a behavior change.
    Documented, not patched; decide separately with the concurrency/ordering
    requirements.
-5. **Remaining 90-day work:** Stream A residual items (general-`E`/literal-equality
-   and rational `ℚ g2` bridge, Float64/overflow/honesty and stochastic-process
+5. **Remaining 90-day work:** Stream A residual items (rational `ℚ`
+   literal/zero-noise bridge, Float64/overflow/honesty and stochastic-process
    model, noise-bundle derivation, L²), Stream B review cycle and revision,
    Stream C cross-host /race/conformance work, Stream D reviewer logistics and
    response tracking.
@@ -280,6 +280,55 @@ No Status changes; the matrix row 43 remains `measure_theoretic_verified`.
 Remaining: general-`E`/literal-equality/rational-`ℚ g2` bridge, Float64/
 overflow/honesty and stochastic-process model, noise-bundle derivation, and
 L² convergence.
+
+## Phase 2.3 — rational ℚ g2 zero-noise bridge (2026-12-18)
+
+`RationalG2ZeroNoiseBridge.lean` proves the rational boundary shapes:
+
+* zero external noise (`σ² = 0`): `descentStep h = -η g2`, with nonpositivity,
+  the negated decrease `η g2`, and the `arithmeticDecrease` correction
+  bookkeeping;
+* `σ² = g²` (and `L = 1`): `descentStep h = -η (1 - η/2) g2`, the corrected
+  smoothness shape, with the `L`-general form and a cross-check against
+  `PerStepSmoothnessBridge.descentStep_eq_corrected_coefficient`;
+* the gap is exactly `(η²L/2) g2` (and `(η²/2) g2` at `L=1`), with negative
+  controls for `g² ≠ 0` and the degenerate `g² = 0` positive control.
+
+Standalone build succeeds; root build 8394; `#print axioms` on the key
+declarations reports only `[propext, Classical.choice, Quot.sound]`; no
+`sorry`/`admit`/custom axiom. No Status changes; the matrix is unchanged.
+Remaining: a real `deriv`/expectation/stochastic-process instantiation is
+deliberately not claimed; the module is ℚ-only.
+
+## Phase 2.4 — general real-valued L²-bounded martingale convergence (2026-12-18)
+
+`L2MartingaleConvergence.lean` proves the general real-valued theorem: on a
+probability space, a strongly adapted, integrable, real-valued martingale with a
+uniform `L²` bound converges almost everywhere to a finite limit. It includes
+the `L² → L¹` comparison, the main theorem, the zero-conditional-expectation
+increment form, the increment form, and the trivial increment bound. Build:
+standalone 8313, root 8395; `#print axioms` standard trio; no `sorry`/`admit`.
+
+No Status changes; the matrix is unchanged. Deliberately not claimed:
+`E`-valued/Banach or general `Lp`/p ≠ 2 martingale convergence; `L²`/`L¹`
+limit-in-norm or limit-measurability identification; `L²` limit-in-`L²`; a
+concrete stochastic process or Multi-Krum model. The `L²` bound is a hypothesis.
+This is a general martingale input, not an SGD `L²`-limit theorem.
+
+## Phase 2.5 — scoped Go float64/overflow/selection model (2026-12-18)
+
+`GoFloatSemantics.lean` adds a scoped model: `F64` finite/`-Inf`/`+Inf`/`NaN`
+with NaN-unordered comparisons, threshold overflow saturation, finite-score
+cardinality/fail-closed selection, `sort_not_stable`, score-only selection, and
+`separation_does_not_determine_selection`. Standalone build 8313; root 8396;
+`#print axioms` standard trio (some use only `propext`/`Quot.sound`); no
+`sorry`/`admit`.
+
+No Status changes; the matrix is unchanged. Deliberately not claimed: full
+IEEE-754/Go runtime, bit-exact `MaxFloat64`/rounding/subnormals/signed zero,
+the actual Go ranking/`sort.Slice`, a Byzantine honesty/separation guarantee,
+or a stochastic process. `B` is an explicit threshold, not a binary64 literal;
+the real-valued core remains `MultiKrumSelectionRule` over `ℝ`.
 
 ## Artifacts added in this phase
 
