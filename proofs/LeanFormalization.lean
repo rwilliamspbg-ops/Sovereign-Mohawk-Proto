@@ -84,5 +84,6 @@ import LeanFormalization.GoRuntimeBoundary
 import LeanFormalization.SelectionHonestySeparation
 import LeanFormalization.SelectionStochasticProcess
 import LeanFormalization.NoiseBundleDerivation
+import LeanFormalization.NoiseBundleL2
 import LeanFormalization.RationalEnvelopeExpectation
 import LeanFormalization.SGDLimitL2
