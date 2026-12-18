@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regression tests for the status-taxonomy and kernel-trust gate.
 
-The fixtures copy the real ``proofs/FORMAL_TRACEABILITY_MATRIX.md`` (all 50
+The fixtures copy the real ``proofs/FORMAL_TRACEABILITY_MATRIX.md`` (all 51
 numbered rows) into a temp directory and rewrite the manifest and axiom probe
 there, so the real row numbering and the real Status-cell formatting are
 exercised while the evidence is synthetic.
@@ -88,7 +88,7 @@ def build_fixture(root: Path, verbose: bool = True) -> dict[str, Path]:
 
     # Normalize only rows whose Status cell has no taxonomy id.  The current
     # matrix carries explicit ids for 30/34/45; older revisions had prose.
-    # All 50 row numbers remain.
+    # All 51 row numbers remain.
     lines = matrix.read_text(encoding="utf-8").splitlines(keepends=True)
     for index, line in enumerate(lines):
         match = re.match(r"^\|\s*(\d+)\s*\|", line)
@@ -179,7 +179,7 @@ def test_clean_fixture(fx: dict[str, Path]) -> None:
     )
     check(result.returncode == 0, f"(a) clean fixture exits 0 (got {result.returncode})")
     check("passed" in result.stdout, "(a) clean fixture prints a pass summary")
-    check("total rows: 50" in result.stdout, "(a) clean fixture exercises all 50 real rows")
+    check("total rows: 51" in result.stdout, "(a) clean fixture exercises all 51 real rows")
     check("probe required:" in result.stdout, "(a) clean fixture reports the probe-required count")
 
 
