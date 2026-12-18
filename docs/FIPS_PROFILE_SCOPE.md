@@ -1,5 +1,7 @@
 # FIPS Profile Scope and Crypto Module Inventory
 
+> **Scope banner (2026-12-18).** This is a planning/engineering mapping of FIPS-aligned controls, not a FIPS 140-2/140-3 validation or certificate and not a legal opinion. The repository does not claim FIPS certification; see the explicit non-claims in `docs/CLAIM_BOUNDARY_V1.md` (section 3).
+
 ## Profile Scope Statement
 
 This repository currently enforces a transitional FIPS posture with Go runtime FIPS mode controls:
