@@ -158,11 +158,12 @@ Lean library already exists.
 | Matrix rows citing an artifact that is never compiled or run | 8 (all cite `Ed25519Test.lean`) | **[verified]** |
 
 The single highest-leverage finding is **not** a missing theorem. It is that
-`proofs/CLAIM_BOUNDARY`-level text says *"The Lean development is axiom-free and
-sorry-free"* while eight declarations in the checked build transitively depend on
-`Lean.ofReduceBool` through `native_decide`, and the CI gate that is supposed to detect
-axioms is a grep that structurally cannot see them. The claim is true about the capstones
-and false as an unqualified sentence, and no gate reconciles the two.
+`proofs/CLAIM_BOUNDARY`-level text says *"The Lean development is axiom-free and sorry-free"* -- a claim the eight `native_decide`/`Lean.ofReduceBool` declarations
+disclosed in `docs/CLAIM_BOUNDARY_V1.md` §4 falsify as written -- while eight declarations
+in the checked build transitively depend on `Lean.ofReduceBool` through `native_decide`, and
+the CI gate that is supposed to detect axioms is a grep that structurally cannot see them.
+The claim is true about the capstones and false as an unqualified sentence, and no gate
+reconciles the two.
 
 ---
 
@@ -297,7 +298,7 @@ build depend on `Lean.ofReduceBool`; `scripts/ci/check_no_unsafe_placeholders.py
 `no un-allowlisted axiom (0 allowlisted)` and passes. The gate is a source grep for
 `^\s*axiom\s`, which cannot see an axiom the compiler *generates*. Consequences:
 (a) the assurance row *"Lean formal verification — Established, conditional"* and the claim
-boundary sentence *"The Lean development is axiom-free and sorry-free"* are both
+boundary sentence *"The Lean development is axiom-free and sorry-free"* (falsified by the eight `native_decide`/`Lean.ofReduceBool` declarations, §4) are both
 unqualified statements that the artifact contradicts; (b) a future PR could introduce
 `native_decide` into a capstone and nothing would notice; (c) the in-source docstrings that
 say "no `native_decide`" (e.g. `CommitteeSelection.lean:18`, `Ed25519PrimeCert.lean:9`,

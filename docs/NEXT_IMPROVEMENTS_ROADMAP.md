@@ -21,7 +21,7 @@
 > `proofs/FORMAL_TRACEABILITY_MATRIX.md` row 1 (single-tier guard arithmetic
 > `fully_formalized`; compositional claim disproven; probabilistic Chernoff
 > repair proved for the i.i.d. Bernoulli model). Also note the Lean development
-> is now axiom-free and sorry-free (PRs #313, #315, #316, #318).
+> is now axiom-free and sorry-free apart from eight `native_decide`/`Lean.ofReduceBool` declarations (all negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](CLAIM_BOUNDARY_V1.md)) (PRs #313, #315, #316, #318).
 >
 > **Priority 1 below is DONE, not pending** (corrected 2026-11-20). §1a
 > (`chernoff_monotone`) and §1b (`Theorem6ConvergenceReals.lean`) describe work

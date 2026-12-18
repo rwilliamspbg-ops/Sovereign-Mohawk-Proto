@@ -60,7 +60,7 @@ Key honesty notes: hierarchical BFT composition is **disproven** (there is a
 machine-checked counterexample), and only single-tier Multi-Krum plus a
 probabilistic Chernoff repair under an explicit sampling model are
 machine-checked; the MPC trusted setup is simulated in-process; the Lean
-development is axiom-free and sorry-free, with two explicit hypotheses
+development is axiom-free and sorry-free apart from eight `native_decide`/`Lean.ofReduceBool` declarations (all negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](CLAIM_BOUNDARY_V1.md)), with two explicit hypotheses
 (`FloatOrderLaws` and `Fact (Nat.Prime dlL)`); and no claim is a machine-checked
 statement about the deployed Go binary.
 

@@ -10,7 +10,7 @@ I. Executive Summary
 
 Sovereign-Mohawk is a decentralized intelligence protocol designed to solve the Trust-Scale Paradox. While traditional Federated Learning (FL) systems struggle with Byzantine faults and hardware bottlenecks at scale, Sovereign-Mohawk provides a hierarchical framework whose protocol claims are formalized in Lean 4, targeting 10 million nodes. It achieves this through a combination of Hierarchical Multi-Krum resilience, Rényi Differential Privacy (RDP), and Async TPM Attestation.
 
-**Read this first.** The formalization is axiom-free and sorry-free, but it is
+**Read this first.** The formalization is axiom-free and sorry-free apart from eight `native_decide`/`Lean.ofReduceBool` declarations (all negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](CLAIM_BOUNDARY_V1.md)), but it is
 *not* a proof of the deployed runtime: every claim carries a status label
 (`fully_formalized`, `surrogate_verified`, `model_verified`, `Phase 4 model`,
 `measure_theoretic_verified`, `empirically_verified`) in

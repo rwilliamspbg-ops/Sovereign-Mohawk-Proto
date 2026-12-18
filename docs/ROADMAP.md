@@ -13,7 +13,7 @@ This roadmap tracks the gap between documented claims and runtime implementation
 
 - ✅ L1 supermartingale convergence proof completed (PR #286); the almost-sure
   strengthening `supermartingale_convergence_ae` was closed in #315. The Lean
-  development is now axiom-free and sorry-free (#313, #315, #316, #318).
+  development is now axiom-free and sorry-free apart from eight `native_decide`/`Lean.ofReduceBool` declarations (all negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](CLAIM_BOUNDARY_V1.md)) (#313, #315, #316, #318).
 - ✅ Multi-Krum convergence with the exact-unbiasedness hypothesis **removed**:
   `MultiKrumConvergenceBias.biased_multikrum_convergence_ae` proves `V_t -> 0`
   a.s. under the strictly weaker `sum eta_t beta_t^2 < infinity`, with

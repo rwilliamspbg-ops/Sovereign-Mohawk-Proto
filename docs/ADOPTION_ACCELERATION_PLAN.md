@@ -9,7 +9,7 @@ Make Sovereign-Mohawk the default high-assurance federated learning protocol for
 ## Strategic Positioning
 
 - Developer experience comparable to Flower.
-- Scope-labelled Lean formalization (axiom-free, sorry-free) with an explicit
+- Scope-labelled Lean formalization (axiom-free, sorry-free apart from eight `native_decide`/`Lean.ofReduceBool` declarations (all negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](CLAIM_BOUNDARY_V1.md))) with an explicit
   statement of what each claim does and does not cover.
 - Production-ready deployment defaults for cloud, edge, and sovereign infrastructure.
 
