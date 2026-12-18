@@ -178,12 +178,41 @@ left as explicit hypotheses and no actual Multi-Krum `β`.
 arithmetic, the canonical real cast, integral/average/variance bounds, and
 concrete `1/50` routes; it does not instantiate a rational `g2`/`σ2` by a real
 `deriv`/noise and its equality theorem is conditional on an explicit version
-hypothesis. `SGDLimitL2.lean` (363 lines) proves a scoped SGD noise-process
-L² limit under an explicit `UniformIntegrability` hypothesis plus the L² bound,
-with an a.e. contrast and L² Cauchy from summable increment L² norms; it is not
-a general SGD L² limit from the L² bound alone, and no `E`-valued/general-`Lp`
-or concrete deployment claim is made. All six modules are additive; no matrix
-Status cell or row changes, and the full items remain open.
+hypothesis. `SGDLimitL2.lean` (696 lines) proves a scoped SGD noise-process
+L² limit with the main `sgdNoise_tendsto_l2_of_l2Bdd` taking only the uniform
+`L²` bound: it derives uniform integrability from the martingale hypotheses
+(Doob `L²` orthogonality plus completeness) and applies the `L²` Vitali
+theorem. The explicit-`hUI` formulation is the corollary
+`sgdNoise_tendsto_l2_of_uniformIntegrable`; an a.e. contrast and L² Cauchy
+results are retained. It is not a general non-martingale/arbitrary-family L²
+limit, and no `E`-valued/general-`Lp` or concrete deployment claim is made.
+All six modules are additive; no matrix Status cell or row changes, and the full items remain open.
+
+### 4.7 Hypothesis reduction and runtime pin (Phase 2.7)
+
+Phase 2.7 narrows one hypothesis and pins one runtime behavior, without
+adding parallel scaffolds. `SGDLimitL2.lean` (696 lines) now has
+`sgdNoise_tendsto_l2_of_l2Bdd` taking only the uniform `L²` bound
+`h_l2`; `sgdNoise_uniformIntegrable_of_l2Bdd` derives
+`UniformIntegrable (sgdNoise D) 2 μ` for this martingale from Doob `L²`
+orthogonality (the cross term vanishes by conditional expectation) and
+completeness of `L²`, after which the `L²` Vitali theorem gives the limit.
+The explicit-`hUI` theorem `sgdNoise_tendsto_l2_of_uniformIntegrable` is
+retained as a corollary; `sgdNoise_ae_tendsto_of_l2Bdd` and the L²-Cauchy
+results remain. The remaining non-claim is the arbitrary-family/non-martingale
+SGD L² limit, not the martingale case.
+
+`internal/multikrum_runtime_pin_test.go` (282 lines) adds five fixed-vector
+tests: finite ordering/index tie-break at the cutoff, strict order, `+Inf`
+score with six finite candidates selecting the three finite top-m, rejection
+when fewer than `m` scores are finite, and rejection of a finite pair whose
+squared distance overflows float64. All pass under `go test ./internal`; this
+is an empirical pin of the real Go runtime, not a machine-checked
+cross-language equality with the Lean scoped models and not a full IEEE-754/Go
+runtime claim. No production behavior changed.
+
+No matrix Status or row changes; the full runtime/honesty/process/noise-bundle/
+rational-instantiation items and the non-martingale SGD L² limit remain open.
 
 ## 5. Threats to validity
 
@@ -195,7 +224,7 @@ Status cell or row changes, and the full items remain open.
 
 **Cross-language validity.** Lean cannot invoke Go. Correspondence is therefore by definition (same quantity transcribed) or by empirical pinned test. Rows 12/13 mix exact rational correspondence and empirical pins; row 50's Go pipeline is not refined; the #532 pin compares values with a negative control, a discriminating test, not a machine-checked equality. The refinement-coverage manifest records partial/empirical status where the Go side is not covered.
 
-**Reproducibility.** The formal verifier container and `make validate-formal` are the supported paths. The guide says not to build on Windows-mounted paths and recommends WSL with native storage. Kani is Unix-only and was blocked on the Windows host per the transition log. The Lean build is large (the #592 commit reports 8,410 jobs; the 2026-12-17 residual reports 8,388; the Phase 2.1 integration reports 8,391 and the Phase 2.2 integration reports 8,393 for `lake build LeanFormalization`); the root build was re-run for the integrations. CI checks internal consistency, compiles, and runs gates; it does not re-measure empirical probes or certify Go numerics. Probe artifacts are point-in-time captures from 2026-08-10 and are not re-measured by CI.
+**Reproducibility.** The formal verifier container and `make validate-formal` are the supported paths. The guide says not to build on Windows-mounted paths and recommends WSL with native storage. Kani is Unix-only and was blocked on the Windows host per the transition log. The Lean build is large (the #592 commit reports 8,410 jobs; the 2026-12-17 residual reports 8,388; the Phase 2.1 integration reports 8,391 and the Phase 2.2 integration reports 8,393 for `lake build LeanFormalization`; the Phase 2.6/2.7 integrations report 8,402); the root build was re-run for the integrations. CI checks internal consistency, compiles, and runs gates; it does not re-measure empirical probes or certify Go numerics. Probe artifacts are point-in-time captures from 2026-08-10 and are not re-measured by CI.
 
 **Status and provenance validity.** The provenance gate accepts an audited commit that is an ancestor of HEAD. The audited commit `e6f6ce6eb0af893ea01ef33ec2cb21da08fd1c27` is behind HEAD, and the 2026-04-19 completion report carries a SUPERSEDED banner. The gate prevents an unaudited or uncommitted self-description, but it does not guarantee that the audited artifact is the current tree; a claim citing it inherits that lag.
 
@@ -207,9 +236,9 @@ Exhaustive for the claims made in this draft; not a claim that the matrix contai
 - **No full real-`β` derivation.** `β` is a hypothesis about the aggregate; this draft does not derive a stochastic `β_t` or model the Float64/overflow/honesty selection rule, though it records aggregate bounds for arbitrary `S`, a finite `ℝ` Go core, a machine-checked separation obstruction, and conditional `β_t` summability.
 - **No rational-`ℚ g2`/zero-noise or general-`ℚ` per-step instantiation.** The clean ℝ per-step/per-round, the real general-`E`/literal corrected-coefficient/gradient-norm rate, and the 1D aggregate-`N` results are derived under an explicit noise bundle; the rational-to-real bridge and the noise-bundle derivation are not claimed complete.
 - **No general-`E`/literal-equality or rational-`ℚ g2` uniform-bound-free/UI-only bridge.** The real general-`E` results are conditional on the explicit bundle; the measure-theoretic capstone has full-UI and bound-free bridges; the rational envelope's bridge remains open for those scopes.
-- **No theta-indexed or general L²-limit claim.** The fixed-v theorem is the substantive result; the theta-indexed form is blocked. The L² variant stops at Doob/L¹ for the general `M`; `SGDLimitL2.lean` proves a scoped conditional L² limit for an `sgdNoise` process under an explicit `UniformIntegrability` hypothesis plus the L² bound, with an a.e. contrast and L² Cauchy from summable increment L² norms. A general SGD L² limit from the L² bound alone is not claimed.
+- **No theta-indexed or general L²-limit claim.** The fixed-v theorem is the substantive result; the theta-indexed form is blocked. For the martingale `sgdNoise` process, `SGDLimitL2.lean` proves `sgdNoise_tendsto_l2_of_l2Bdd` from `h_l2` alone by deriving `UniformIntegrable` via `sgdNoise_uniformIntegrable_of_l2Bdd` (Doob `L²` orthogonality + completeness); the explicit-`hUI` theorem is a corollary. The arbitrary-family/non-martingale L² limit remains open, and no `E`-valued/general-`Lp` or concrete deployment claim is made.
 - **No general-`E`/literal-equality or rational-`ℚ g2` expectation bridge.** The real general-`E` noisy rate is closed under the explicit bundle; the stochastic limsup is not a theorem about the rational `Theorem6StochasticConvergence` envelope; the 1D aggregate-`N` bridge and the rational `ℚ` bridge remain open.
-- **No closure of the full runtime/process/expectation/L² items.** Phase 2.6 adds scoped partial modules for full IEEE/Go runtime, honesty/separation, a concrete selection process, a first-principles noise bundle, a rational-envelope expectation bridge, and an SGD L² limit. Each is partial or conditional: full IEEE/Go, actual Byzantine/runtime honesty, the actual Multi-Krum process, a full noise-bundle derivation, a rational-to-real instantiation, and a general SGD L² limit from the L² bound alone remain open. The modules carry explicit hypotheses (`hUI`, honest/separation predicates, `B`, L² bounds, `PerRoundIntegral`, a version hypothesis) and do not change matrix Status cells.
+- **No closure of the full runtime/process/expectation/L² items.** Phase 2.6 adds scoped partial modules for full IEEE/Go runtime, honesty/separation, a concrete selection process, a first-principles noise bundle, a rational-envelope expectation bridge, and an SGD L² limit; Phase 2.7 narrows the martingale SGD L² theorem to `h_l2`-only via derived UI and adds an empirical Go runtime pin. Full IEEE/Go, actual Byzantine/runtime honesty, the actual Multi-Krum process, a full noise-bundle derivation, a rational-to-real instantiation, and the arbitrary-family/non-martingale SGD L² limit remain open. The modules carry explicit hypotheses or derived conditions (`hUI` on the corollary, honest/separation predicates, `B`, L² bounds, `PerRoundIntegral`, a version hypothesis) and do not change matrix Status cells.
 - **No new matrix claim or Status change.** This draft itself introduces no Lean declaration; Phases 2.1/2.2's modules are additive and do not change any Status cell or row. The row 43 Notes correction is documentation-only.
 - **No correlated RDP, adaptive composition, exact `(ε,δ)` equality, or Groth16 knowledge-soundness claim.** Those rows are outside this draft's results and are not upgraded by it.
 - **No performance, scale, WAN, 10M-node, simulation, or production-certification claim.**

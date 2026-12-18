@@ -23,11 +23,11 @@ Let `Ω` be a measurable space, `μ` a probability measure, `ℱ : Filtration �
 * `hD_sa : StronglyAdapted ℱ D` (adapted increments),
 * `hD_cond : ∀ n, μ[D n | ℱ n] =ᵐ[μ] 0` (zero conditional mean: unbiased noise),
 * `h_l2 : ∃ C : NNReal, ∀ n, eLpNorm (sgdNoise D n) 2 μ ≤ C` (uniform `L²` bound on the
-  partial sums),
-* `hUI : UniformIntegrable (sgdNoise D) 2 μ` (**explicit** `L²` uniform-integrability
-  hypothesis on the partial sums),
+  partial sums).
 
-then
+The explicit `hUI : UniformIntegrable (sgdNoise D) 2 μ` is **not** an assumption of the
+main theorem: for this martingale it is derived from `h_l2` by
+`sgdNoise_uniformIntegrable_of_l2Bdd` (Doob `L²` orthogonality + completeness).
 
 `Tendsto (fun n => eLpNorm (sgdNoise D n - ℱ.limitProcess (sgdNoise D) μ) 2 μ) atTop (𝓝 0)`,
 
@@ -43,17 +43,16 @@ process to which the partial sums converge almost everywhere.
    `ℱ.limitProcess (sgdNoise D) μ` (`Submartingale.ae_tendsto_limitProcess`).
 3. The same `L²` bound gives `MemLp (ℱ.limitProcess (sgdNoise D) μ) 2 μ`
    (`Submartingale.memLp_limitProcess`), and each `sgdNoise D n` is `AEStronglyMeasurable`.
-4. `hUI` is exactly the uniform-integrability hypothesis of the `L²` Vitali convergence
-   theorem (`tendsto_Lp_finite_of_tendsto_ae` in
-   `Mathlib/MeasureTheory/Function/UniformIntegrable.lean`), which upgrades the a.e. limit to
-   the `L²` limit.
+4. `hUI` is derived from `h_l2` by `sgdNoise_uniformIntegrable_of_l2Bdd` (Doob `L²`
+   orthogonality and completeness), then used as the uniform-integrability hypothesis
+   of the `L²` Vitali convergence theorem (`tendsto_Lp_finite_of_tendsto_ae`), which
+   upgrades the a.e. limit to the `L²` limit.
 
-The theorem is deliberately *conditional*: `hUI` is an extra hypothesis, not a consequence of
-`h_l2` proved here.  Deriving it from the `L²` bound alone is false in general (a uniformly
-`L²`-bounded family need not be uniformly integrable), and for martingales the missing step is
-Doob's `L²` convergence theorem, which requires the martingale-difference orthogonality
-identity `E|Δ_k|²` additivity; Mathlib v4.30.0-rc2 provides only the `L¹` Doob theorem and
-the `Lᵖ` limit-process/memLp lemmas, not the `L²` convergence theorem.  See "Gap" below.
+The main theorem is no longer conditional on an extra UI hypothesis: for this martingale,
+`h_l2` implies `hUI` via `sgdNoise_uniformIntegrable_of_l2Bdd`.  The general fact that an
+arbitrary uniformly `L²`-bounded family need not be uniformly integrable remains true; the
+file does not claim that for non-martingales, biased/dependent noise, or non-summable
+regimes.
 
 ## What is *not* claimed
 
@@ -63,10 +62,10 @@ the `Lᵖ` limit-process/memLp lemmas, not the `L²` convergence theorem.  See "
 * **Real-valued, `L²` only.**  The increments and the partial sums are real-valued and the
   exponent is exactly `2`.  Nothing is claimed for a general normed additive group / Banach
   space `E` (no `Lp E`, no `E`-valued SGD noise), and nothing for `p ≠ 2` or general `p`.
-* **No general SGD L² limit-in-L² from the `L²` bound alone.**  The `L²` bound by itself
-  yields only a.e. convergence (via Doob's `L¹` theorem); the `L²` convergence needs the
-  explicit `hUI` hypothesis.  The file does not assert that `h_l2` implies `hUI`, nor that a
-  general (possibly biased, dependent, or non-summable) SGD noise converges in `L²`.
+* **No general SGD L² limit for arbitrary L²-bounded families / non-martingales.** For
+  this martingale, `h_l2` alone suffices because uniform integrability is derived by
+  `sgdNoise_uniformIntegrable_of_l2Bdd`; the file does not claim that for arbitrary
+  `L²`-bounded families, biased/dependent noise, or non-summable regimes.
 * **No independence hypothesis is used or claimed.**  The hypotheses are conditional
   centering (`μ[D n | ℱ n] = 0` a.e.) and the `L²`/`UniformIntegrable` conditions; independence
   of the increments is not needed for the martingale property and is not assumed.  Conversely,
@@ -80,14 +79,12 @@ the `Lᵖ` limit-process/memLp lemmas, not the `L²` convergence theorem.  See "
 
 ## Gap
 
-The honest gap is the step from "uniformly `L²`-bounded martingale differences" to
-"`L²`-convergent martingale": the missing input is Doob's `L²` convergence theorem, i.e.
-the orthogonality identity that makes `E|∑_{k=m}^{n-1} Δ_k|²` equal to the sum of the
-`E|Δ_k|²`, hence Cauchy once `∑_k E|Δ_k|² < ∞`.  `sgdNoise_l2Cauchy_of_summable_l2_norms`
-below proves the Cauchy half from an explicit summability condition on the increment `L²`
-norms by Minkowski only (no orthogonality needed), but it deliberately stops at Cauchy: the
-limit itself needs completeness of `Lp` or the uniform-integrability hypothesis of the main
-theorem.  Both are stated explicitly so the gap is visible rather than papered over.
+For martingales, the Doob `L²` step is now supplied by
+`sgdNoise_uniformIntegrable_of_l2Bdd` (orthogonality gives Cauchy, completeness gives the
+limit, and `unifIntegrable_of_tendsto_Lp` gives UI), so the main theorem takes only
+`h_l2`.  The remaining gap is the arbitrary-family/non-martingale version and the explicit
+`hUI` corollary; `sgdNoise_l2Cauchy_of_summable_l2_norms` still proves Cauchy from an
+explicit summability condition by Minkowski only.
 
 ## Build
 
@@ -213,61 +210,16 @@ theorem sgdNoise_l1Bdd_of_l2Bdd [IsProbabilityMeasure μ]
   have h12 : (1 : ENNReal) ≤ 2 := by norm_num
   exact (eLpNorm_le_eLpNorm_of_exponent_le (p := 1) (q := 2) h12 hams).trans (h n)
 
-/-- **Main theorem (scoped SGD L² limit-in-L²).**
-
-Under the hypotheses
-
-* `hD_int` / `hD_sa` / `hD_cond`: integrable, adapted, zero-conditional-mean SGD noise
-  increments (so the partial sums are a martingale),
-* `h_l2`: a uniform `L²` bound on the partial sums (gives a.e. convergence by Doob and
-  `MemLp` of the limit process),
-* `hUI`: **explicit uniform integrability in `L²`** of the partial sums (the strengthening
-  beyond the a.s. theorem),
-
-the SGD noise partial sums converge in `L²` to the limit process:
-
-`Tendsto (fun n => eLpNorm (sgdNoise D n - ℱ.limitProcess (sgdNoise D) μ) 2 μ) atTop (𝓝 0)`.
-
-The proof is Doob a.e. convergence (`Submartingale.ae_tendsto_limitProcess`, from the `L¹`
-bound obtained from `h_l2`) plus the `L²` Vitali convergence theorem
-(`tendsto_Lp_finite_of_tendsto_ae`, from `hUI` and `MemLp` of the limit process via
-`Submartingale.memLp_limitProcess`).
-
-`hUI` is *not* derived here: it is the explicit extra hypothesis.  The `L²` bound alone gives
-only a.e. convergence, and uniform `L²` boundedness does not in general imply uniform
-integrability; the missing martingale-specific step is Doob's `L²` theorem (see the file
-documentation). -/
-theorem sgdNoise_tendsto_l2_of_uniformIntegrable [IsProbabilityMeasure μ]
-    (hD_int : ∀ n, Integrable (D n) μ)
-    (hD_sa : StronglyAdapted ℱ D)
-    (hD_cond : ∀ n, μ[D n | ℱ n] =ᵐ[μ] 0)
-    (h_l2 : ∃ C : NNReal, ∀ n, eLpNorm (sgdNoise D n) 2 μ ≤ (C : ENNReal))
-    (hUI : UniformIntegrable (sgdNoise D) 2 μ) :
-    Tendsto (fun n => eLpNorm (sgdNoise D n - ℱ.limitProcess (sgdNoise D) μ) 2 μ) atTop (𝓝 0) := by
-  obtain ⟨C, hC⟩ := h_l2
-  have hsub : Submartingale (sgdNoise D) ℱ μ :=
-    sgdNoise_submartingale D hD_int hD_sa hD_cond
-  have hbdd1 : ∀ n, eLpNorm (sgdNoise D n) 1 μ ≤ (C : ENNReal) :=
-    sgdNoise_l1Bdd_of_l2Bdd hD_sa C hC
-  have hfg : ∀ᵐ ω ∂μ,
-      Tendsto (fun n => sgdNoise D n ω) atTop (𝓝 (ℱ.limitProcess (sgdNoise D) μ ω)) :=
-    hsub.ae_tendsto_limitProcess hbdd1
-  have hg' : MemLp (ℱ.limitProcess (sgdNoise D) μ) 2 μ :=
-    hsub.memLp_limitProcess (p := 2) hC
-  have hfa : ∀ n, AEStronglyMeasurable (sgdNoise D n) μ :=
-    fun n => (sgdNoise_stronglyMeasurable D hD_sa n).mono (ℱ.le n) |>.aestronglyMeasurable
-  exact tendsto_Lp_finite_of_tendsto_ae (p := 2) (by norm_num) (by norm_num) hfa hg' hUI.2.1 hfg
-
 /-- **What the `L²` bound alone gives: a.e. convergence, not `L²` convergence.**
 
 Under the same martingale hypotheses and the uniform `L²` bound `h_l2` (but *without* any
 uniform-integrability hypothesis), the SGD noise partial sums converge almost everywhere to
 a finite limit (Doob's `L¹` theorem applied to the submartingale, after `L² ≤ L¹`).
 
-This is precisely the gap closed by `sgdNoise_tendsto_l2_of_uniformIntegrable`: the same
-`L²` hypothesis yields a.e. convergence unconditionally, while the `L²` limit-in-`L²`
-statement needs the additional `hUI` hypothesis.  No claim is made here that a.e. convergence
-implies `L²` convergence, which is false in general. -/
+This is the a.e. contrast: the same `L²` hypothesis yields a.e. convergence unconditionally,
+while the `L²` limit-in-`L²` theorem is `sgdNoise_tendsto_l2_of_l2Bdd` (no explicit UI
+hypothesis).  The explicit-`hUI` formulation is a corollary.  No claim is made that a.e.
+convergence implies `L²` convergence in general. -/
 theorem sgdNoise_ae_tendsto_of_l2Bdd [IsProbabilityMeasure μ]
     (hD_int : ∀ n, Integrable (D n) μ)
     (hD_sa : StronglyAdapted ℱ D)
@@ -355,6 +307,387 @@ theorem sgdNoise_l2Cauchy_of_summable_l2_norms (hD_sa : StronglyAdapted ℱ D)
 
 end Cauchy
 
+section L2BoundedMartingaleUI
+
+variable {D : ℕ → Ω → ℝ}
+
+/-- The uniform `L²` bound makes every partial sum an `L²` function. -/
+theorem sgdNoise_memLp_of_l2Bdd [IsProbabilityMeasure μ]
+    (hD_sa : StronglyAdapted ℱ D)
+    (h_l2 : ∃ C : NNReal, ∀ n, eLpNorm (sgdNoise D n) 2 μ ≤ (C : ENNReal)) (n : ℕ) :
+    MemLp (sgdNoise D n) 2 μ := by
+  obtain ⟨C, hC⟩ := h_l2
+  exact ⟨(sgdNoise_stronglyMeasurable D hD_sa n).mono (ℱ.le n) |>.aestronglyMeasurable,
+    lt_of_le_of_lt (hC n) ENNReal.coe_lt_top⟩
+
+/-- Conditional expectation of a martingale increment over an earlier sigma-algebra is zero. -/
+theorem sgdNoise_condExp_sub_eq_zero [IsProbabilityMeasure μ]
+    (hD_int : ∀ n, Integrable (D n) μ)
+    (hD_sa : StronglyAdapted ℱ D)
+    (hD_cond : ∀ n, μ[D n | ℱ n] =ᵐ[μ] 0)
+    {m n : ℕ} (hmn : m ≤ n) :
+    μ[sgdNoise D n - sgdNoise D m | ℱ m] =ᵐ[μ] 0 := by
+  have hM := sgdNoise_martingale D hD_int hD_sa hD_cond
+  have hcond := hM.condExp_ae_eq hmn
+  have hself_eq : μ[sgdNoise D m | ℱ m] = sgdNoise D m :=
+    condExp_of_stronglyMeasurable (ℱ.le m) (sgdNoise_stronglyMeasurable D hD_sa m)
+      (sgdNoise_integrable D hD_int m)
+  have hself : μ[sgdNoise D m | ℱ m] =ᵐ[μ] sgdNoise D m := Filter.EventuallyEq.of_eq hself_eq
+  calc μ[sgdNoise D n - sgdNoise D m | ℱ m] =ᵐ[μ]
+        μ[sgdNoise D n | ℱ m] - μ[sgdNoise D m | ℱ m] :=
+      condExp_sub (sgdNoise_integrable D hD_int n) (sgdNoise_integrable D hD_int m) (ℱ m)
+    _ =ᵐ[μ] sgdNoise D m - sgdNoise D m := hcond.sub hself
+    _ =ᵐ[μ] 0 := by simp
+
+/-- Cross term `∫ M m * (M n - M m)` of the `L²` expansion of a martingale increment is zero. -/
+theorem sgdNoise_l2_cross_eq_zero [IsProbabilityMeasure μ]
+    (hD_int : ∀ n, Integrable (D n) μ)
+    (hD_sa : StronglyAdapted ℱ D)
+    (hD_cond : ∀ n, μ[D n | ℱ n] =ᵐ[μ] 0)
+    (h_l2 : ∃ C : NNReal, ∀ n, eLpNorm (sgdNoise D n) 2 μ ≤ (C : ENNReal))
+    {i j : ℕ} (hij : i ≤ j) :
+    ∫ ω, sgdNoise D i ω * (sgdNoise D j ω - sgdNoise D i ω) ∂μ = 0 := by
+  have hmemM := sgdNoise_memLp_of_l2Bdd hD_sa h_l2 i
+  have hmemN := sgdNoise_memLp_of_l2Bdd hD_sa h_l2 j
+  have hdiff : MemLp (sgdNoise D j - sgdNoise D i) 2 μ := hmemN.sub hmemM
+  have hX_int : Integrable (fun ω => sgdNoise D j ω - sgdNoise D i ω) μ :=
+    MemLp.integrable (q := 2) (by norm_num) hdiff
+  have hprod_int : Integrable
+      (fun ω => sgdNoise D i ω * (sgdNoise D j ω - sgdNoise D i ω)) μ :=
+    MemLp.integrable_mul (p := 2) (q := 2) hmemM hdiff
+  have hpull := condExp_mul_of_stronglyMeasurable_left (m := ℱ i)
+    (f := fun ω => sgdNoise D i ω) (g := fun ω => sgdNoise D j ω - sgdNoise D i ω)
+    (hf := sgdNoise_stronglyMeasurable D hD_sa i) hprod_int hX_int
+  have hzero := sgdNoise_condExp_sub_eq_zero hD_int hD_sa hD_cond hij
+  have hzero' : μ[fun ω => sgdNoise D j ω - sgdNoise D i ω | ℱ i] =ᵐ[μ] 0 := by
+    simpa [Pi.sub_apply] using hzero
+  have hpull' : μ[fun ω => sgdNoise D i ω * (sgdNoise D j ω - sgdNoise D i ω) | ℱ i] =ᵐ[μ]
+      (fun ω => sgdNoise D i ω) * μ[fun ω => sgdNoise D j ω - sgdNoise D i ω | ℱ i] := by
+    simpa [Pi.mul_apply] using hpull
+  have hcross_cond : μ[fun ω => sgdNoise D i ω * (sgdNoise D j ω - sgdNoise D i ω) | ℱ i] =ᵐ[μ] 0 := by
+    filter_upwards [hpull', hzero'] with ω h1 h2
+    simp only [Pi.mul_apply] at h1 ⊢
+    rw [h1, h2]
+    simp
+  calc ∫ ω, sgdNoise D i ω * (sgdNoise D j ω - sgdNoise D i ω) ∂μ
+      = ∫ ω, (μ[fun ω => sgdNoise D i ω * (sgdNoise D j ω - sgdNoise D i ω) | ℱ i] ω) ∂μ :=
+        (MeasureTheory.integral_condExp (m := ℱ i) (m₀ := m) (μ := μ)
+          (f := fun ω => sgdNoise D i ω * (sgdNoise D j ω - sgdNoise D i ω))
+          (hm := ℱ.le i)).symm
+    _ = ∫ ω, 0 ∂μ := by simpa using integral_congr_ae hcross_cond
+    _ = 0 := by simp
+
+/-- Orthogonality identity: the squared `L²` norm of an increment splits additively into the
+squared norms of the endpoints. -/
+theorem sgdNoise_l2_energy_add [IsProbabilityMeasure μ]
+    (hD_int : ∀ n, Integrable (D n) μ)
+    (hD_sa : StronglyAdapted ℱ D)
+    (hD_cond : ∀ n, μ[D n | ℱ n] =ᵐ[μ] 0)
+    (h_l2 : ∃ C : NNReal, ∀ n, eLpNorm (sgdNoise D n) 2 μ ≤ (C : ENNReal))
+    {m n : ℕ} (hmn : m ≤ n) :
+    ∫ ω, (sgdNoise D n ω)^2 ∂μ =
+      ∫ ω, (sgdNoise D m ω)^2 ∂μ + ∫ ω, (sgdNoise D n ω - sgdNoise D m ω)^2 ∂μ := by
+  have hmemM := sgdNoise_memLp_of_l2Bdd hD_sa h_l2 m
+  have hmemN := sgdNoise_memLp_of_l2Bdd hD_sa h_l2 n
+  have hdiff : MemLp (sgdNoise D n - sgdNoise D m) 2 μ := hmemN.sub hmemM
+  have hsqM_int : Integrable (fun ω => (sgdNoise D m ω)^2) μ := hmemM.integrable_sq
+  have hsqX_int : Integrable (fun ω => (sgdNoise D n ω - sgdNoise D m ω)^2) μ :=
+    hdiff.integrable_sq
+  have hcross_int : Integrable
+      (fun ω => sgdNoise D m ω * (sgdNoise D n ω - sgdNoise D m ω)) μ :=
+    MemLp.integrable_mul (p := 2) (q := 2) hmemM hdiff
+  have hexpand : (fun ω => (sgdNoise D n ω)^2) =
+      fun ω => (sgdNoise D m ω)^2 + (sgdNoise D n ω - sgdNoise D m ω)^2
+        + (sgdNoise D m ω * (sgdNoise D n ω - sgdNoise D m ω))
+        + (sgdNoise D m ω * (sgdNoise D n ω - sgdNoise D m ω)) := by
+    funext ω
+    ring
+  rw [hexpand]
+  rw [show (fun ω => (sgdNoise D m ω)^2 + (sgdNoise D n ω - sgdNoise D m ω)^2
+        + sgdNoise D m ω * (sgdNoise D n ω - sgdNoise D m ω)
+        + sgdNoise D m ω * (sgdNoise D n ω - sgdNoise D m ω))
+      = fun ω => (sgdNoise D m ω)^2
+        + ((sgdNoise D n ω - sgdNoise D m ω)^2
+          + (sgdNoise D m ω * (sgdNoise D n ω - sgdNoise D m ω)
+            + sgdNoise D m ω * (sgdNoise D n ω - sgdNoise D m ω))) from by
+    funext ω
+    ring]
+  have hCC : Integrable (fun ω => sgdNoise D m ω * (sgdNoise D n ω - sgdNoise D m ω)
+        + sgdNoise D m ω * (sgdNoise D n ω - sgdNoise D m ω)) μ :=
+    hcross_int.add hcross_int
+  have hBC : Integrable (fun ω => (sgdNoise D n ω - sgdNoise D m ω)^2
+        + (sgdNoise D m ω * (sgdNoise D n ω - sgdNoise D m ω)
+          + sgdNoise D m ω * (sgdNoise D n ω - sgdNoise D m ω))) μ :=
+    hsqX_int.add hCC
+  rw [integral_add hsqM_int hBC]
+  rw [integral_add hsqX_int hCC]
+  rw [integral_add hcross_int hcross_int]
+  rw [sgdNoise_l2_cross_eq_zero hD_int hD_sa hD_cond h_l2 hmn]
+  ring
+
+/-- The squared `L²` norm of an `L²` function equals the integral of its square. -/
+theorem lp_norm_sq_eq_integral {f : Ω → ℝ} (hf : MemLp f 2 μ) :
+    ‖hf.toLp f‖ ^ 2 = ∫ ω, (f ω)^2 ∂μ := by
+  rw [show ‖hf.toLp f‖ ^ 2 = inner ℝ (hf.toLp f) (hf.toLp f) from (real_inner_self_eq_norm_sq _).symm]
+  rw [MeasureTheory.L2.inner_def]
+  apply integral_congr_ae
+  filter_upwards [MemLp.coeFn_toLp hf] with ω hcoe
+  rw [hcoe]
+  simp
+
+/-- The same identity with the integral on the left. -/
+theorem integral_sq_eq_lp_norm_sq {f : Ω → ℝ} (hf : MemLp f 2 μ) :
+    ∫ ω, (f ω)^2 ∂μ = ‖hf.toLp f‖ ^ 2 := (lp_norm_sq_eq_integral hf).symm
+
+/-- Orthogonality identity in `L²` norm form. -/
+theorem sgdNoise_lp_norm_sq_add [IsProbabilityMeasure μ]
+    (hD_int : ∀ n, Integrable (D n) μ)
+    (hD_sa : StronglyAdapted ℱ D)
+    (hD_cond : ∀ n, μ[D n | ℱ n] =ᵐ[μ] 0)
+    (h_l2 : ∃ C : NNReal, ∀ n, eLpNorm (sgdNoise D n) 2 μ ≤ (C : ENNReal))
+    {m n : ℕ} (hmn : m ≤ n) :
+    ‖(sgdNoise_memLp_of_l2Bdd hD_sa h_l2 n).toLp (sgdNoise D n)‖ ^ 2 =
+      ‖(sgdNoise_memLp_of_l2Bdd hD_sa h_l2 m).toLp (sgdNoise D m)‖ ^ 2 +
+        ‖(sgdNoise_memLp_of_l2Bdd hD_sa h_l2 n).toLp (sgdNoise D n) -
+          (sgdNoise_memLp_of_l2Bdd hD_sa h_l2 m).toLp (sgdNoise D m)‖ ^ 2 := by
+  have h1 := sgdNoise_l2_energy_add hD_int hD_sa hD_cond h_l2 hmn
+  have hmemM := sgdNoise_memLp_of_l2Bdd hD_sa h_l2 m
+  have hmemN := sgdNoise_memLp_of_l2Bdd hD_sa h_l2 n
+  have hdiff : MemLp (sgdNoise D n - sgdNoise D m) 2 μ := hmemN.sub hmemM
+  rw [integral_sq_eq_lp_norm_sq hmemN, integral_sq_eq_lp_norm_sq hmemM] at h1
+  have h3 : (∫ ω, (sgdNoise D n ω - sgdNoise D m ω)^2 ∂μ) =
+      ‖hdiff.toLp (sgdNoise D n - sgdNoise D m)‖ ^ 2 := by
+    simpa [Pi.sub_apply] using integral_sq_eq_lp_norm_sq hdiff
+  rw [h3] at h1
+  rwa [MemLp.toLp_sub] at h1
+
+/-- The `L²` norm of a martingale is nondecreasing. -/
+theorem sgdNoise_lp_norm_mono [IsProbabilityMeasure μ]
+    (hD_int : ∀ n, Integrable (D n) μ)
+    (hD_sa : StronglyAdapted ℱ D)
+    (hD_cond : ∀ n, μ[D n | ℱ n] =ᵐ[μ] 0)
+    (h_l2 : ∃ C : NNReal, ∀ n, eLpNorm (sgdNoise D n) 2 μ ≤ (C : ENNReal))
+    {m n : ℕ} (hmn : m ≤ n) :
+    ‖(sgdNoise_memLp_of_l2Bdd hD_sa h_l2 m).toLp (sgdNoise D m)‖ ≤
+      ‖(sgdNoise_memLp_of_l2Bdd hD_sa h_l2 n).toLp (sgdNoise D n)‖ := by
+  have h := sgdNoise_lp_norm_sq_add hD_int hD_sa hD_cond h_l2 hmn
+  have hle : ‖(sgdNoise_memLp_of_l2Bdd hD_sa h_l2 m).toLp (sgdNoise D m)‖ ^ 2 ≤
+      ‖(sgdNoise_memLp_of_l2Bdd hD_sa h_l2 n).toLp (sgdNoise D n)‖ ^ 2 := by
+    rw [h]
+    nlinarith [sq_nonneg (‖(sgdNoise_memLp_of_l2Bdd hD_sa h_l2 n).toLp (sgdNoise D n) -
+      (sgdNoise_memLp_of_l2Bdd hD_sa h_l2 m).toLp (sgdNoise D m)‖)]
+  exact le_of_sq_le_sq hle (norm_nonneg _)
+
+/-- The `L²` norm of a partial sum is bounded by the `L²` bound. -/
+theorem sgdNoise_lp_norm_bdd [IsProbabilityMeasure μ]
+    (hD_sa : StronglyAdapted ℱ D)
+    (C : NNReal) (hC : ∀ n, eLpNorm (sgdNoise D n) 2 μ ≤ (C : ENNReal)) (n : ℕ) :
+    ‖(sgdNoise_memLp_of_l2Bdd hD_sa ⟨C, hC⟩ n).toLp (sgdNoise D n)‖ ≤ (C : ℝ) := by
+  rw [Lp.norm_toLp (sgdNoise D n) (sgdNoise_memLp_of_l2Bdd hD_sa ⟨C, hC⟩ n)]
+  have h1 : ENNReal.toReal (eLpNorm (sgdNoise D n) 2 μ) ≤ (C : ℝ) := by
+    rw [← ENNReal.toReal_ofReal (C.coe_nonneg)]
+    simpa using
+        (ENNReal.toReal_le_toReal
+          (ne_of_lt (lt_of_le_of_lt (hC n) (ENNReal.coe_lt_top (r := C))))
+          (lt_top_iff_ne_top.mp (ENNReal.coe_lt_top (r := C)))).2 (hC n)
+  exact h1
+
+/-- `L²`-bounded martingale increments are `L²`-Cauchy. -/
+theorem sgdNoise_lpNorm_cauchy_of_l2Bdd [IsProbabilityMeasure μ]
+    (hD_int : ∀ n, Integrable (D n) μ)
+    (hD_sa : StronglyAdapted ℱ D)
+    (hD_cond : ∀ n, μ[D n | ℱ n] =ᵐ[μ] 0)
+    (h_l2 : ∃ C : NNReal, ∀ n, eLpNorm (sgdNoise D n) 2 μ ≤ (C : ENNReal)) :
+    ∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ i j, N ≤ i → N ≤ j → i ≤ j →
+      ‖(sgdNoise_memLp_of_l2Bdd hD_sa h_l2 j).toLp (sgdNoise D j) -
+        (sgdNoise_memLp_of_l2Bdd hD_sa h_l2 i).toLp (sgdNoise D i)‖ ≤ ε := by
+  intro ε hε
+  let a : ℕ → ℝ := fun n =>
+    ‖(sgdNoise_memLp_of_l2Bdd hD_sa h_l2 n).toLp (sgdNoise D n)‖
+  have hmono : Monotone a := fun n m hmn => sgdNoise_lp_norm_mono hD_int hD_sa hD_cond h_l2 hmn
+  obtain ⟨C, hC⟩ := h_l2
+  have hbdd : BddAbove (Set.range a) := by
+    refine ⟨(C : ℝ), ?_⟩
+    rintro _ ⟨n, rfl⟩
+    exact sgdNoise_lp_norm_bdd hD_sa C hC n
+  set L : ℝ := ⨆ n, a n
+  have hL : Tendsto a atTop (𝓝 L) := by
+    simpa [L] using tendsto_atTop_ciSup hmono hbdd
+  have hL2 : Tendsto (fun n => a n ^ 2) atTop (𝓝 (L ^ 2)) := hL.pow 2
+  have hε2 : 0 < ε ^ 2 := pow_pos hε 2
+  have hhalf_pos : 0 < ε ^ 2 / 2 := by positivity
+  have h2 : ∀ᶠ n in atTop, |a n ^ 2 - L ^ 2| < ε ^ 2 / 2 := by
+    have h := hL2.eventually (Metric.ball_mem_nhds (L ^ 2) hhalf_pos)
+    simpa [Metric.mem_ball, dist_eq_norm] using h
+  rw [Filter.eventually_atTop] at h2
+  obtain ⟨N1, hN1⟩ := h2
+  refine ⟨N1, fun i j hNi hNj hij => ?_⟩
+  have hni := hN1 i (le_trans hNi (le_refl _))
+  have hnj := hN1 j (le_trans hNj (le_refl _))
+  have hsq : ‖(sgdNoise_memLp_of_l2Bdd hD_sa ⟨C, hC⟩ j).toLp (sgdNoise D j) -
+        (sgdNoise_memLp_of_l2Bdd hD_sa ⟨C, hC⟩ i).toLp (sgdNoise D i)‖ ^ 2 ≤ ε ^ 2 := by
+    have hi : 0 ≤ a i := norm_nonneg _
+    have hle : a i ^ 2 ≤ a j ^ 2 := by
+      nlinarith [hmono hij, hi, sq_nonneg (a j - a i)]
+    have habs : |a j ^ 2 - a i ^ 2| < ε ^ 2 := by
+      have h1' : |a j ^ 2 - L ^ 2| < ε ^ 2 / 2 := by simpa using hnj
+      have h2' : |L ^ 2 - a i ^ 2| < ε ^ 2 / 2 := by simpa [abs_sub_comm] using hni
+      calc |a j ^ 2 - a i ^ 2| = |(a j ^ 2 - L ^ 2) + (L ^ 2 - a i ^ 2)| := by
+            rw [show a j ^ 2 - a i ^ 2 = (a j ^ 2 - L ^ 2) + (L ^ 2 - a i ^ 2) by ring]
+        _ ≤ |a j ^ 2 - L ^ 2| + |L ^ 2 - a i ^ 2| := abs_add_le _ _
+        _ < ε ^ 2 / 2 + ε ^ 2 / 2 := add_lt_add h1' h2'
+        _ = ε ^ 2 := by ring
+    have hlt : a j ^ 2 - a i ^ 2 < ε ^ 2 := by
+      rw [abs_of_nonneg (by linarith [hle])] at habs
+      linarith
+    have hsq' : a j ^ 2 - a i ^ 2 =
+        ‖(sgdNoise_memLp_of_l2Bdd hD_sa ⟨C, hC⟩ j).toLp (sgdNoise D j) -
+          (sgdNoise_memLp_of_l2Bdd hD_sa ⟨C, hC⟩ i).toLp (sgdNoise D i)‖ ^ 2 := by
+      rw [show a j ^ 2 = ‖(sgdNoise_memLp_of_l2Bdd hD_sa ⟨C, hC⟩ j).toLp (sgdNoise D j)‖ ^ 2 from by rfl,
+        show a i ^ 2 = ‖(sgdNoise_memLp_of_l2Bdd hD_sa ⟨C, hC⟩ i).toLp (sgdNoise D i)‖ ^ 2 from by rfl,
+        sgdNoise_lp_norm_sq_add hD_int hD_sa hD_cond ⟨C, hC⟩ hij]
+      ring
+    rw [← hsq']
+    exact le_of_lt hlt
+  exact le_of_sq_le_sq hsq (by positivity)
+
+/-- `L²`-bounded martingale increments are Cauchy in the `L²` seminorm. -/
+theorem sgdNoise_l2Cauchy_of_l2Bdd [IsProbabilityMeasure μ]
+    (hD_int : ∀ n, Integrable (D n) μ)
+    (hD_sa : StronglyAdapted ℱ D)
+    (hD_cond : ∀ n, μ[D n | ℱ n] =ᵐ[μ] 0)
+    (h_l2 : ∃ C : NNReal, ∀ n, eLpNorm (sgdNoise D n) 2 μ ≤ (C : ENNReal)) :
+    ∀ ε : ℝ≥0∞, 0 < ε → ∃ N : ℕ, ∀ i j, N ≤ i → N ≤ j → i ≤ j →
+      eLpNorm (sgdNoise D j - sgdNoise D i) 2 μ ≤ ε := by
+  intro ε hε
+  by_cases htop : ε = ∞
+  · refine ⟨0, fun i j _ _ _ => ?_⟩
+    rw [htop]
+    exact le_top
+  · have hεreal : 0 < ε.toReal := ENNReal.toReal_pos_iff.mpr ⟨hε, lt_top_iff_ne_top.mpr htop⟩
+    obtain ⟨N, hN⟩ := sgdNoise_lpNorm_cauchy_of_l2Bdd hD_int hD_sa hD_cond h_l2 ε.toReal hεreal
+    refine ⟨N, fun i j hNi hNj hij => ?_⟩
+    have hnorm := hN i j hNi hNj hij
+    have hmem_diff : MemLp (sgdNoise D j - sgdNoise D i) 2 μ :=
+      (sgdNoise_memLp_of_l2Bdd hD_sa h_l2 j).sub (sgdNoise_memLp_of_l2Bdd hD_sa h_l2 i)
+    have hconv : eLpNorm (sgdNoise D j - sgdNoise D i) 2 μ =
+        ENNReal.ofReal ‖(sgdNoise_memLp_of_l2Bdd hD_sa h_l2 j).toLp (sgdNoise D j) -
+          (sgdNoise_memLp_of_l2Bdd hD_sa h_l2 i).toLp (sgdNoise D i)‖ := by
+      have h1 : eLpNorm (sgdNoise D j - sgdNoise D i) 2 μ =
+          ENNReal.ofReal (ENNReal.toReal (eLpNorm (sgdNoise D j - sgdNoise D i) 2 μ)) :=
+        (ENNReal.ofReal_toReal (ne_of_lt hmem_diff.2)).symm
+      rw [h1, ← Lp.norm_toLp (sgdNoise D j - sgdNoise D i) hmem_diff, MemLp.toLp_sub]
+    rw [hconv, ← ENNReal.ofReal_toReal htop]
+    exact ENNReal.ofReal_le_ofReal hnorm
+
+/-- An `L²`-bounded martingale is uniformly integrable in `L²`: orthogonality gives Cauchy,
+completeness of `L²` gives the limit, and Vitali/UI-of-convergent-sequences gives UI. -/
+theorem sgdNoise_uniformIntegrable_of_l2Bdd [IsProbabilityMeasure μ]
+    (hD_int : ∀ n, Integrable (D n) μ)
+    (hD_sa : StronglyAdapted ℱ D)
+    (hD_cond : ∀ n, μ[D n | ℱ n] =ᵐ[μ] 0)
+    (h_l2 : ∃ C : NNReal, ∀ n, eLpNorm (sgdNoise D n) 2 μ ≤ (C : ENNReal)) :
+    UniformIntegrable (sgdNoise D) 2 μ := by
+  let f : ℕ → Lp ℝ 2 μ := fun n => (sgdNoise_memLp_of_l2Bdd hD_sa h_l2 n).toLp (sgdNoise D n)
+  have hcau : CauchySeq f := by
+    rw [Metric.cauchySeq_iff]
+    intro ε hε
+    obtain ⟨N, hN⟩ := sgdNoise_lpNorm_cauchy_of_l2Bdd hD_int hD_sa hD_cond h_l2 (ε / 2) (half_pos hε)
+    refine ⟨N, fun i hNi j hNj => ?_⟩
+    rcases le_total i j with hij | hji
+    · have h := hN i j hNi hNj hij
+      have hdist : dist (f i) (f j) = ‖(sgdNoise_memLp_of_l2Bdd hD_sa h_l2 j).toLp (sgdNoise D j) -
+            (sgdNoise_memLp_of_l2Bdd hD_sa h_l2 i).toLp (sgdNoise D i)‖ := by
+        rw [dist_eq_norm]
+        rw [show f i - f j = -(f j - f i) by abel]
+        rw [norm_neg]
+      rw [hdist]
+      exact lt_of_le_of_lt h (by linarith [hε])
+    · have h := hN j i hNj hNi hji
+      have hdist : dist (f i) (f j) =
+          ‖(sgdNoise_memLp_of_l2Bdd hD_sa h_l2 i).toLp (sgdNoise D i) -
+            (sgdNoise_memLp_of_l2Bdd hD_sa h_l2 j).toLp (sgdNoise D j)‖ := by
+        simp [f, dist_eq_norm]
+      rw [hdist]
+      exact lt_of_le_of_lt h (by linarith [hε])
+  let g : Lp ℝ 2 μ := limUnder atTop f
+  have hL : Tendsto f atTop (𝓝 g) := hcau.tendsto_limUnder
+  have hmemL : MemLp (g : Ω → ℝ) 2 μ := Lp.memLp g
+  have hconv : Tendsto (fun n => eLpNorm (sgdNoise D n - (g : Ω → ℝ)) 2 μ) atTop (𝓝 0) := by
+    have h := (MeasureTheory.Lp.tendsto_Lp_iff_tendsto_eLpNorm''
+      (f := fun n => sgdNoise D n)
+      (f_ℒp := fun n => sgdNoise_memLp_of_l2Bdd hD_sa h_l2 n)
+      (f_lim := (g : Ω → ℝ)) (f_lim_ℒp := hmemL)).mp
+      (by simpa [f, g, MemLp.coeFn_toLp] using hL)
+    simpa [f, g, MemLp.coeFn_toLp] using h
+  have hUnif : UnifIntegrable (sgdNoise D) 2 μ :=
+    unifIntegrable_of_tendsto_Lp (p := 2) (by norm_num) (by norm_num)
+      (fun n => sgdNoise_memLp_of_l2Bdd hD_sa h_l2 n) hmemL hconv
+  refine ⟨(fun n => (sgdNoise_stronglyMeasurable D hD_sa n).mono (ℱ.le n) |>.aestronglyMeasurable),
+    hUnif, ?_⟩
+  obtain ⟨C, hC⟩ := h_l2
+  exact ⟨C, fun n => hC n⟩
+
+/-- **Main theorem (scoped SGD L² limit-in-L², no uniform-integrability hypothesis).**
+
+Under the martingale hypotheses (`hD_int` / `hD_sa` / `hD_cond`) and the uniform `L²` bound
+`h_l2` alone, the SGD noise partial sums converge in `L²` to the limit process
+`ℱ.limitProcess (sgdNoise D) μ`:
+
+`Tendsto (fun n => eLpNorm (sgdNoise D n - ℱ.limitProcess (sgdNoise D) μ) 2 μ) atTop (𝓝 0)`.
+
+The former explicit `hUI` hypothesis is now *derived*: `sgdNoise_uniformIntegrable_of_l2Bdd`
+proves that an `L²`-bounded martingale is uniformly integrable in `L²`, using the Doob
+`L²` orthogonality identity (the cross term vanishes by the conditional expectation of the
+increment) and completeness of `L²`. The proof combines
+
+1. Doob `L¹` a.e. convergence (`Submartingale.ae_tendsto_limitProcess`) and
+   `MemLp` of the limit process (`Submartingale.memLp_limitProcess`) from `h_l2`,
+2. the derived `UniformIntegrable` from `sgdNoise_uniformIntegrable_of_l2Bdd`,
+3. the `L²` Vitali convergence theorem (`tendsto_Lp_finite_of_tendsto_ae`).
+
+So the a.e. contrast `sgdNoise_ae_tendsto_of_l2Bdd` is retained: it shows the same `L²`
+bound yields a.e. convergence with no extra hypothesis, and the new theorem shows that for
+martingales this already suffices for `L²` convergence. -/
+theorem sgdNoise_tendsto_l2_of_l2Bdd [IsProbabilityMeasure μ]
+    (hD_int : ∀ n, Integrable (D n) μ)
+    (hD_sa : StronglyAdapted ℱ D)
+    (hD_cond : ∀ n, μ[D n | ℱ n] =ᵐ[μ] 0)
+    (h_l2 : ∃ C : NNReal, ∀ n, eLpNorm (sgdNoise D n) 2 μ ≤ (C : ENNReal)) :
+    Tendsto (fun n => eLpNorm (sgdNoise D n - ℱ.limitProcess (sgdNoise D) μ) 2 μ) atTop (𝓝 0) := by
+  obtain ⟨C, hC⟩ := h_l2
+  have hsub : Submartingale (sgdNoise D) ℱ μ :=
+    sgdNoise_submartingale D hD_int hD_sa hD_cond
+  have hbdd1 : ∀ n, eLpNorm (sgdNoise D n) 1 μ ≤ (C : ENNReal) :=
+    sgdNoise_l1Bdd_of_l2Bdd hD_sa C hC
+  have hfg : ∀ᵐ ω ∂μ,
+      Tendsto (fun n => sgdNoise D n ω) atTop (𝓝 (ℱ.limitProcess (sgdNoise D) μ ω)) :=
+    hsub.ae_tendsto_limitProcess hbdd1
+  have hg' : MemLp (ℱ.limitProcess (sgdNoise D) μ) 2 μ :=
+    hsub.memLp_limitProcess (p := 2) hC
+  have hfa : ∀ n, AEStronglyMeasurable (sgdNoise D n) μ :=
+    fun n => (sgdNoise_stronglyMeasurable D hD_sa n).mono (ℱ.le n) |>.aestronglyMeasurable
+  have hUI : UniformIntegrable (sgdNoise D) 2 μ :=
+    sgdNoise_uniformIntegrable_of_l2Bdd hD_int hD_sa hD_cond ⟨C, hC⟩
+  exact tendsto_Lp_finite_of_tendsto_ae (p := 2) (by norm_num) (by norm_num) hfa hg' hUI.2.1 hfg
+
+/-- **Corollary: the explicit-`hUI` formulation.** Under the martingale hypotheses and
+`hUI : UniformIntegrable (sgdNoise D) 2 μ`, the SGD noise partial sums converge in `L²`
+to the limit process.  This specializes to `sgdNoise_tendsto_l2_of_l2Bdd`, whose
+`L²`-bounded main theorem derives `hUI` from `h_l2`. -/
+theorem sgdNoise_tendsto_l2_of_uniformIntegrable [IsProbabilityMeasure μ]
+    (hD_int : ∀ n, Integrable (D n) μ)
+    (hD_sa : StronglyAdapted ℱ D)
+    (hD_cond : ∀ n, μ[D n | ℱ n] =ᵐ[μ] 0)
+    (hUI : UniformIntegrable (sgdNoise D) 2 μ) :
+    Tendsto (fun n => eLpNorm (sgdNoise D n - ℱ.limitProcess (sgdNoise D) μ) 2 μ) atTop (𝓝 0) := by
+  obtain ⟨C, hC⟩ := hUI.2.2
+  exact sgdNoise_tendsto_l2_of_l2Bdd hD_int hD_sa hD_cond ⟨C, hC⟩
+
+end L2BoundedMartingaleUI
+
+#print axioms LeanFormalization.SGDLimitL2.sgdNoise_tendsto_l2_of_l2Bdd
+#print axioms LeanFormalization.SGDLimitL2.sgdNoise_uniformIntegrable_of_l2Bdd
 #print axioms LeanFormalization.SGDLimitL2.sgdNoise_tendsto_l2_of_uniformIntegrable
 #print axioms LeanFormalization.SGDLimitL2.sgdNoise_ae_tendsto_of_l2Bdd
 #print axioms LeanFormalization.SGDLimitL2.sgdNoise_l2Cauchy_of_summable_l2_norms

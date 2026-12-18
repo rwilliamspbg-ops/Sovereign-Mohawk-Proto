@@ -339,9 +339,16 @@ Six additive modules were integrated into the aggregator:
 - `SelectionStochasticProcess.lean` (354 lines; 24 declarations): scoped probability/filtration/selection process with adaptedness/integrability/conditional-expectation and martingale/a.e. corollaries.
 - `NoiseBundleDerivation.lean` (418 lines; 18 declarations): explicit additive independent/bounded noise model and derived conditional-expectation bundle, plus additive-gradient packaging.
 - `RationalEnvelopeExpectation.lean` (420 lines; 21 declarations): rational envelope arithmetic, canonical real cast, integral/average/variance bounds, and concrete `1/50` routes.
-- `SGDLimitL2.lean` (363 lines; 15 declarations): `sgdNoise` martingale, L¹-from-L², L² limit under an explicit UniformIntegrability hypothesis, an a.e. contrast, and L² Cauchy from summable increment L² norms.
+- `SGDLimitL2.lean` (696 lines; 28 declarations): `sgdNoise` martingale, L¹-from-L², `sgdNoise_tendsto_l2_of_l2Bdd` taking only `h_l2` with `UniformIntegrable` derived via `sgdNoise_uniformIntegrable_of_l2Bdd` (Doob `L²` orthogonality + completeness), the explicit-`hUI` corollary, an a.e. contrast, and L² Cauchy results.
 
-Standalone builds pass (8313–8327 jobs); root build **8402 jobs**. `#print axioms` on 16 key declarations reports only the standard trio; no `sorry`/`admit`/custom axiom. No Status or matrix changes. Deliberately not claimed: full IEEE/Go runtime, actual Byzantine/runtime honesty, the actual Multi-Krum stochastic process, a full noise-bundle derivation, a rational-to-real instantiation, or a general SGD L² limit from the L² bound alone; `hUI` and other hypotheses are explicit, not derived.
+Standalone builds pass (8313–8327 jobs); root build **8402 jobs**. `#print axioms` on 16 key declarations reports only the standard trio; no `sorry`/`admit`/custom axiom. No Status or matrix changes. Deliberately not claimed: full IEEE/Go runtime, actual Byzantine/runtime honesty, the actual Multi-Krum stochastic process, a full noise-bundle derivation, a rational-to-real instantiation, or an arbitrary-family/non-martingale SGD L² limit; for the martingale `sgdNoise` process the main theorem is `h_l2`-only via derived UI, with `hUI` retained only on the explicit corollary.
+
+## Phase 2.7 — hypothesis reduction and runtime pin (2026-12-18)
+
+- `SGDLimitL2.lean` (696 lines; 28 declarations): `sgdNoise_tendsto_l2_of_l2Bdd` takes only `h_l2`; `sgdNoise_uniformIntegrable_of_l2Bdd` derives `UniformIntegrable` for this martingale via Doob `L²` orthogonality + completeness; `sgdNoise_tendsto_l2_of_uniformIntegrable` is the explicit-`hUI` corollary; a.e. and L²-Cauchy results retained. Root build 8402; standard axiom trio; no `sorry`/`admit`/custom axiom.
+- `internal/multikrum_runtime_pin_test.go` (282 lines): five fixed-vector Go tests pin finite ordering/index tie-break, strict order, `+Inf` score with six finite candidates selecting finite top-m, `<m` finite rejection, and squared-distance overflow rejection. `go test ./internal` passes. This is an empirical pin, not a machine-checked cross-language equality or a full IEEE/Go runtime claim; no production behavior changed.
+
+No Status or matrix changes. Remaining: arbitrary-family/non-martingale SGD L² limit, full IEEE/Go runtime, actual Byzantine/runtime honesty, actual Multi-Krum process, full noise-bundle derivation, and rational-to-real instantiation.
 
 ## Artifacts added in this phase
 
