@@ -26,7 +26,6 @@ require (
 	github.com/prometheus/client_model v0.6.3
 	github.com/prometheus/common v0.74.0
 	github.com/tetratelabs/wazero v1.12.0
-	github.com/tmc/vrf v0.1.0
 	golang.org/x/sys v0.51.0
 	google.golang.org/grpc v1.85.1
 	google.golang.org/protobuf v1.36.12
