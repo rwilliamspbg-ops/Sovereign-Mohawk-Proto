@@ -188,10 +188,10 @@ not run; only `go build ./...` and `./internal/tpm/...` were exercised.
 - Race detection for the XMSS tests (CGO/`-race` unavailable).
 - Cross-host/network XMSS behavior, certificate rotation, and the 64-entry
   eviction boundary (documented as untested).
-- The full real Multi-Krum selection rule and stochastic `β_t`; the rational
-  `Theorem6StochasticConvergence` envelope's own expectation bridge; deriving
-  the conditional-expectation noise bundle; and L² convergence (explicit
-  residuals, not closed).
+- The full Float64/overflow/honesty Multi-Krum rule, an actual stochastic
+  process, the general-`E`/literal-equality and rational `ℚ g2` parts of the
+  rational aggregate bridge, deriving the conditional-expectation noise bundle,
+  and L² convergence (explicit residuals, not closed).
 - The row 43 matrix correction was not applied; the matrix still contains the
   stale Notes sentence. This is a known documentation defect, not a tested
   claim.
@@ -216,10 +216,11 @@ not run; only `go build ./...` and `./internal/tpm/...` were exercised.
 4. **Replay watermark:** last-verified vs max-verified is a behavior change.
    Documented, not patched; decide separately with the concurrency/ordering
    requirements.
-5. **Remaining 90-day work:** Stream A residual items (rational-envelope
-   expectation bridge, full real-rule `β_t`/selection model, noise-bundle
-   derivation), Stream B review cycle and revision, Stream C cross-host
-  /race/conformance work, Stream D reviewer logistics and response tracking.
+5. **Remaining 90-day work:** Stream A residual items (general-`E`/literal-equality
+   and rational `ℚ g2` bridge, Float64/overflow/honesty and stochastic-process
+   model, noise-bundle derivation, L²), Stream B review cycle and revision,
+   Stream C cross-host /race/conformance work, Stream D reviewer logistics and
+   response tracking.
 
 ## Phase 2 (2026-12-17)
 
@@ -256,8 +257,29 @@ PR #600 adds three Lean modules and updates the residual/status records:
   axiom trio.
 
 No Status changes; the matrix row 43 remains `measure_theoretic_verified`.
-Remaining: rational-envelope bridge, full real selection rule/stochastic `β_t`,
-deriving the noise bundle, and L² convergence.
+Phase 2.1 remaining (superseded in part by Phase 2.2): rational-envelope
+bridge, full real selection rule/stochastic `β_t`, deriving the noise bundle,
+and L² convergence.
+
+## Phase 2.2 — rational aggregate bridge and finite selection core (2026-12-17, PR #601)
+
+PR #601 adds two Lean modules and updates the residual/status records:
+
+- `Theorem6StochasticBridge.lean`: `aggregateNoise`, the rational `L=1`,
+  `σ2=N` descentStep/telescoped/rate identifications, coefficient bookkeeping
+  (`arithmeticDecrease_eq_correctedDecrease_add_correction`, `one_mul_correction`),
+  and the 1D aggregate-`N` `PerRoundInequality`/`PerRoundIntegral`/telescope
+  under the explicit bundle; root build 8393 jobs; standard axiom trio.
+- `MultiKrumSelectionRule.lean`: finite `ℝ` Go core (`goScore`/`goRanked`/
+  `goSelectionOf`/`goSelection`), cardinality/complement/score/default-bias
+  theorems, `stochasticBeta` with conditional `hbias_summable`, and
+  `not_summable_const_beta`; removed the vacuous `FiniteScore` placeholder so
+  the claim lint passes; standard axiom trio.
+
+No Status changes; the matrix row 43 remains `measure_theoretic_verified`.
+Remaining: general-`E`/literal-equality/rational-`ℚ g2` bridge, Float64/
+overflow/honesty and stochastic-process model, noise-bundle derivation, and
+L² convergence.
 
 ## Artifacts added in this phase
 
