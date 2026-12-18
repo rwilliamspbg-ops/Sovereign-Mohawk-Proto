@@ -251,7 +251,7 @@
   },
   {
     "row": 51,
-    "status": "blocked",
-    "basis": "docs/COMMITTEE_SELECTION_AUDIT.md and this matrix row: matrix Status cell begins 'blocked; runtime election not implemented' (no Lean module, test evidence, or election vectors)"
+    "status": "empirically_verified_integration",
+    "basis": "internal/hbft/committee_election.go; internal/hbft/committee_election_test.go; results/hbft/committee_election_vectors.json: matrix Status cell begins 'empirically_verified_integration'"
   }
 ]

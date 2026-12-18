@@ -1,14 +1,14 @@
-# Committee selection audit — i.i.d. repair has no runtime instantiation
+# Committee selection audit — i.i.d. repair has a new VRF runtime approximation
 
-Status: **negative result; runtime election blocked (2026-12-18)**. The probabilistic Byzantine repair in rows 1 and 17 of
+Status: **implemented (empirically tested; conditioned on beacon assumption)**. The probabilistic Byzantine repair in rows 1 and 17 of
 `proofs/FORMAL_TRACEABILITY_MATRIX.md` is a theorem about an *idealized* i.i.d.
 Bernoulli committee model. No production path in this repository assigns nodes to
-Byzantine committees, and the only in-tree committee assignment is a deterministic,
-seeded simulator shuffle used by tests. The requested replacement election is not
-implemented: there is no production HBFT path, epoch beacon, or VRF/sortition proof
-to replace the simulator baseline. Reading the tail bounds as deployment guarantees
-is therefore an overclaim; the affected rows are demoted and the runtime gap is
-blocked rather than faked.
+Byzantine committees through the old simulator shuffle; the production path now
+uses a signed epoch beacon and RFC 9381 VRF sortition. The Go election is a
+verifiable pseudorandom approximation of that model, not a machine-checked
+cross-language proof, and it remains conditioned on beacon unpredictability and
+unbiasedness before epoch lock. The affected rows are demoted from deployment
+guarantees and row 51 records the empirical implementation.
 
 ## What the code does today
 
@@ -18,9 +18,12 @@ blocked rather than faked.
 - `internal/multikrum.go` contains no assignment logic (no `rand`, `Shuffle`,
   `seed`, `committee` or `assign` matches). `internal/federation/*` likewise has
   no Byzantine committee assignment.
-- `internal/hbft` is imported only by `test/hbft_statistical_sanity_test.go:9`
-  and `test/hbft_trace_test.go:11`. No `cmd/` or non-test `internal/` package
-  imports it. The committee machinery is test-only.
+- `internal/hbft` was previously imported only by `test/hbft_statistical_sanity_test.go:9`
+  and `test/hbft_trace_test.go:11`; as of 2026-12-18, `internal/federation/committee.go`
+  imports it and exposes `CommitteeElection` plus `Coordinator.ElectCommittee`.
+  The production election path is `internal/hbft/committee_election.go` (RFC 9381
+  VRF via `github.com/tmc/vrf`) with signed beacons and fail-closed validation.
+  The simulator PCG shuffle remains strictly test-only.
 - The simulated assignment is `internal/hbft/simulator.go:160`
   (`rand.New(rand.NewPCG(s.cfg.Seed, uint64(s.round)))`), `:174-175`
   (`rng.Shuffle` of a copied tier pool), and `:178-180` (fixed-size slices). The
@@ -36,14 +39,20 @@ blocked rather than faked.
 
 ## Who controls randomness / can a node grind?
 
-The only randomness controller is the entity that sets `SimulatorConfig.Seed`
-(`internal/hbft/simulator.go:33`), which in-tree is a test constant. No protocol
-participant controls it. Byzantine identity and label are planted once
+The only randomness controller for the old simulator is the entity that sets
+`SimulatorConfig.Seed` (`internal/hbft/simulator.go:33`), which in-tree is a test
+constant. No protocol participant controls it. The production election path is
+different: an operator/trusted beacon supplies an epoch randomness output, and
+candidate selection uses an RFC 9381 VRF proof bound to the epoch beacon hash and
+a domain tag. The simulator seed remains test-only and is not used by the
+production election. Byzantine identity and label are planted once
 (`internal/hbft/node.go:23-27,30-35`; `simulator.go:98-100,144`) and gradients are
 crafted *after* the shuffle (`simulator.go:254-269`, `adversary.go:26-27`). A
 Byzantine node therefore cannot influence its own assignment — but only because
 the partition is predetermined; it can predict it exactly. There is no defence
-against predict-and-choose-round behaviour.
+against predict-and-choose-round behaviour. This describes the old simulator
+path; the production VRF election replaces the deterministic PCG shuffle with a
+signed beacon and VRF sortition, and does not use `SimulatorConfig.Seed`.
 
 Corruption is static in identity, adaptive in gradient content: the adversary is
 given the round's honest gradients (`internal/hbft/adversary.go:19-25`) and
@@ -69,6 +78,10 @@ itself break the bound; the assignment model does.
    row 1 claims `≤ 200/10^1000` (`Theorem1BFT.lean:607-615`) and row 17
    `≤ 400/10^1000` (`ProtocolSafety.lean:167-199`). Read as runtime guarantees,
    those numbers are false.
+6. The new production path uses VRF sortition, not Bernoulli sampling. VRF output
+   is pseudorandom and verifiable, but the Lean Chernoff theorem is not a proof
+   about this distribution; the election is an empirical approximation, not a
+   machine-checked instantiation of the i.i.d. model.
 
 ## What is proved in `CommitteeSelection.lean`
 
@@ -90,33 +103,54 @@ not a bridge proof.
 TODO(citation): an external reference for hypergeometric-versus-binomial tail
 comparison would strengthen the unproved model step; none is claimed here.
 
-## Runtime committee election blocker (2026-12-18)
+## Implemented VRF committee election (2026-12-18)
 
-The requested replacement election is **not implemented**; this is a blocker, not a
-partial fallback. The repository has no production committee-election path and
-no beacon/VRF/sortition primitive:
+The runtime path is implemented in `internal/hbft/committee_election.go` and wired
+into a non-test federation path in `internal/federation/committee.go`:
 
-1. **No production HBFT runtime entry point.** `internal/hbft` is imported only by
-   `test/hbft_statistical_sanity_test.go` and `test/hbft_trace_test.go`; no `cmd/`
-   or non-test `internal/` package imports it. There is no coordinator or
-   hierarchical-aggregation path to wire the election into without adding new
-   production architecture.
-2. **No epoch randomness beacon source.** There is no drand/HTTP randomness
-   service, commit-reveal beacon, or in-tree public beacon with a verifiable
-   epoch digest. The only randomness is the seeded PCG shuffle in
-   `internal/hbft/simulator.go`, which is test-only by construction.
-3. **No VRF or signed sortition proof.** Ed25519 is used for ordinary signatures
-   in batch/token paths and ML-DSA material is handled in `internal/token`, but
-   neither is a VRF or a signed beacon-derived sortition proof. Using an Ed25519
-   signature as a VRF/sortition output would be unvetted custom cryptography.
-   `github.com/cloudflare/circl` is a dependency for ML-DSA material, but no VRF
-   or sortition-proof scheme is wired.
-4. **No election interface, test vectors, or runtime adapter.** Therefore no
-   canonical JSON/CSV vectors can be generated from a real election, and no
-   `empirically_verified` matrix row is warranted.
+- **VRF:** `github.com/tmc/vrf` implements RFC 9381
+  `ECVRF-EDWARDS25519-SHA512-ELL2` (suite 0x04). The code does not implement curve
+  arithmetic and does not use Ed25519/ML-DSA signatures as VRFs. `ElectionConfig`
+  domain-separates each proof input as `epoch_id || beacon_hash || domain_tag`.
+- **Beacon:** `EpochBeacon` carries a 32-byte SHA-256 beacon output, an Ed25519
+  signature, and signer ID. `StaticBeaconProvider` is a fail-closed, operator
+  configured provider: it rejects missing beacons, zero randomness, untrusted
+  signers, bad signatures, and epoch mismatches. Production deployments should
+  supply the same `BeaconProvider` interface from their beacon transport; no live
+  drand HTTP dependency is added to tests.
+- **Election:** `ElectCommittee` verifies every candidate proof, rejects duplicate
+  or empty node IDs, requires at least `targetSize` valid candidates, selects the
+  lowest scores with lexicographic tie-breaking, and emits sorted node IDs, beacon
+  hash, committee root hash, and verified count. `CommitteeCoordinator` fetches
+  and verifies the beacon; `federation.Coordinator.ElectCommittee` exposes the
+  non-test runtime path.
+- **Tests/vectors:** `internal/hbft/committee_election_test.go` covers determinism
+  across 120 epochs, 20 candidates, order independence, epoch replay, beacon/VRF
+  corruption, duplicates, under-quorum, and untrusted signers;
+  `internal/federation/committee_test.go` checks `Coordinator.ElectCommittee`
+  wiring. Canonical vectors are in
+  `results/hbft/committee_election_vectors.json`; `TestCanonicalVectors`
+  recomputes and compares them. The fixture's selected set is
+  `node-alpha, node-bravo, node-charlie, node-echo, node-golf` with root
+  `a5f75f9da628c9a68628d67fa5d393ed005189612fa222502ee7f7291d77fc7e`.
 
-The simulator's PCG shuffle remains strictly `test-only deterministic baseline`.
-Any implementation that supplied a beacon through a test-only mock or used an
-unvetted signature-as-VRF construction would violate the fail-closed/crypto
-requirement, so none was added. The exact blocker is the missing production
-beacon/VRF/sortition design and the absent production HBFT runtime path.
+This is an **empirical implementation**, not `fully_formalized`. The Go test does
+not discharge a Lean axiom, and Lean does not prove the Go election. The simulator
+PCG shuffle remains strictly `test-only deterministic baseline`.
+
+## What remains unproved / not claimed
+
+- Beacon unpredictability and unbiasedness before epoch lock are assumptions of
+  the deployment, not proved by this repository.
+- Sybil resistance without TPM/stake binding is not established; node identity and
+  signer trust are operator/configuration assumptions.
+- VRF sortition is a verifiable pseudorandom approximation of the Lean i.i.d.
+  Bernoulli committee model. It is not a machine-checked instantiation, and the
+  Chernoff bound is not a proof about the Go distribution.
+- The PMF-level adversary-versus-sampler game, adaptive corruption, grinding, and
+  a Byzantine orchestrator are not formalized; the tests are empirical negative
+  controls, not a security proof.
+- No general `E`-valued/Banach, general `Lp (p != 2)`, limit-in-norm, or
+  limit-measurability claim is made. No concrete process/deployment claim is made.
+- The old deterministic simulator assignment remains a test-only baseline and is
+  not the production path.

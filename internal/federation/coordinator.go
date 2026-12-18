@@ -18,6 +18,8 @@ type Coordinator struct {
 	rpcServer *RPCHandler
 	rpcClient *RPCClient
 
+	committeeElection *CommitteeElection
+
 	// Statistics
 	statsmu           sync.RWMutex
 	totalRounds       uint64
