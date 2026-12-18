@@ -13,7 +13,7 @@
 // limitations under the License.
 module github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto
 
-go 1.27.5
+go 1.27.0
 
 require (
 	github.com/cloudflare/circl v1.6.3
