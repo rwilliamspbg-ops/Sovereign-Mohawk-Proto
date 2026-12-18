@@ -248,7 +248,10 @@ honesty/separation, concrete stochastic process, SGD L² limit, noise-bundle
 derivation, and rational-envelope expectation bridge remain open. The scoped
 Go float model and the general real-valued L² martingale convergence are
 closed; Phase 2.6 adds scoped partial modules for the runtime/honesty/process/
-envelope/L² items, with the full versions still open. Use this
+envelope/L² items, and Phase 2.7 narrows the martingale SGD L² theorem to
+`h_l2`-only via derived UI and adds an empirical Go runtime pin, with the
+arbitrary-family/non-martingale L² limit and full runtime/honesty/process/
+noise-bundle/rational-instantiation items still open. Use this
 framing in the paper; do not claim the theorem derives the descent inequality
 or instantiates the full real selection rule.
 
@@ -418,10 +421,36 @@ custom axiom. No Status or matrix row changed.
 | Concrete stochastic process for selection | `SelectionStochasticProcess.lean` (354 lines; 24 declarations) | A scoped probability-space/filtration/selection-process model (`SelectionProcess`, `selectedBool`/`selectedValue`), strong measurability/adaptedness/integrability, `condExp_selectedValue_self`, an increment/noise process with martingale-difference telescoping, `selectionNoise_martingale`, and two a.e. convergence corollaries via `L2MartingaleConvergence` under explicit L² bounds. | Actual Multi-Krum stochastic process/deployed runtime/concrete selection statistic; only a.e. convergence, no L²/L¹ norm convergence, no limit identification, no L²-boundedness of the limit; the L² bound is a hypothesis, and square-summability is not proved. |
 | Noise-bundle derivation from first principles | `NoiseBundleDerivation.lean` (418 lines; 18 declarations) | An explicit additive independent/bounded noise model (`AdditiveNoiseModel`) and derived bundle: `integrable_of_bound`, `condExp_zero_of_indep`, `condExp_sq_le_bound_sq`, `condExp_collapse`, `condExp_mul_eq_zero`, plus additive-gradient conditional unbiasedness/pull-out/second-moment and a `ConditionalExpectationBundle` constructor. | Actual Multi-Krum `β`/selection bias; objective-integrability and cross-term integrability for the gradient pull-out/second moment are explicit hypotheses; collapse/pull-out are for `𝓕`, not a time-inhomogeneous filtration; the parent's `a² + N` split is not reproduced. |
 | Rational-envelope expectation bridge | `RationalEnvelopeExpectation.lean` (420 lines; 21 declarations) | Rational envelope arithmetic (`rational_envelope_nonneg`, concrete `2001/200000`), the canonical real cast (`rational_envelope_real_cast_eq`), `integral_const_rational`, `integral_envelope_bound`/`_of_bounds`, average and variance corollaries, and the concrete `1/50` bound routes. | Rational `g2`/`σ2` → real `deriv`/noise instantiation; actual process expectation (the equality theorem is conditional on an explicit version hypothesis); `PerRoundIntegral` is assumed, not derived; no sharpness/attainability claim. |
-| SGD limit-in-L² | `SGDLimitL2.lean` (363 lines; 15 declarations) | `sgdNoise` martingale/submartingale, `L¹` from `L²`, and `sgdNoise_tendsto_l2_of_uniformIntegrable`: with an explicit `UniformIntegrability` hypothesis plus the L² bound, partial sums converge in L² to the limit process; `sgdNoise_ae_tendsto_of_l2Bdd` gives the a.e. contrast; `sgdNoise_l2Cauchy_of_summable_l2_norms` gives L² Cauchy from summable increment L² norms. | General SGD L² limit-in-L² from the L² bound alone; Doob L² is not in Mathlib v4.30.0-rc2, so `hUI` is an explicit extra hypothesis, not derived; no `E`-valued/general `Lp`/p ≠ 2, no concrete Multi-Krum/deployment, learning-rate/bias, or Robbins–Monro formalization. |
+| SGD limit-in-L² | `SGDLimitL2.lean` (696 lines; 21 declarations) | `sgdNoise_tendsto_l2_of_l2Bdd` takes only `h_l2`; `sgdNoise_uniformIntegrable_of_l2Bdd` derives `UniformIntegrable` for this martingale via Doob `L²` orthogonality + completeness, then `tendsto_Lp_finite_of_tendsto_ae` gives the L² limit. The explicit-`hUI` theorem `sgdNoise_tendsto_l2_of_uniformIntegrable` is a corollary; `sgdNoise_ae_tendsto_of_l2Bdd` gives the a.e. contrast; `sgdNoise_l2Cauchy_of_l2Bdd`/`_summable_l2_norms` give L² Cauchy results. | Arbitrary-family/non-martingale SGD L² limit; no `E`-valued/general `Lp`/p ≠ 2, no concrete Multi-Krum/deployment, learning-rate/bias, or Robbins–Monro formalization.
 
 The full items remain open: full IEEE/Go runtime semantics, actual
 Byzantine/runtime honesty, the actual Multi-Krum stochastic process, a full
 noise-bundle derivation from first principles, a rational-to-real instantiation,
-and an SGD L² limit from the L² bound alone. These modules are partial or
-conditional specializations; they do not promote any matrix Status cell.
+and the arbitrary-family/non-martingale SGD L² limit. These modules are partial
+or conditional specializations; they do not promote any matrix Status cell.
+
+## 8.8 Phase 2.7 — hypothesis reduction and runtime pin (2026-12-18)
+
+`SGDLimitL2.lean` (696 lines; 28 top-level declarations) now has
+`sgdNoise_tendsto_l2_of_l2Bdd` taking only `h_l2`; `sgdNoise_uniformIntegrable_of_l2Bdd`
+derives `UniformIntegrable (sgdNoise D) 2 μ` for this martingale via Doob `L²`
+orthogonality (the cross term vanishes by conditional expectation) and
+completeness of `L²`, after which `tendsto_Lp_finite_of_tendsto_ae` gives the
+limit. `sgdNoise_tendsto_l2_of_uniformIntegrable` is the explicit-`hUI`
+corollary; `sgdNoise_ae_tendsto_of_l2Bdd` and the L²-Cauchy results are
+retained. Standalone build 8313; root build 8402; `#print axioms` on the key
+theorems reports only the standard trio; no `sorry`/`admit`/custom axiom.
+
+`internal/multikrum_runtime_pin_test.go` (282 lines) adds five fixed-vector
+Go tests: finite ordering/index tie-break at the cutoff, strict order, `+Inf`
+score with six finite candidates selecting the finite top-m, rejection when
+fewer than `m` scores are finite, and rejection of a finite pair whose squared
+distance overflows float64. `go test ./internal` passes; this is an empirical
+pin of the real Go runtime, not a machine-checked cross-language equality with
+the Lean scoped models and not a full IEEE-754/Go runtime claim; no production
+behavior changed.
+
+No Status or matrix changes. Remaining: arbitrary-family/non-martingale SGD
+L² limit, full IEEE/Go runtime, actual Byzantine/runtime honesty, the actual
+Multi-Krum process, a full noise-bundle derivation, and a rational-to-real
+instantiation.
