@@ -58,10 +58,11 @@ func (rfc9381Verifier) Verify(pubKey []byte, alpha []byte, proof []byte) ([]byte
 // EpochBeacon is a signed epoch randomness output. Randomness is the SHA-256
 // of the beacon output; Signature is over the canonical beacon message.
 type EpochBeacon struct {
-	EpochID    uint64
-	Randomness [32]byte
-	Signature  []byte
-	SignerID   string
+	EpochID      uint64
+	Randomness   [32]byte
+	Signature    []byte
+	SignerID     string
+	IssuedAtUnix int64
 }
 
 // BeaconProvider supplies and verifies epoch beacons. Implementations must be
@@ -260,18 +261,27 @@ func (p *StaticBeaconProvider) GetBeacon(ctx context.Context, epochID uint64) (E
 }
 
 // VerifyBeacon enforces a nonzero epoch, nonzero randomness, a trusted signer,
-// and a valid Ed25519 signature over the canonical beacon message.
+// and a valid Ed25519 signature over the canonical beacon message. Beacons
+// with IssuedAtUnix set use the timestamp-bound message format; older beacons
+// with zero IssuedAtUnix use the original message format.
 func (p *StaticBeaconProvider) VerifyBeacon(beacon EpochBeacon) error {
 	if p == nil {
 		return errors.New("committee election: nil StaticBeaconProvider")
 	}
+	return verifySignedBeacon(beacon, p.trusted)
+}
+
+// verifySignedBeacon checks the fields and Ed25519 signature shared by the
+// static and HTTP beacon providers. Freshness is provider-specific: GetBeacon
+// must apply its max-age/future-skew policy before returning a beacon.
+func verifySignedBeacon(beacon EpochBeacon, trusted map[string]ed25519.PublicKey) error {
 	if beacon.EpochID == 0 {
 		return errors.New("committee election: beacon epoch must be nonzero")
 	}
 	if beacon.SignerID == "" {
 		return errors.New("committee election: beacon signer ID is empty")
 	}
-	pub, ok := p.trusted[beacon.SignerID]
+	pub, ok := trusted[beacon.SignerID]
 	if !ok {
 		return fmt.Errorf("committee election: untrusted beacon signer %q", beacon.SignerID)
 	}
@@ -281,10 +291,21 @@ func (p *StaticBeaconProvider) VerifyBeacon(beacon EpochBeacon) error {
 	if isZero32(beacon.Randomness) {
 		return errors.New("committee election: beacon randomness is zero")
 	}
-	if !ed25519.Verify(pub, beaconMessage(beacon), beacon.Signature) {
+	msg := beaconMessage(beacon)
+	if beacon.IssuedAtUnix != 0 {
+		msg = beaconMessageWithTime(beacon)
+	}
+	if !ed25519.Verify(pub, msg, beacon.Signature) {
 		return errors.New("committee election: beacon signature verification failed")
 	}
 	return nil
+}
+
+func beaconMessageWithTime(beacon EpochBeacon) []byte {
+	msg := beaconMessage(beacon)
+	var issuedAt [8]byte
+	binary.BigEndian.PutUint64(issuedAt[:], uint64(beacon.IssuedAtUnix))
+	return append(msg, issuedAt[:]...)
 }
 
 func beaconHashBytes(beacon EpochBeacon) [32]byte {
@@ -296,6 +317,11 @@ func beaconHashBytes(beacon EpochBeacon) [32]byte {
 	h.Write(beacon.Randomness[:])
 	h.Write([]byte{0})
 	h.Write([]byte(beacon.SignerID))
+	if beacon.IssuedAtUnix != 0 {
+		var issuedAt [8]byte
+		binary.BigEndian.PutUint64(issuedAt[:], uint64(beacon.IssuedAtUnix))
+		h.Write(issuedAt[:])
+	}
 	copy(hash[:], h.Sum(nil))
 	return hash
 }

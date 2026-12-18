@@ -33,12 +33,14 @@ func NewCoordinator(config TierConfig, serverAddr string, parentAddr string) (*C
 	if err != nil {
 		return nil, fmt.Errorf("failed to create RPC handler: %w", err)
 	}
+	return newCoordinatorWithHandler(config, handler, parentAddr)
+}
 
+func newCoordinatorWithHandler(config TierConfig, handler *RPCHandler, parentAddr string) (*Coordinator, error) {
 	var client *RPCClient
 	if parentAddr != "" {
 		client = NewRPCClient(config, parentAddr)
 	}
-
 	return &Coordinator{
 		config:    config,
 		rpcServer: handler,
