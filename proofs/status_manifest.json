@@ -248,5 +248,10 @@
     "row": 50,
     "status": "fully_formalized",
     "basis": "LeanFormalization/GaussianMechanism.lean: matrix Status cell begins 'fully_formalized (mechanism layer: the RDP guarantee, calibration, the attained bound and the sensitivity control); the Go pipeline is NOT refined'"
+  },
+  {
+    "row": 51,
+    "status": "blocked",
+    "basis": "docs/COMMITTEE_SELECTION_AUDIT.md and this matrix row: matrix Status cell begins 'blocked; runtime election not implemented' (no Lean module, test evidence, or election vectors)"
   }
 ]

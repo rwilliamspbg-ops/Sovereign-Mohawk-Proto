@@ -108,6 +108,12 @@
     "description": "A refinement was rebuilt after a vacuous stub, but part of the correspondence (for example byte-level decoding) remains unrefined."
   },
   {
+    "id": "blocked",
+    "tier": 1,
+    "requires_axiom_probe": false,
+    "description": "A recorded blocker: no implementation or machine-checked proof exists for the row, and no test or vector evidence is claimed."
+  },
+  {
     "id": "phase_model",
     "tier": 2,
     "requires_axiom_probe": false,
