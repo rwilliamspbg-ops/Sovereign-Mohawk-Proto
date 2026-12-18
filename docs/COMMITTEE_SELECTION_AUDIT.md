@@ -188,3 +188,66 @@ tripwire (20 candidates, target 5, 2000 epochs, fixed seed, real
 bounds, and labels it an empirical regression tripwire, not a proof or
 deployment evidence. This appendix is additive: it does not alter the Status
 line above, any matrix row, or any Status cell.
+
+## Lean formal refinement of the pure committee-election control flow (2026-12-18)
+
+A separate Lean module, `proofs/LeanFormalization/CommitteeElectionRefinement.lean`
+(imported by `proofs/LeanFormalization.lean`, so `cd proofs && lake build
+LeanFormalization` compiles it), models the **pure** committee-election control
+flow. It is an abstraction, not a refinement of the Go runtime.
+
+* **What is modelled.** (a) Deterministic lowest-score selection: candidates
+  are ordered by `(score, nodeId)` (`CandidateKey.le`); `selectedIDs` takes
+  the first `target` score-ordered keys, maps to node IDs and re-sorts those
+  IDs lexicographically. `selectedIDs_length_eq_target` proves the cardinality
+  is exactly `target` when `target ≤ valid.length` (in general it is
+  `min target valid.length`); `selectedIDs_sortedPairwise` proves the selected
+  ID list is nondecreasing; `selection_perm_eq` proves the result is
+  independent of candidate input order; `selection_lowest` proves every chosen
+  key is strictly below every key outside the chosen prefix when the valid
+  keys are duplicate-free. (b) Verification control flow: `verifyBeacon`
+  rejects a zero beacon epoch, wrong epoch, zero randomness, empty signer ID,
+  missing signature, and invalid signature (`verifyBeacon_wrongEpoch`,
+  `verifyBeacon_zeroRandomness`, `verifyBeacon_emptySigner`,
+  `verifyBeacon_missingSignature`, `verifyBeacon_invalidSignature`);
+  `checkCandidatesAux` / `verifyCandidates` reject empty node IDs, wrong
+  candidate epochs, duplicate IDs, missing proofs and invalid proofs
+  (`checkCandidatesAux_*`, `verifyCandidates_*`); `selectCommittee` rejects
+  under-quorum with `underQuorum` and otherwise returns the selection
+  (`selectCommittee_underQuorum`, `selectCommittee_ok`); `runElection`
+  composes the three stages (`runElection_wrongBeaconEpoch`,
+  `runElection_underQuorum`, `runElection_ok`). (c) Root dependence:
+  `committeeRootHash` is a function of `(epoch, beaconHash, selected)`;
+  `rootFields_inj` / `committeeRootHash_injOnInputs` prove the domain-tagged
+  encoding is injective, and `root_ne_of_epoch_ne`,
+  `root_ne_of_beacon_ne`, `root_ne_of_selected_ne` prove that changing any
+  one input changes the root.
+* **Abstractions used.** Scores, beacon randomness, signatures, hashes and
+  signer IDs are `Nat` / `String` / `Option String` / `Bool` / `List UInt8`
+  placeholders. `Candidate.proof` and `Beacon.signature` model presence only;
+  `proofValid` / `signatureValid` are abstract verifier results. No VRF,
+  Ed25519, SHA-256, or compression function is implemented or assumed.
+* **Explicitly NOT proved / NOT claimed.** No VRF or beacon cryptography, no
+  unforgeability/unpredictability/bias resistance, no Go↔Lean equality, and no
+  claim that the Go runtime in `internal/hbft/committee_election.go` is
+  refined by this module. That Go file remains an acknowledged open refinement
+  gap in `scripts/ci/check_refinement_coverage.py`
+  (`ACKNOWLEDGED_OPEN_GAPS`) and matrix row 51 remains
+  `empirically_verified_integration`; this PR deliberately does **not** map it
+  to the Lean module, because doing so would assert a Go↔Lean correspondence
+  that does not exist. No `Status` cell, manifest entry, or claim-transition
+  entry was changed; row 51 is not promoted.
+* **Root representation.** The root is its domain-tagged canonical preimage
+  (`RootField`), not a SHA-256 digest. The theorems prove dependence at the
+  preimage level; SHA-256 compression and collision resistance are out of
+  scope.
+* **Verification.** `cd proofs && lake build LeanFormalization` succeeds;
+  `#print axioms` on the key declarations returns only
+  `[propext, Classical.choice, Quot.sound]`; the file contains no `sorry`,
+  `admit`, `axiom`, or `native_decide`. The CI gates
+  `check_no_unsafe_placeholders.py`, `check_refinement_coverage.py
+  --fail-on-unmapped`, `check_claim_counts.py`, `check_status_trust.py`,
+  `check_markdown_links.py` and the claim-transition checker are run in the
+  PR; none is modified to accommodate this change (the coverage script needs
+  no mapping because the new file is not an internal Go implementation file
+  and the Go election file is deliberately left as an open gap).
