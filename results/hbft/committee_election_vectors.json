@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "suite": "RFC9381-ECVRF-EDWARDS25519-SHA512-ELL2",
+  "domain_tag": "test/committee-election/v1",
+  "beacons": [
+    {
+      "epoch_id": 7,
+      "randomness_hex": "7ad928b60f0b3502241068c386d20d96039bb8466d650d45149a1158d51067cc",
+      "signer_id": "test-beacon-signing-key",
+      "signer_public_key_b64": "7WpHo52oabVEYVXkCy2T8ePwFnviZzK656PvnY46P9M=",
+      "signature_b64": "zjHAjaYNx6DY9SOcxBzMMMfqT1EOTyLMNh0dIppxc3XqciQswTnjVqNOxhJJfZplZVFLa1994ehuME65+iw0DA=="
+    }
+  ],
+  "candidates": [
+    {
+      "node_id": "node-alpha",
+      "epoch_id": 7,
+      "vrf_public_key_b64": "yVce60qp3hFZhYvGo9SmJsT0hF6O69X1VLLsD1DGiGA=",
+      "proof_b64": "1gu8BRirfW379YdI2aLdmYrwHGGH7E8RAGSvPiTHIUwxakh4uCmNjFXXwuOYqB+KnH61G2A7aNZAB7FUDb38EwuCXguH3O6SdDrwM3b5QQQ="
+    },
+    {
+      "node_id": "node-bravo",
+      "epoch_id": 7,
+      "vrf_public_key_b64": "yVce60qp3hFZhYvGo9SmJsT0hF6O69X1VLLsD1DGiGA=",
+      "proof_b64": "1gu8BRirfW379YdI2aLdmYrwHGGH7E8RAGSvPiTHIUwxakh4uCmNjFXXwuOYqB+KnH61G2A7aNZAB7FUDb38EwuCXguH3O6SdDrwM3b5QQQ="
+    },
+    {
+      "node_id": "node-charlie",
+      "epoch_id": 7,
+      "vrf_public_key_b64": "yVce60qp3hFZhYvGo9SmJsT0hF6O69X1VLLsD1DGiGA=",
+      "proof_b64": "1gu8BRirfW379YdI2aLdmYrwHGGH7E8RAGSvPiTHIUwxakh4uCmNjFXXwuOYqB+KnH61G2A7aNZAB7FUDb38EwuCXguH3O6SdDrwM3b5QQQ="
+    },
+    {
+      "node_id": "node-delta",
+      "epoch_id": 7,
+      "vrf_public_key_b64": "yVce60qp3hFZhYvGo9SmJsT0hF6O69X1VLLsD1DGiGA=",
+      "proof_b64": "1gu8BRirfW379YdI2aLdmYrwHGGH7E8RAGSvPiTHIUwxakh4uCmNjFXXwuOYqB+KnH61G2A7aNZAB7FUDb38EwuCXguH3O6SdDrwM3b5QQQ="
+    },
+    {
+      "node_id": "node-echo",
+      "epoch_id": 7,
+      "vrf_public_key_b64": "yVce60qp3hFZhYvGo9SmJsT0hF6O69X1VLLsD1DGiGA=",
+      "proof_b64": "1gu8BRirfW379YdI2aLdmYrwHGGH7E8RAGSvPiTHIUwxakh4uCmNjFXXwuOYqB+KnH61G2A7aNZAB7FUDb38EwuCXguH3O6SdDrwM3b5QQQ="
+    },
+    {
+      "node_id": "node-foxtrot",
+      "epoch_id": 7,
+      "vrf_public_key_b64": "yVce60qp3hFZhYvGo9SmJsT0hF6O69X1VLLsD1DGiGA=",
+      "proof_b64": "1gu8BRirfW379YdI2aLdmYrwHGGH7E8RAGSvPiTHIUwxakh4uCmNjFXXwuOYqB+KnH61G2A7aNZAB7FUDb38EwuCXguH3O6SdDrwM3b5QQQ="
+    },
+    {
+      "node_id": "node-golf",
+      "epoch_id": 7,
+      "vrf_public_key_b64": "yVce60qp3hFZhYvGo9SmJsT0hF6O69X1VLLsD1DGiGA=",
+      "proof_b64": "1gu8BRirfW379YdI2aLdmYrwHGGH7E8RAGSvPiTHIUwxakh4uCmNjFXXwuOYqB+KnH61G2A7aNZAB7FUDb38EwuCXguH3O6SdDrwM3b5QQQ="
+    }
+  ],
+  "expected": {
+    "epoch_id": 7,
+    "target_size": 5,
+    "selected_node_ids": [
+      "node-alpha",
+      "node-bravo",
+      "node-charlie",
+      "node-echo",
+      "node-golf"
+    ],
+    "committee_root_hash": "a5f75f9da628c9a68628d67fa5d393ed005189612fa222502ee7f7291d77fc7e",
+    "verified_count": 7,
+    "beacon_hash": "35320ed34a026366261188b498234d9b27c678dc17ffe488210b002e8c171377"
+  }
+}

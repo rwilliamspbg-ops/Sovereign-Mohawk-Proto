@@ -796,3 +796,11 @@ The Status cell previously carried prose; it now prefixes the canonical taxonomy
 The Status cell previously carried prose; it now prefixes the canonical taxonomy id `group_law_partially_formalized`. The claim, its evidence and its notes are unchanged; this entry records the classification change required by the status/trust gate.
 
 - **PR:** #592
+
+### 2026-12-18 -- Row 51 (committee election runtime replacement): implemented RFC 9381 VRF election
+
+`blocked; runtime election not implemented` -> `empirically_verified_integration`
+
+The runtime election is implemented in internal/hbft/committee_election.go with signed epoch beacons and RFC 9381 ECVRF sortition, covered by internal/hbft/committee_election_test.go and canonical vectors in results/hbft/committee_election_vectors.json, and wired through internal/federation. This is an empirical integration, not a Lean theorem or machine-checked cross-language proof; beacon unpredictability and sybil resistance without TPM/stake binding remain assumptions, and the simulator PCG shuffle remains test-only.
+
+- **PR:** #609

@@ -97,11 +97,11 @@ Rows with an assumed or conditional guarantee:
 - Row 48 — **Committee-selection bias model for the Chernoff repair**: arithmetic bias-monotonicity of the… — i.i.d. model; scope limit (not claimed/formalized/refined/recovered)
 - Row 49 — Production private-seed `WeightUpdateCircuitSeeded`: `NoiseSeed = MiMC(SEED_TAG, RoundNonce, Cl… — Groth16 AGM knowledge soundness; scope limit (not claimed/formalized/refined/recovered)
 - Row 50 — The additive-noise Gaussian mechanism for a real-valued query with a stated L2 sensitivity: rel… — scope limit (not claimed/formalized/refined/recovered)
-- Row 51 — **Committee election runtime replacement for the i.i.d. gap — blocked**: no production election… — i.i.d. model
+- Row 51 — **Committee election runtime replacement for the i.i.d. gap — implemented and empirically teste… — unbiasedness; i.i.d. model; scope limit (not claimed/formalized/refined/recovered)
 
 ## What is only tested
 
-8 rows justify their cross-language claim by empirical testing or a by-definition / by-inspection correspondence, not by a machine-checked equality against the Go runtime:
+9 rows justify their cross-language claim by empirical testing or a by-definition / by-inspection correspondence, not by a machine-checked equality against the Go runtime:
 
 - Row 7 — Flower-compatible client training preserves Mohawk compression, proof-envelope generation, and… — `empirically_verified_integration`
 - Row 12 — Lean Krum spec matches Go's `MultiKrumSelect`/`MultiKrumAggregate`, including its `n > 2f+2` sa… — `empirically_verified_general_m; precondition_envelope_closed`
@@ -111,6 +111,7 @@ Rows with an assumed or conditional guarantee:
 - Row 19 — Multi-Krum **selection** safety under a stated clustering/separation model: every honest candid… — `fully_formalized under the stated model; not unconditional`
 - Row 20 — Go-side cross-check of the sibling `CausalMohawkBridge` project's Chernoff tail bound and Loren… — `empirically_pinned_external; adds no claim to this repo`
 - Row 42 — **Multi-Krum under adversarial clustering**: when the Byzantine candidates split into `Far` (se… — `fully_formalized for the split-Byzantine model; the honest-cluster/se…`
+- Row 51 — **Committee election runtime replacement for the i.i.d. gap — implemented and empirically teste… — `empirically_verified_integration`
 
 ## Reviewer evidence index
 
