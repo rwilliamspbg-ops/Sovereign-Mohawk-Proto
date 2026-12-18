@@ -247,7 +247,8 @@ persistent-bias route is needed. What remains is not the limsup: the clean per-s
 honesty/separation, concrete stochastic process, SGD L² limit, noise-bundle
 derivation, and rational-envelope expectation bridge remain open. The scoped
 Go float model and the general real-valued L² martingale convergence are
-closed. Use this
+closed; Phase 2.6 adds scoped partial modules for the runtime/honesty/process/
+envelope/L² items, with the full versions still open. Use this
 framing in the paper; do not claim the theorem derives the descent inequality
 or instantiates the full real selection rule.
 
@@ -401,3 +402,26 @@ rounding/subnormals/signed zero, the actual Go ranking/`sort.Slice`
 implementation, a Byzantine honesty/separation guarantee, or a stochastic
 process. `B` is an explicit threshold, not a particular binary64 literal; the
 real-valued core remains `MultiKrumSelectionRule` over `ℝ`.
+
+## 8.7 Phase 2.6 — scoped partials for the open runtime/process/expectation/L² items (2026-12-18)
+
+Six additive modules were integrated into the aggregator. Standalone builds
+pass (8313–8327 jobs); the root `lake build LeanFormalization` passes at
+**8402 jobs**. `#print axioms` on 16 key declarations across the six modules
+reports only `[propext, Classical.choice, Quot.sound]`; no `sorry`/`admit`/
+custom axiom. No Status or matrix row changed.
+
+| Open item | Module / size | What is proved | What remains open |
+| --- | --- | --- | --- |
+| Full IEEE/Go runtime | `GoRuntimeBoundary.lean` (1220 lines; 31 top-level declarations) | A scoped runtime contract (`GoRuntimeSpec`, `runtimeCmp` with comparator laws, `runtimeCmp_refines_score`, `runtimeAgrees_core_card`, `runtime_rejects_when_fewer`, overflow saturation/threshold facts) and a refinement/agreement statement against the finite real selection core under explicit comparator totality/asymmetry/transitivity on non-NaN, threshold `B`, and `m ≤ n`. | Full IEEE-754/Go runtime, bit patterns/rounding/subnormals/signed zero/`MaxFloat64`, actual Go `sort.Slice`/ranking, non-finite ranking, Byzantine honesty, stochastic content. The refinement is to the `(score,index)` lex order/cardinality, not a full end-to-end Go-vs-core sort equality. |
+| Honesty/separation guarantee | `SelectionHonestySeparation.lean` (612 lines; 35 declarations) | Explicit `honestIdentity`/`Honest`/`HonestIdentity`/`SeparatedByz` predicates; conditional row 19/42 theorems (`selection_safe_of_honest_and_separated`, `minimizer_honest_or_near_of_honest_and_separated`, `minimizer_card_le_near`, `minimizer_honest_of_no_infiltrators`, `neighborScoreReal_minimizer_honest_or_near`), honest/separated aggregate bounds, `aggregate_bias_gap`, and a machine-checked separation-only obstruction (`separationOnly_does_not_imply_honesty`, with Byzantine-is-minimizer and bias-bound-fails witnesses). | Actual Go/Byzantine honesty or runtime guarantee; Float↔Real bridge; the honest-cluster/separation model remains an explicit assumption. The obstruction shows the honest-cluster hypothesis is independently load-bearing; the existing separation-necessary theorem shows separation is load-bearing once the cluster holds. Neither proves the model in deployment. |
+| Concrete stochastic process for selection | `SelectionStochasticProcess.lean` (354 lines; 24 declarations) | A scoped probability-space/filtration/selection-process model (`SelectionProcess`, `selectedBool`/`selectedValue`), strong measurability/adaptedness/integrability, `condExp_selectedValue_self`, an increment/noise process with martingale-difference telescoping, `selectionNoise_martingale`, and two a.e. convergence corollaries via `L2MartingaleConvergence` under explicit L² bounds. | Actual Multi-Krum stochastic process/deployed runtime/concrete selection statistic; only a.e. convergence, no L²/L¹ norm convergence, no limit identification, no L²-boundedness of the limit; the L² bound is a hypothesis, and square-summability is not proved. |
+| Noise-bundle derivation from first principles | `NoiseBundleDerivation.lean` (418 lines; 18 declarations) | An explicit additive independent/bounded noise model (`AdditiveNoiseModel`) and derived bundle: `integrable_of_bound`, `condExp_zero_of_indep`, `condExp_sq_le_bound_sq`, `condExp_collapse`, `condExp_mul_eq_zero`, plus additive-gradient conditional unbiasedness/pull-out/second-moment and a `ConditionalExpectationBundle` constructor. | Actual Multi-Krum `β`/selection bias; objective-integrability and cross-term integrability for the gradient pull-out/second moment are explicit hypotheses; collapse/pull-out are for `𝓕`, not a time-inhomogeneous filtration; the parent's `a² + N` split is not reproduced. |
+| Rational-envelope expectation bridge | `RationalEnvelopeExpectation.lean` (420 lines; 21 declarations) | Rational envelope arithmetic (`rational_envelope_nonneg`, concrete `2001/200000`), the canonical real cast (`rational_envelope_real_cast_eq`), `integral_const_rational`, `integral_envelope_bound`/`_of_bounds`, average and variance corollaries, and the concrete `1/50` bound routes. | Rational `g2`/`σ2` → real `deriv`/noise instantiation; actual process expectation (the equality theorem is conditional on an explicit version hypothesis); `PerRoundIntegral` is assumed, not derived; no sharpness/attainability claim. |
+| SGD limit-in-L² | `SGDLimitL2.lean` (363 lines; 15 declarations) | `sgdNoise` martingale/submartingale, `L¹` from `L²`, and `sgdNoise_tendsto_l2_of_uniformIntegrable`: with an explicit `UniformIntegrability` hypothesis plus the L² bound, partial sums converge in L² to the limit process; `sgdNoise_ae_tendsto_of_l2Bdd` gives the a.e. contrast; `sgdNoise_l2Cauchy_of_summable_l2_norms` gives L² Cauchy from summable increment L² norms. | General SGD L² limit-in-L² from the L² bound alone; Doob L² is not in Mathlib v4.30.0-rc2, so `hUI` is an explicit extra hypothesis, not derived; no `E`-valued/general `Lp`/p ≠ 2, no concrete Multi-Krum/deployment, learning-rate/bias, or Robbins–Monro formalization. |
+
+The full items remain open: full IEEE/Go runtime semantics, actual
+Byzantine/runtime honesty, the actual Multi-Krum stochastic process, a full
+noise-bundle derivation from first principles, a rational-to-real instantiation,
+and an SGD L² limit from the L² bound alone. These modules are partial or
+conditional specializations; they do not promote any matrix Status cell.
