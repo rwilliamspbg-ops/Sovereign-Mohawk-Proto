@@ -1,0 +1,92 @@
+=== uname ===
+Linux Desk-Mini 7.0.0-48-generic #48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 13:12:37 UTC 2026 x86_64 GNU/Linux
+=== lscpu ===
+Architecture:                            x86_64
+CPU op-mode(s):                          32-bit, 64-bit
+Address sizes:                           39 bits physical, 48 bits virtual
+Byte Order:                              Little Endian
+CPU(s):                                  4
+On-line CPU(s) list:                     0-3
+Vendor ID:                               GenuineIntel
+Model name:                              Intel(R) N97
+CPU family:                              6
+Model:                                   190
+Thread(s) per core:                      1
+Core(s) per socket:                      4
+Socket(s):                               1
+Stepping:                                0
+CPU(s) scaling MHz:                      90%
+CPU max MHz:                             3600.0000
+CPU min MHz:                             800.0000
+BogoMIPS:                                3993.60
+Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb cat_l2 cdp_l2 ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdt_a rdseed adx smap clflushopt clwb intel_pt sha_ni xsaveopt xsavec xgetbv1 xsaves split_lock_detect user_shstk avx_vnni dtherm ida arat pln pts hwp hwp_notify hwp_act_window hwp_epp hwp_pkg_req vnmi umip pku ospke waitpkg gfni vaes vpclmulqdq rdpid movdiri movdir64b fsrm md_clear serialize arch_lbr ibt flush_l1d arch_capabilities
+Virtualization:                          VT-x
+L1d cache:                               128 KiB (4 instances)
+L1i cache:                               256 KiB (4 instances)
+L2 cache:                                2 MiB (1 instance)
+L3 cache:                                6 MiB (1 instance)
+NUMA node(s):                            1
+NUMA node0 CPU(s):                       0-3
+Vulnerability Gather data sampling:      Not affected
+Vulnerability Ghostwrite:                Not affected
+Vulnerability Indirect target selection: Not affected
+Vulnerability Itlb multihit:             Not affected
+Vulnerability L1tf:                      Not affected
+Vulnerability Mds:                       Not affected
+Vulnerability Meltdown:                  Not affected
+Vulnerability Mmio stale data:           Not affected
+Vulnerability Old microcode:             Not affected
+Vulnerability Reg file data sampling:    Mitigation; Clear Register File
+Vulnerability Retbleed:                  Not affected
+Vulnerability Spec rstack overflow:      Not affected
+Vulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl
+Vulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization
+Vulnerability Spectre v2:                Mitigation; Enhanced / Automatic IBRS; IBPB conditional; PBRSB-eIBRS Not affected; BHI BHI_DIS_S
+Vulnerability Srbds:                     Not affected
+Vulnerability Tsa:                       Not affected
+Vulnerability Tsx async abort:           Not affected
+Vulnerability Vmscape:                   Mitigation; IBPB before exit to userspace
+=== free ===
+               total        used        free      shared  buff/cache   available
+Mem:     15957295104  2807111680  1521639424    67923968 12046999552 13150183424
+Swap:     4294963200       45056  4294918144
+=== load ===
+0.04 0.03 0.00 1/895 231422
+=== governor ===
+powersave
+=== freq ===
+2898358
+=== network ===
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp1s0           UP             169.254.57.223/16 2601:602:8680:3fc0:5f4e:e475:c6fd:6cad/64 2601:602:8680:3fc0:d3d3:98c4:904d:5e72/64 2601:602:8680:3fc0:8647:9ff:fe34:bf07/64 fe80::8647:9ff:fe34:bf07/64
+wlp0s20f3        UP             10.0.0.29/24 2601:602:8680:3fc0:afbc:3992:c4f:5e83/64 2601:602:8680:3fc0::25f6/128 2601:602:8680:3fc0:dabf:3de5:2309:28dc/64 2601:602:8680:3fc0:a230:3d78:bdee:879d/64 fe80::680c:a782:6f15:9bb0/64
+tailscale0       UNKNOWN        100.85.125.63/32 fd7a:115c:a1e0::8501:7deb/128 fe80::bdba:cfb9:18c6:66c5/64
+default via 10.0.0.1 dev wlp0s20f3 proto dhcp src 10.0.0.29 metric 600
+10.0.0.0/24 dev wlp0s20f3 proto kernel scope link src 10.0.0.29 metric 600
+169.254.0.0/16 dev enp1s0 proto kernel scope link src 169.254.57.223 metric 100
+224.0.0.0/4 dev enp1s0 proto static scope link metric 100
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+2: enp1s0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc mq state UP mode DEFAULT group default qlen 1000
+    link/ether 84:47:09:34:bf:07 brd ff:ff:ff:ff:ff:ff
+3: wlp0s20f3: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DORMANT group default qlen 1000
+    link/ether 74:13:ea:91:cf:58 brd ff:ff:ff:ff:ff:ff
+    altname wlx7413ea91cf58
+4: tailscale0: <POINTOPOINT,MULTICAST,NOARP,UP,LOWER_UP> mtu 1280 qdisc mq state UNKNOWN mode DEFAULT group default qlen 500
+    link/none
+=== powercap ===
+total 0
+lrwxrwxrwx 1 root root 0 Dec 17 10:17 intel-rapl -> ../../devices/virtual/powercap/intel-rapl
+lrwxrwxrwx 1 root root 0 Dec 17 10:17 intel-rapl-mmio -> ../../devices/virtual/powercap/intel-rapl-mmio
+lrwxrwxrwx 1 root root 0 Dec 17 10:17 intel-rapl-mmio:0 -> ../../devices/virtual/powercap/intel-rapl-mmio/intel-rapl-mmio:0
+lrwxrwxrwx 1 root root 0 Dec 17 10:17 intel-rapl:0 -> ../../devices/virtual/powercap/intel-rapl/intel-rapl:0
+lrwxrwxrwx 1 root root 0 Dec 17 10:17 intel-rapl:0:0 -> ../../devices/virtual/powercap/intel-rapl/intel-rapl:0/intel-rapl:0:0
+lrwxrwxrwx 1 root root 0 Dec 17 10:17 intel-rapl:0:1 -> ../../devices/virtual/powercap/intel-rapl/intel-rapl:0/intel-rapl:0:1
+lrwxrwxrwx 1 root root 0 Dec 17 10:17 intel-rapl:1 -> ../../devices/virtual/powercap/intel-rapl/intel-rapl:1
+package-0
+=== rapl read ===
+cat: /sys/class/powercap/intel-rapl:0/energy_uj: Permission denied
+=== go ===
+go version go1.26.8 linux/amd64
+=== binary sha256 ===
+3467ab1096eff7ce6a9c61e0ac6ec07e990c56a5c334c73a39628b17044fb0cf  /tmp/bftbench-linux

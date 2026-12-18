@@ -1,0 +1,25 @@
+{
+  "topology": {
+    "Tiers": 3,
+    "CommitteesPerTier": 6,
+    "NodesPerCommittee": 27
+  },
+  "nodes": 486,
+  "dimension": 4,
+  "rounds": 20,
+  "bytes_per_round": 62336,
+  "bytes_total": 1246720,
+  "elapsed_ns": 13344716,
+  "ns_per_round": 667235.8,
+  "chernoff_bound": 0.028806139580932533,
+  "energy_source": "unavailable",
+  "go_version": "go1.27.5",
+  "goos": "linux",
+  "goarch": "amd64",
+  "gomaxprocs": 4,
+  "hostname": "Desk-Mini",
+  "heap_alloc_bytes": 2219016,
+  "heap_sys_bytes": 12255232,
+  "total_alloc_bytes": 4626976,
+  "num_gc": 1
+}

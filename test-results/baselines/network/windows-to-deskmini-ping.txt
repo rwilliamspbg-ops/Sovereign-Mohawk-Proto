@@ -1,0 +1,27 @@
+
+Pinging 10.0.0.29 with 32 bytes of data:
+Reply from 10.0.0.29: bytes=32 time=25ms TTL=64
+Reply from 10.0.0.29: bytes=32 time=13ms TTL=64
+Reply from 10.0.0.29: bytes=32 time=11ms TTL=64
+Reply from 10.0.0.29: bytes=32 time=16ms TTL=64
+Reply from 10.0.0.29: bytes=32 time=11ms TTL=64
+Reply from 10.0.0.29: bytes=32 time=12ms TTL=64
+Reply from 10.0.0.29: bytes=32 time=12ms TTL=64
+Reply from 10.0.0.29: bytes=32 time=17ms TTL=64
+Reply from 10.0.0.29: bytes=32 time=30ms TTL=64
+Reply from 10.0.0.29: bytes=32 time=11ms TTL=64
+Reply from 10.0.0.29: bytes=32 time=12ms TTL=64
+Reply from 10.0.0.29: bytes=32 time=12ms TTL=64
+Reply from 10.0.0.29: bytes=32 time=11ms TTL=64
+Reply from 10.0.0.29: bytes=32 time=13ms TTL=64
+Reply from 10.0.0.29: bytes=32 time=14ms TTL=64
+Reply from 10.0.0.29: bytes=32 time=12ms TTL=64
+Reply from 10.0.0.29: bytes=32 time=14ms TTL=64
+Reply from 10.0.0.29: bytes=32 time=11ms TTL=64
+Reply from 10.0.0.29: bytes=32 time=11ms TTL=64
+Reply from 10.0.0.29: bytes=32 time=12ms TTL=64
+
+Ping statistics for 10.0.0.29:
+    Packets: Sent = 20, Received = 20, Lost = 0 (0% loss),
+Approximate round trip times in milli-seconds:
+    Minimum = 11ms, Maximum = 30ms, Average = 14ms

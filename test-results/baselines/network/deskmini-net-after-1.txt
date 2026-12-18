@@ -1,0 +1,8 @@
+{"role":"server","bind":"0.0.0.0","port":9000,"peer":"10.0.0.87","bytes":134217728,"seconds":5.303669728993555,"mib_per_second":24.134232812473748}
+
+Inter-|   Receive                                                |  Transmit
+ face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+    lo: 12499174   35440    0    0    0     0          0         0 12499174   35440    0    0    0     0       0          0
+enp1s0: 13071554  127110    0    0    0     0          0     64443   620396    7118    0    0    0     0       0          0
+wlp0s20f3: 313621639  517364    0    0    0     0          0         0 448171772  276797    0    0    0     0       0          0
+tailscale0:      86       1    0    0    0     0          0         0  2143195   35716    0    0    0     0       0          0

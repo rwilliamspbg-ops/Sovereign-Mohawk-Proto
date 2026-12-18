@@ -1,0 +1,47 @@
+{
+    "hostname":  "SOVEREIGN1",
+    "os":  "Microsoft Windows 11 Home",
+    "os_version":  "10.0.26300",
+    "os_build":  "26300",
+    "manufacturer":  "ASUSTeK COMPUTER INC.",
+    "model":  "ASUS Zenbook 14 UM3406KA_UM3406KA",
+    "cpu":  "AMD Ryzen AI 7 350 w/ Radeon 860M              ",
+    "cores":  8,
+    "logical_processors":  16,
+    "max_clock_mhz":  2000,
+    "current_clock_mhz":  2000,
+    "total_ram_gb":  23.62,
+    "free_ram_gb":  4.81,
+    "network_adapter":  "Wi-Fi",
+    "network_mac":  "84-9E-56-D7-07-15",
+    "network_link_speed":  "866.7 Mbps",
+    "network_ip":  "10.0.0.87",
+    "network_prefix":  24,
+    "mtu":  {
+                "IgnoreCase":  true,
+                "LineNumber":  6,
+                "Line":  "      1500                1    2106251778     771305203  Wi-Fi",
+                "Filename":  "InputStream",
+                "Path":  "InputStream",
+                "Pattern":  "Wi-Fi",
+                "Context":  null,
+                "Matches":  [
+                                {
+                                    "Groups":  [
+                                                   "Wi-Fi"
+                                               ],
+                                    "Success":  true,
+                                    "Name":  "0",
+                                    "Captures":  [
+                                                     "Wi-Fi"
+                                                 ],
+                                    "Index":  57,
+                                    "Length":  5,
+                                    "Value":  "Wi-Fi"
+                                }
+                            ]
+            },
+    "go_version":  "go version go1.27.5 windows/amd64",
+    "gomaxprocs":  null,
+    "collected_utc":  "2026-12-18T20:36:03.9522260Z"
+}

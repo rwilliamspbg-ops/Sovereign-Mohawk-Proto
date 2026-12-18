@@ -1,0 +1,25 @@
+{
+  "topology": {
+    "Tiers": 3,
+    "CommitteesPerTier": 6,
+    "NodesPerCommittee": 27
+  },
+  "nodes": 486,
+  "dimension": 4,
+  "rounds": 20,
+  "bytes_per_round": 62336,
+  "bytes_total": 1246720,
+  "elapsed_ns": 12776300,
+  "ns_per_round": 638815,
+  "chernoff_bound": 0.028806139580932533,
+  "energy_source": "unavailable",
+  "go_version": "go1.27.5",
+  "goos": "windows",
+  "goarch": "amd64",
+  "gomaxprocs": 16,
+  "hostname": "Sovereign1",
+  "heap_alloc_bytes": 2548944,
+  "heap_sys_bytes": 12320768,
+  "total_alloc_bytes": 4813160,
+  "num_gc": 1
+}
