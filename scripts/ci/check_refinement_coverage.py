@@ -193,6 +193,7 @@ ACKNOWLEDGED_OPEN_GAPS: dict[str, str] = {
     "internal/mpc/": "Additive secret-sharing MPC used by the in-process ZK setup ceremony; no Lean model of the ceremony.",
     "internal/tee/": "TEE abstraction and its simulated provider. The simulated backend is not a hardware guarantee; no Lean model.",
     "internal/hbft/committee_election.go": "Runtime RFC 9381 VRF/signed-beacon committee election. It is implemented and covered by Go tests/vectors, but there is no Lean refinement model of the VRF sortition or beacon proof; matrix row 51 is empirically_verified_integration, not a Lean theorem. This is an acknowledged open refinement gap, not a covered refinement.",
+    "internal/hbft/http_beacon.go": "HTTP transport for timestamp-bound Ed25519-signed epoch beacons. It is implemented and covered by httptest/fail-closed Go tests, but beacon transport, timestamp freshness policy, and signature verification are not modelled in Lean; matrix row 51 remains empirically_verified_integration. This is an acknowledged open refinement gap, not a covered refinement.",
 }
 
 NON_REFINEMENT_FILES = {

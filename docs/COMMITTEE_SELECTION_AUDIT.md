@@ -113,20 +113,35 @@ into a non-test federation path in `internal/federation/committee.go`:
   arithmetic and does not use Ed25519/ML-DSA signatures as VRFs. `ElectionConfig`
   domain-separates each proof input as `epoch_id || beacon_hash || domain_tag`.
 - **Beacon:** `EpochBeacon` carries a 32-byte SHA-256 beacon output, an Ed25519
-  signature, and signer ID. `StaticBeaconProvider` is a fail-closed, operator
-  configured provider: it rejects missing beacons, zero randomness, untrusted
-  signers, bad signatures, and epoch mismatches. Production deployments should
-  supply the same `BeaconProvider` interface from their beacon transport; no live
-  drand HTTP dependency is added to tests.
+  signature, signer ID, and optional issuance time. `StaticBeaconProvider` is a
+  fail-closed, operator configured provider: it rejects missing beacons, zero
+  randomness, untrusted signers, bad signatures, and epoch mismatches.
+  `HTTPBeaconProvider` fetches `/epochs/{epoch}` over HTTPS (loopback HTTP is
+  accepted only for local tests), requires a timestamp, enforces a max age and
+  small future-skew window, and fails closed on transport, encoding, signer,
+  signature, epoch, stale, or future-beacon errors. Production deployments
+  should supply the same `BeaconProvider` interface from their beacon transport;
+  no live drand HTTP dependency is added to tests.
 - **Election:** `ElectCommittee` verifies every candidate proof, rejects duplicate
   or empty node IDs, requires at least `targetSize` valid candidates, selects the
   lowest scores with lexicographic tie-breaking, and emits sorted node IDs, beacon
   hash, committee root hash, and verified count. `CommitteeCoordinator` fetches
   and verifies the beacon; `federation.Coordinator.ElectCommittee` exposes the
   non-test runtime path.
+- **Aggregation wiring:** `NewRPCHandlerWithCommittee` and
+  `NewCoordinatorWithCommitteeElectionSource` attach the election to the RPC
+  aggregation path. The handler elects the committee for the current epoch and
+  aggregates only gradients from elected nodes; election, candidate-source, and
+  quorum failures skip the round instead of falling back to an unelected set.
+  The older `NewCoordinatorWithCommitteeElection` remains for explicit
+  `Coordinator.ElectCommittee` calls only.
 - **Tests/vectors:** `internal/hbft/committee_election_test.go` covers determinism
   across 120 epochs, 20 candidates, order independence, epoch replay, beacon/VRF
   corruption, duplicates, under-quorum, and untrusted signers;
+  `internal/hbft/http_beacon_test.go` covers valid/stale/future/wrong-epoch/
+  bad-signature/untrusted/malformed HTTP beacons through a real `httptest`
+  transport; `internal/federation/committee_aggregation_test.go` checks that the
+  RPC handler aggregates only elected nodes and skips under-quorum rounds;
   `internal/federation/committee_test.go` checks `Coordinator.ElectCommittee`
   wiring. Canonical vectors are in
   `results/hbft/committee_election_vectors.json`; `TestCanonicalVectors`

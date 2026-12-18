@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
+	hbft "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/hbft"
 )
 
 // RPCHandler manages incoming gradient streams from child tier nodes
@@ -47,6 +48,15 @@ type RPCHandler struct {
 	// aggregationCallback, when set, receives each completed aggregate so a
 	// coordinator can forward it to its parent tier.
 	aggregationCallback func(*GradientMessage)
+
+	// Optional committee election. When set, aggregation is fail-closed: the
+	// round is aggregated only from the elected committee, and an election,
+	// candidate-source, or quorum failure skips the round instead of falling
+	// back to an unelected set.
+	committeeElection   *CommitteeElection
+	committeeCandidates func(context.Context, uint64) ([]hbft.CandidateProof, error)
+	committeeTargetSize int
+	committeeEpoch      func() uint64
 }
 
 // SetAggregationCallback installs a sink for completed aggregates. It is safe
@@ -55,20 +65,63 @@ func (h *RPCHandler) SetAggregationCallback(fn func(*GradientMessage)) {
 	h.aggregationCallback = fn
 }
 
-// NewRPCHandler creates a handler for child tier gradient streams
+// NewRPCHandler creates a handler for child tier gradient streams without a
+// committee election. It preserves the previous unelected aggregation path.
 func NewRPCHandler(config TierConfig, listenAddr string) (*RPCHandler, error) {
-	// Create listener (will be bound later in Start)
+	return newRPCHandler(config, listenAddr, nil, nil, 0, nil)
+}
+
+// NewRPCHandlerWithCommittee creates a handler whose aggregation path is
+// fail-closed on a verifiable committee election. candidates must return the
+// candidate proofs for an epoch; epochFunc supplies the current epoch. A nil
+// election, candidate source, epoch source, or non-positive target size is
+// rejected. The election is fetched and verified on every flush; failures skip
+// the round rather than aggregating an unelected set.
+func NewRPCHandlerWithCommittee(
+	config TierConfig,
+	listenAddr string,
+	election *CommitteeElection,
+	candidates func(context.Context, uint64) ([]hbft.CandidateProof, error),
+	targetSize int,
+	epochFunc func() uint64,
+) (*RPCHandler, error) {
+	return newRPCHandler(config, listenAddr, election, candidates, targetSize, epochFunc)
+}
+
+func newRPCHandler(
+	config TierConfig,
+	listenAddr string,
+	election *CommitteeElection,
+	candidates func(context.Context, uint64) ([]hbft.CandidateProof, error),
+	targetSize int,
+	epochFunc func() uint64,
+) (*RPCHandler, error) {
+	if election != nil {
+		if candidates == nil {
+			return nil, fmt.Errorf("committee election requires a candidate source")
+		}
+		if epochFunc == nil {
+			return nil, fmt.Errorf("committee election requires an epoch source")
+		}
+		if targetSize <= 0 {
+			return nil, fmt.Errorf("committee election target size must be positive")
+		}
+	}
 	handler := &RPCHandler{
-		config:             config,
-		childHealth:        make(map[string]FederationHealth),
-		childBuffers:       make(map[string][]*GradientMessage),
-		aggregationChan:    make(chan *GradientMessage, 10000),
-		aggregationTimeout: 5 * time.Second,
-		maxBufferSize:      config.MaxBufferedGradients,
-		asyncMode:          config.AsyncMode,
-		stalenessWindow:    config.StalenessWindow,
-		done:               make(chan struct{}),
-		conns:              make(map[net.Conn]struct{}),
+		config:              config,
+		childHealth:         make(map[string]FederationHealth),
+		childBuffers:        make(map[string][]*GradientMessage),
+		aggregationChan:     make(chan *GradientMessage, 10000),
+		aggregationTimeout:  5 * time.Second,
+		maxBufferSize:       config.MaxBufferedGradients,
+		asyncMode:           config.AsyncMode,
+		stalenessWindow:     config.StalenessWindow,
+		done:                make(chan struct{}),
+		conns:               make(map[net.Conn]struct{}),
+		committeeElection:   election,
+		committeeCandidates: candidates,
+		committeeTargetSize: targetSize,
+		committeeEpoch:      epochFunc,
 	}
 
 	// Initialize child health tracking
@@ -410,21 +463,44 @@ func (h *RPCHandler) flushPendingAggregations(ctx context.Context) {
 			continue
 		}
 
-		// Check if we have minimum quorum
-		if len(gradients) < h.config.MinQuorumSize {
-			continue
+		var aggregated *GradientMessage
+		var method string
+		if h.committeeElection != nil {
+			filtered, err := h.committeeGradients(ctx, round, gradients)
+			if err != nil {
+				// Fail closed: keep the buffered round and retry on the next tick.
+				log.Printf("WARN: [%s rpc-handler] committee election skipped round %s: %v", h.config.TierID, round, err)
+				continue
+			}
+			if len(filtered) < h.config.MinQuorumSize {
+				continue
+			}
+			aggregated, method = h.aggregate(filtered)
+			log.Printf(
+				"[%s rpc-handler] aggregated %d/%d committee gradients (round=%s) method=%s norm=%.4f",
+				h.config.TierID,
+				len(filtered),
+				len(gradients),
+				round,
+				method,
+				aggregated.Norm,
+			)
+		} else {
+			// Check if we have minimum quorum
+			if len(gradients) < h.config.MinQuorumSize {
+				continue
+			}
+
+			aggregated, method = h.aggregate(gradients)
+			log.Printf(
+				"[%s rpc-handler] aggregated %d gradients from children (round=%s) method=%s norm=%.4f",
+				h.config.TierID,
+				len(gradients),
+				round,
+				method,
+				aggregated.Norm,
+			)
 		}
-
-		aggregated, method := h.aggregate(gradients)
-
-		log.Printf(
-			"[%s rpc-handler] aggregated %d gradients from children (round=%s) method=%s norm=%.4f",
-			h.config.TierID,
-			len(gradients),
-			round,
-			method,
-			aggregated.Norm,
-		)
 
 		atomic.AddInt64(&h.gradientsAggregated, 1)
 		if h.aggregationCallback != nil {
@@ -432,6 +508,45 @@ func (h *RPCHandler) flushPendingAggregations(ctx context.Context) {
 		}
 		delete(h.childBuffers, round)
 	}
+}
+
+// committeeGradients elects the committee for the current epoch and returns
+// only gradients from elected nodes. Any election, candidate-source, or quorum
+// failure is returned to the caller so the caller can skip the round without
+// falling back to an unelected set.
+func (h *RPCHandler) committeeGradients(ctx context.Context, round string, gradients []*GradientMessage) ([]*GradientMessage, error) {
+	if h.committeeElection == nil || h.committeeCandidates == nil || h.committeeEpoch == nil {
+		return nil, fmt.Errorf("committee election is not configured")
+	}
+	epoch := h.committeeEpoch()
+	if epoch == 0 {
+		return nil, fmt.Errorf("committee epoch source returned 0")
+	}
+	candidates, err := h.committeeCandidates(ctx, epoch)
+	if err != nil {
+		return nil, fmt.Errorf("candidate source failed for epoch %d: %w", epoch, err)
+	}
+	if candidates == nil {
+		return nil, fmt.Errorf("candidate source returned nil for epoch %d", epoch)
+	}
+	result, err := h.committeeElection.Elect(ctx, epoch, candidates, h.committeeTargetSize)
+	if err != nil {
+		return nil, fmt.Errorf("elect committee for epoch %d (round %s): %w", epoch, round, err)
+	}
+	selected := make(map[string]struct{}, len(result.SelectedNodeIDs))
+	for _, nodeID := range result.SelectedNodeIDs {
+		selected[nodeID] = struct{}{}
+	}
+	filtered := make([]*GradientMessage, 0, len(gradients))
+	for _, gradient := range gradients {
+		if _, ok := selected[gradient.SourceNodeID]; ok {
+			filtered = append(filtered, gradient)
+		}
+	}
+	if len(filtered) < h.committeeTargetSize {
+		return nil, fmt.Errorf("only %d gradients from elected committee of %d", len(filtered), h.committeeTargetSize)
+	}
+	return filtered, nil
 }
 
 // flushAsync implements asynchronous consensus: instead of requiring a full
@@ -473,7 +588,14 @@ func (h *RPCHandler) flushAsync(ctx context.Context) {
 	if len(collected) == 0 {
 		return
 	}
-	if len(collected) < h.config.MinQuorumSize {
+	if h.committeeElection != nil {
+		filtered, err := h.committeeGradients(ctx, "async", collected)
+		if err != nil {
+			log.Printf("WARN: [%s rpc-handler] committee election skipped async aggregate: %v", h.config.TierID, err)
+			return
+		}
+		collected = filtered
+	} else if len(collected) < h.config.MinQuorumSize {
 		return
 	}
 
