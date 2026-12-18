@@ -9,7 +9,7 @@
 // nothing here is measured yet.
 module github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/go/nova_ivc
 
-go 1.27.4
+go 1.26.0
 
 // TODO: replace the placeholder delegation below with the chosen folding
 // library once the Nova/IVC design converges. Until then, the package is a
