@@ -244,14 +244,15 @@ step, `BiasedConvergenceRadius` supplies the `4β²/μsc²` radius for every
 summable-bias regime is covered separately by `biased_multikrum_convergence_ae`,
 with `constant_bias_not_summable` as the negative control showing why the
 persistent-bias route is needed. What remains is not the limsup: the clean per-step inequality, the measure-theoretic expectation bridge, the 1D rational aggregate bridge, the finite selection core, and the real general-E/literal/gradient rate are now closed (corrected coefficient; full UI and bound-free; explicit bundle; finite `ℝ` model; real Hilbert-space rate), while the full IEEE/Go semantics, Byzantine
-honesty/separation, concrete stochastic process, SGD L² limit, noise-bundle
-derivation, and rational-envelope expectation bridge remain open. The scoped
+honesty/separation, concrete stochastic process, SGD L² limit, full
+first-principles/actual noise bundle, and rational-envelope expectation bridge remain open. The scoped
 Go float model and the general real-valued L² martingale convergence are
 closed; Phase 2.6 adds scoped partial modules for the runtime/honesty/process/
-envelope/L² items, and Phase 2.7 narrows the martingale SGD L² theorem to
-`h_l2`-only via derived UI and adds an empirical Go runtime pin, with the
-arbitrary-family/non-martingale L² limit and full runtime/honesty/process/
-noise-bundle/rational-instantiation items still open. Use this
+envelope/L² items, Phase 2.7 narrows the martingale SGD L² theorem to
+`h_l2`-only via derived UI and adds an empirical Go runtime pin, and Phase 2.8
+derives the same noise bundle from an L²/second-moment model instead of a
+pointwise bound. The arbitrary-family/non-martingale L² limit and full
+runtime/honesty/process/rational-instantiation items remain open. Use this
 framing in the paper; do not claim the theorem derives the descent inequality
 or instantiates the full real selection rule.
 
@@ -423,9 +424,12 @@ custom axiom. No Status or matrix row changed.
 | Rational-envelope expectation bridge | `RationalEnvelopeExpectation.lean` (420 lines; 21 declarations) | Rational envelope arithmetic (`rational_envelope_nonneg`, concrete `2001/200000`), the canonical real cast (`rational_envelope_real_cast_eq`), `integral_const_rational`, `integral_envelope_bound`/`_of_bounds`, average and variance corollaries, and the concrete `1/50` bound routes. | Rational `g2`/`σ2` → real `deriv`/noise instantiation; actual process expectation (the equality theorem is conditional on an explicit version hypothesis); `PerRoundIntegral` is assumed, not derived; no sharpness/attainability claim. |
 | SGD limit-in-L² | `SGDLimitL2.lean` (696 lines; 21 declarations) | `sgdNoise_tendsto_l2_of_l2Bdd` takes only `h_l2`; `sgdNoise_uniformIntegrable_of_l2Bdd` derives `UniformIntegrable` for this martingale via Doob `L²` orthogonality + completeness, then `tendsto_Lp_finite_of_tendsto_ae` gives the L² limit. The explicit-`hUI` theorem `sgdNoise_tendsto_l2_of_uniformIntegrable` is a corollary; `sgdNoise_ae_tendsto_of_l2Bdd` gives the a.e. contrast; `sgdNoise_l2Cauchy_of_l2Bdd`/`_summable_l2_norms` give L² Cauchy results. | Arbitrary-family/non-martingale SGD L² limit; no `E`-valued/general `Lp`/p ≠ 2, no concrete Multi-Krum/deployment, learning-rate/bias, or Robbins–Monro formalization.
 
+| Noise-bundle L² reduction | `NoiseBundleL2.lean` (381 lines; 18 top-level declarations) | `L2NoiseModel` with `MemLp ξ 2 μ` and `∫ξ² ≤ B²`; derives `integrable_of_L2`, `integrable_sq_of_L2`, `condExp_zero_of_indep`, `condExp_sq_le_bound_sq` via `condExp_indep_eq` on ξ², `condExp_collapse`, `condExp_mul_eq_zero`, L² additive-gradient integrability/unbiasedness/pull-out, and `ConditionalExpectationBundleL2` + `ofL2NoiseModel`. | The pointwise bound is neither assumed nor concluded; `MemLp` is explicit alongside the integral bound; cross-term integrability and `𝓕`-only scope remain explicit; no actual Multi-Krum `β`/process, time-inhomogeneous `ℱ_t`, objective integrability, or rational-to-real instantiation. |
+
 The full items remain open: full IEEE/Go runtime semantics, actual
 Byzantine/runtime honesty, the actual Multi-Krum stochastic process, a full
-noise-bundle derivation from first principles, a rational-to-real instantiation,
+first-principles/actual noise bundle (the L² second-moment reduction is
+closed in Phase 2.8), a rational-to-real instantiation,
 and the arbitrary-family/non-martingale SGD L² limit. These modules are partial
 or conditional specializations; they do not promote any matrix Status cell.
 
@@ -452,5 +456,35 @@ behavior changed.
 
 No Status or matrix changes. Remaining: arbitrary-family/non-martingale SGD
 L² limit, full IEEE/Go runtime, actual Byzantine/runtime honesty, the actual
-Multi-Krum process, a full noise-bundle derivation, and a rational-to-real
+Multi-Krum process, a full first-principles/actual noise bundle (the L²
+second-moment reduction is closed in Phase 2.8), and a rational-to-real
 instantiation.
+
+## 8.9 Phase 2.8 — L² (second-moment) noise-bundle reduction (2026-12-18)
+
+`NoiseBundleL2.lean` (381 lines; 18 top-level declarations) adds
+`L2NoiseModel` (`ξ`, measurability, `zeroMean`, `MemLp ξ 2 μ`,
+`∫ ξ² ≤ B²`, `indep`, `cond_le_ambient`) and derives
+`integrable_of_L2`, `integrable_sq_of_L2`, `condExp_zero_of_indep`,
+`condExp_sq_le_bound_sq` via `condExp_indep_eq` on `ξ²`,
+`condExp_collapse`, `condExp_mul_eq_zero`, the L² additive-gradient
+`additiveGradientL2`/integrable/unbiased/pull-out lemmas, and
+`ConditionalExpectationBundleL2` + `ofL2NoiseModel`. It is wired into
+`proofs/LeanFormalization.lean` after `NoiseBundleDerivation`; standalone
+build 8313, root build 8403; 9 `#print axioms` key entries report only the
+standard trio; no `sorry`/`admit`/custom axiom/unsafe.
+
+Design points: the pointwise `|ξ| ≤ B` hypothesis is replaced by
+`MemLp ξ 2 μ` plus the integral bound; `0 ≤ B` is omitted because only
+`B²` appears. `condExp ξ² ≤ B²` uses independence (`condExp_indep_eq` on
+`ξ²`) rather than monotonicity, because the integral bound alone does not
+give an a.e. bound. `MemLp` is explicit alongside the integral bound;
+deriving it solely from that inequality is left as a remaining API-side
+condition. Cross-term integrability, `gradF∘θ` integrability/measurability,
+`𝓕`-only collapse/pull-out, and no time-inhomogeneous `ℱ_t` remain explicit.
+No Multi-Krum `β`/process, objective-integrability, or rational-to-real
+claims.
+
+No Status or matrix changes. Remaining: actual Multi-Krum `β`/process,
+full first-principles/actual noise bundle, time-inhomogeneous adaptation,
+objective integrability, and rational-to-real instantiation.

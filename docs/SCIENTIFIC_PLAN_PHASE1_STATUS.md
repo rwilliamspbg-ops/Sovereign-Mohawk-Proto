@@ -350,6 +350,13 @@ Standalone builds pass (8313–8327 jobs); root build **8402 jobs**. `#print axi
 
 No Status or matrix changes. Remaining: arbitrary-family/non-martingale SGD L² limit, full IEEE/Go runtime, actual Byzantine/runtime honesty, actual Multi-Krum process, full noise-bundle derivation, and rational-to-real instantiation.
 
+## Phase 2.8 — L² (second-moment) noise-bundle reduction (2026-12-18)
+
+- `NoiseBundleL2.lean` (381 lines; 18 top-level declarations): `L2NoiseModel` (`ξ`, measurability, `zeroMean`, `MemLp ξ 2 μ`, `∫ ξ² ≤ B²`, `indep`, `cond_le_ambient`) derives `integrable_of_L2`, `integrable_sq_of_L2`, `condExp_zero_of_indep`, `condExp_sq_le_bound_sq` via `condExp_indep_eq` on `ξ²`, `condExp_collapse`, `condExp_mul_eq_zero`; `additiveGradientL2`, `_integrable`, `_condExp_eq`, `_condExp_mul`; and `ConditionalExpectationBundleL2` + `ofL2NoiseModel`.
+- Wired into `proofs/LeanFormalization.lean` after `NoiseBundleDerivation`. Standalone build 8313; root build **8403 jobs** (one more than 8402); 9 `#print axioms` key entries report only `[propext, Classical.choice, Quot.sound]`; no `sorry`/`admit`/custom axiom/unsafe.
+- Reduction: the pointwise `|ξ| ≤ B` hypothesis is replaced by `MemLp ξ 2 μ` plus the integral bound `∫ξ² ≤ B²`; `0 ≤ B` is not needed because only `B²` appears. `MemLp` is explicit alongside the integral bound; deriving it solely from the integral inequality is left as a remaining API-side condition. Cross-term integrability, `gradF∘θ` integrability/measurability, `𝓕`-only collapse/pull-out, and no time-inhomogeneous `ℱ_t` remain explicit.
+- No Status or matrix changes. Remaining: actual Multi-Krum `β`/process, full first-principles/actual noise bundle, time-inhomogeneous adaptation, objective integrability, and rational-to-real instantiation. This is a hypothesis reduction, not a closure of the full noise-bundle or deployment claims.
+
 ## Artifacts added in this phase
 
 - `docs/CONVERGENCE_RESIDUAL_2026-12-17.md` (Stream A)
