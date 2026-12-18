@@ -44,9 +44,7 @@ def run_server(args):
                 "peer": addr[0],
                 "bytes": args.bytes,
                 "seconds": elapsed,
-                "mib_per_second": (
-                    args.bytes / elapsed / (1024 * 1024) if elapsed > 0 else None
-                ),
+                "mib_per_second": (args.bytes / elapsed / (1024 * 1024) if elapsed > 0 else None),
             },
             separators=(",", ":"),
         )
@@ -78,9 +76,7 @@ def run_client(args):
                 "port": args.port,
                 "bytes": received,
                 "seconds": elapsed,
-                "mib_per_second": (
-                    received / elapsed / (1024 * 1024) if elapsed > 0 else None
-                ),
+                "mib_per_second": (received / elapsed / (1024 * 1024) if elapsed > 0 else None),
             },
             separators=(",", ":"),
         )
