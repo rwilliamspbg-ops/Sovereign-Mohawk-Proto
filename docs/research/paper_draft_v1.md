@@ -136,7 +136,7 @@ Nothing here asserts that `internal/multikrum.go::MultiKrumAggregate` has the re
 
 ### 4.3 Per-step model
 
-The deterministic per-step inequality is now derived from `Smooth f L` with the corrected coefficient `−η(1 − ηL/2)` (`PerStepSmoothnessBridge.lean`); the expectation-valued per-round/integral and noisy per-step/gradient-rate results follow under an explicit conditional-expectation bundle, and `uncorrected_coefficient_fails` records that the old `−η` form is false. The rational model has `smooth_one_step_bound` (#539), but the bridge from the pointwise real-valued bound to the expectation-valued `g2` of the rational model remains open for the zero-external-noise arithmetic case; `Theorem6StochasticBridge.lean` proves the separate 1D aggregate-`N` bridge, while the rational `ℚ g2`/zero-noise bridge remains open (`RationalG2ZeroNoiseBridge.lean` proves the zero-noise and corrected boundary shapes and their distinction); the real general-`E`/literal corrected-coefficient/gradient-norm rate is closed in `Theorem6MeasureTheoreticConvergence.lean`. That is row 30's stated residual for the rational bridge. A paper must not say the stochastic theorem derives the rational envelope. The theta-indexed centered-variance form is blocked for the API reason recorded in the residual and in #553/#586: Mathlib's conditional-expectation lemmas produce null sets depending on the centering function, so the fixed-v theorem does not lift to a theta-indexed statement. The uncorrected `DescentStepReal` with coefficient `−η` is false; the corrected coefficient is `−η(1 − ηL/2)`, and the noisy conditional-expectation step was proved under upper smoothness, unbiasedness, variance, and integrability (#550, #551). L² convergence of `M` is not stated: the SGD L² variant only produces an `L¹` bound and then a.s. convergence via Doob. As a separate general martingale input, `L2MartingaleConvergence.lean` proves a real-valued `L²`-bounded martingale converges a.e. via `L² ≤ L¹` and Doob's `L¹` theorem; it does not give an SGD `L²` limit-in-`L²`, `E`-valued/general-`Lp` convergence, or a concrete stochastic process.
+The deterministic per-step inequality is now derived from `Smooth f L` with the corrected coefficient `−η(1 − ηL/2)` (`PerStepSmoothnessBridge.lean`); the expectation-valued per-round/integral and noisy per-step/gradient-rate results follow under an explicit conditional-expectation bundle, and `uncorrected_coefficient_fails` records that the old `−η` form is false. The rational model has `smooth_one_step_bound` (#539), but the bridge from the pointwise real-valued bound to the expectation-valued `g2` of the rational model remains open for the zero-external-noise arithmetic case; `Theorem6StochasticBridge.lean` proves the separate 1D aggregate-`N` bridge, while the rational `ℚ g2`/zero-noise bridge remains open (`RationalG2ZeroNoiseBridge.lean` proves the zero-noise and corrected boundary shapes and their distinction); the real general-`E`/literal corrected-coefficient/gradient-norm rate is closed in `Theorem6MeasureTheoreticConvergence.lean`. That is row 30's stated residual for the rational bridge. A paper must not say the stochastic theorem derives the rational envelope. The theta-indexed centered-variance form is blocked for the API reason recorded in the residual and in #553/#586: Mathlib's conditional-expectation lemmas produce null sets depending on the centering function, so the fixed-v theorem does not lift to a theta-indexed statement. The uncorrected `DescentStepReal` with coefficient `−η` is false; the corrected coefficient is `−η(1 − ηL/2)`, and the noisy conditional-expectation step was proved under upper smoothness, unbiasedness, variance, and integrability (#550, #551). L² convergence of `M` is not stated: the SGD L² variant only produces an `L¹` bound and then a.s. convergence via Doob. `SGDLimitL2.lean` adds a scoped conditional L² limit for an `sgdNoise` process under an explicit `UniformIntegrability` hypothesis plus the L² bound, with an a.e. contrast and L² Cauchy from summable increment L² norms; it is not a general SGD L² limit from the L² bound alone. As a separate general martingale input, `L2MartingaleConvergence.lean` proves a real-valued `L²`-bounded martingale converges a.e. via `L² ≤ L¹` and Doob's `L¹` theorem; it does not give an SGD `L²` limit-in-`L²`, `E`-valued/general-`Lp` convergence, or a concrete stochastic process.
 
 ### 4.4 Deployed-binary non-claim
 
@@ -145,6 +145,45 @@ Row 43 explicitly says it is **not** a statement about the deployed binary. Ther
 ### 4.5 Further scope limits
 
 The matrix's other clusters are not re-reported and are not strengthened. Correlated multivariate RDP is not proved (row 37 diagonal only; row 44's Status line is the infrastructure layer); adaptive composition in the measure-theoretic framework is not covered (row 2 is a finite-support worst-case bound); exact `(ε,δ)` equality is not claimed by row 39, which is an explicit rational bracket; Groth16 knowledge soundness is an external AGM assumption in rows 21/22/49; and the rational `Theorem6StochasticConvergence` envelope is not measure-theoretic. Status cells can lag tree work: row 43 does not mention #552, and row 44's Status line does not carry its Notes' later work. The boundary's per-row summaries are keyword-derived and not exhaustive; tier measures kernel trust, not applicability or deployment coverage.
+
+### 4.6 Scoped partials for runtime/process/expectation/L² items
+
+Phase 2.6 adds six additive modules, but they are partial or conditional
+specializations, not closures of the full open items. `GoRuntimeBoundary.lean`
+(1220 lines) defines a scoped Go runtime contract (`GoRuntimeSpec`,
+`runtimeCmp` with comparator laws) and proves refinement/agreement with the
+finite real selection core under explicit comparator totality/asymmetry/
+transitivity on non-NaN, threshold `B`, and `m ≤ n`; it does not model full
+IEEE-754/Go, bit patterns/rounding/subnormals/signed zero, or actual `sort.Slice`
+ranking. `SelectionHonestySeparation.lean` (612 lines) adds explicit
+`honestIdentity`/`Honest`/`SeparatedByz` predicates and conditional row 19/42
+selection-safety/minimizer/aggregate-bias theorems under those explicit
+assumptions, plus a machine-checked separation-only obstruction; actual
+Go/Byzantine honesty and the Float↔Real bridge remain open. The honest-cluster
+hypothesis is independently load-bearing, and the existing separation-necessary
+theorem shows separation is load-bearing once the cluster holds.
+
+`SelectionStochasticProcess.lean` (354 lines) builds a scoped probability-space/
+filtration/selection-process model with strong measurability/adaptedness/
+integrability, `condExp_selectedValue_self`, an increment/noise process, and
+martingale/a.e. convergence corollaries under explicit L² bounds; it is not the
+actual Multi-Krum process, and only a.e. convergence (no L²/L¹ norm convergence
+or limit identification) is proved. `NoiseBundleDerivation.lean` (418 lines)
+derives a conditional-expectation bundle from an explicit additive independent/
+bounded noise model (`condExp_zero_of_indep`, second-moment bound, collapse,
+pull-out, additive-gradient packaging), with objective/cross-term integrability
+left as explicit hypotheses and no actual Multi-Krum `β`.
+
+`RationalEnvelopeExpectation.lean` (420 lines) proves rational envelope
+arithmetic, the canonical real cast, integral/average/variance bounds, and
+concrete `1/50` routes; it does not instantiate a rational `g2`/`σ2` by a real
+`deriv`/noise and its equality theorem is conditional on an explicit version
+hypothesis. `SGDLimitL2.lean` (363 lines) proves a scoped SGD noise-process
+L² limit under an explicit `UniformIntegrability` hypothesis plus the L² bound,
+with an a.e. contrast and L² Cauchy from summable increment L² norms; it is not
+a general SGD L² limit from the L² bound alone, and no `E`-valued/general-`Lp`
+or concrete deployment claim is made. All six modules are additive; no matrix
+Status cell or row changes, and the full items remain open.
 
 ## 5. Threats to validity
 
@@ -168,8 +207,9 @@ Exhaustive for the claims made in this draft; not a claim that the matrix contai
 - **No full real-`β` derivation.** `β` is a hypothesis about the aggregate; this draft does not derive a stochastic `β_t` or model the Float64/overflow/honesty selection rule, though it records aggregate bounds for arbitrary `S`, a finite `ℝ` Go core, a machine-checked separation obstruction, and conditional `β_t` summability.
 - **No rational-`ℚ g2`/zero-noise or general-`ℚ` per-step instantiation.** The clean ℝ per-step/per-round, the real general-`E`/literal corrected-coefficient/gradient-norm rate, and the 1D aggregate-`N` results are derived under an explicit noise bundle; the rational-to-real bridge and the noise-bundle derivation are not claimed complete.
 - **No general-`E`/literal-equality or rational-`ℚ g2` uniform-bound-free/UI-only bridge.** The real general-`E` results are conditional on the explicit bundle; the measure-theoretic capstone has full-UI and bound-free bridges; the rational envelope's bridge remains open for those scopes.
-- **No theta-indexed or L²-limit claim.** The fixed-v theorem is the substantive result; the theta-indexed form is blocked. The L² variant stops at Doob/L¹; an L² limit is not claimed.
+- **No theta-indexed or general L²-limit claim.** The fixed-v theorem is the substantive result; the theta-indexed form is blocked. The L² variant stops at Doob/L¹ for the general `M`; `SGDLimitL2.lean` proves a scoped conditional L² limit for an `sgdNoise` process under an explicit `UniformIntegrability` hypothesis plus the L² bound, with an a.e. contrast and L² Cauchy from summable increment L² norms. A general SGD L² limit from the L² bound alone is not claimed.
 - **No general-`E`/literal-equality or rational-`ℚ g2` expectation bridge.** The real general-`E` noisy rate is closed under the explicit bundle; the stochastic limsup is not a theorem about the rational `Theorem6StochasticConvergence` envelope; the 1D aggregate-`N` bridge and the rational `ℚ` bridge remain open.
+- **No closure of the full runtime/process/expectation/L² items.** Phase 2.6 adds scoped partial modules for full IEEE/Go runtime, honesty/separation, a concrete selection process, a first-principles noise bundle, a rational-envelope expectation bridge, and an SGD L² limit. Each is partial or conditional: full IEEE/Go, actual Byzantine/runtime honesty, the actual Multi-Krum process, a full noise-bundle derivation, a rational-to-real instantiation, and a general SGD L² limit from the L² bound alone remain open. The modules carry explicit hypotheses (`hUI`, honest/separation predicates, `B`, L² bounds, `PerRoundIntegral`, a version hypothesis) and do not change matrix Status cells.
 - **No new matrix claim or Status change.** This draft itself introduces no Lean declaration; Phases 2.1/2.2's modules are additive and do not change any Status cell or row. The row 43 Notes correction is documentation-only.
 - **No correlated RDP, adaptive composition, exact `(ε,δ)` equality, or Groth16 knowledge-soundness claim.** Those rows are outside this draft's results and are not upgraded by it.
 - **No performance, scale, WAN, 10M-node, simulation, or production-certification claim.**

@@ -330,6 +330,19 @@ the actual Go ranking/`sort.Slice`, a Byzantine honesty/separation guarantee,
 or a stochastic process. `B` is an explicit threshold, not a binary64 literal;
 the real-valued core remains `MultiKrumSelectionRule` over `ℝ`.
 
+## Phase 2.6 — scoped partials for the open runtime/process/expectation/L² items (2026-12-18)
+
+Six additive modules were integrated into the aggregator:
+
+- `GoRuntimeBoundary.lean` (1220 lines; 31 top-level declarations): scoped Go runtime contract and refinement/agreement with the finite real selection core under explicit comparator/threshold/cardinality hypotheses.
+- `SelectionHonestySeparation.lean` (612 lines; 35 declarations): explicit honest/separated predicates, conditional row 19/42 selection-safety/minimizer/aggregate-bias theorems, and a separation-only obstruction.
+- `SelectionStochasticProcess.lean` (354 lines; 24 declarations): scoped probability/filtration/selection process with adaptedness/integrability/conditional-expectation and martingale/a.e. corollaries.
+- `NoiseBundleDerivation.lean` (418 lines; 18 declarations): explicit additive independent/bounded noise model and derived conditional-expectation bundle, plus additive-gradient packaging.
+- `RationalEnvelopeExpectation.lean` (420 lines; 21 declarations): rational envelope arithmetic, canonical real cast, integral/average/variance bounds, and concrete `1/50` routes.
+- `SGDLimitL2.lean` (363 lines; 15 declarations): `sgdNoise` martingale, L¹-from-L², L² limit under an explicit UniformIntegrability hypothesis, an a.e. contrast, and L² Cauchy from summable increment L² norms.
+
+Standalone builds pass (8313–8327 jobs); root build **8402 jobs**. `#print axioms` on 16 key declarations reports only the standard trio; no `sorry`/`admit`/custom axiom. No Status or matrix changes. Deliberately not claimed: full IEEE/Go runtime, actual Byzantine/runtime honesty, the actual Multi-Krum stochastic process, a full noise-bundle derivation, a rational-to-real instantiation, or a general SGD L² limit from the L² bound alone; `hUI` and other hypotheses are explicit, not derived.
+
 ## Artifacts added in this phase
 
 - `docs/CONVERGENCE_RESIDUAL_2026-12-17.md` (Stream A)
