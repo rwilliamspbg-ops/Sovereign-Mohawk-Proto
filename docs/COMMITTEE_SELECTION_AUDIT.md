@@ -169,3 +169,22 @@ PCG shuffle remains strictly `test-only deterministic baseline`.
   limit-measurability claim is made. No concrete process/deployment claim is made.
 - The old deterministic simulator assignment remains a test-only baseline and is
   not the production path.
+
+## Security assumptions and sortition-vs-Chernoff benchmark (2026-12-18)
+
+This audit does not by itself establish the assumptions the VRF election relies
+on. See [COMMITTEE_SECURITY_ASSUMPTIONS.md](COMMITTEE_SECURITY_ASSUMPTIONS.md)
+for (a) TPM/stake binding as the missing sybil-resistance assumption, (b)
+adaptive-corruption, grinding, and Byzantine-orchestrator games and why the
+i.i.d. Bernoulli/VRF sortition model does not cover them, (c) beacon
+unpredictability/unbiasedness before epoch lock, (d) VRF sortition as a
+verifiable pseudorandom approximation rather than a machine-checked
+instantiation, and (e) the explicit no-concrete-deployment/no-general-E-valued/
+no-arbitrary-family claims.
+
+That section also records the deterministic test-only sortition-vs-Chernoff
+tripwire (20 candidates, target 5, 2000 epochs, fixed seed, real
+`ElectCommittee` path) with its observed counts and Chernoff/Hoeffding union
+bounds, and labels it an empirical regression tripwire, not a proof or
+deployment evidence. This appendix is additive: it does not alter the Status
+line above, any matrix row, or any Status cell.
