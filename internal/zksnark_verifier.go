@@ -58,18 +58,59 @@
 // bound, DP epsilon, update hash, gradient/noise witness). Both keys come
 // from a real groth16 setup over a compiled R1CS circuit, and both are
 // wired into production call sites (internal/pyapi, internal/hybrid,
-// internal/batch, internal/zkprover). VerifyProof here remains only for
+// internal/batch, internal/zkprover). VerifyProof here is retained only for
 // backward compatibility with callers that still pass a bare 128-byte
-// genesis proof; it cannot attest to any data.
+// genesis proof, and it is DEFAULT-DENY: the retired identity cannot attest
+// to any data, so it is refused unless the documented development hatch
+// MOHAWK_ALLOW_GENESIS_PLACEHOLDER=1 is set, and always in production mode.
+// Use VerifyWeightProof/VerifyWeightProofStrict (zkweight_circuit.go) or
+// VerifyDataCommitmentProof (zksnark_circuit_verifier.go) for statements
+// bound to data.
 package internal
 
 import (
 	"errors"
 	"fmt"
+	"os"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/consensys/gnark-crypto/ecc/bn254"
+	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/zkprovenance"
 )
+
+// ErrGenesisPlaceholderRejected is returned when a proof is offered to the
+// retired content-free genesis-VK path and the caller has not explicitly opted
+// into the documented development hatch (MOHAWK_ALLOW_GENESIS_PLACEHOLDER).
+// The path cannot attest to any data: genesisVK is a fixed pairing identity
+// with zero public inputs and no circuit behind it. Use VerifyWeightProof /
+// VerifyWeightProofAgainst (internal/zkweight_circuit.go) or
+// VerifyDataCommitmentProof (internal/zksnark_circuit_verifier.go) for
+// statements bound to data.
+var ErrGenesisPlaceholderRejected = errors.New(
+	"internal/zksnark_verifier: genesis placeholder verification path is retired; " +
+		"it cannot attest to any data and is rejected by default (use a statement-bound proof)")
+
+// EnvAllowGenesisPlaceholder is the documented, default-OFF development hatch
+// for the retired identity. It must never be set in production: production
+// mode is checked first and always wins, regardless of this variable.
+const EnvAllowGenesisPlaceholder = "MOHAWK_ALLOW_GENESIS_PLACEHOLDER"
+
+// genesisPlaceholderAllowed reports whether the process has explicitly opted
+// into the retired development hatch. The default is denial. Production mode
+// (MOHAWK_PRODUCTION_MODE=1 or the `production` build tag) never permits it.
+func genesisPlaceholderAllowed() bool {
+	if zkprovenance.IsProductionMode() {
+		return false
+	}
+	raw := strings.ToLower(strings.TrimSpace(os.Getenv(EnvAllowGenesisPlaceholder)))
+	if raw == "" {
+		return false
+	}
+	allowed, err := strconv.ParseBool(raw)
+	return err == nil && allowed
+}
 
 // ProofBytes is the wire size of a compressed BN254 Groth16 proof.
 const ProofBytes = bn254.SizeOfG1AffineCompressed + bn254.SizeOfG2AffineCompressed + bn254.SizeOfG1AffineCompressed
@@ -137,7 +178,14 @@ func GenesisProofBytes() []byte {
 // Production mode fails closed: genesisVK has setup_provenance
 // single_party_dev and no circuit behind it, so VerifyProof refuses to
 // accept any proof in production mode (MOHAWK_PRODUCTION_MODE=1 or the
-// `production` build tag). Outside production mode the check is a no-op.
+// `production` build tag).
+//
+// Default-deny outside production mode as well: the retired identity accepts
+// only the fixed genesis proof and its algebraic variants, so allowing it by
+// default would let any caller who can reach this API present a proof that
+// attests to nothing. Callers that genuinely need the development behaviour
+// must set MOHAWK_ALLOW_GENESIS_PLACEHOLDER=1, which is a development hatch
+// (never production) and is recorded in the error message path.
 func VerifyProof(proof []byte, inputs []byte) (bool, error) {
 	start := time.Now()
 
@@ -151,14 +199,17 @@ func VerifyProof(proof []byte, inputs []byte) (bool, error) {
 	// inherits it -- notably internal/pyapi/api.go's verifyProofPayload
 	// (VerifyZKProof / BatchVerifyProofs CGo exports, reachable from the
 	// Python SDK), which had no provenance check of its own.
-	//
-	// Outside production mode this is a no-op: GenesisVKVerifierStatus()
-	// reports setup_provenance=single_party_dev, which is a valid
-	// provenance, so ValidateProduction only fails when
-	// MOHAWK_PRODUCTION_MODE (or the `production` build tag) opts the
-	// process into production mode. Dev flows and tests are unaffected.
 	if err := GenesisVKVerifierStatus().ValidateProduction(); err != nil {
 		return false, err
+	}
+
+	// Default denial outside production mode. Without this, every process that
+	// did not set MOHAWK_PRODUCTION_MODE (and every deployment that relied on
+	// the default) would accept the content-free genesis identity, which is
+	// exactly the fail-open the placeholder comment warns about.
+	if !genesisPlaceholderAllowed() {
+		return false, fmt.Errorf("%w (development hatch %s is unset and must not be set in production)",
+			ErrGenesisPlaceholderRejected, EnvAllowGenesisPlaceholder)
 	}
 
 	if len(proof) < ProofBytes {

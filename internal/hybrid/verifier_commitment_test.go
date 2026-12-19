@@ -1,6 +1,7 @@
 package hybrid
 
 import (
+	"strings"
 	"testing"
 
 	internalpkg "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
@@ -40,13 +41,19 @@ func TestSNARKVerifier_CommitmentBound_MismatchedCommitment(t *testing.T) {
 	}
 }
 
-func TestSNARKVerifier_CommitmentAbsent_UsesLegacyGenesisPath(t *testing.T) {
+func TestSNARKVerifier_CommitmentAbsent_RejectsRetiredGenesisPath(t *testing.T) {
+	// Regression: with no commitment the SNARK verifier must not fall back to
+	// the retired content-free genesis identity. It fails closed with the
+	// typed placeholder rejection instead of returning a vacuous valid.
 	valid, err := (snarkVerifier{}).Verify(internalpkg.GenesisProofBytes(), nil)
-	if err != nil {
-		t.Fatalf("Verify (legacy path): %v", err)
+	if valid {
+		t.Fatal("accepted the retired genesis placeholder without a commitment")
 	}
-	if !valid {
-		t.Fatalf("expected legacy genesis-path verification to still succeed")
+	if err == nil {
+		t.Fatal("expected a typed error for the rejected placeholder path, got nil")
+	}
+	if !strings.Contains(err.Error(), "retired") {
+		t.Fatalf("expected the placeholder retirement error, got %v", err)
 	}
 }
 

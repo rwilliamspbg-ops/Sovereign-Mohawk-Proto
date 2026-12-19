@@ -9,6 +9,7 @@
 package main
 
 import (
+	"errors"
 	"testing"
 
 	internalpkg "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
@@ -64,16 +65,35 @@ func TestVerifyProofPayload_CommitmentBound_MismatchedCommitment(t *testing.T) {
 	}
 }
 
-func TestVerifyProofPayload_CommitmentAbsent_UsesLegacyGenesisPath(t *testing.T) {
-	// nil commitment: must fall back to the pre-existing genesis-VK path
-	// unchanged, so old callers that never send a commitment keep working
-	// exactly as before this change.
+func TestVerifyProofPayload_CommitmentAbsent_RejectedByDefault(t *testing.T) {
+	// Regression: with no commitment, the payload must NOT fall back to the
+	// retired content-free genesis identity. The old test asserted the opposite
+	// (legacy path succeeds); the default is now denial so that a caller which
+	// forgets the commitment cannot get a vacuous "valid" verdict.
 	valid, err := verifyProofPayload(internalpkg.GenesisProofBytes(), nil)
-	if err != nil {
-		t.Fatalf("verifyProofPayload (legacy path): %v", err)
+	if valid {
+		t.Fatal("verifyProofPayload accepted the retired genesis placeholder without a commitment")
 	}
-	if !valid {
-		t.Fatalf("expected legacy genesis-path verification to still succeed")
+	if err == nil {
+		t.Fatal("expected a typed error for the rejected placeholder path, got nil")
+	}
+	if !errors.Is(err, internalpkg.ErrGenesisPlaceholderRejected) {
+		t.Fatalf("expected ErrGenesisPlaceholderRejected, got %v", err)
+	}
+}
+
+func TestVerifyProofPayload_CommitmentAbsent_DevHatchStillRejectsCircuitProof(t *testing.T) {
+	// The hatch restores the retired identity only; it must not make a
+	// statement-bound circuit proof pass through it.
+	t.Setenv(internalpkg.EnvAllowGenesisPlaceholder, "1")
+	preimage := internalpkg.DataCommitmentDigest([]byte("routing-test"))
+	proofBytes, _, err := internalpkg.ProveDataCommitment(preimage)
+	if err != nil {
+		t.Fatalf("ProveDataCommitment: %v", err)
+	}
+	valid, err := verifyProofPayload(proofBytes, nil)
+	if err == nil && valid {
+		t.Fatal("a commitment-circuit proof was accepted by the retired genesis path")
 	}
 }
 

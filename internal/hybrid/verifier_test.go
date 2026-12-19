@@ -279,8 +279,24 @@ func TestResolveSTARKBackend(t *testing.T) {
 	})
 }
 
+// circuitSNARKFixture returns a real, circuit-bound DataCommitmentCircuit
+// proof and the hex commitment it verifies against. The retired genesisVK
+// identity is default-deny, so tests that need a valid SNARK must use this.
+func circuitSNARKFixture(t *testing.T) (proof []byte, commitmentHex string) {
+	preimage := internalpkg.DataCommitmentDigest([]byte("hybrid-valid-snark-fixture"))
+	proofBytes, commitment, err := internalpkg.ProveDataCommitment(preimage)
+	if err != nil {
+		t.Fatalf("ProveDataCommitment: %v", err)
+	}
+	return proofBytes, "0x" + commitment.Text(16)
+}
+
 func TestVerifyHybridModeMatrix(t *testing.T) {
-	validSNARK := internalpkg.GenesisProofBytes()
+	// A real, circuit-bound DataCommitment proof: the retired genesisVK
+	// identity is default-deny (see internal/zksnark_verifier.go), so a test
+	// that needs a valid SNARK must use a statement-bound proof and supply the
+	// matching commitment.
+	validSNARK, validSNARKCommitment := circuitSNARKFixture(t)
 	validSTARK := GenFRIProof([]byte("0123456789abcdef0123456789abcdef"))
 
 	// NOTE on the STARK column: validSTARK is a simulated_fri proof, i.e. a
@@ -327,6 +343,7 @@ func TestVerifyHybridModeMatrix(t *testing.T) {
 				SNARKProof:   tc.snark,
 				STARKProof:   tc.stark,
 				STARKBackend: simulatedSTARKBackend,
+				Commitment:   validSNARKCommitment,
 			})
 			if tc.wantErr {
 				if err == nil {
@@ -357,10 +374,12 @@ func TestVerifyHybridRejectsUnknownModeAndBackend(t *testing.T) {
 	validSTARK := GenFRIProof([]byte("0123456789abcdef0123456789abcdef"))
 
 	t.Run("unknown mode", func(t *testing.T) {
+		snarkProof, snarkCommitment := circuitSNARKFixture(t)
 		_, err := VerifyHybrid(VerifyRequest{
 			Mode:       "bogus",
-			SNARKProof: internalpkg.GenesisProofBytes(),
+			SNARKProof: snarkProof,
 			STARKProof: validSTARK,
+			Commitment: snarkCommitment,
 		})
 		if err == nil {
 			t.Fatal("expected an error for an unsupported hybrid mode")
@@ -397,7 +416,6 @@ func TestVerifyHybridJoinsVerifierErrors(t *testing.T) {
 
 func TestVerifyHybridSNARKAcceleratorRouting(t *testing.T) {
 	validSTARK := GenFRIProof([]byte("0123456789abcdef0123456789abcdef"))
-	genesis := internalpkg.GenesisProofBytes()
 
 	t.Run("accelerator success is used", func(t *testing.T) {
 		acc := &fakeAccelerator{name: "fake-accel", ok: true}
@@ -421,15 +439,45 @@ func TestVerifyHybridSNARKAcceleratorRouting(t *testing.T) {
 		RegisterSNARKAccelerator(acc)
 		defer RegisterSNARKAccelerator(nil)
 
-		res, err := VerifyHybrid(VerifyRequest{Mode: ModeBoth, SNARKProof: genesis, STARKProof: validSTARK})
+		// With no commitment the CPU fallback is the retired placeholder path,
+		// which is default-deny: the fallback must NOT turn a content-free
+		// proof into a valid one.
+		res, err := VerifyHybrid(VerifyRequest{Mode: ModeBoth, SNARKProof: internalpkg.GenesisProofBytes(), STARKProof: validSTARK})
+		if err == nil {
+			t.Fatalf("VerifyHybrid: expected rejection, got %+v", res)
+		}
+		if res.SNARKValid {
+			t.Error("SNARKValid = true for a commitmentless genesis proof; the fallback must not accept it")
+		}
+	})
+
+	t.Run("commitment proof bypasses the accelerator and verifies on CPU", func(t *testing.T) {
+		acc := &fakeAccelerator{name: "fake-accel", err: errors.New("boom")}
+		RegisterSNARKAccelerator(acc)
+		defer RegisterSNARKAccelerator(nil)
+
+		preimage := internalpkg.DataCommitmentDigest([]byte("accel-fallback-round"))
+		proofBytes, commitment, err := internalpkg.ProveDataCommitment(preimage)
+		if err != nil {
+			t.Fatalf("ProveDataCommitment: %v", err)
+		}
+		res, err := VerifyHybrid(VerifyRequest{
+			Mode:       ModeBoth,
+			SNARKProof: proofBytes,
+			STARKProof: validSTARK,
+			Commitment: "0x" + commitment.Text(16),
+		})
 		if err != nil {
 			t.Fatalf("VerifyHybrid: %v", err)
 		}
 		if !res.SNARKValid {
-			t.Error("SNARKValid = false, want the CPU fallback to verify the genesis proof")
+			t.Error("SNARKValid = false, want the CPU path to verify the circuit proof")
 		}
-		if res.SNARKBackend != "cpu_fallback" {
-			t.Errorf("SNARKBackend = %q, want cpu_fallback", res.SNARKBackend)
+		if res.SNARKBackend != "cpu" {
+			t.Errorf("SNARKBackend = %q, want cpu (a commitment must bypass the accelerator)", res.SNARKBackend)
+		}
+		if acc.calls != 0 {
+			t.Errorf("accelerator calls = %d, want 0 when a commitment is present", acc.calls)
 		}
 	})
 
