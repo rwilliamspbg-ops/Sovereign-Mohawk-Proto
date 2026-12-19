@@ -95,8 +95,10 @@ the default backend. Treat non-Linux attestation as lower assurance.
 Lean claim).
 
 **Containment**:
-1. Disable the circuit path: unset the commitment hex so callers fall back to
-   the legacy path (`internal/hybrid/verifier.go` routes on commitment presence).
+1. Keep the commitment hex set. Unsetting it now yields
+   `ErrGenesisPlaceholderRejected` by default (the retired `genesisVK` path is
+   default-deny); `MOHAWK_ALLOW_GENESIS_PLACEHOLDER=1` is a development hatch
+   and must not be used in a containment response.
 2. Verify the verification key origin: it must come from `ensureDataCommitmentSetup`
    (MPC flow), not a fixed identity. `genesisVK` in `internal/zksnark_verifier.go`
    is a fixed identity with no circuit — do not treat it as attesting to data.

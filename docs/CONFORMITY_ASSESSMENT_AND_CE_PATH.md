@@ -54,6 +54,11 @@ Assess this path when the system is intended for:
 - residual risk and benefit-risk conclusion approved
 - post-market monitoring and incident workflow approved
 - registration prerequisites checklist complete
+- PQC and attestation engineering defaults recorded (hybrid KEX default;
+  explicit `MOHAWK_ATTESTATION_BACKEND` defaulting to `software`; `RekeyManager`
+  rekeying; `MOHAWK_TPM_IDENTITY_STATE_DIR` required for durable replay) —
+  recorded for technical-file completeness, **not** as a conformity or
+  certification assertion
 
 ## Release Gates for High-Risk Profiles
 

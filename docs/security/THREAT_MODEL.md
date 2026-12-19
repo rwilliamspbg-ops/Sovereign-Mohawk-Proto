@@ -84,7 +84,7 @@ Key components:
 |---|---|---|
 | A placeholder back-end satisfies an acceptance policy | The STARK back-end declares an explicit assurance class (`sound`, `external`, `simulated`, `unspecified`). A simulated hash-commitment back-end (`simulated_fri`, `winterfell_mock`) and an undeclared back-end can never satisfy a hybrid acceptance policy on their own; undeclared assurance fails closed | The default STARK back-ends are still development simulations, not real zk-STARK verification |
 | An invalid SNARK is downgraded to the STARK side | `ModeAny` / `ModePreferSNARK` never accept a supplied-but-invalid SNARK through the STARK fallback; `ModePreferSNARK` decides on the SNARK result when a SNARK proof was supplied | `ModeBoth` still requires a STARK back-end to report the proof valid, which a simulated back-end reports on a hash commitment |
-| Legacy `genesisVK` used in production | The legacy verifier carries a fail-closed production guard (`GenesisVKVerifierStatus().ValidateProduction()`); production use is refused rather than silently accepted | The placeholder remains in the tree for compatibility and is scheduled for removal |
+| Legacy `genesisVK` used in production | The legacy verifier is **default-deny**: `VerifyProof` returns `ErrGenesisPlaceholderRejected` unless `MOHAWK_ALLOW_GENESIS_PLACEHOLDER=1` (development hatch), and production mode (`MOHAWK_PRODUCTION_MODE=1` or the `production` build tag) always wins. The old fail-closed production guard remains but is not the only control | The placeholder remains in the tree behind the hatch for compatibility and local reproduction; it is not a production path |
 
 ## 3. What the Lean formal artifacts cover (and do not)
 
@@ -108,7 +108,7 @@ NOT covered (honest scope limits):
 
 1. Node to Regional aggregator: TPM identity + mTLS + gradient commitment.
 2. Regional to Continental to Global: authenticated RPC + Byzantine guard at each tier.
-3. Aggregator to ZK verifier: commitment hex routes to circuit path; absent implies legacy genesisVK path (fixed identity, no data binding).
+3. Aggregator to ZK verifier: commitment hex routes to the circuit path; absent is rejected by default with `ErrGenesisPlaceholderRejected` (the retired `genesisVK` identity, fixed and without data binding, is reachable only through the `MOHAWK_ALLOW_GENESIS_PLACEHOLDER=1` development hatch, never in production).
 4. Operator to cluster: RBAC + audit logs; no direct DB access assumed.
 
 ## 5. Out of scope for this threat model
