@@ -47,7 +47,7 @@ jobs:
           pip install flake8 black==25.11.0
 
       - name: Black Format Check
-        run: black --check --config sdk/python/pyproject.toml sdk/python scripts
+        run: black --check --config sdk/python/pyproject.toml sdk/python scripts tests/scripts/ci
 
       - name: Flake8 Style Check
         # Adjusted to ignore formatting warnings so the badge stays green

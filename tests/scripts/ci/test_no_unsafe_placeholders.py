@@ -71,8 +71,7 @@ def test_sorry_in_comment_is_ignored() -> None:
     module = load_module()
     rc = run_on_source(
         module,
-        "-- this proof does not use sorry\n"
-        "theorem harmless : True := by\n  trivial\n",
+        "-- this proof does not use sorry\n" "theorem harmless : True := by\n  trivial\n",
     )
     check(rc == 0, "gate ignores `sorry` mentioned only in a comment")
 

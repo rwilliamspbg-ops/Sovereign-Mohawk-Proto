@@ -12,9 +12,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 REPORT_SCRIPT = REPO_ROOT / "scripts" / "ci" / "generate_formal_validation_report.py"
 
 
-def run(
-    cmd: list[str], expect_success: bool = True
-) -> subprocess.CompletedProcess[str]:
+def run(cmd: list[str], expect_success: bool = True) -> subprocess.CompletedProcess[str]:
     proc = subprocess.run(
         cmd,
         cwd=REPO_ROOT,
