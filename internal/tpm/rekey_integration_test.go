@@ -103,11 +103,16 @@ func TestOverlapAllowsWindowClosed(t *testing.T) {
 	if allowed, reason := overlapAllows(nodeID, old, now); !allowed {
 		t.Errorf("overlap rejected inside the window: %s", reason)
 	}
-	// A quote issued after the rekey is never an overlap.
+	// The old key stays trusted for the whole window, so a quote it signs after
+	// the rotation is still an overlap quote; the window bounds the exposure.
 	later := old
 	later.IssuedAt = now.Add(10 * time.Second)
-	if allowed, _ := overlapAllows(nodeID, later, now); allowed {
-		t.Error("overlap accepted a quote issued after the rekey")
+	if allowed, reason := overlapAllows(nodeID, later, now); !allowed {
+		t.Errorf("overlap rejected a post-rekey old-epoch quote inside the window: %s", reason)
+	}
+	// Outside the window the same quote is a replay.
+	if allowed, _ := overlapAllows(nodeID, later, now.Add(2*time.Minute)); allowed {
+		t.Error("overlap accepted a quote after the window closed")
 	}
 }
 

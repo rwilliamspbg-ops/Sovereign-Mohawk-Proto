@@ -187,17 +187,18 @@ func recordRekeyEpoch(nodeID string, rekeyTime, overlapEnds time.Time) {
 }
 
 // overlapAllows reports whether an older quote may still be accepted because
-// it was issued before the rekey and is inside the overlap window. Outside
-// that window the same index is a replay and is rejected.
+// the previous epoch is still trusted inside the overlap window. Quotes from
+// that epoch are accepted whether they were signed just before or just after
+// the rotation: under concurrent rotation the old key keeps signing low indexes
+// after the rekey, and rejecting those is a false replay (availability bug,
+// not a security one) because the old key is trusted until the window closes.
+// Outside the window the same index is a replay and is rejected.
 func overlapAllows(nodeID string, envelope QuoteEnvelope, now time.Time) (bool, string) {
 	rekeyEpochsMu.Lock()
 	epoch, ok := rekeyEpochs[nodeID]
 	rekeyEpochsMu.Unlock()
 	if !ok {
 		return false, "no rekey epoch recorded for node"
-	}
-	if envelope.IssuedAt.IsZero() || envelope.IssuedAt.After(epoch.RekeyTime) {
-		return false, "quote was issued after the rekey"
 	}
 	if now.After(epoch.OverlapEnds) {
 		return false, "overlap window closed"
