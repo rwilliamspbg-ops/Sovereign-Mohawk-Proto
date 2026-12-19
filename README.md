@@ -1024,14 +1024,7 @@ Artifacts are generated at:
 
 ## 📈 Benchmark Snapshot
 
-Latest SDK benchmark snapshot from `sdk/python/tests/test_benchmarks.py` on March 14, 2026:
-
-| Benchmark | Mean | Median | Throughput |
-| --- | ---: | ---: | ---: |
-| `test_aggregate_nodes_performance` | 30.63 us | 25.20 us | 32,648 ops/s |
-| `test_gradient_compression_performance` | 995.70 us | 944.57 us | 1,004 ops/s |
-
-Reproduce locally:
+The SDK aggregate and gradient-compression microbenchmark figures formerly tabulated here had no committed measurement artifact in this repository and are retracted, consistent with `docs/ACADEMIC_PAPER.md` §13.5 and `EVIDENCE_INDEX.md` entry L1. No latency figure is asserted here. The benchmark tests still exist and can be run locally (requires the `pytest-benchmark` plugin and a built Python shared library):
 
 ```bash
 cd sdk/python
@@ -1288,7 +1281,7 @@ Sovereign-Mohawk-Proto/
 * Exported Go bridge now includes proof batching, hybrid verification, bridge transfer, device info, gradient compression, and utility-ledger operations.
 * Python package version: `2.1.0`.
 * Strict CI gates: build/test, linter, performance gate, capability sync, proof audit, and pages deploy.
-* Benchmarked SDK mean latencies: 30.63 us aggregate, 995.70 us compression. (The 10.55 ms verify figure was a `time.sleep` mock and is retracted; measured zk verification is 1.703 ms — `results/zk/weight-proof-latest.json`.)
+* The SDK aggregate/compression mean latencies formerly quoted here had no committed measurement artifact and are retracted (see `EVIDENCE_INDEX.md` entry L1). (The 10.55 ms verify figure was a `time.sleep` mock and is retracted; measured zk verification is 1.703 ms — `results/zk/weight-proof-latest.json`.)
 
 📚 **Documentation:**
 
