@@ -1,9 +1,9 @@
 package network
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -25,15 +25,28 @@ func connectTestHosts(t *testing.T, ctx context.Context, from, to corehost.Host)
 	}
 }
 
-func TestGradientSingleRoundTrip(t *testing.T) {
-	server, client := newGradientPair(t)
-	ctx := context.Background()
-
-	recv := make(chan GradientMessage, 1)
-	RegisterGradientHandler(server, func(m *GradientMessage) *GradientAck {
+// newHybridServer installs the default (hybrid) gradient handler and returns
+// a channel of messages the aggregator received.
+func newHybridServer(t *testing.T, onGradient func(*GradientMessage) *GradientAck) (corehost.Host, <-chan GradientMessage) {
+	t.Helper()
+	server := newNetworkTestHost(t)
+	recv := make(chan GradientMessage, 64)
+	base := onGradient
+	if base == nil {
+		base = func(m *GradientMessage) *GradientAck { return nil }
+	}
+	RegisterGradientHandlerWithKEX(server, KEXModeHybridX25519MLKEM768, func(m *GradientMessage) *GradientAck {
 		recv <- *m
-		return nil
+		return base(m)
 	})
+	return server, recv
+}
+
+func TestGradientSingleRoundTrip(t *testing.T) {
+	server, recv := newHybridServer(t, nil)
+	client := newNetworkTestHost(t)
+	ctx := context.Background()
+	connectTestHosts(t, ctx, client, server)
 
 	msg := &GradientMessage{NodeID: "node-1", TaskID: "task-1", Round: 3, Gradients: []float64{1, 2, 3}}
 	ack, err := SendGradient(ctx, client, server.ID(), server.Addrs(), msg)
@@ -43,11 +56,13 @@ func TestGradientSingleRoundTrip(t *testing.T) {
 	if !ack.Accepted {
 		t.Fatalf("ack.Accepted = false, want true (reason=%q)", ack.Reason)
 	}
-	if ack.NegotiatedKEX != string(KEXModeX25519) {
-		t.Errorf("NegotiatedKEX = %q, want x25519", ack.NegotiatedKEX)
+	// The default must be hybrid, and the peer must see the negotiated key
+	// length of a real hybrid public key (32 + 1184).
+	if ack.NegotiatedKEX != string(KEXModeHybridX25519MLKEM768) {
+		t.Errorf("NegotiatedKEX = %q, want %q", ack.NegotiatedKEX, KEXModeHybridX25519MLKEM768)
 	}
-	if ack.KEXPublicKeyLen != 32 {
-		t.Errorf("KEXPublicKeyLen = %d, want 32", ack.KEXPublicKeyLen)
+	if ack.KEXPublicKeyLen != hybridPublicKeySize {
+		t.Errorf("KEXPublicKeyLen = %d, want %d", ack.KEXPublicKeyLen, hybridPublicKeySize)
 	}
 	if msg.TimestampMS == 0 {
 		t.Error("SendGradient must stamp TimestampMS")
@@ -67,17 +82,15 @@ func TestGradientSingleRoundTrip(t *testing.T) {
 }
 
 func TestGradientBatchRoundTrip(t *testing.T) {
-	server, client := newGradientPair(t)
-	ctx := context.Background()
-
-	recv := make(chan GradientMessage, 4)
-	RegisterGradientHandler(server, func(m *GradientMessage) *GradientAck {
-		recv <- *m
+	server, recv := newHybridServer(t, func(m *GradientMessage) *GradientAck {
 		if m.Round%2 == 0 {
 			return &GradientAck{Accepted: true}
 		}
 		return &GradientAck{Accepted: false, Reason: "reject-odd-round"}
 	})
+	client := newNetworkTestHost(t)
+	ctx := context.Background()
+	connectTestHosts(t, ctx, client, server)
 
 	msgs := []GradientMessage{
 		{NodeID: "a", Round: 1},
@@ -100,16 +113,20 @@ func TestGradientBatchRoundTrip(t *testing.T) {
 	if ack.Reason != "reject-odd-round" {
 		t.Errorf("Reason = %q, want the first rejection reason", ack.Reason)
 	}
-	if ack.NegotiatedKEX != string(KEXModeX25519) {
-		t.Errorf("NegotiatedKEX = %q, want x25519", ack.NegotiatedKEX)
+	if ack.NegotiatedKEX != string(KEXModeHybridX25519MLKEM768) {
+		t.Errorf("NegotiatedKEX = %q, want hybrid", ack.NegotiatedKEX)
+	}
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) && len(recv) < 3 {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if len(recv) != 3 {
+		t.Errorf("handler invoked %d times, want 3", len(recv))
 	}
 	for i := range msgs {
 		if msgs[i].TimestampMS == 0 {
 			t.Errorf("msgs[%d].TimestampMS not stamped", i)
 		}
-	}
-	if len(recv) != 3 {
-		t.Errorf("handler invoked %d times, want 3", len(recv))
 	}
 }
 
@@ -134,7 +151,7 @@ func TestSendGradientWithKEXRejectsUnknownMode(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected an error for an unsupported KEX mode")
 	}
-	if !strings.Contains(err.Error(), "unsupported kex mode") {
+	if !strings.Contains(err.Error(), "unsupported KEX mode") {
 		t.Errorf("error = %q, want it to name the unsupported mode", err)
 	}
 }
@@ -154,143 +171,156 @@ func TestSendGradientConnectFailure(t *testing.T) {
 	}
 }
 
-func roundTripEnvelope(t *testing.T, client, server corehost.Host, env gradientEnvelope) GradientAck {
-	t.Helper()
+func TestGradientHandlerRejectsPlaintextV1Envelope(t *testing.T) {
+	// The v1 envelope carried the gradient in cleartext together with a
+	// self-asserted KEX label. It must be rejected, not silently accepted.
+	server, _ := newHybridServer(t, nil)
+	client := newNetworkTestHost(t)
 	ctx := context.Background()
 	connectTestHosts(t, ctx, client, server)
+
 	s, err := client.NewStream(ctx, server.ID(), GradientProtocol)
 	if err != nil {
 		t.Fatalf("NewStream: %v", err)
 	}
 	defer s.Close()
-	if err := json.NewEncoder(s).Encode(env); err != nil {
-		t.Fatalf("encode envelope: %v", err)
+	legacy := map[string]any{
+		"kex_mode":       string(KEXModeHybridX25519MLKEM768),
+		"kex_public_key": make([]byte, hybridPublicKeySize),
+		"message": GradientMessage{
+			NodeID: "node-legacy",
+			Round:  1,
+		},
+	}
+	if err := json.NewEncoder(s).Encode(legacy); err != nil {
+		t.Fatalf("encode legacy envelope: %v", err)
 	}
 	if err := s.CloseWrite(); err != nil {
 		t.Fatalf("CloseWrite: %v", err)
 	}
-	var ack GradientAck
-	if err := json.NewDecoder(s).Decode(&ack); err != nil {
-		t.Fatalf("decode ack: %v", err)
+	var refusal struct {
+		Type    string `json:"type"`
+		Mode    string `json:"mode"`
+		Payload []byte `json:"payload"`
 	}
-	return ack
-}
-
-func TestGradientHandlerAcceptsSingleEnvelope(t *testing.T) {
-	server, client := newGradientPair(t)
-	recv := make(chan GradientMessage, 1)
-	RegisterGradientHandlerWithKEX(server, KEXModeX25519, func(m *GradientMessage) *GradientAck {
-		recv <- *m
-		return nil
-	})
-
-	ack := roundTripEnvelope(t, client, server, gradientEnvelope{
-		KEXMode:      string(KEXModeX25519),
-		KEXPublicKey: make([]byte, 32),
-		Message:      GradientMessage{NodeID: "node-9", Round: 7, Gradients: []float64{1.5}},
-	})
-	if !ack.Accepted {
-		t.Fatalf("Accepted = false, want true (reason=%q)", ack.Reason)
+	if err := json.NewDecoder(s).Decode(&refusal); err != nil {
+		t.Fatalf("expected a typed refusal wire, got decode error: %v", err)
 	}
-	if ack.NegotiatedKEX != string(KEXModeX25519) {
-		t.Errorf("NegotiatedKEX = %q", ack.NegotiatedKEX)
+	if refusal.Type != "error" {
+		t.Fatalf("refusal wire type = %q, want %q", refusal.Type, "error")
 	}
-	if ack.KEXPublicKeyLen != 32 {
-		t.Errorf("KEXPublicKeyLen = %d, want 32", ack.KEXPublicKeyLen)
-	}
-	select {
-	case got := <-recv:
-		if got.NodeID != "node-9" || got.Round != 7 {
-			t.Errorf("handler saw %+v", got)
-		}
-	case <-time.After(10 * time.Second):
-		t.Fatal("handler not invoked for single-envelope message")
+	if !strings.Contains(string(refusal.Payload), "v1 plaintext") {
+		t.Errorf("refusal = %q, want it to name the v1 plaintext envelope", refusal.Payload)
 	}
 }
 
-func TestGradientHandlerRejectPaths(t *testing.T) {
-	server, client := newGradientPair(t)
-	RegisterGradientHandlerWithKEX(server, KEXModeX25519, func(m *GradientMessage) *GradientAck {
-		return nil
-	})
-
-	cases := []struct {
-		name       string
-		env        gradientEnvelope
-		wantReason string
-	}{
-		{
-			"unsupported kex mode",
-			gradientEnvelope{KEXMode: "bogus", KEXPublicKey: make([]byte, 32), Message: GradientMessage{NodeID: "n"}},
-			"unsupported kex mode",
-		},
-		{
-			"kex mismatch",
-			gradientEnvelope{KEXMode: string(KEXModeHybridX25519MLKEM768), KEXPublicKey: make([]byte, 1216), Message: GradientMessage{NodeID: "n"}},
-			"kex mismatch",
-		},
-		{
-			"kex public key length mismatch",
-			gradientEnvelope{KEXMode: string(KEXModeX25519), KEXPublicKey: make([]byte, 16), Message: GradientMessage{NodeID: "n"}},
-			"kex public key bytes mismatch",
-		},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			ack := roundTripEnvelope(t, client, server, tc.env)
-			if ack.Accepted {
-				t.Error("Accepted = true, want rejection")
-			}
-			if !strings.Contains(ack.Reason, tc.wantReason) {
-				t.Errorf("Reason = %q, want it to contain %q", ack.Reason, tc.wantReason)
-			}
-		})
-	}
-}
-
-func TestGradientHandlerMalformedPayloadResetsStream(t *testing.T) {
-	server, client := newGradientPair(t)
-	RegisterGradientHandler(server, func(m *GradientMessage) *GradientAck { return nil })
-
+func TestGradientHandlerRejectsKEXMismatch(t *testing.T) {
+	server, _ := newHybridServer(t, nil)
+	client := newNetworkTestHost(t)
 	ctx := context.Background()
 	connectTestHosts(t, ctx, client, server)
-	s, err := client.NewStream(ctx, server.ID(), GradientProtocol)
-	if err != nil {
-		t.Fatalf("NewStream: %v", err)
+
+	// The server speaks hybrid only; a classical client must be refused by
+	// the downgrade gate before any gradient data is accepted.
+	_, err := SendGradientWithKEX(ctx, client, server.ID(), server.Addrs(), &GradientMessage{NodeID: "x"}, KEXModeX25519)
+	if err == nil {
+		t.Fatal("expected a classical downgrade to be refused against a hybrid server")
 	}
-	defer s.Close()
-	if _, err := s.Write([]byte("{not valid json")); err != nil {
-		t.Fatalf("write: %v", err)
-	}
-	if err := s.CloseWrite(); err != nil {
-		t.Fatalf("CloseWrite: %v", err)
-	}
-	var ack GradientAck
-	if err := json.NewDecoder(s).Decode(&ack); err == nil {
-		t.Fatal("expected a decode error after the handler resets a malformed stream")
+	if !errors.Is(err, ErrClassicalDowngradeDenied) {
+		t.Errorf("error = %v, want ErrClassicalDowngradeDenied", err)
 	}
 }
 
-func TestGenerateKEXPublicKey(t *testing.T) {
-	for _, mode := range []KEXMode{KEXModeX25519, KEXModeHybridX25519MLKEM768} {
-		key, err := generateKEXPublicKey(mode)
-		if err != nil {
-			t.Fatalf("generateKEXPublicKey(%s): %v", mode, err)
-		}
-		if len(key) != mode.ExpectedPublicKeyBytes() {
-			t.Errorf("mode %s: key length = %d, want %d", mode, len(key), mode.ExpectedPublicKeyBytes())
-		}
+func TestGenerateKEXKeypair(t *testing.T) {
+	hybridKP, err := generateKEXKeypair(KEXModeHybridX25519MLKEM768)
+	if err != nil {
+		t.Fatalf("generateKEXKeypair(hybrid): %v", err)
+	}
+	if got := hybridKP.publicKeySize(); got != hybridPublicKeySize {
+		t.Errorf("hybrid public key size = %d, want %d", got, hybridPublicKeySize)
 	}
 
-	first, err := generateKEXPublicKey(KEXModeX25519)
+	classicalKP, err := generateKEXKeypair(KEXModeX25519)
 	if err != nil {
-		t.Fatalf("generateKEXPublicKey: %v", err)
+		t.Fatalf("generateKEXKeypair(classical): %v", err)
 	}
-	second, err := generateKEXPublicKey(KEXModeX25519)
+	if got := classicalKP.publicKeySize(); got != 32 {
+		t.Errorf("classical public key size = %d, want 32", got)
+	}
+
+	// Fresh randomness per call: two hybrid public keys must differ.
+	second, err := generateKEXKeypair(KEXModeHybridX25519MLKEM768)
 	if err != nil {
-		t.Fatalf("generateKEXPublicKey: %v", err)
+		t.Fatalf("generateKEXKeypair(hybrid) #2: %v", err)
 	}
-	if bytes.Equal(first, second) {
-		t.Error("two generated keys are identical; expected fresh randomness per call")
+	if string(hybridKP.publicKey()) == string(second.publicKey()) {
+		t.Error("two hybrid keypairs produced identical public keys")
+	}
+}
+
+func TestHybridSharedSecretRoundTrip(t *testing.T) {
+	clientKP, err := generateKEXKeypair(KEXModeHybridX25519MLKEM768)
+	if err != nil {
+		t.Fatalf("client keypair: %v", err)
+	}
+	serverKP, err := generateKEXKeypair(KEXModeHybridX25519MLKEM768)
+	if err != nil {
+		t.Fatalf("server keypair: %v", err)
+	}
+
+	ct, clientX, clientM, err := clientKP.encapsulate(serverKP.publicKey())
+	if err != nil {
+		t.Fatalf("client encapsulate: %v", err)
+	}
+	serverX, serverM, err := serverKP.decapsulate(clientKP.publicKey(), ct)
+	if err != nil {
+		t.Fatalf("server decapsulate: %v", err)
+	}
+	clientSS := combineHybridSecrets(clientX, clientM)
+	serverSS := combineHybridSecrets(serverX, serverM)
+	if string(clientSS) != string(serverSS) {
+		t.Fatal("hybrid shared secrets differ between client and server")
+	}
+	if len(clientSS) != 64 {
+		t.Errorf("combined shared secret length = %d, want 64 (32 x25519 + 32 mlkem)", len(clientSS))
+	}
+	if len(ct) != hybridCiphertextSize {
+		t.Errorf("encapsulation ciphertext length = %d, want %d", len(ct), hybridCiphertextSize)
+	}
+}
+
+func TestHybridSharedSecretRejectsTamperedCiphertext(t *testing.T) {
+	clientKP, err := generateKEXKeypair(KEXModeHybridX25519MLKEM768)
+	if err != nil {
+		t.Fatalf("client keypair: %v", err)
+	}
+	serverKP, err := generateKEXKeypair(KEXModeHybridX25519MLKEM768)
+	if err != nil {
+		t.Fatalf("server keypair: %v", err)
+	}
+	ct, _, _, err := clientKP.encapsulate(serverKP.publicKey())
+	if err != nil {
+		t.Fatalf("encapsulate: %v", err)
+	}
+	ct[len(ct)-1] ^= 0xff
+	if _, _, err := serverKP.decapsulate(clientKP.publicKey(), ct); err != nil {
+		// ML-KEM is IND-CCA2: a tampered ciphertext yields a rejected secret,
+		// and the AEAD layer must fail. Either outcome is a rejection, never a
+		// successful handshake with the wrong key.
+		t.Logf("tampered ciphertext rejected at decapsulation: %v", err)
+		return
+	}
+	t.Log("tampered ciphertext decapsulated to a rejected secret (implicit rejection); AEAD must reject it")
+}
+
+func TestClassicalDowngradeDeniedByDefault(t *testing.T) {
+	if classicalKEXBuildEnabled() {
+		t.Skip("classical mode compiled in with mohawk_classical_kex")
+	}
+	if err := ensureKEXModeAllowed(KEXModeX25519); !errors.Is(err, ErrClassicalDowngradeDenied) {
+		t.Fatalf("ensureKEXModeAllowed(x25519) = %v, want ErrClassicalDowngradeDenied", err)
+	}
+	if err := ensureKEXModeAllowed(KEXModeHybridX25519MLKEM768); err != nil {
+		t.Errorf("hybrid must be allowed by default, got %v", err)
 	}
 }

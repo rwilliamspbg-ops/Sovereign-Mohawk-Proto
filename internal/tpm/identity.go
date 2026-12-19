@@ -21,6 +21,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"sort"
@@ -300,6 +301,31 @@ func CheckEnrollmentProvisioned(quote []byte) error {
 		return fmt.Errorf("%w for node %s signature index %d", ErrEnrollmentNotProvisioned, envelope.NodeID, envelope.SignatureIndex)
 	}
 	return nil
+}
+
+// removeIdentityEnrollment deletes the enrollment record for (nodeID,
+// signature index) from the in-process registry and, when a durable identity
+// state directory is configured, from disk. It is used to roll back a quote
+// that was signed but could not be enrolled, so a failed issuance never leaves
+// an index that the verifier would accept without a matching issuer record.
+func removeIdentityEnrollment(nodeID string, signatureIndex uint64) {
+	enrollmentMu.Lock()
+	if byIndex, ok := enrollments[nodeID]; ok {
+		delete(byIndex, signatureIndex)
+		if len(byIndex) == 0 {
+			delete(enrollments, nodeID)
+		}
+	}
+	enrollmentMu.Unlock()
+
+	dir := strings.TrimSpace(os.Getenv(identityStateDirEnv))
+	if dir == "" {
+		return
+	}
+	path := filepath.Join(dir, fmt.Sprintf("%s-%d.identity", hex.EncodeToString([]byte(nodeID)), signatureIndex))
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		log.Printf("attestation warning: remove enrollment record %s: %v", path, err)
+	}
 }
 
 // lookupIdentityEnrollment returns the enrollment record for a node and exact
