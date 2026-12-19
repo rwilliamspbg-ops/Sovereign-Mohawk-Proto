@@ -129,7 +129,7 @@ Known formatting caveat: row 16's Notes cell contains unescaped `|` characters (
 
 Rows whose Status or Notes make the limit explicit, and which are useful calibration points:
 
-- Row 12 — `empirically_verified_general_m; precondition_envelope_closed`: Lean/Go correspondence is empirical; the Lean side is axiom-free but rests on the explicit `FloatOrderLaws` hypothesis for IEEE-754 comparison on non-NaN values.
+- Row 12 — `empirically_verified_general_m; precondition_envelope_closed`: Lean/Go correspondence is empirical; the Lean side is axiom-free (no `native_decide`/`Lean.ofReduceBool` trust in this row) but rests on the explicit `FloatOrderLaws` hypothesis for IEEE-754 comparison on non-NaN values.
 - Row 19 — `fully_formalized` under the stated model; not unconditional: selection safety holds under a clustering/separation model that a strong adversary can violate.
 - Row 21/22/49 — Groth16 AGM knowledge soundness is an explicit, load-bearing assumption; row 22 is a structural refinement, not a deployed-binary proof.
 - Row 26/33 — `Ed25519GroupLaws` is assumed, not derived; the capstone composition depends on it.

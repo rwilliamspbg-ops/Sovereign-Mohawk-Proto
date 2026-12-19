@@ -9,8 +9,9 @@ reviewer log (currently empty).
   counterexample showing that per-tier Multi-Krum guards do not compose — plus a
   probabilistic repair. A clean negative result with a repair is more interesting
   to review than another "we verified our system" submission.
-- The development is **axiom-free and sorry-free**, with exactly one documented
-  `native_decide` toolchain trust. The audit surface is small and well-labelled.
+- The development is **axiom-free and sorry-free** apart from eight `native_decide`/`Lean.ofReduceBool`
+  declarations carrying that toolchain trust (all negative controls or testbed lemmas;
+  [Claim Boundary v1 §4](CLAIM_BOUNDARY_V1.md)). The audit surface is small and well-labelled.
 - The scope is **explicitly bounded**: `proofs/FORMAL_TRACEABILITY_MATRIX.md`
   records per-claim status, including the rows that are surrogates or empirical
   rather than fully formalized.
@@ -44,7 +45,8 @@ One of:
 > The project proves, in Lean 4, that hierarchical per-tier Byzantine guards do
 > *not* compose — with an explicit counterexample — and then proves a
 > probabilistic repair under an i.i.d. committee-sampling model. The development
-> is axiom-free and sorry-free (one documented `native_decide` toolchain trust).
+> is axiom-free and sorry-free (eight declarations carrying the `native_decide`
+> toolchain trust, all negative controls or testbed lemmas; [Claim Boundary v1 §4](CLAIM_BOUNDARY_V1.md)).
 >
 > I am looking for a 30-minute to 2-day review. Start here:
 > `docs/EXTERNAL_AUDIT_SCOPE.md` §1.1 ("Review in under 30 minutes").
