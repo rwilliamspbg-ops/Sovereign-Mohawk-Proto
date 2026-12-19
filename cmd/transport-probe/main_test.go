@@ -34,7 +34,7 @@ func BenchmarkProbeLocalEcho(b *testing.B) {
 			b.Fatalf("receiver host: %v", err)
 		}
 		received := make(chan *network.GradientMessage, 1)
-		network.RegisterGradientHandlerWithKEX(receiver, network.KEXModeX25519, func(msg *network.GradientMessage) *network.GradientAck {
+		network.RegisterGradientHandlerWithKEX(receiver, network.KEXModeHybridX25519MLKEM768, func(msg *network.GradientMessage) *network.GradientAck {
 			received <- msg
 			return &network.GradientAck{Accepted: true}
 		})
@@ -46,7 +46,7 @@ func BenchmarkProbeLocalEcho(b *testing.B) {
 		}
 
 		msg := &network.GradientMessage{NodeID: "probe-bench", TaskID: "task-bench", Round: 1, Gradients: []float64{1.0}}
-		ack, err := network.SendGradientWithKEX(ctx, sender, receiver.ID(), receiver.Addrs(), msg, network.KEXModeX25519)
+		ack, err := network.SendGradientWithKEX(ctx, sender, receiver.ID(), receiver.Addrs(), msg, network.KEXModeHybridX25519MLKEM768)
 		if err != nil {
 			_ = receiver.Close()
 			_ = sender.Close()
@@ -82,7 +82,7 @@ func TestProbeLocalEchoAcceptsGradient(t *testing.T) {
 	defer receiver.Close()
 
 	received := make(chan *network.GradientMessage, 1)
-	network.RegisterGradientHandlerWithKEX(receiver, network.KEXModeX25519, func(msg *network.GradientMessage) *network.GradientAck {
+	network.RegisterGradientHandlerWithKEX(receiver, network.KEXModeHybridX25519MLKEM768, func(msg *network.GradientMessage) *network.GradientAck {
 		received <- msg
 		return &network.GradientAck{Accepted: true}
 	})
@@ -94,7 +94,7 @@ func TestProbeLocalEchoAcceptsGradient(t *testing.T) {
 	defer sender.Close()
 
 	msg := &network.GradientMessage{NodeID: "probe-test", TaskID: "task-test", Round: 1, Gradients: []float64{1.0}}
-	ack, err := network.SendGradientWithKEX(ctx, sender, receiver.ID(), receiver.Addrs(), msg, network.KEXModeX25519)
+	ack, err := network.SendGradientWithKEX(ctx, sender, receiver.ID(), receiver.Addrs(), msg, network.KEXModeHybridX25519MLKEM768)
 	if err != nil {
 		t.Fatalf("send gradient: %v", err)
 	}

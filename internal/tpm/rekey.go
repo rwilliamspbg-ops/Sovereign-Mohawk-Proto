@@ -65,9 +65,10 @@ func RekeyIdentity(ctx context.Context, cfg RekeyConfig) (*RekeyResult, error) {
 	if cfg.NodeID == "" {
 		return nil, fmt.Errorf("%w: nodeID is required", ErrRekeyFailed)
 	}
-	if ctx == nil {
-		ctx = context.Background()
-	}
+	// RekeyIdentity does not block on ctx; the rotation context is threaded by
+	// RekeyManager.Rotate, which passes it through for symmetry. Kept as a
+	// parameter so the two entry points share a signature.
+	_ = ctx
 	overlap := cfg.Overlap
 	if overlap == 0 {
 		overlap = 5 * time.Minute
