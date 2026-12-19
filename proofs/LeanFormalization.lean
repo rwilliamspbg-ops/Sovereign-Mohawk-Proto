@@ -88,3 +88,4 @@ import LeanFormalization.NoiseBundleDerivation
 import LeanFormalization.NoiseBundleL2
 import LeanFormalization.RationalEnvelopeExpectation
 import LeanFormalization.SGDLimitL2
+import LeanFormalization.Ed25519GroupLawsBoundary
