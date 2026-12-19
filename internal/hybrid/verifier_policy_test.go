@@ -143,9 +143,11 @@ func TestPolicyPreferSNARKPrefersSNARKOverSTARK(t *testing.T) {
 // SNARK alone decides the proof set, and the result records that the SNARK
 // was the accepting back-end.
 func TestPolicyPreferSNARKUsesSNARKWhenValid(t *testing.T) {
+	snarkProof, snarkCommitment := circuitSNARKFixture(t)
 	res, err := VerifyHybrid(VerifyRequest{
 		Mode:       ModePreferSNARK,
-		SNARKProof: internalpkg.GenesisProofBytes(),
+		SNARKProof: snarkProof,
+		Commitment: snarkCommitment,
 	})
 	if err != nil {
 		t.Fatalf("VerifyHybrid: %v", err)
@@ -159,23 +161,22 @@ func TestPolicyPreferSNARKUsesSNARKWhenValid(t *testing.T) {
 }
 
 // TestPolicyValidSNARKOnlySetIsAccepted covers regression (d): a genuinely
-// valid SNARK-only proof set is accepted. Two valid SNARK paths are
-// exercised: the legacy genesisVK identity and the real, circuit-bound
-// DataCommitmentCircuit proof.
+// valid SNARK-only proof set is accepted, while the retired content-free
+// genesisVK identity is rejected. The valid case uses the real,
+// circuit-bound DataCommitmentCircuit proof.
 func TestPolicyValidSNARKOnlySetIsAccepted(t *testing.T) {
-	t.Run("legacy genesisVK proof", func(t *testing.T) {
+	t.Run("retired genesisVK proof is rejected", func(t *testing.T) {
+		// Regression: the content-free identity must not satisfy a hybrid
+		// policy even when the policy would otherwise accept a SNARK.
 		res, err := VerifyHybrid(VerifyRequest{
 			Mode:       ModeAny,
 			SNARKProof: internalpkg.GenesisProofBytes(),
 		})
-		if err != nil {
-			t.Fatalf("VerifyHybrid: %v", err)
+		if err == nil {
+			t.Fatalf("expected rejection, got %+v", res)
 		}
-		if !res.Accepted || !res.SNARKValid {
-			t.Fatalf("expected a valid SNARK-only proof set to be accepted: %+v", res)
-		}
-		if res.AcceptedBy != "snark" {
-			t.Errorf("AcceptedBy = %q, want %q", res.AcceptedBy, "snark")
+		if res.Accepted || res.SNARKValid {
+			t.Fatalf("retired genesisVK proof must not be accepted: %+v", res)
 		}
 	})
 

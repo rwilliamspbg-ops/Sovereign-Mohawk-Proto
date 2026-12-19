@@ -467,8 +467,35 @@ func ProveWeightUpdate(in WeightPublicInputs, w WeightWitness) ([]byte, WeightSt
 var (
 	weightProofMagic   = [4]byte{'S', 'M', 'W', 'P'}
 	weightProofVersion = byte(1)
-	// weightProofHeader = magic(4) | version(1) | arity(2) | 6 public inputs × 32B
-	weightProofHeader = 4 + 1 + 2 + 6*fr.Bytes
+	// weightProofHeader = magic(4) | version(1) | arity(2) | 7 public inputs × 32B
+	// (ModelHashBefore, ModelHashAfter, DatasetCommitment, GradNormBound,
+	// DPEpsilon, NoiseNormBound, UpdateHash). EncodeWeightProof writes exactly
+	// seven field elements; the header must match the encoder or
+	// DecodeWeightProof reads past a short envelope and panics (fixed 2026-12).
+	weightProofHeader = 4 + 1 + 2 + 7*fr.Bytes
+)
+
+// Typed rejection errors for the weight-circuit path. They let callers and
+// tests distinguish "not this statement" from "not a proof of it" from
+// "malformed envelope" without string matching.
+var (
+	// ErrWeightMalformedProof is returned when an envelope is too short, has a
+	// wrong magic/version/arity, carries a non-canonical field element, or
+	// carries a raw proof that fails deserialization or has trailing bytes
+	// after the serialized Groth16 proof. It never panics: the header is
+	// derived from the encoder (7 public inputs), so a short envelope is
+	// rejected before any slice can go out of range.
+	ErrWeightMalformedProof = errors.New("internal/zkweight_circuit: malformed weight proof envelope")
+
+	// ErrWeightStatementMismatch is returned when a well-formed proof verifies
+	// against its own embedded statement but that statement is not the one the
+	// caller claimed (or vice versa). It is a rejection, not a proving error.
+	ErrWeightStatementMismatch = errors.New("internal/zkweight_circuit: weight proof statement does not match the claimed statement")
+
+	// ErrWeightProofRejected is returned when the embedded statement matches
+	// but the Groth16 pairing check fails (tampered proof, wrong key, or a
+	// statement the prover could not have produced).
+	ErrWeightProofRejected = errors.New("internal/zkweight_circuit: weight proof rejected by the circuit verifier")
 )
 
 // EncodeWeightProof frames a serialized gnark proof with its public statement.
@@ -502,21 +529,24 @@ func EncodeWeightProof(proof []byte, st WeightStatement) ([]byte, error) {
 func DecodeWeightProof(raw []byte) ([]byte, WeightStatement, error) {
 	var st WeightStatement
 	if len(raw) < weightProofHeader {
-		return nil, st, fmt.Errorf("encoded weight proof too short: %d bytes", len(raw))
+		return nil, st, fmt.Errorf("%w: encoded weight proof too short: %d bytes (header is %d)", ErrWeightMalformedProof, len(raw), weightProofHeader)
 	}
 	if !bytes.Equal(raw[:4], weightProofMagic[:]) {
-		return nil, st, errors.New("encoded weight proof has wrong magic")
+		return nil, st, fmt.Errorf("%w: encoded weight proof has wrong magic", ErrWeightMalformedProof)
 	}
 	if raw[4] != weightProofVersion {
-		return nil, st, fmt.Errorf("unsupported weight proof version %d", raw[4])
+		return nil, st, fmt.Errorf("%w: unsupported weight proof version %d", ErrWeightMalformedProof, raw[4])
 	}
 	if arity := binary.BigEndian.Uint16(raw[5:7]); int(arity) != WeightGradientCount {
-		return nil, st, fmt.Errorf("weight proof arity %d, expected %d", arity, WeightGradientCount)
+		return nil, st, fmt.Errorf("%w: weight proof arity %d, expected %d", ErrWeightMalformedProof, arity, WeightGradientCount)
 	}
 	off := 7
 	vals := make([]*big.Int, 7)
 	for i := range vals {
 		vals[i] = new(big.Int).SetBytes(raw[off : off+fr.Bytes])
+		if vals[i].Cmp(fr.Modulus()) >= 0 {
+			return nil, st, fmt.Errorf("%w: public input %d is not a canonical field element", ErrWeightMalformedProof, i)
+		}
 		off += fr.Bytes
 	}
 	st = WeightStatement{
@@ -544,26 +574,54 @@ func VerifyWeightProof(raw []byte) (bool, error) {
 	return verifyWeightProofBytes(proofBytes, st)
 }
 
-// VerifyWeightProofAgainst verifies an encoded weight proof AND requires the
-// embedded public statement to equal want in all six fields. This is the check
-// an aggregator should use: it ties the proof to the statement the caller
-// actually claimed, rather than to whatever statement the proof happens to
-// carry.
-func VerifyWeightProofAgainst(raw []byte, want WeightStatement) (bool, error) {
+// VerifyWeightProofStrict verifies an encoded weight proof against a claimed
+// statement and distinguishes every failure with a typed error:
+//
+//   - ErrWeightMalformedProof: bad envelope, non-canonical field element, a raw
+//     proof that fails deserialization, or trailing bytes after the serialized
+//     Groth16 proof.
+//   - ErrWeightStatementMismatch: the proof is well-formed and internally
+//     consistent, but its embedded statement is not `want`.
+//   - ErrWeightProofRejected: the statement matches but the Groth16 pairing
+//     check fails (tampered proof or an unprovable statement).
+//
+// VerifyWeightProofAgainst returns the same typed errors; callers that only
+// need a boolean should treat any non-nil error as rejection.
+func VerifyWeightProofStrict(raw []byte, want WeightStatement) (bool, error) {
 	if len(raw) >= 4 && bytes.Equal(raw[:4], weightSeededProofMagic[:]) {
-		return VerifyWeightSeededProofAgainst(raw, want)
+		return VerifyWeightSeededProofStrict(raw, want)
 	}
 	proofBytes, st, err := DecodeWeightProof(raw)
 	if err != nil {
 		return false, err
 	}
 	if !st.equal(want) {
-		// Well-formed proof, but not a proof of the claimed statement. This is a
-		// rejection, not a verification error (compare VerifyDataCommitmentProof,
-		// which also returns (false, nil) when groth16.Verify fails).
-		return false, nil
+		return false, fmt.Errorf("%w: got model_hash_before=%x dataset=%x update_hash=%x, want model_hash_before=%x dataset=%x update_hash=%x",
+			ErrWeightStatementMismatch,
+			st.ModelHashBefore, st.DatasetCommitment, st.UpdateHash,
+			want.ModelHashBefore, want.DatasetCommitment, want.UpdateHash)
 	}
-	return verifyWeightProofBytes(proofBytes, st)
+	ok, err := verifyWeightProofBytesStrict(proofBytes, st)
+	if err != nil {
+		return false, err
+	}
+	return ok, nil
+}
+
+// VerifyWeightProofAgainst verifies an encoded weight proof AND requires the
+// embedded public statement to equal want in all seven legacy fields. This is
+// the check an aggregator should use: it ties the proof to the statement the
+// caller actually claimed, rather than to whatever statement the proof happens
+// to carry.
+//
+// A well-formed proof for a different statement is a rejection with
+// ErrWeightStatementMismatch, not a silent success and not an ordinary nil
+// error, so a caller cannot mistake "wrong statement" for "proof invalid".
+func VerifyWeightProofAgainst(raw []byte, want WeightStatement) (bool, error) {
+	if len(raw) >= 4 && bytes.Equal(raw[:4], weightSeededProofMagic[:]) {
+		return VerifyWeightSeededProofAgainst(raw, want)
+	}
+	return VerifyWeightProofStrict(raw, want)
 }
 
 func (st WeightStatement) equal(other WeightStatement) bool {
@@ -578,13 +636,34 @@ func (st WeightStatement) equal(other WeightStatement) bool {
 }
 
 func verifyWeightProofBytes(proofBytes []byte, st WeightStatement) (bool, error) {
+	ok, err := verifyWeightProofBytesStrict(proofBytes, st)
+	if err != nil && !errors.Is(err, ErrWeightProofRejected) {
+		return false, err
+	}
+	return ok, nil
+}
+
+// verifyWeightProofBytesStrict is the typed-error core: it rejects a truncated
+// or padded raw proof (deserialization failure or trailing bytes) as malformed,
+// and distinguishes a failed pairing from a malformed envelope.
+func verifyWeightProofBytesStrict(proofBytes []byte, st WeightStatement) (bool, error) {
 	if err := ensureWeightSetup(); err != nil {
 		return false, err
 	}
 
 	proof := groth16.NewProof(ecc.BN254)
-	if _, err := proof.ReadFrom(bytes.NewReader(proofBytes)); err != nil {
-		return false, fmt.Errorf("deserialize proof: %w", err)
+	proofReader := bytes.NewReader(proofBytes)
+	if _, err := proof.ReadFrom(proofReader); err != nil {
+		return false, fmt.Errorf("%w: deserialize proof: %w", ErrWeightMalformedProof, err)
+	}
+	// The serialized size is whatever gnark produces for this curve/proof type
+	// (164 bytes for BN254 Groth16 today, not the 128-byte compressed
+	// point-triple wire size used by the legacy genesis envelope). Enforce
+	// "no trailing bytes" rather than a hard-coded length: a truncated or
+	// padded envelope is malformed, a valid serialization is not.
+	if proofReader.Len() != 0 {
+		return false, fmt.Errorf("%w: raw proof has %d trailing bytes after the serialized Groth16 proof",
+			ErrWeightMalformedProof, proofReader.Len())
 	}
 
 	publicAssignment := WeightUpdateCircuit{
@@ -598,10 +677,10 @@ func verifyWeightProofBytes(proofBytes []byte, st WeightStatement) (bool, error)
 	}
 	publicWitness, err := frontend.NewWitness(&publicAssignment, ecc.BN254.ScalarField(), frontend.PublicOnly())
 	if err != nil {
-		return false, fmt.Errorf("build public witness: %w", err)
+		return false, fmt.Errorf("%w: build public witness: %w", ErrWeightMalformedProof, err)
 	}
 	if err := groth16.Verify(proof, weightVK, publicWitness); err != nil {
-		return false, nil
+		return false, fmt.Errorf("%w: %w", ErrWeightProofRejected, err)
 	}
 	return true, nil
 }

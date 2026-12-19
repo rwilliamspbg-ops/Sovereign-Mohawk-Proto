@@ -15,6 +15,7 @@
 package internal
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -83,42 +84,99 @@ func TestVerifyProofFailsClosedInProductionMode(t *testing.T) {
 	}
 }
 
-// TestVerifyProofAcceptsGenesisProofOutsideProductionMode is the
-// backward-compatibility half of the guard: outside production mode the
-// legacy genesisVK path must keep working exactly as before, so dev flows
-// and existing tests are unaffected.
-func TestVerifyProofAcceptsGenesisProofOutsideProductionMode(t *testing.T) {
+// TestVerifyProofRejectsGenesisPlaceholderByDefault is the security regression
+// for the retired content-free identity: with no development hatch set, the
+// one proof that genesisVK accepts (GenesisProofBytes) must be refused, even
+// outside production mode. Before this change the default accepted it, which
+// meant every deployment that did not set MOHAWK_PRODUCTION_MODE -- including
+// containers that only set NODE_ENV=production -- could be talked into
+// attesting to nothing.
+func TestVerifyProofRejectsGenesisPlaceholderByDefault(t *testing.T) {
 	t.Setenv(zkprovenance.EnvProductionMode, "")
+	t.Setenv(EnvAllowGenesisPlaceholder, "")
+	skipIfProductionBuild(t)
+
+	ok, err := VerifyProof(GenesisProofBytes(), nil)
+	if ok {
+		t.Fatal("accepted a genesisVK proof by default; the content-free path must be default-deny")
+	}
+	if !errors.Is(err, ErrGenesisPlaceholderRejected) {
+		t.Fatalf("expected ErrGenesisPlaceholderRejected, got %v", err)
+	}
+}
+
+// TestVerifyProofGenesisPlaceholderRequiresExplicitDevHatch pins the default
+// off hatch: the retired identity still works when a developer explicitly opts
+// in, and production mode overrides the hatch and refuses even then.
+func TestVerifyProofGenesisPlaceholderRequiresExplicitDevHatch(t *testing.T) {
+	t.Setenv(zkprovenance.EnvProductionMode, "")
+	t.Setenv(EnvAllowGenesisPlaceholder, "1")
 	skipIfProductionBuild(t)
 
 	ok, err := VerifyProof(GenesisProofBytes(), nil)
 	if err != nil {
-		t.Fatalf("non-production mode rejected a valid genesisVK proof: %v", err)
+		t.Fatalf("development hatch rejected a valid genesis proof: %v", err)
 	}
 	if !ok {
-		t.Fatal("non-production mode did not accept a valid genesisVK proof")
+		t.Fatal("development hatch did not accept the valid genesis proof")
+	}
+
+	// Production mode must win over the hatch: a set hatch is not a bypass.
+	t.Setenv(zkprovenance.EnvProductionMode, "1")
+	ok, err = VerifyProof(GenesisProofBytes(), nil)
+	if ok {
+		t.Fatal("production mode accepted a genesis proof despite the development hatch")
+	}
+	if errors.Is(err, ErrGenesisPlaceholderRejected) {
+		t.Fatalf("production guard should take precedence over the default-deny sentinel, got %v", err)
+	}
+	if err == nil || !strings.Contains(err.Error(), "FAIL CLOSED") {
+		t.Fatalf("expected the production FAIL CLOSED error to take precedence, got %v", err)
 	}
 }
 
-// TestVerifyProofGuardIsNoOpForValidProofOutsideProduction pins the "no-op
-// outside production mode" contract on the error path too: a malformed proof
-// must still produce its own ordinary error (not a provenance error) when
-// the process is not in production mode.
-func TestVerifyProofGuardIsNoOpForValidProofOutsideProduction(t *testing.T) {
+// TestVerifyProofRejectsTamperedGenesisProofEvenWithHatch is the negative
+// control: the development hatch must not turn the retired identity into a
+// general verifier. Flipping a bit in the proof must still fail.
+func TestVerifyProofRejectsTamperedGenesisProofEvenWithHatch(t *testing.T) {
 	t.Setenv(zkprovenance.EnvProductionMode, "")
+	t.Setenv(EnvAllowGenesisPlaceholder, "1")
+	skipIfProductionBuild(t)
+
+	tampered := GenesisProofBytes()
+	tampered[0] ^= 0x01
+	ok, err := VerifyProof(tampered, nil)
+	if ok {
+		t.Fatal("tampered genesis proof accepted")
+	}
+	if err == nil {
+		t.Fatal("expected an error (invalid point or failed pairing) for a tampered proof")
+	}
+}
+
+// TestVerifyProofDefaultDenyPrecedesParseErrors pins that the policy gate is
+// not skippable by feeding malformed bytes: a 2-byte proof is refused with the
+// typed placeholder rejection (not a parse error, and never ok) when the hatch
+// is unset, and with the ordinary size error when the hatch is explicitly on.
+func TestVerifyProofDefaultDenyPrecedesParseErrors(t *testing.T) {
+	t.Setenv(zkprovenance.EnvProductionMode, "")
+	t.Setenv(EnvAllowGenesisPlaceholder, "")
 	skipIfProductionBuild(t)
 
 	ok, err := VerifyProof([]byte{0x12, 0x34}, nil)
 	if ok {
-		t.Fatal("a 2-byte proof was accepted; the size check must still reject it")
+		t.Fatal("a 2-byte proof was accepted by default")
 	}
-	if err == nil {
-		t.Fatal("expected a size error for a 2-byte proof")
+	if !errors.Is(err, ErrGenesisPlaceholderRejected) {
+		t.Fatalf("expected the default-deny sentinel to precede parsing, got %v", err)
 	}
-	if strings.Contains(err.Error(), "FAIL CLOSED") {
-		t.Fatalf("non-production mode must not fail closed on proof content, got: %v", err)
+
+	t.Setenv(EnvAllowGenesisPlaceholder, "1")
+	ok, err = VerifyProof([]byte{0x12, 0x34}, nil)
+	if ok {
+		t.Fatal("a 2-byte proof was accepted with the development hatch")
 	}
-	if !strings.Contains(err.Error(), "invalid proof size") {
-		t.Fatalf("expected the ordinary size error, got: %v", err)
+	if err == nil || !strings.Contains(err.Error(), "invalid proof size") {
+		t.Fatalf("with the hatch, expected the ordinary size error, got %v", err)
 	}
 }

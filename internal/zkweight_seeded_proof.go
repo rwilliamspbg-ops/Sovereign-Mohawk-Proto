@@ -3,7 +3,6 @@ package internal
 import (
 	"bytes"
 	"encoding/binary"
-	"errors"
 	"fmt"
 	"math/big"
 
@@ -58,30 +57,35 @@ func EncodeWeightSeededProof(proof []byte, st WeightSeededStatement) ([]byte, er
 }
 
 // DecodeWeightSeededProof decodes a seeded proof and its public statement.
+// Every rejection is wrapped in ErrWeightMalformedProof so callers can test
+// it with errors.Is and never need string matching.
 func DecodeWeightSeededProof(raw []byte) ([]byte, WeightSeededStatement, error) {
 	var st WeightSeededStatement
+	malformed := func(format string, args ...any) ([]byte, WeightSeededStatement, error) {
+		return nil, st, fmt.Errorf("%w: %s", ErrWeightMalformedProof, fmt.Sprintf(format, args...))
+	}
 	if len(raw) < weightSeededProofHeader {
-		return nil, st, fmt.Errorf("seeded proof too short: %d bytes", len(raw))
+		return malformed("seeded proof too short: %d bytes (header is %d)", len(raw), weightSeededProofHeader)
 	}
 	if !bytes.Equal(raw[:4], weightSeededProofMagic[:]) {
-		return nil, st, errors.New("seeded proof has wrong magic")
+		return malformed("seeded proof has wrong magic")
 	}
 	switch raw[4] {
 	case weightSeededProofVersion:
 	case weightSeededProofVersionLegacy:
-		return nil, st, fmt.Errorf("seeded proof version 1 uses the vulnerable pre-domain-separation derivation and is rejected; regenerate the proof with version %d", weightSeededProofVersion)
+		return nil, st, fmt.Errorf("%w: seeded proof version 1 uses the vulnerable pre-domain-separation derivation and is rejected; regenerate the proof with version %d", ErrWeightMalformedProof, weightSeededProofVersion)
 	default:
-		return nil, st, fmt.Errorf("unsupported seeded proof version %d", raw[4])
+		return malformed("unsupported seeded proof version %d", raw[4])
 	}
 	if n := binary.BigEndian.Uint16(raw[5:7]); int(n) != WeightGradientCount {
-		return nil, st, fmt.Errorf("seeded proof arity %d, expected %d", n, WeightGradientCount)
+		return malformed("seeded proof arity %d, expected %d", n, WeightGradientCount)
 	}
 	off := 7
 	values := make([]*big.Int, 9)
 	for i := range values {
 		values[i] = new(big.Int).SetBytes(raw[off : off+fr.Bytes])
 		if values[i].Cmp(fr.Modulus()) >= 0 {
-			return nil, st, fmt.Errorf("seeded public input %d is not a canonical field element", i)
+			return nil, st, fmt.Errorf("%w: seeded public input %d is not a canonical field element", ErrWeightMalformedProof, i)
 		}
 		off += fr.Bytes
 	}
@@ -111,18 +115,41 @@ func VerifyWeightSeededProof(raw []byte) (bool, error) {
 	return VerifyWeightUpdateSeeded(proof, st)
 }
 
-// VerifyWeightSeededProofAgainst verifies a seeded proof against an expected
-// public statement. The private client secret and derived seed are not framed.
-func VerifyWeightSeededProofAgainst(raw []byte, expected WeightStatement) (bool, error) {
+// VerifyWeightSeededProofStrict is the typed-error core for the seeded
+// (production) mode: malformed envelopes return ErrWeightMalformedProof, a
+// well-formed proof under a different statement returns
+// ErrWeightStatementMismatch, and a matching statement that fails the pairing
+// returns ErrWeightProofRejected. VerifyWeightSeededProofAgainst delegates
+// here so every caller gets the same discrimination.
+func VerifyWeightSeededProofStrict(raw []byte, expected WeightStatement) (bool, error) {
 	proof, actual, err := DecodeWeightSeededProof(raw)
 	if err != nil {
 		return false, err
 	}
 	want := weightSeededStatementFromLegacy(expected)
 	if !equalWeightSeededStatements(actual, want) {
-		return false, nil
+		return false, fmt.Errorf("%w: seeded statement mismatch (secret_commit/%x round_nonce/%x vs %x/%x)",
+			ErrWeightStatementMismatch,
+			actual.SecretCommit, actual.RoundNonce,
+			want.SecretCommit, want.RoundNonce)
 	}
-	return VerifyWeightUpdateSeeded(proof, actual)
+	ok, err := VerifyWeightUpdateSeeded(proof, actual)
+	if err != nil {
+		return false, err
+	}
+	if !ok {
+		return false, fmt.Errorf("%w: seeded proof failed pairing verification", ErrWeightProofRejected)
+	}
+	return true, nil
+}
+
+// VerifyWeightSeededProofAgainst verifies a seeded proof against an expected
+// public statement. The private client secret and derived seed are not framed.
+// A mismatch is reported as ErrWeightStatementMismatch rather than a silent
+// (false, nil), so a caller cannot treat "wrong statement" as success or
+// confuse it with a malformed envelope.
+func VerifyWeightSeededProofAgainst(raw []byte, expected WeightStatement) (bool, error) {
+	return VerifyWeightSeededProofStrict(raw, expected)
 }
 
 func equalWeightSeededStatements(a, b WeightSeededStatement) bool {
