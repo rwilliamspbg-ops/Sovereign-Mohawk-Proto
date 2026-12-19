@@ -46,12 +46,44 @@ the tracked artifact still holds the older pre-change sample:
 | 3 | Production-grade trusted setup ceremony or approved alternative (blocker 2) | Trust | Blocked on stakeholder decision |
 | 4 | Multi-host/WAN evidence + nonce-lifecycle policy (blocker 4) | Operations | Not started |
 | 5 | External security audit + independent pentest (blocker 1) | Security | Blocked on external reviewer |
+| 6 | **Cross-epoch replay, aggregator-supplied statement, and production usability of the ZK path** | Security / Trust | Open — accepted gaps, not fixed by the current PRs; see §1.3 |
 
 **Sequencing.** Lean formalization (1) and DP separation (2) are self-contained and de-risk the
 higher-effort items. The formalization pins down the exact bound structure (`NoiseNormBound`,
 centered-16-bit PRF noise) that the DP analysis must reason about; the DP analysis determines what
 `NoiseNormBound` means for any future privacy claim. Item 3 needs a stakeholder decision on the
 trusted-setup backend. Item 4 needs multi-host infra and an owner. Item 5 needs an external human.
+
+### 1.3 Runtime trust changes merged 2026-12-19 (PR #635)
+
+The placeholder genesis path and the weight-envelope error handling changed at runtime; the plan's
+scope is unchanged, but the following are now facts the roadmap must account for:
+
+- **Default-deny placeholder.** `VerifyProof` refuses the retired content-free `genesisVK` identity
+  with `ErrGenesisPlaceholderRejected` unless `MOHAWK_ALLOW_GENESIS_PLACEHOLDER=1` (development
+  hatch, default off). Production mode (`MOHAWK_PRODUCTION_MODE=1` or the `production` build tag)
+  always wins and rejects regardless of the hatch. Any document or operator runbook that implies
+  the legacy genesis path works by default is out of date.
+- **Typed envelope errors.** Malformed/truncated envelopes return `ErrWeightMalformedProof`
+  (bad magic/version/arity, noncanonical field elements, truncation, trailing bytes),
+  statement mismatch returns `ErrWeightStatementMismatch`, and a pairing failure returns
+  `ErrWeightProofRejected`. The `(false, nil)` and remote-panic behaviour is gone; the header
+  carries 7 public inputs (previously 6), which fixes the short-frame panic.
+- **Seeded path parity.** The seeded verifier returns the same three sentinels; replay through the
+  real nonce gate returns `zknonce.ErrReplay`, and an identical retry is still allowed (at-least-once).
+- **Open gaps (not fixed by this PR):** cross-epoch replay is still accepted — the nonce ledger keys
+  on `(client, epoch, nonce)` while the circuit binds only `RoundNonce` and `SecretCommit`, with no
+  epoch, participant, or domain separation. The aggregator verifies against the caller-supplied
+  `WeightStatement`, so a malicious aggregator can request verification of an arbitrary well-formed
+  statement; the proof binds that statement but is not an attestation that it is the one the client
+  intended. Setup provenance remains `single_party_dev` (in-process simulation), so production mode
+  fails closed and the shipped ZK path is not production-usable yet.
+- **Noir circuit is spec-only and divergent.** `circuits/src/main.nr` compiles in CI
+  (`noir-circuit-check.yml`, `nargo compile` + `nargo test`) but has no Go binding and is not the
+  shipped verifier. It uses Pedersen hashing where the Go/Groth16 port uses MiMC, declares 6 public
+  inputs where the Go statement carries 7 core (9 with the seeded fields), has no noise-norm bound,
+  and has no epoch/participant/domain separation. It is a specification artifact, not evidence that
+  the shipped circuit matches it.
 
 ---
 

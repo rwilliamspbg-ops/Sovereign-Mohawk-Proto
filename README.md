@@ -4,7 +4,7 @@
 
 ## MOHAWK: Mobile Offloading Heterogenous Adaptive Weights for Knowledge
 
-**Research-first scope.** This is a formal-methods research prototype, not a certified or production-hardened system: the Lean development is axiom-free and sorry-free apart from eight `native_decide`/`Lean.ofReduceBool` declarations (all negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](docs/CLAIM_BOUNDARY_V1.md)), but its theorems hold for stated models and hypotheses, and the Go↔Lean correspondence is empirical. Start with [Claim Boundary v1](docs/CLAIM_BOUNDARY_V1.md) (the authoritative claim surface), then the [formal claim boundary](docs/FORMAL_CLAIM_BOUNDARY.md) and the [traceability matrix](proofs/FORMAL_TRACEABILITY_MATRIX.md) for per-claim status. We do **not** claim end-to-end theorem-proved security, Groth16/q-SDH knowledge soundness, or EU AI Act certification. No 10 ms verifier is claimed — measured ZK costs are 1.703 ms verify / 55.5 ms prove ([results/zk/weight-proof-latest.json](results/zk/weight-proof-latest.json)).
+**Research-first scope.** This is a formal-methods research prototype, not a certified or production-hardened system: the Lean development is axiom-free and sorry-free apart from eleven `native_decide`/`Lean.ofReduceBool` declarations — eight pre-existing plus three new negative controls added by the Ed25519/Float boundary work (all negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](docs/CLAIM_BOUNDARY_V1.md)), but its theorems hold for stated models and hypotheses, and the Go↔Lean correspondence is empirical. Start with [Claim Boundary v1](docs/CLAIM_BOUNDARY_V1.md) (the authoritative claim surface), then the [formal claim boundary](docs/FORMAL_CLAIM_BOUNDARY.md) and the [traceability matrix](proofs/FORMAL_TRACEABILITY_MATRIX.md) for per-claim status. We do **not** claim end-to-end theorem-proved security, Groth16/q-SDH knowledge soundness, or EU AI Act certification. No 10 ms verifier is claimed — measured ZK costs are 1.703 ms verify / 55.5 ms prove ([results/zk/weight-proof-latest.json](results/zk/weight-proof-latest.json)).
 
 [![Latest Tag](https://img.shields.io/github/v/release/rwilliamspbg-ops/Sovereign-Mohawk-Proto?display_name=tag&label=Latest%20Tag)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/releases)
 [![Build](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/build-test.yml/badge.svg)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/build-test.yml)
@@ -37,7 +37,7 @@
 
 **Badge scope:** every workflow badge above reports only the status of its named CI job, not an independent audit or certification. In particular, *Dependency CVE Scan* runs `govulncheck ./...` (a dependency CVE scan), and *Research Readiness Gate* checks monitoring/tokenomics invariants (target health and minimum proof/hybrid verification counts) on a CI-hosted Docker stack — neither asserts production readiness. Go-live attestations are self-attested in-repo JSON (`self_attested`, `independent_review: false`), not independently audited.
 
-Sovereign Mohawk Proto is a federated-learning **runtime** with **modeled** Byzantine resilience, RDP privacy accounting, TPM-backed attestation, and deployable observability. It is a research prototype: the Lean development is axiom-free and sorry-free apart from eight `native_decide`/`Lean.ofReduceBool` declarations (all negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](docs/CLAIM_BOUNDARY_V1.md)), but its theorems are about stated **models**, not a machine-checked proof of the Go binary, and the Go↔Lean correspondence is empirical. The contribution includes a documented **negative result** — deterministic hierarchical Multi-Krum composition is false, with a machine-checked counterexample — a **probabilistic repair** under a stated i.i.d. Bernoulli sampling model, and a **claim-hygiene workflow** that keeps status labels tied to evidence. Start with the [per-claim traceability matrix](proofs/FORMAL_TRACEABILITY_MATRIX.md) and the two short notes: [the hierarchical Multi-Krum negative result](docs/NEGATIVE_RESULT_HIERARCHICAL_KRUM.md) and [the claim-hygiene method](docs/CLAIM_HYGIENE_METHOD.md). Read each row's Notes column: "proved" here always means "proved under the row's stated hypotheses and scope". The "10M" figure is a Lean theorem parameter, not a deployed scale; see [Scale, honestly stated](#scale-honestly-stated).
+Sovereign Mohawk Proto is a federated-learning **runtime** with **modeled** Byzantine resilience, RDP privacy accounting, TPM-backed attestation, and deployable observability. It is a research prototype: the Lean development is axiom-free and sorry-free apart from eleven `native_decide`/`Lean.ofReduceBool` declarations — eight pre-existing plus three new negative controls added by the Ed25519/Float boundary work (all negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](docs/CLAIM_BOUNDARY_V1.md)), but its theorems are about stated **models**, not a machine-checked proof of the Go binary, and the Go↔Lean correspondence is empirical. The contribution includes a documented **negative result** — deterministic hierarchical Multi-Krum composition is false, with a machine-checked counterexample — a **probabilistic repair** under a stated i.i.d. Bernoulli sampling model, and a **claim-hygiene workflow** that keeps status labels tied to evidence. Start with the [per-claim traceability matrix](proofs/FORMAL_TRACEABILITY_MATRIX.md) and the two short notes: [the hierarchical Multi-Krum negative result](docs/NEGATIVE_RESULT_HIERARCHICAL_KRUM.md) and [the claim-hygiene method](docs/CLAIM_HYGIENE_METHOD.md). Read each row's Notes column: "proved" here always means "proved under the row's stated hypotheses and scope". The "10M" figure is a Lean theorem parameter, not a deployed scale; see [Scale, honestly stated](#scale-honestly-stated).
 
 ## Seeking External Formal Review
 
@@ -120,7 +120,7 @@ Adoption execution tracker (30/60/90): [docs/ADOPTION_ACCELERATION_PLAN.md](docs
 
 ### What the status labels actually mean
 
-The Lean development is **axiom-free and sorry-free** -- no hand-written `axiom`, no `sorry` -- apart from eight `native_decide`/`Lean.ofReduceBool` declarations (all negative controls or IEEE-754 testbed lemmas; [Claim Boundary v1 §4](docs/CLAIM_BOUNDARY_V1.md)): `#print axioms` over all
+The Lean development is **axiom-free and sorry-free** -- no hand-written `axiom`, no `sorry` -- apart from eleven `native_decide`/`Lean.ofReduceBool` declarations -- eight pre-existing plus three new negative controls added by the Ed25519/Float boundary work (all negative controls or IEEE-754 testbed lemmas; [Claim Boundary v1 §4](docs/CLAIM_BOUNDARY_V1.md)): `#print axioms` over all
 validated theorem symbols (regenerated by CI into
 [results/proofs/formal_validation_report.json](results/proofs/formal_validation_report.json))
 reports only Mathlib's foundation (`propext`, `Classical.choice`, `Quot.sound`),
@@ -145,6 +145,16 @@ axioms:
   cancellation) for the **unaudited** `affineScalarMulImpl`/`affineAdd`. These
   are assumed, not proved; the module docstring and traceability row 26 say so,
   and `constantMul_*` are negative controls.
+  **This hypothesis is refuted in its unrestricted form**: `Ed25519GroupLaws
+  affineBase` fails at the 256-bit implementation (2^256·B = O while
+  2^255·B + 2^255·B is finite, and the odd subgroup order L does not divide
+  2^256), so every theorem carrying it — `verificationEquation_iff_ModEq`,
+  `ed25519_two_equations_recover`, the six UF-CMA theorems and `DLP.lean` —
+  is vacuous unless it is migrated to the canonical-exponent formulation, which
+  those statements do not use. `Ed25519GroupLawsResidual` is declared but is
+  **explicitly not claimed inhabited**: it needs associativity of `affineAdd`
+  plus the `smulFold` recurrence, i.e. the same theorem. See
+  `proofs/LeanFormalization/Ed25519GroupLawsBoundary.lean`.
 - `Groth16KnowledgeSound` in `proofs/Refinement/ZKCircuit.lean` -- Groth16
   knowledge soundness in the algebraic group model, supplied as an explicit
   structure at each use site rather than an axiom. It is mechanised externally
@@ -154,7 +164,7 @@ axioms:
   `docs/GROTH16_AGM_DEPENDENCY_ASSESSMENT.md` and `docs/EXTERNAL_AUDIT_SCOPE.md`.
 
 "Axiom-free" is therefore a statement about the *proof tree*, not about
-*trust*: these five assumptions are still assumed, and the eight `native_decide`/`Lean.ofReduceBool` declarations ([Claim Boundary v1 §4](docs/CLAIM_BOUNDARY_V1.md)) are a toolchain trust, not a mathematical assumption. The status labels describe
+*trust*: these five assumptions are still assumed, and the eleven `native_decide`/`Lean.ofReduceBool` declarations ([Claim Boundary v1 §4](docs/CLAIM_BOUNDARY_V1.md)) are a toolchain trust, not a mathematical assumption. The status labels describe
 how much of the system a claim covers:
 
 | Label | Meaning |
@@ -433,7 +443,7 @@ Traditional federated learning protocols struggle with linear scaling bottleneck
 | **Targeted Scale Envelope** | Enterprise FL deployments | Research/privacy-focused FL workflows | **10M-node design parameter** in the Lean theorems; the reproducible evidence is 500-node / 10k smoke / 1k simulator — see [Scale, honestly stated](#scale-honestly-stated). |
 | **Communication Complexity** | Aggregation-centric orchestration | Aggregation-centric orchestration | **Logarithmic path-depth proxy; total bytes model-dependent** |
 | **PQC Enforcement (2026 Profile)** | No default hybrid KEX + XMSS + crypto-cutover profile | No default hybrid KEX + XMSS + crypto-cutover profile | **Default-enforced PQC profile** |
-| **Proof Verification Path** | No native zk proof verification baseline | No native zk proof verification baseline | **BN254 Groth16 bound to the `WeightUpdateCircuit` statement (model hashes, dataset commitment, norm bound, DP ε, gradient/noise witness), with a deprecated fixed-genesis fallback for commitment-less callers + SHA-256 commitment-backed STARK transcript path** |
+| **Proof Verification Path** | No native zk proof verification baseline | No native zk proof verification baseline | **BN254 Groth16 bound to the `WeightUpdateCircuit` statement (model hashes, dataset commitment, norm bound, DP ε, gradient/noise witness), with the retired fixed-genesis placeholder default-deny (refused unless `MOHAWK_ALLOW_GENESIS_PLACEHOLDER=1`, a development hatch that production mode overrides) + SHA-256 commitment-backed STARK transcript path** |
 | **Operational Readiness Gates** | Platform-dependent | Platform-dependent | **One-click readiness + chaos + digest artifacts** |
 
 ### Scale, honestly stated
@@ -476,7 +486,7 @@ Watch the short walkthrough showing MOHAWK orchestration + PySyft-style FL flow:
   A full walkthrough is in [docs/NEGATIVE_RESULT_HIERARCHICAL_KRUM.md](docs/NEGATIVE_RESULT_HIERARCHICAL_KRUM.md).
 * 🐌 **Straggler Resilience:** redundancy/liveness guard claims are tracked in [internal/stragglers.md](internal/stragglers.md) and formalized as surrogate checks in [proofs/LeanFormalization/Theorem4Liveness.lean](proofs/LeanFormalization/Theorem4Liveness.lean).
 * ✅ **Circuit-bound verifier (not "instant"):** the per-update Groth16 verifier in [`internal/zkweight_circuit.go`](internal/zkweight_circuit.go) binds the model hashes, dataset commitment, norm bound, DP epsilon and update hash in a `WeightStatement`; its VK is compiled from a real R1CS. The legacy `genesisVK` verifier is a **placeholder** — a fixed pairing identity with no circuit — and is not evidence of verifiability. Cost model tracked in [proofs/cryptography.md](proofs/cryptography.md) and [proofs/LeanFormalization/Theorem5Cryptography.lean](proofs/LeanFormalization/Theorem5Cryptography.lean); measured 1.703 ms verify / 55.5 ms prove ([results/zk/weight-proof-latest.json](results/zk/weight-proof-latest.json)). Setup provenance is `single_party_dev` (in-process simulation, no real trusted setup ceremony); production mode fails closed.
-* 🔏 **Ed25519 UF-CMA Formalization (experimental):** an experimental, unaudited Ed25519-style verifier (field arithmetic, twisted-Edwards point operations, SHA-512) is in [proofs/LeanFormalization/Ed25519.lean](proofs/LeanFormalization/Ed25519.lean), with the UF-CMA security statement in [proofs/LeanFormalization/TheoremUF_CMA_Ed25519.lean](proofs/LeanFormalization/TheoremUF_CMA_Ed25519.lean) (conditional on an explicit discrete-log hardness hypothesis). **Not** a verified production implementation; message encoding and group law are simplified and unaudited.
+* 🔏 **Ed25519 UF-CMA Formalization (experimental):** an experimental, unaudited Ed25519-style verifier (field arithmetic, twisted-Edwards point operations, SHA-512) is in [proofs/LeanFormalization/Ed25519.lean](proofs/LeanFormalization/Ed25519.lean), with the UF-CMA security statement in [proofs/LeanFormalization/TheoremUF_CMA_Ed25519.lean](proofs/LeanFormalization/TheoremUF_CMA_Ed25519.lean) (conditional on an explicit discrete-log hardness hypothesis). These results are **not unconditional**: they carry the group-law hypothesis `Ed25519GroupLaws affineBase`, and that unrestricted hypothesis is refuted for the 256-bit implementation (see the §4 note above), so the UF-CMA and DLP statements are vacuous in that form; they are non-vacuous only after migration to the canonical-exponent formulation, which they do not use. **Not** a verified production implementation; message encoding and group law are simplified and unaudited.
 * 🐍 **Python SDK v2:** Accelerator, gradient, hybrid-proof, and utility-ledger helpers in the `mohawk` package.
 * 🔀 **Hybrid Proof Policies:** Runtime selection for SNARK-only, STARK-backed, or hybrid verification modes.
 * 💰 **Utility Coin Controls:** Persistent ledger snapshots, audit chaining, nonce replay protection, and role-gated admin operations.
@@ -496,6 +506,20 @@ Default stack profiles enforce these PQC-forward controls:
 * `MOHAWK_PQC_LOCK_LEGACY_TRANSFERS=true`
 * `MOHAWK_PQC_MIGRATION_EPOCH=2027-12-31T00:00:00Z`
 * `MOHAWK_PQC_REQUIRE_CRYPTO_AFTER_EPOCH=true`
+
+The hybrid KEX is the default build configuration; classical-only X25519 is
+not reachable by configuration alone. It requires the build tag
+`mohawk_classical_kex` **and** `MOHAWK_ALLOW_CLASSICAL_KEX=1`; without both,
+the handshake fails closed with `ErrClassicalDowngradeDenied` (no silent
+fallback, no cleartext). `MOHAWK_ATTESTATION_BACKEND` defaults to `software`
+because the default build has `hasHardwareTPMBuild()==false`; `hardware` is
+opt-in and fails closed with a typed error when the build or device is absent.
+In software mode without `MOHAWK_TPM_*_STATE_DIR`, XMSS key metadata and the
+replay watermark are in-memory and lost on restart (a warning is logged).
+Rekeying exists as a library API (`RekeyManager`/`RekeyIdentity`: overlap
+window, issuance fence, transactional rollback of index+enrollment, states
+idle/rotating/active/failed/closed); automatic rotation is not yet wired into
+node-agent or the orchestrator.
 
 Migration signing flow:
 
@@ -613,12 +637,16 @@ See [sdk/python/README.md](sdk/python/README.md) for the complete API reference.
 
 `node.verify_proof(...)` forwards the payload to the Go verifier
 (`VerifyZKProof`). The proof must be a real BN254 Groth16 proof of at least
-128 bytes; outside production mode a short placeholder is rejected with
-`ProofTooShortError` (a `VerificationError`). The legacy path ignores any
-`public_inputs` field (the genesis verifying key has zero public inputs), so
-it attests to nothing about submitted data — it is a placeholder verifier,
-and in production mode (`MOHAWK_PRODUCTION_MODE=1`, or the `production` build
-tag) it fails closed and rejects the proof outright. Genuine, statement-bound
+128 bytes; a short proof is rejected with
+`ProofTooShortError` (a `VerificationError`). The legacy `genesisVK` path
+ignores any `public_inputs` field (the genesis verifying key has zero public
+inputs), so it attests to nothing about submitted data — it is a placeholder
+verifier. It is **default-deny**: outside production mode it is refused with
+`ErrGenesisPlaceholderRejected` unless the development hatch
+`MOHAWK_ALLOW_GENESIS_PLACEHOLDER=1` is set, and in production mode
+(`MOHAWK_PRODUCTION_MODE=1`, or the `production` build tag) it rejects the
+proof outright regardless of that variable. Even when the hatch is set the
+proof remains a placeholder and attests to no data. Genuine, statement-bound
 proofs come from the weight-update flow (`internal/zkprover`) and are
 verified against the circuit-bound verifier; per-round data commitments use
 the `DataCommitmentCircuit` path (see `internal/zksnark_circuit_verifier.go`).
@@ -1302,7 +1330,7 @@ See [ROADMAP.md](ROADMAP.md) for detailed feature timeline and development prior
 ### Current Phase: v1.0.0 GA Closure (Q2 2026)
 
 **Program Stage:** Go-Live *Artifacts* Complete — the go-live evidence bundle
-exists and the Lean development is axiom-free and sorry-free apart from eight `native_decide`/`Lean.ofReduceBool` declarations (all negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](docs/CLAIM_BOUNDARY_V1.md)). This is not a
+exists and the Lean development is axiom-free and sorry-free apart from eleven `native_decide`/`Lean.ofReduceBool` declarations — eight pre-existing plus three new negative controls added by the Ed25519/Float boundary work (all negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](docs/CLAIM_BOUNDARY_V1.md)). This is not a
 statement that the system's security claims are machine-checked end to end;
 see [Formal Verification Status](#formal-verification-status) and the
 [traceability matrix](proofs/FORMAL_TRACEABILITY_MATRIX.md) for per-claim

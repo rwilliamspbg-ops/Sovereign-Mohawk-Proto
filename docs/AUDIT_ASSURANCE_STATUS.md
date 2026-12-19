@@ -1,6 +1,6 @@
 # Assurance Status
 
-> **Frozen 2026-12-04; formal-verification row amended 2026-12-13 (v1.3 toolchain-trust disclosure); assurance row amended 2026-12-15 (#537–#553); performance row amended 2026-12-18 (withdrawn unbacked 30.63 µs SDK figure, per EVIDENCE_INDEX.md entry L1).** Companion to [Claim Boundary v1](CLAIM_BOUNDARY_V1.md).
+> **Frozen 2026-12-04; formal-verification row amended 2026-12-13 (v1.3 toolchain-trust disclosure); assurance row amended 2026-12-15 (#537–#553); performance row amended 2026-12-18 (withdrawn unbacked 30.63 µs SDK figure, per EVIDENCE_INDEX.md entry L1); security-controls row amended 2026-12-19 (the legacy `genesisVK` path is default-deny, not a working commitment-less fallback — see this amendment).** Companion to [Claim Boundary v1](CLAIM_BOUNDARY_V1.md).
 > Basis: `main` at `ce1bb7c2b` (#617, 2026-12-18; superseding #553 `ce9a398ac`, which merged #551 `90a8425c8` and #552 `933eb6930`); the branches `feat/weighted-avg-limsup`, `feat/stochastic-layer`, and `feat/p122-closeout` are merged. Every row is
 > a status, not a score. A row moves only when a named artifact is added or a
 > named engagement completes; CI green is not evidence of the row.

@@ -34,7 +34,7 @@ ecosystem.
 Browse our [GitHub Issues](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues)
 for the `Master Auditor` or `priority` labels. We are currently seeking:
 
-* **Theorem 5 Verification:** close the scope gap documented in [`proofs/cryptography.md`](./proofs/cryptography.md) and `internal/zksnark_verifier.go` -- the current verifier checks a fixed genesis identity, not a real circuit bound to submitted gradient/model data. (There is no "Round 45" log dataset in this repo to test against -- a previous revision of this line referenced one that didn't trace to anything real.)
+* **Theorem 5 / circuit-bound verification:** the fixed `genesisVK` identity is a retired placeholder and is **default-deny** — `VerifyProof` returns `ErrGenesisPlaceholderRejected` unless `MOHAWK_ALLOW_GENESIS_PLACEHOLDER=1` (development hatch), and always rejects in production mode (`MOHAWK_PRODUCTION_MODE=1` or the `production` build tag). Statement-bound verification goes through `internal/zkweight_circuit.go` (weight proofs) and `internal/zksnark_circuit_verifier.go` (`DataCommitmentCircuit`). The scope gap that remains in [`proofs/cryptography.md`](./proofs/cryptography.md) is Lean-side — the circuit, its `groth16.Setup`, and MiMC collision resistance are not formalized — not a missing Go verifier. (There is no "Round 45" log dataset in this repo to test against -- a previous revision of this line referenced one that didn't trace to anything real.)
 * **NPU Optimization:** FFI bindings for **85+ TOPS** hardware.
 
 ### 2. Use Professional Templates
@@ -73,6 +73,26 @@ which catches vacuous theorems (declarations that conclude `True` without
 proving anything about their namesake) and stale `proofs/theorem_claims.json`
 metadata -- the same class of bug found in a past audit of this repo's
 formal-proof claims.
+
+**Verification defaults and escape hatches (2026-12-19).** Three behaviours
+change what a green test run means:
+
+* The retired content-free genesis verifier is **default-deny**:
+  `VerifyProof` returns `ErrGenesisPlaceholderRejected` unless
+  `MOHAWK_ALLOW_GENESIS_PLACEHOLDER=1` (development hatch, default off), and
+  production mode (`MOHAWK_PRODUCTION_MODE=1` or the `production` build tag)
+  always wins. Tests that exercise the placeholder must set the hatch
+  explicitly; tests must not assume the old silent acceptance.
+* Classical-only X25519 requires **both** the build tag
+  `-tags mohawk_classical_kex` **and** `MOHAWK_ALLOW_CLASSICAL_KEX=1`;
+  otherwise `ErrClassicalDowngradeDenied`. The default build is hybrid
+  (`x25519-mlkem768-hybrid`), so a test that expects classical-only must set
+  both.
+* Attestation defaults to the `software` backend (`MOHAWK_ATTESTATION_BACKEND`;
+  the default build has `hasHardwareTPMBuild()==false`). Durable replay state
+  requires `MOHAWK_TPM_IDENTITY_STATE_DIR`; without it, software mode is
+  in-memory and loses the replay watermark on restart (fail-closed on
+  `RequireDurable`).
 
 Use `make local-validation-scripts` to run:
 - `scripts/validation_test.py`
