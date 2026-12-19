@@ -351,7 +351,7 @@ a Mathlib migration, not just a dependency line.**
 ## 5. Bottom line for the audit
 
 - The framework **exists** and covers Groth16 in the AGM: `BoltonBailey/formal-snarks-project`,
-  `is_sound` for Groth16 Type I and Type III, sorry/axiom-free in the file I inspected.
+  `is_sound` for Groth16 Type I and Type III, free of `sorry`/`axiom` placeholders in the file I inspected.
 - It is **not compatible** with the repo's `v4.30.0-rc2` pin; neither is VCVio, ArkLib, agm-lean, or
   signature-security-lean (all ≥ `v4.33.0`).
 - Groth16 knowledge soundness is **proved somewhere** — for the *scheme*, generically in the QAP — but
@@ -363,7 +363,7 @@ a Mathlib migration, not just a dependency line.**
 
 ## 6. What I could NOT verify
 
-- **That the whole `formal-snarks-project` builds sorry-free today.** I read two `Soundness.lean`
+- **That the whole `formal-snarks-project` builds without `sorry` today.** I read two `Soundness.lean`
   files and grepped one for `sorry`/`axiom` (0 hits); I did not build the repo (no Lean build on this
   host, per instructions) and did not exhaustively grep every file. The README's *"restore the project
   to a building state"* is the maintainer's claim, and CI is configured, but I did not observe a green

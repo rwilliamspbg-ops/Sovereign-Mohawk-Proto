@@ -290,6 +290,6 @@ lake env lean /tmp/axioms.lean
 
 Expected: `hierarchical_composition_counterexample` — *does not depend on any axioms*; the remaining four — `[propext, Classical.choice, Quot.sound]`.
 
-Repository status: the Lean development is sorry-free and free of `axiom` declarations; the only explicit hypotheses in the development are `FloatOrderLaws` and `Fact (Nat.Prime dlL)` (see `docs/LEAN_AXIOM_AUDIT_AND_REMOVAL_PLAN.md`), neither of which is used by the results in this paper.
+Repository status: the Lean development is free of `sorry` and `axiom` declarations; the only explicit hypotheses in the development are `FloatOrderLaws` and `Fact (Nat.Prime dlL)` (see `docs/LEAN_AXIOM_AUDIT_AND_REMOVAL_PLAN.md`), neither of which is used by the results in this paper.
 
 Full traceability: `proofs/FORMAL_TRACEABILITY_MATRIX.md` row 1 (both results, their definitions and their deployment-scale instances).
