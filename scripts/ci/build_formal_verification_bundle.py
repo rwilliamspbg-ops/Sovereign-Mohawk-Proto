@@ -11,6 +11,7 @@ import argparse
 import hashlib
 import json
 import shutil
+import subprocess
 import tarfile
 from pathlib import Path
 
@@ -21,6 +22,25 @@ def sha256_hex(data: bytes) -> str:
 
 def file_sha256(path: Path) -> str:
     return sha256_hex(path.read_bytes())
+
+
+def git_source_commit(repo_root: Path) -> str:
+    """Full 40-char SHA of the revision the bundle was built from.
+
+    Records provenance so a reviewer can tell which commit the bundle
+    describes. Returns "" when git is unavailable (e.g. a source tarball).
+    """
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(repo_root), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return ""
+    sha = proc.stdout.strip()
+    return sha if len(sha) == 40 else ""
 
 
 def merkle_root_hex(leaves: list[str]) -> str:
@@ -43,13 +63,16 @@ def load_report(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def build_manifest(bundle_dir: Path, file_map: dict[str, str], report: dict) -> dict:
+def build_manifest(
+    bundle_dir: Path, file_map: dict[str, str], report: dict, source_commit: str
+) -> dict:
     leaf_hashes = [
         sha256_hex(f"{path}:{digest}".encode("utf-8")) for path, digest in sorted(file_map.items())
     ]
     return {
         "schema_version": "formal_verification_bundle.v1",
         "bundle_dir": bundle_dir.name,
+        "source_commit": source_commit,
         "file_count": len(file_map),
         "files": dict(sorted(file_map.items())),
         "bundle_merkle_root": merkle_root_hex(leaf_hashes),
@@ -92,6 +115,10 @@ def main() -> int:
         Path("results/proofs/formal_theorem_index.txt"),
         Path("results/proofs/formal_traceability_matrix_snapshot.md"),
         Path("results/proofs/formal_placeholder_scan.txt"),
+        # Go<->Lean correspondence-vector generator (T-06). Lives at the
+        # proofs/ root and is not imported by LeanFormalization.lean, so it
+        # is bundled explicitly rather than via the report inputs.
+        Path("proofs/CorrespondenceVectors.lean"),
     ]
 
     report_inputs = [Path(item["path"]) for item in report.get("inputs", [])]
@@ -129,7 +156,9 @@ def main() -> int:
     shutil.copy2(report_path, report_dst)
     manifest_files[report_bundle_rel.as_posix()] = file_sha256(report_dst)
 
-    manifest = build_manifest(bundle_dir, manifest_files, report)
+    manifest = build_manifest(
+        bundle_dir, manifest_files, report, git_source_commit(repo_root)
+    )
     manifest_path = bundle_dir / "bundle_manifest.json"
     manifest_path.write_text(
         json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
