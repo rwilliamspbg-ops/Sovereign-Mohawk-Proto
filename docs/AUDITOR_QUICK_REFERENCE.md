@@ -598,8 +598,9 @@ cd proofs && lake build
 - The aggregator verifies a `WeightProof` produced by
   `zkprover.ProduceWeightProof`; the formerly separate `computeproof.Trace` type
   was removed on 2026-11-21 (no producer, duplicate commitment fields).
-- `genesisVK` is still a fixed identity; `dataCommitmentVK` and the weight
-  circuit key are circuit-derived.
+- `genesisVK` is still a fixed identity; it is also **default-deny** (refused
+  unless `MOHAWK_ALLOW_GENESIS_PLACEHOLDER=1`, always in production).
+  `dataCommitmentVK` and the weight circuit key are circuit-derived.
 
 ---
 

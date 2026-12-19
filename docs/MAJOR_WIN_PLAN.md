@@ -45,7 +45,8 @@ suggested next steps, reviewed against the tree as of 2026-11-18 (post PR #348).
       separate `computeproof.Trace` (no producer, duplicate commitment fields) was
       **removed** on 2026-11-21, closing ZK plan M2 Gap 1 by deletion.
       `genesisVK` is still a fixed identity, but **two** keys are now
-      circuit-derived (`dataCommitmentVK` and the weight circuit key).
+            circuit-derived (`dataCommitmentVK` and the weight circuit key), and the
+            placeholder is default-deny rather than a working fallback.
 - [x] New **§1.1 "Review in under 30 minutes"**: rebuild + placeholder sweep +
       a concrete `#print axioms` probe, then the three artifacts to read in order
       (matrix → §3 → `results/zk/weight-proof-latest.json`), then one

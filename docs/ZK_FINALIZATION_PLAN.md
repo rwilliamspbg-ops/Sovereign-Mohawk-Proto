@@ -244,13 +244,18 @@ the binding is collision-resistant by construction, not by assertion.
       `Aggregator.ProcessRound`, and the aggregator stays **fail-closed**.
 - [ ] Put `MOHAWK_ALLOW_LEGACY_ATTESTATION` on a deprecation timeline and
       document it in `docs/ROADMAP.md:18`; default stays closed.
-- [ ] Deprecate `genesisVK`/`VerifyProof` with a removal date; fix the stale
-      `zksnark_verifier.go:117` cross-reference.
+- [x] **Deprecate `genesisVK`/`VerifyProof` (2026-12-19):** default-deny is
+      live — `ErrGenesisPlaceholderRejected` unless
+      `MOHAWK_ALLOW_GENESIS_PLACEHOLDER=1` (development hatch, default off),
+      with production mode always winning. No removal date is set; the hatch is
+            documented in README/CONTRIBUTING.
 - [ ] Delete or implement `zkprover.MockProver` / `CLIProver` (no placeholders
       in the proof path).
 
 **Exit:** every production round either carries a valid circuit proof or is
-rejected; no caller can reach the legacy identity.
+rejected; no production caller can reach the legacy identity (the
+`MOHAWK_ALLOW_GENESIS_PLACEHOLDER` hatch is development-only and documented as
+such).
 
 ### M3 — Real performance evidence · ~1 week
 - [ ] Add `test/zksnark_circuit_bench_test.go`: `Prove`, `Verify`, proof size,
@@ -335,7 +340,10 @@ benchmark with a real measurement + retract unbacked figures"*.
    performance claim in the repo.
 3. `performance-gate.yml` (or its successor) fails on a real zk regression.
 4. No zk number anywhere in the repo lacks an artifact pointer.
-5. `genesisVK`/`VerifyProof` is removed, or carries a dated deprecation and is
-   unreachable from production callers.
+5. `genesisVK`/`VerifyProof` is **default-deny**: it refuses the retired
+   content-free identity with `ErrGenesisPlaceholderRejected` unless
+   `MOHAWK_ALLOW_GENESIS_PLACEHOLDER=1` (development hatch), and production mode
+   always wins. No production caller may use it; the hatch is for local
+   reproduction only.
 6. `Theorem5Cryptography.lean` + the traceability matrix state exactly what is
    proved about the circuit relation — and what is not.

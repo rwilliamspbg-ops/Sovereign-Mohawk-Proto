@@ -36,10 +36,10 @@ flowchart BT
 | Multi-Krum | `internal/multikrum.go` | Byzantine filtering (single-tier, formalized) |
 | Streaming aggregator | `internal/streaming_aggregator.go` | Chunk assembly, batching |
 | Transport | `internal/transport/` | MRC multi-path packet spraying |
-| PQC crypto | `internal/crypto/` | Hybrid KEX x25519-mlkem768 |
-| TPM attestation | `internal/tpm/` | Hardware-backed identity (Linux TPM) |
+| PQC crypto | `internal/network/` | Hybrid KEX X25519+ML-KEM-768 by default; classical needs build tag `mohawk_classical_kex` + `MOHAWK_ALLOW_CLASSICAL_KEX=1` |
+| TPM attestation | `internal/tpm/` | Explicit `MOHAWK_ATTESTATION_BACKEND` (default `software`); hardware opt-in and fail-closed |
 | RDP accounting | `internal/rdp_accountant.go` | Privacy budget (epsilon = 2.0) |
-| ZK verifier (legacy) | `internal/zksnark_verifier.go` | genesisVK (fixed identity) |
+| ZK verifier (legacy) | `internal/zksnark_verifier.go` | genesisVK (fixed identity) — **default-deny** unless `MOHAWK_ALLOW_GENESIS_PLACEHOLDER=1` |
 | ZK verifier (circuit) | `internal/zksnark_circuit_verifier.go` | Circuit-derived VK + MPC setup |
 | Formal proofs | `proofs/` | Lean 4 theorems + refinement bridges |
 

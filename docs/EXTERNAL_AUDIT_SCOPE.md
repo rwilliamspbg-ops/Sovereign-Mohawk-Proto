@@ -193,11 +193,22 @@ standing in for unproven lemmas, and (c) `sorry` placeholders.
        canonicity preservation. **Associativity is not proved**, and it is the
        law these four consumed hypotheses need, so the bundle above is unchanged.
      - **This is not a UF-CMA proof.** The extractor needs the two equations to
-       share `R` (nonce reuse); an honest signer never reuses a nonce, so
-       `Ed25519_uf_cma` still requires its caller-supplied `h_secure`. Closing
-       that gap needs the random-oracle forking argument. That argument is now
-       formalized for the identification game (matrix row 31); the residual is
-       the signing-oracle bookkeeping for full signature UF-CMA.
+            share `R` (nonce reuse); an honest signer never reuses a nonce, so
+            `Ed25519_uf_cma` still requires its caller-supplied `h_secure`. Closing
+            that gap needs the random-oracle forking argument. That argument is now
+            formalized for the identification game (matrix row 31); the residual is
+            the signing-oracle bookkeeping for full signature UF-CMA.
+          - **The group-law hypothesis is refuted in unrestricted form, which makes
+            this transfer vacuous in that form.** `Ed25519GroupLaws affineBase`
+            fails at the 256-bit implementation (2^256·B = O while
+            2^255·B + 2^255·B is finite, and the odd subgroup order L does not
+            divide 2^256), so `verificationEquation_iff_ModEq`,
+            `ed25519_two_equations_recover`, the six UF-CMA theorems and `DLP.lean`
+            are vacuous unless migrated to the canonical-exponent formulation, which
+            they do not use. `Ed25519GroupLawsResidual` is declared but explicitly
+            **not claimed inhabited** (it needs `affineAdd` associativity plus the
+            `smulFold` recurrence, i.e. the same theorem). See
+            `proofs/LeanFormalization/Ed25519GroupLawsBoundary.lean`.
    - **`Refinement/DLP.lean` rebuilt from a vacuous stub (matrix row 28,
      2026-11-20).** It previously defined `dlpHard := True`, a spec and an impl
      that were the *same* guard (`pk ≠ 0 ∧ sig ≠ []`), and a toy `dlpImplSign`.
@@ -300,15 +311,23 @@ standing in for unproven lemmas, and (c) `sorry` placeholders.
 ## 5. Lower priority (security surface)
 
 - Aggregation path: `internal/batch/aggregator.go` (gradient commitment routing).
-- PQC hybrid KEX: `internal/crypto/` (x25519-mlkem768).
-- TPM attestation stubs: `internal/tpm/`.
-- Concurrency / race: `go test -race ./...` (CI runs this).
+- PQC hybrid KEX: `internal/network/kex_hybrid.go`, `internal/network/classical_kex_gate.go`
+  (hybrid X25519+ML-KEM-768 default; classical requires build tag
+  `mohawk_classical_kex` **and** `MOHAWK_ALLOW_CLASSICAL_KEX=1`, else
+  `ErrClassicalDowngradeDenied`).
+- TPM attestation and key lifecycle: `internal/tpm/` (`backend.go` explicit
+  software/hardware backend, `keylifecycle.go` XMSS watermark, `rekey.go`/
+  `keylifecycle.go` rekey manager). The "stub" framing in older notes is out
+  of date: the backend is explicit and software-defaulted, and rekeying exists
+  as a library API (not yet wired into node-agent/orchestrator).
+- Concurrency / race: `go test -race ./...` (CI runs this; not run in this
+  environment because no cgo/C compiler is available).
 
 ## 6. Known limitations and remaining axioms (be honest)
 
 **Declared axioms: 0.** No `axiom` declaration is used anywhere in `proofs/`.
 
-**No toolchain trust remains either.** The last `native_decide` —
+**No capstone toolchain trust remains.** The last capstone `native_decide` —
 `LeanFormalization.chernoffBoundZ_deployment_scale_tiny` (`Theorem1BFT.lean`),
 which had asserted `Lean.ofReduceBool` on a ~5000-digit rational inequality —
 is gone. The goal `(11/10)^50000 / 2^25000 ≤ 1/10^1000` is an inequality
@@ -316,9 +335,20 @@ between two `1000`th powers, so `pow_le_pow_iff_left₀` reduces it to
 `11^50 ≤ 2^74 * 5^49`, a 53- versus 57-digit integer comparison that `norm_num`
 decides directly; the exponent reduction is the whole proof.
 
-`#print axioms` over the whole development now reports only Mathlib's
+Two boundary files added 2026-12-19 carry three further **negative-control**
+declarations with the same compiler-generated trust (`smul_two_pow_256_isInfinity`
+and `smul_two_pow_255_add_self_isFinite` in
+`LeanFormalization/Ed25519GroupLawsBoundary.lean`, and `neg_zero_bits_row` in
+`Refinement/FloatOrderBoundaryVectors.lean`); `scripts/ci/check_native_decide_trust.py`
+allowlists those files with written reasons, and no matrix-cited capstone is
+among them.
+
+`#print axioms` over the matrix-cited capstones reports only Mathlib's
 foundation (`propext`, `Classical.choice`, `Quot.sound`): no `sorryAx`, no
-`._native.native_decide.ax_1_1`, and no `axiom` declaration.
+`._native.native_decide.ax_1_1` on any capstone, and no `axiom` declaration.
+The development as a whole does carry the allowlisted negative-control trust
+described above (11 declarations / 15 syntactic occurrences across 6 files as
+of 2026-12-19); it is not zero.
 
 Previously-listed axioms that have since been **removed**:
 
@@ -474,7 +504,10 @@ Other honest limitations:
   (`RenyiDivergenceAdaptiveRO.lean`), where the bound is shown to be unchanged;
   the classical loss itself is still not recovered.
 - `genesisVK` (in `internal/zksnark_verifier.go`) is still a fixed identity with
-  no circuit behind it. Two keys *are* circuit-derived: `dataCommitmentVK` (the
+  no circuit behind it, and it is **default-deny**: `VerifyProof` refuses it
+  with `ErrGenesisPlaceholderRejected` unless
+  `MOHAWK_ALLOW_GENESIS_PLACEHOLDER=1` (development hatch), and production mode
+  always wins. Two keys *are* circuit-derived: `dataCommitmentVK` (the
   single-scalar `DataCommitmentCircuit`) and the key behind
   `VerifyWeightProof` / `VerifyWeightProofAgainst` (the `WeightUpdateCircuit`).
   Both come from the simulated in-process setup described above.
