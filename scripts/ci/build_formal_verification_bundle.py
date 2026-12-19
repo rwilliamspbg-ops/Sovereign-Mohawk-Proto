@@ -156,9 +156,7 @@ def main() -> int:
     shutil.copy2(report_path, report_dst)
     manifest_files[report_bundle_rel.as_posix()] = file_sha256(report_dst)
 
-    manifest = build_manifest(
-        bundle_dir, manifest_files, report, git_source_commit(repo_root)
-    )
+    manifest = build_manifest(bundle_dir, manifest_files, report, git_source_commit(repo_root))
     manifest_path = bundle_dir / "bundle_manifest.json"
     manifest_path.write_text(
         json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
