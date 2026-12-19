@@ -1,0 +1,5 @@
+# Build/run artifacts — regenerate with the README's setup + reproduce commands.
+bin/
+data/
+__pycache__/
+*.pyc
