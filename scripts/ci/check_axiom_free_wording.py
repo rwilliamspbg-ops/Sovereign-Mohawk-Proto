@@ -14,9 +14,8 @@ requires, in the same paragraph, either the `native_decide`/`Lean.ofReduceBool`
 toolchain trust or a pointer to Claim Boundary v1 section 4.
 
 Legitimate quotations are handled by qualifying them in place (the quoted old
-sentence carries an adjacent `native_decide` pointer); a document owned by a
-separate remediation task is listed in ALLOWED_FILES with a written reason, so
-two tasks do not concurrently edit the same file.
+sentence carries an adjacent `native_decide` pointer or a section-4 pointer);
+the gate has no file-level exemption on the claim surface.
 
 Usage:
     python3 scripts/ci/check_axiom_free_wording.py [--repo-root .]
@@ -39,15 +38,11 @@ NATIVE_RE = re.compile(r"native_decide|Lean\.ofReduceBool")
 BOUNDARY_RE = re.compile(r"claim[ _-]?boundary[ _-]?v1", re.IGNORECASE)
 SECTION_RE = re.compile(r"§\s*4|section\s+4|#4", re.IGNORECASE)
 
-# Files this gate does not enforce, each with a written reason. Everything else
-# under README.md / docs/*.md must qualify the phrase in place.
-ALLOWED_FILES: dict[str, str] = {
-    "docs/ACADEMIC_PAPER.md": (
-        "Owned by a separate remediation task that applies the same v1.3 "
-        "qualification; excluded here so this gate and that task do not "
-        "concurrently edit the same file."
-    ),
-}
+# Files this gate does not enforce, each with a written reason. The map is
+# empty by design: every file under README.md / docs/*.md must qualify the
+# phrase in place. It stays so an exemption requires a written reason and a
+# review rather than an edit to the gate's logic.
+ALLOWED_FILES: dict[str, str] = {}
 
 
 def public_surface(repo_root: Path) -> list[Path]:
