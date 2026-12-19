@@ -16,7 +16,7 @@ module github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto
 go 1.27.5
 
 require (
-	github.com/cloudflare/circl v1.6.3
+	github.com/cloudflare/circl v1.6.5
 	github.com/consensys/gnark v0.16.5
 	github.com/consensys/gnark-crypto v0.22.1-0.20261109214502-1b28c4e97311
 	github.com/leanovate/gopter v0.2.11

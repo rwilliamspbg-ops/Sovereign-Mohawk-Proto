@@ -16,6 +16,30 @@ import (
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/network"
 )
 
+// classicalRequested reports whether the operator asked for the non-default
+// classical-only mode. It is never the default: the probe uses hybrid unless
+// explicitly told otherwise, and the underlying gate still has to be open.
+func classicalRequested() bool {
+	for _, arg := range os.Args[1:] {
+		if arg == "--classical" || arg == "-classical" {
+			return true
+		}
+	}
+	return false
+}
+
+// probeMode returns the KEX mode for this run. Classical is opt-in and still
+// subject to the build-tag/runtime-flag gate; the default is hybrid.
+func probeMode() network.KEXMode {
+	if !classicalRequested() {
+		return network.KEXModeHybridX25519MLKEM768
+	}
+	if err := network.ValidateKEXMode(network.KEXModeX25519); err != nil {
+		log.Fatalf("classical KEX unavailable (non-default): %v", err)
+	}
+	return network.KEXModeX25519
+}
+
 func main() {
 	if len(os.Args) < 2 {
 		fmt.Println("usage: transport-probe <mode> [--relay-enabled] [--relay-disabled]")
@@ -52,7 +76,7 @@ func probeLocalEcho(ctx context.Context) {
 	defer receiver.Close()
 
 	received := make(chan *network.GradientMessage, 1)
-	network.RegisterGradientHandlerWithKEX(receiver, network.KEXModeX25519, func(msg *network.GradientMessage) *network.GradientAck {
+	network.RegisterGradientHandlerWithKEX(receiver, probeMode(), func(msg *network.GradientMessage) *network.GradientAck {
 		received <- msg
 		return &network.GradientAck{Accepted: true}
 	})
@@ -64,7 +88,7 @@ func probeLocalEcho(ctx context.Context) {
 	defer sender.Close()
 
 	msg := &network.GradientMessage{NodeID: "probe-local", TaskID: "task-local", Round: 1, Gradients: []float64{1.0}}
-	ack, err := network.SendGradientWithKEX(ctx, sender, receiver.ID(), receiver.Addrs(), msg, network.KEXModeX25519)
+	ack, err := network.SendGradientWithKEX(ctx, sender, receiver.ID(), receiver.Addrs(), msg, probeMode())
 	if err != nil {
 		log.Fatalf("send: %v", err)
 	}
@@ -133,7 +157,7 @@ func probeListen(ctx context.Context) {
 	defer receiver.Close()
 
 	received := make(chan *network.GradientMessage, 1)
-	network.RegisterGradientHandlerWithKEX(receiver, network.KEXModeX25519, func(msg *network.GradientMessage) *network.GradientAck {
+	network.RegisterGradientHandlerWithKEX(receiver, probeMode(), func(msg *network.GradientMessage) *network.GradientAck {
 		received <- msg
 		return &network.GradientAck{Accepted: true}
 	})
@@ -202,7 +226,7 @@ func probeDial(ctx context.Context, args []string) {
 	defer sender.Close()
 
 	msg := &network.GradientMessage{NodeID: "probe-dialer", TaskID: "task-dial", Round: 1, Gradients: []float64{3.0, 4.0}}
-	ack, err := network.SendGradientWithKEX(ctx, sender, peerIDParsed, []ma.Multiaddr{peerAddrParsed}, msg, network.KEXModeX25519)
+	ack, err := network.SendGradientWithKEX(ctx, sender, peerIDParsed, []ma.Multiaddr{peerAddrParsed}, msg, probeMode())
 	if err != nil {
 		result := map[string]any{"accepted": false, "reason": err.Error(), "peer_id": peerID, "peer_addr": peerAddr, "mode": "dial", "error": err.Error()}
 		payload, _ := json.Marshal(result)
@@ -234,7 +258,7 @@ func probeRelayFlow(ctx context.Context) {
 	defer receiver.Close()
 
 	received := make(chan *network.GradientMessage, 1)
-	network.RegisterGradientHandlerWithKEX(receiver, network.KEXModeX25519, func(msg *network.GradientMessage) *network.GradientAck {
+	network.RegisterGradientHandlerWithKEX(receiver, probeMode(), func(msg *network.GradientMessage) *network.GradientAck {
 		received <- msg
 		return &network.GradientAck{Accepted: true}
 	})
@@ -246,7 +270,7 @@ func probeRelayFlow(ctx context.Context) {
 	defer sender.Close()
 
 	msg := &network.GradientMessage{NodeID: "probe-relay", TaskID: "task-relay", Round: 1, Gradients: []float64{1.0, 2.0}}
-	ack, err := network.SendGradientWithKEX(ctx, sender, receiver.ID(), receiver.Addrs(), msg, network.KEXModeX25519)
+	ack, err := network.SendGradientWithKEX(ctx, sender, receiver.ID(), receiver.Addrs(), msg, probeMode())
 	if err != nil {
 		log.Fatalf("send via relay: %v", err)
 	}

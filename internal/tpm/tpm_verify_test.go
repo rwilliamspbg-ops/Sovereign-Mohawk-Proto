@@ -23,9 +23,9 @@ func TestGenerateAndVerifyQuoteXMSSReplayProtection(t *testing.T) {
 	t.Setenv("MOHAWK_TPM_IDENTITY_SIG_MODE", "xmss")
 	nodeID := "tpm-xmss-node"
 
-	xmssSeenMutex.Lock()
-	delete(xmssSeenIndex, nodeID)
-	xmssSeenMutex.Unlock()
+	// Start from clean verifier state (in-memory seen indexes and the replay
+	// watermark cache) so the replay below is unambiguous.
+	resetAttestationStateForTest()
 
 	quote, err := GetVerifiedQuote(nodeID)
 	if err != nil {

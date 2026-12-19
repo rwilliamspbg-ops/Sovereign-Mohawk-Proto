@@ -1,6 +1,7 @@
 package tpm
 
 import (
+	"bytes"
 	"crypto"
 	"crypto/rand"
 	"crypto/rsa"
@@ -13,6 +14,7 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
+	"log"
 	"math/big"
 	"os"
 	"path/filepath"
@@ -46,9 +48,13 @@ type QuoteEnvelope struct {
 	// issued for this node and signature index.
 	HashSigPubKeyID string `json:"hash_sig_pubkey_id,omitempty"`
 	SignatureIndex  uint64 `json:"signature_index,omitempty"`
-	HashSigPublic   []byte `json:"hash_sig_public,omitempty"`
-	Signature       []byte `json:"signature"`
-	CertificatePEM  []byte `json:"certificate_pem"`
+	// KeyExpiresAt is the hash-sig key's validity window, signed with the
+	// quote. Verify rejects quotes after it even while the quote itself is
+	// still within its short lease TTL.
+	KeyExpiresAt   time.Time `json:"key_expires_at,omitempty"`
+	HashSigPublic  []byte    `json:"hash_sig_public,omitempty"`
+	Signature      []byte    `json:"signature"`
+	CertificatePEM []byte    `json:"certificate_pem"`
 }
 
 type AttestationSignatureMode string
@@ -130,6 +136,16 @@ func GetVerifiedQuoteLease(nodeID string) ([]byte, time.Time, bool, error) {
 	now := time.Now()
 	leaseTTL := quoteLeaseTTL()
 	refreshAhead := quoteRefreshAhead(leaseTTL)
+	// If a rekey is in flight or has published a new epoch, serve the fenced
+	// quote instead of minting a new one (which would burn an extra XMSS
+	// index and could overwrite the freshly published epoch with a stale one).
+	if fence, ok := rekeyFenceIndex(nodeID); ok {
+		if cached, ok := cachedQuote(nodeID); ok {
+			if cachedIdx, err := quoteIndex(cached.Quote); err == nil && cachedIdx >= fence {
+				return cached.Quote, cached.ExpiresAt, true, nil
+			}
+		}
+	}
 	if mode != AttestationSignatureXMSS {
 		cacheMutex.RLock()
 		entry, found := quoteCache[nodeID]
@@ -210,6 +226,8 @@ func triggerQuoteRefresh(nodeID string) {
 }
 
 func generateAndCacheQuote(nodeID string, mode AttestationSignatureMode, ttl time.Duration) ([]byte, time.Time, error) {
+	quoteIssuanceMu.Lock()
+	defer quoteIssuanceMu.Unlock()
 	attestor, err := getAttestor(nodeID)
 	if err != nil {
 		return nil, time.Time{}, err
@@ -237,7 +255,21 @@ func generateAndCacheQuote(nodeID string, mode AttestationSignatureMode, ttl tim
 	return quote, expiresAt, nil
 }
 
-func Verify(nodeID string, quote []byte) error {
+func Verify(nodeID string, quote []byte) (err error) {
+	backend, backendErr := CurrentAttestationBackend()
+	if backendErr != nil {
+		metrics.ObserveVerification(false)
+		return fmt.Errorf("attestation backend unresolved: %w", backendErr)
+	}
+	defer func() {
+		if err != nil {
+			metrics.ObserveVerification(false)
+			log.Printf("attestation verification failed node=%s backend=%s reason=%s err=%q", nodeID, backend, attestationFailureReason(err), err)
+		}
+	}()
+	if len(bytes.TrimSpace(quote)) == 0 {
+		return fmt.Errorf("%w for node %s", ErrQuoteMissing, nodeID)
+	}
 	var envelope QuoteEnvelope
 	if err := json.Unmarshal(quote, &envelope); err != nil {
 		metrics.ObserveVerification(false)
@@ -291,6 +323,14 @@ func Verify(nodeID string, quote []byte) error {
 	if envelope.SignatureAlgo == "" {
 		mode = AttestationSignatureRSA
 	}
+	if mode == AttestationSignatureXMSS {
+		// Enforce the key ceiling and signed key expiry on the verifier side
+		// before trusting the signature envelope.
+		if err := checkVerificationLimits(nodeID, envelope); err != nil {
+			metrics.ObserveVerification(false)
+			return err
+		}
+	}
 	switch mode {
 	case AttestationSignatureRSA:
 		pub, ok := cert.PublicKey.(*rsa.PublicKey)
@@ -332,13 +372,48 @@ func Verify(nodeID string, quote []byte) error {
 			return fmt.Errorf("xmss verification failed: %w", err)
 		}
 		xmssSeenMutex.Lock()
-		if last, ok := xmssSeenIndex[nodeID]; ok && envelope.SignatureIndex <= last {
-			xmssSeenMutex.Unlock()
-			metrics.ObserveVerification(false)
-			return fmt.Errorf("xmss verification failed: replay index %d <= %d", envelope.SignatureIndex, last)
-		}
-		xmssSeenIndex[nodeID] = envelope.SignatureIndex
+		last, seen := xmssSeenIndex[nodeID]
 		xmssSeenMutex.Unlock()
+		watermark, watermarkSet, err := readWatermark(nodeID)
+		if err != nil {
+			metrics.ObserveVerification(false)
+			return fmt.Errorf("attestation: read replay watermark: %w", err)
+		}
+		// The durable watermark stores last_index+1, so 0 means "nothing
+		// verified"; an absent in-memory entry must not be treated as index 0.
+		effectiveLast := uint64(0)
+		if seen {
+			effectiveLast = last
+		}
+		if watermarkSet && watermark > effectiveLast+1 {
+			effectiveLast = watermark - 1
+		}
+		replay := (seen && envelope.SignatureIndex <= last) ||
+			(watermarkSet && envelope.SignatureIndex+1 <= watermark)
+		if replay {
+			// A rekey publishes a new epoch while the previous one remains
+			// verifiable for the overlap window. Accept an older index only
+			// when it was issued before the rekey and is still inside that
+			// window; otherwise it is a replay and is rejected.
+			if allowed, reason := overlapAllows(nodeID, envelope, time.Now()); allowed {
+				log.Printf("attestation overlap accepted node=%s old_index=%d new_epoch_index=%d reason=%s",
+					nodeID, envelope.SignatureIndex, effectiveLast, reason)
+			} else {
+				metrics.ObserveVerification(false)
+				return fmt.Errorf("%w: node=%s replay index %d <= %d (%s)", ErrQuoteReplay, nodeID, envelope.SignatureIndex, effectiveLast, reason)
+			}
+		}
+		xmssSeenMutex.Lock()
+		if current, ok := xmssSeenIndex[nodeID]; !ok || envelope.SignatureIndex > current {
+			// Always record the index, including 0: a missing entry must not
+			// make the first quote look replay-free.
+			xmssSeenIndex[nodeID] = envelope.SignatureIndex
+		}
+		xmssSeenMutex.Unlock()
+		if err := advanceWatermark(nodeID, envelope.SignatureIndex); err != nil {
+			metrics.ObserveVerification(false)
+			return fmt.Errorf("attestation: persist replay watermark: %w", err)
+		}
 	default:
 		metrics.ObserveVerification(false)
 		return fmt.Errorf("unsupported signature mode %q", envelope.SignatureAlgo)
@@ -916,6 +991,11 @@ func (a *Attestor) GenerateQuote() ([]byte, error) {
 	}
 	var signature []byte
 	var err error
+	// issuedIndex/nextIndex are tracked outside the switch so the enrollment
+	// rollback below can restore the exact pre-issuance counter (restoring the
+	// consumed index would reuse it).
+	var issuedIndex uint64
+	var nextIndex uint64
 	switch a.sigMode {
 	case AttestationSignatureRSA:
 		if a.key == nil {
@@ -930,8 +1010,17 @@ func (a *Attestor) GenerateQuote() ([]byte, error) {
 			return nil, err
 		}
 	case AttestationSignatureXMSS:
+		// Fail closed before consuming an index: an exhausted or expired
+		// hash-sig key must never produce a quotable signature.
+		meta, err := checkIssuanceLimits(a.nodeID, a.sigIndex)
+		if err != nil {
+			return nil, err
+		}
+		envelope.KeyExpiresAt = meta.ExpiresAt
+		nextIndex = a.sigIndex
 		a.sigMu.Lock()
 		index := a.sigIndex
+		issuedIndex = index
 		a.sigIndex++
 		if err := saveXMSSIndex(a.statePath, a.sigIndex); err != nil {
 			// Roll back so a failed persist can never lead to a reused index.
@@ -965,6 +1054,15 @@ func (a *Attestor) GenerateQuote() ([]byte, error) {
 		// Refuse to issue a quote that cannot be bound to a recorded identity:
 		// verification is fail-closed without an enrollment record.
 		if err := enrollIdentity(envelope, a.leafCert); err != nil {
+			// Roll back the consumed index and the enrollment so a failed
+			// issuance cannot leave a reusable index or an unverifiable quote.
+			a.sigMu.Lock()
+			a.sigIndex = nextIndex
+			if a.statePath != "" {
+				_ = saveXMSSIndex(a.statePath, nextIndex)
+			}
+			a.sigMu.Unlock()
+			removeIdentityEnrollment(a.nodeID, issuedIndex)
 			return nil, fmt.Errorf("enroll xmss identity: %w", err)
 		}
 	}
@@ -1088,9 +1186,10 @@ func (q QuoteEnvelope) payloadDigest() ([]byte, error) {
 		// CertFingerprint and HashSigPubKeyID are bound into the signed payload
 		// so the certificate and the XMSS public key cannot be swapped after
 		// signing.
-		CertFingerprint string `json:"cert_fingerprint"`
-		HashSigPubKeyID string `json:"hash_sig_pubkey_id,omitempty"`
-		SignatureIndex  uint64 `json:"signature_index,omitempty"`
+		CertFingerprint string    `json:"cert_fingerprint"`
+		HashSigPubKeyID string    `json:"hash_sig_pubkey_id,omitempty"`
+		SignatureIndex  uint64    `json:"signature_index,omitempty"`
+		KeyExpiresAt    time.Time `json:"key_expires_at,omitempty"`
 	}{
 		NodeID:          q.NodeID,
 		PCRDigest:       q.PCRDigest,
@@ -1101,6 +1200,7 @@ func (q QuoteEnvelope) payloadDigest() ([]byte, error) {
 		CertFingerprint: q.CertFingerprint,
 		HashSigPubKeyID: q.HashSigPubKeyID,
 		SignatureIndex:  q.SignatureIndex,
+		KeyExpiresAt:    q.KeyExpiresAt,
 	}
 	encoded, err := json.Marshal(payload)
 	if err != nil {

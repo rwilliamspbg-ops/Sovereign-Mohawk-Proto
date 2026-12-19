@@ -186,8 +186,10 @@ func TestDefaultConfig(t *testing.T) {
 	if cfg.ListenAddrs[1] != "/ip4/0.0.0.0/udp/4201/quic-v1" {
 		t.Errorf("quic listen addr = %q", cfg.ListenAddrs[1])
 	}
-	if cfg.KEXMode != KEXModeX25519 {
-		t.Errorf("KEXMode = %q, want x25519", cfg.KEXMode)
+	// Hybrid is the explicit default; classical X25519 requires the
+	// mohawk_classical_kex build tag and MOHAWK_ALLOW_CLASSICAL_KEX=1.
+	if cfg.KEXMode != KEXModeHybridX25519MLKEM768 {
+		t.Errorf("KEXMode = %q, want %q", cfg.KEXMode, KEXModeHybridX25519MLKEM768)
 	}
 	if cfg.AggregationMode != AggregationModePlaintext {
 		t.Errorf("AggregationMode = %q, want plaintext", cfg.AggregationMode)
@@ -268,7 +270,7 @@ func TestConfigNormalized(t *testing.T) {
 		wantErr string
 	}{
 		{"unsupported kex mode", Config{KEXMode: "bogus", AggregationMode: "plaintext"}, "unsupported KEX mode"},
-		{"unsupported aggregation mode", Config{KEXMode: "x25519", AggregationMode: "bogus"}, "unsupported aggregation mode"},
+		{"unsupported aggregation mode", Config{KEXMode: KEXModeHybridX25519MLKEM768, AggregationMode: "bogus"}, "unsupported aggregation mode"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

@@ -59,6 +59,19 @@ func ParseKEXModeStrict(raw string) (KEXMode, error) {
 	return mode, nil
 }
 
+// ValidateKEXMode reports whether mode is parseable and permitted for this
+// process. Hybrid is always permitted; classical X25519 requires the
+// mohawk_classical_kex build tag and MOHAWK_ALLOW_CLASSICAL_KEX=1. Callers
+// should return the typed ErrClassicalDowngradeDenied to the operator instead
+// of falling back to hybrid or cleartext.
+func ValidateKEXMode(mode KEXMode) error {
+	parsed := ParseKEXMode(string(mode))
+	if parsed == "" {
+		return fmt.Errorf("unsupported KEX mode %q", mode)
+	}
+	return ensureKEXModeAllowed(parsed)
+}
+
 func SupportedKEXModes() []KEXMode {
 	return []KEXMode{KEXModeX25519, KEXModeHybridX25519MLKEM768}
 }
@@ -96,8 +109,13 @@ func DefaultConfig(port int) Config {
 		EnableHolePunching: true,
 		EnableNATPortMap:   true,
 		ResourceScope:      "regional-shard",
-		KEXMode:            KEXModeX25519,
-		AggregationMode:    AggregationModePlaintext,
+		// Hybrid is the default: the gradient 2.0.0 handshake performs a
+		// real X25519 + ML-KEM-768 key agreement and AEAD-encrypts the
+		// payload. Classical X25519 is an explicit, non-default opt-in that
+		// requires the mohawk_classical_kex build tag and
+		// MOHAWK_ALLOW_CLASSICAL_KEX=1 (see ensureKEXModeAllowed).
+		KEXMode:         KEXModeHybridX25519MLKEM768,
+		AggregationMode: AggregationModePlaintext,
 	}
 }
 
@@ -112,8 +130,12 @@ func isQUICDisabled() bool {
 }
 
 func (cfg Config) Validate() error {
-	if ParseKEXMode(string(cfg.KEXMode)) == "" {
+	mode := ParseKEXMode(string(cfg.KEXMode))
+	if mode == "" {
 		return fmt.Errorf("unsupported KEX mode %q", cfg.KEXMode)
+	}
+	if err := ensureKEXModeAllowed(mode); err != nil {
+		return err
 	}
 	if ParseAggregationMode(string(cfg.AggregationMode)) == "" {
 		return fmt.Errorf("unsupported aggregation mode %q", cfg.AggregationMode)
@@ -125,6 +147,9 @@ func (cfg Config) Normalized() (Config, error) {
 	mode := ParseKEXMode(string(cfg.KEXMode))
 	if mode == "" {
 		return cfg, fmt.Errorf("unsupported KEX mode %q", cfg.KEXMode)
+	}
+	if err := ensureKEXModeAllowed(mode); err != nil {
+		return cfg, err
 	}
 	cfg.KEXMode = mode
 	aggMode := ParseAggregationMode(string(cfg.AggregationMode))
