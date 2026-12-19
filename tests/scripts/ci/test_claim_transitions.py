@@ -80,10 +80,14 @@ def test_wrapped_row_status_change_is_visible() -> None:
     base_statuses = module.parse_tables(base)
     head_statuses = module.parse_tables(head)
 
-    check(base_statuses == {"0:1": "old_status", "0:2": "old_status"},
-          "synthetic wrapped row is parsed with its Status")
-    check(head_statuses.get("0:2") == "new_status",
-          "a Status edit on a wrapped row is visible to the diff")
+    check(
+        base_statuses == {"0:1": "old_status", "0:2": "old_status"},
+        "synthetic wrapped row is parsed with its Status",
+    )
+    check(
+        head_statuses.get("0:2") == "new_status",
+        "a Status edit on a wrapped row is visible to the diff",
+    )
 
 
 def test_adjacent_tables_are_not_merged() -> None:

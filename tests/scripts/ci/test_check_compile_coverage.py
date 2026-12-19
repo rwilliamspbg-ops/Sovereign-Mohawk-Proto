@@ -249,7 +249,9 @@ def test_f_real_repo(script: Path, repo_root: Path) -> None:
     check(report["violations"] == [], "JSON report has no violations")
 
     totals = report["totals"]
-    check(totals["quarantined"] == 4, f"reports 4 quarantined entries (got {totals['quarantined']})")
+    check(
+        totals["quarantined"] == 4, f"reports 4 quarantined entries (got {totals['quarantined']})"
+    )
     check(totals["runners"] == 1, f"reports 1 runner entry (got {totals['runners']})")
     check(
         set(report["quarantined_files"]) == set(REAL_QUARANTINED),
@@ -271,9 +273,7 @@ def test_f_real_repo(script: Path, repo_root: Path) -> None:
     )
     check(
         all(
-            entry["kind"] == "quarantined"
-            for entry in entries
-            if entry["path"] in REAL_QUARANTINED
+            entry["kind"] == "quarantined" for entry in entries if entry["path"] in REAL_QUARANTINED
         ),
         "all four drafts are kind=quarantined",
     )

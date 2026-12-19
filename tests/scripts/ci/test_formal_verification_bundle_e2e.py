@@ -12,17 +12,11 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 TRACE_SCRIPT = REPO_ROOT / "scripts" / "ci" / "validate_formal_traceability.sh"
 ARTIFACT_SCRIPT = REPO_ROOT / "scripts" / "ci" / "generate_formal_proof_artifacts.sh"
 REPORT_SCRIPT = REPO_ROOT / "scripts" / "ci" / "generate_formal_validation_report.py"
-BUILD_BUNDLE_SCRIPT = (
-    REPO_ROOT / "scripts" / "ci" / "build_formal_verification_bundle.py"
-)
-VERIFY_BUNDLE_SCRIPT = (
-    REPO_ROOT / "scripts" / "ci" / "verify_formal_verification_bundle.py"
-)
+BUILD_BUNDLE_SCRIPT = REPO_ROOT / "scripts" / "ci" / "build_formal_verification_bundle.py"
+VERIFY_BUNDLE_SCRIPT = REPO_ROOT / "scripts" / "ci" / "verify_formal_verification_bundle.py"
 
 
-def run(
-    cmd: list[str], expect_success: bool = True
-) -> subprocess.CompletedProcess[str]:
+def run(cmd: list[str], expect_success: bool = True) -> subprocess.CompletedProcess[str]:
     proc = subprocess.run(
         cmd,
         cwd=REPO_ROOT,
@@ -90,9 +84,7 @@ def main() -> int:
             expect_success=False,
         )
         if failed.returncode == 0:
-            raise SystemExit(
-                "expected bundle verification to fail after report tampering"
-            )
+            raise SystemExit("expected bundle verification to fail after report tampering")
 
         failure_output = failed.stdout + failed.stderr
         if (

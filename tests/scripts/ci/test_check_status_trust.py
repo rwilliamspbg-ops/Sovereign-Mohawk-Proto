@@ -39,8 +39,8 @@ FOUNDATION = ["propext", "Classical.choice", "Quot.sound"]
 # uses the real id when present and normalizes the cell to FIXTURE_DEFAULTS
 # only for the older prose form.
 FIXTURE_DEFAULTS = {
-    30: "model_verified",              # expectation-shaped rational model, arithmetic step derived
-    34: "gaussian_rdp_derived",        # alpha*Delta^2/(2 sigma^2) derived, no residual hypothesis
+    30: "model_verified",  # expectation-shaped rational model, arithmetic step derived
+    34: "gaussian_rdp_derived",  # alpha*Delta^2/(2 sigma^2) derived, no residual hypothesis
     45: "group_law_partially_formalized",  # machine-checked terms, some laws conditional
 }
 
@@ -172,10 +172,14 @@ def manifest_entries(path: Path) -> list[dict]:
 
 def test_clean_fixture(fx: dict[str, Path]) -> None:
     result = run_checker(
-        "--matrix", fx["matrix"],
-        "--taxonomy", fx["taxonomy"],
-        "--manifest", fx["manifest"],
-        "--axiom-probe", fx["probe"],
+        "--matrix",
+        fx["matrix"],
+        "--taxonomy",
+        fx["taxonomy"],
+        "--manifest",
+        fx["manifest"],
+        "--axiom-probe",
+        fx["probe"],
     )
     check(result.returncode == 0, f"(a) clean fixture exits 0 (got {result.returncode})")
     check("passed" in result.stdout, "(a) clean fixture prints a pass summary")
@@ -191,10 +195,14 @@ def test_manifest_status_not_in_taxonomy(fx: dict[str, Path]) -> None:
     write_json(fx["manifest"], entries)
 
     result = run_checker(
-        "--matrix", fx["matrix"],
-        "--taxonomy", fx["taxonomy"],
-        "--manifest", fx["manifest"],
-        "--axiom-probe", fx["probe"],
+        "--matrix",
+        fx["matrix"],
+        "--taxonomy",
+        fx["taxonomy"],
+        "--manifest",
+        fx["manifest"],
+        "--axiom-probe",
+        fx["probe"],
     )
     check(result.returncode == 1, "(b) manifest status not in taxonomy exits 1")
     check("bogus_status" in result.stdout, "(b) failure names the invalid manifest status")
@@ -212,15 +220,21 @@ def test_matrix_disagrees_with_manifest(fx: dict[str, Path]) -> None:
     write_json(fx["manifest"], entries)
 
     result = run_checker(
-        "--matrix", fx["matrix"],
-        "--taxonomy", fx["taxonomy"],
-        "--manifest", fx["manifest"],
-        "--axiom-probe", fx["probe"],
+        "--matrix",
+        fx["matrix"],
+        "--taxonomy",
+        fx["taxonomy"],
+        "--manifest",
+        fx["manifest"],
+        "--axiom-probe",
+        fx["probe"],
     )
     check(result.returncode == 1, "(c) matrix/manifest disagreement exits 1")
     check("row 3" in result.stdout, "(c) failure names row 3")
-    check("fully_formalized" in result.stdout and "model_verified" in result.stdout,
-          "(c) failure shows both the matrix and manifest statuses")
+    check(
+        "fully_formalized" in result.stdout and "model_verified" in result.stdout,
+        "(c) failure shows both the matrix and manifest statuses",
+    )
 
 
 def test_sorry_ax_on_top_tier_row(fx: dict[str, Path]) -> None:
@@ -238,10 +252,14 @@ def test_sorry_ax_on_top_tier_row(fx: dict[str, Path]) -> None:
     write_json(fx["probe"], probe)
 
     result = run_checker(
-        "--matrix", fx["matrix"],
-        "--taxonomy", fx["taxonomy"],
-        "--manifest", fx["manifest"],
-        "--axiom-probe", fx["probe"],
+        "--matrix",
+        fx["matrix"],
+        "--taxonomy",
+        fx["taxonomy"],
+        "--manifest",
+        fx["manifest"],
+        "--axiom-probe",
+        fx["probe"],
     )
     check(result.returncode == 1, "(d) sorryAx on a top-tier symbol exits 1")
     check(target in result.stdout, "(d) failure names the offending symbol")
@@ -251,25 +269,35 @@ def test_sorry_ax_on_top_tier_row(fx: dict[str, Path]) -> None:
 def test_missing_probe_strict(fx: dict[str, Path]) -> None:
     fx["probe"].unlink()
     result = run_checker(
-        "--matrix", fx["matrix"],
-        "--taxonomy", fx["taxonomy"],
-        "--manifest", fx["manifest"],
-        "--axiom-probe", fx["probe"],
+        "--matrix",
+        fx["matrix"],
+        "--taxonomy",
+        fx["taxonomy"],
+        "--manifest",
+        fx["manifest"],
+        "--axiom-probe",
+        fx["probe"],
     )
     check(result.returncode == 1, "(e) missing probe in strict mode exits 1")
     check("axiom probe not found" in result.stdout, "(e) failure says the probe is missing")
-    check("check_native_decide_trust.py --json" in result.stdout,
-          "(e) failure tells the operator how to generate the probe")
+    check(
+        "check_native_decide_trust.py --json" in result.stdout,
+        "(e) failure tells the operator how to generate the probe",
+    )
 
 
 def test_missing_manifest_row(fx: dict[str, Path]) -> None:
     entries = [entry for entry in manifest_entries(fx["manifest"]) if entry["row"] != 4]
     write_json(fx["manifest"], entries)
     result = run_checker(
-        "--matrix", fx["matrix"],
-        "--taxonomy", fx["taxonomy"],
-        "--manifest", fx["manifest"],
-        "--axiom-probe", fx["probe"],
+        "--matrix",
+        fx["matrix"],
+        "--taxonomy",
+        fx["taxonomy"],
+        "--manifest",
+        fx["manifest"],
+        "--axiom-probe",
+        fx["probe"],
     )
     check(result.returncode == 1, "(f) missing manifest row exits 1")
     check("row 4" in result.stdout, "(f) failure names the missing row 4")
@@ -280,10 +308,14 @@ def test_allow_missing_probe(fx: dict[str, Path]) -> None:
     fx["probe"].unlink()
     result = run_checker(
         "--allow-missing-probe",
-        "--matrix", fx["matrix"],
-        "--taxonomy", fx["taxonomy"],
-        "--manifest", fx["manifest"],
-        "--axiom-probe", fx["probe"],
+        "--matrix",
+        fx["matrix"],
+        "--taxonomy",
+        fx["taxonomy"],
+        "--manifest",
+        fx["manifest"],
+        "--axiom-probe",
+        fx["probe"],
     )
     check(result.returncode == 0, "(g) --allow-missing-probe exits 0 on an otherwise clean fixture")
     check("WARNING" in result.stderr, "(g) prints a loud warning on stderr")
@@ -297,14 +329,20 @@ def test_allow_missing_probe(fx: dict[str, Path]) -> None:
     write_json(fx["manifest"], entries)
     dirty = run_checker(
         "--allow-missing-probe",
-        "--matrix", fx["matrix"],
-        "--taxonomy", fx["taxonomy"],
-        "--manifest", fx["manifest"],
-        "--axiom-probe", fx["probe"],
+        "--matrix",
+        fx["matrix"],
+        "--taxonomy",
+        fx["taxonomy"],
+        "--manifest",
+        fx["manifest"],
+        "--axiom-probe",
+        fx["probe"],
     )
     check(dirty.returncode == 1, "(g2) --allow-missing-probe still exits 1 on a dirty manifest")
-    check("does not contain manifest status" in dirty.stdout,
-          "(g2) the reported failure is the status disagreement, not the missing probe")
+    check(
+        "does not contain manifest status" in dirty.stdout,
+        "(g2) the reported failure is the status disagreement, not the missing probe",
+    )
 
 
 def test_missing_symbol_in_existing_probe(fx: dict[str, Path]) -> None:
@@ -315,10 +353,14 @@ def test_missing_symbol_in_existing_probe(fx: dict[str, Path]) -> None:
     write_json(fx["probe"], probe)
 
     result = run_checker(
-        "--matrix", fx["matrix"],
-        "--taxonomy", fx["taxonomy"],
-        "--manifest", fx["manifest"],
-        "--axiom-probe", fx["probe"],
+        "--matrix",
+        fx["matrix"],
+        "--taxonomy",
+        fx["taxonomy"],
+        "--manifest",
+        fx["manifest"],
+        "--axiom-probe",
+        fx["probe"],
     )
     check(result.returncode == 1, "(h) missing required symbol in an existing probe exits 1")
     check(target in result.stdout, "(h) failure names the absent symbol")
