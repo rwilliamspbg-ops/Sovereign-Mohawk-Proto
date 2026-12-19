@@ -13,8 +13,8 @@ func TestDefaultConfigIncludesTCPAndQUIC(t *testing.T) {
 	if len(cfg.ListenAddrs) != 2 {
 		t.Fatalf("expected two default listen addresses, got %d", len(cfg.ListenAddrs))
 	}
-	if cfg.KEXMode != network.KEXModeX25519 {
-		t.Fatalf("expected default KEX mode %q, got %q", network.KEXModeX25519, cfg.KEXMode)
+	if cfg.KEXMode != network.KEXModeHybridX25519MLKEM768 {
+		t.Fatalf("expected default KEX mode %q (hybrid), got %q", network.KEXModeHybridX25519MLKEM768, cfg.KEXMode)
 	}
 }
 
@@ -77,7 +77,7 @@ func TestGradientProtocol(t *testing.T) {
 	defer receiver.Close()
 
 	received := make(chan *network.GradientMessage, 1)
-	network.RegisterGradientHandlerWithKEX(receiver, network.KEXModeX25519, func(msg *network.GradientMessage) *network.GradientAck {
+	network.RegisterGradientHandlerWithKEX(receiver, network.KEXModeHybridX25519MLKEM768, func(msg *network.GradientMessage) *network.GradientAck {
 		received <- msg
 		return &network.GradientAck{Accepted: true}
 	})
@@ -95,7 +95,7 @@ func TestGradientProtocol(t *testing.T) {
 		Gradients: []float64{0.1, 0.2, 0.3},
 	}
 
-	ack, err := network.SendGradientWithKEX(ctx, sender, receiver.ID(), receiver.Addrs(), msg, network.KEXModeX25519)
+	ack, err := network.SendGradientWithKEX(ctx, sender, receiver.ID(), receiver.Addrs(), msg, network.KEXModeHybridX25519MLKEM768)
 	if err != nil {
 		t.Fatalf("SendGradient: %v", err)
 	}
@@ -136,12 +136,11 @@ func TestGradientProtocolRejectsKEXMismatch(t *testing.T) {
 	defer sender.Close()
 
 	msg := &network.GradientMessage{NodeID: "node-a", TaskID: "task-a", Round: 1, Gradients: []float64{0.1}}
-	ack, err := network.SendGradientWithKEX(ctx, sender, receiver.ID(), receiver.Addrs(), msg, network.KEXModeX25519)
-	if err != nil {
-		t.Fatalf("SendGradientWithKEX: %v", err)
-	}
-	if ack.Accepted {
-		t.Fatalf("expected kex mismatch rejection, got accepted=true")
+	// Classical-only is denied by the KEX gate before any mismatch check, so this
+	// asserts the downgrade denial rather than a mode mismatch.
+	_, err = network.SendGradientWithKEX(ctx, sender, receiver.ID(), receiver.Addrs(), msg, network.KEXModeX25519)
+	if err == nil {
+		t.Fatalf("expected classical-only KEX to be denied, got success")
 	}
 }
 
@@ -156,7 +155,7 @@ func TestGradientProtocolBatch(t *testing.T) {
 	defer receiver.Close()
 
 	received := make(chan *network.GradientMessage, 4)
-	network.RegisterGradientHandlerWithKEX(receiver, network.KEXModeX25519, func(msg *network.GradientMessage) *network.GradientAck {
+	network.RegisterGradientHandlerWithKEX(receiver, network.KEXModeHybridX25519MLKEM768, func(msg *network.GradientMessage) *network.GradientAck {
 		received <- msg
 		return &network.GradientAck{Accepted: true}
 	})
@@ -173,7 +172,7 @@ func TestGradientProtocolBatch(t *testing.T) {
 		{NodeID: "node-3", TaskID: "task-batch", Round: 1, Gradients: []float64{0.3, 0.4}},
 	}
 
-	ack, err := network.SendGradientBatchWithKEX(ctx, sender, receiver.ID(), receiver.Addrs(), batch, network.KEXModeX25519)
+	ack, err := network.SendGradientBatchWithKEX(ctx, sender, receiver.ID(), receiver.Addrs(), batch, network.KEXModeHybridX25519MLKEM768)
 	if err != nil {
 		t.Fatalf("SendGradientBatchWithKEX: %v", err)
 	}
