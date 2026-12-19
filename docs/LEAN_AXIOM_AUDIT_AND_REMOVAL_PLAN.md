@@ -7,7 +7,7 @@
 merged** (2026-11-11): Phase 0 dead-axiom deletion and Phase 2
 `native_decide` replacement (#313), Phase 1 the last `sorry` (#315), Phase 3
 `FloatOrderLaws` (#316), Phase 4 `dlL_prime` demotion (#318). The Lean
-development is now **axiom-free and sorry-free**, with two explicit hypotheses
+development is now **axiom-free and sorry-free** apart from eight `native_decide`/`Lean.ofReduceBool` declarations (all negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](CLAIM_BOUNDARY_V1.md)), with two explicit hypotheses
 (`FloatOrderLaws`, `Fact (Nat.Prime dlL)`).
 
 **Update (2026-11-20): the last `native_decide` is gone too.** The single

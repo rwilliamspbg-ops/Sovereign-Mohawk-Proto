@@ -131,7 +131,7 @@ while closing the `m=1`-only gap, the work surfaced that Lean's `Float` carries
 no order axioms at all and Mathlib defines no order instance for it. Eight
 global `axiom` declarations were first introduced for IEEE-754 comparisons;
 PR #316 removed them in favour of a `FloatOrderLaws` structure passed as an
-explicit hypothesis, restoring the axiom-free proof tree. The non-NaN
+explicit hypothesis, restoring the axiom-free proof tree (no `native_decide`/`Lean.ofReduceBool` trust in it). The non-NaN
 restriction is load-bearing — an unconditional reflexivity law would be
 observably false because `NaN <= NaN` evaluates to `false`. See the row 12
 Notes in [`proofs/FORMAL_TRACEABILITY_MATRIX.md`](../proofs/FORMAL_TRACEABILITY_MATRIX.md)
