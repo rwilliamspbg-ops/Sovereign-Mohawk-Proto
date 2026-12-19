@@ -35,9 +35,10 @@ formal proof tree (`proofs/`).
   `mainnet-chaos-gate.yml`, chaos-rehearsal evidence in `results/go-live/evidence/`.
 - **CI security**: `security-scanning.yml`, `security-supply-chain.yml`,
   `codeql-analysis.yml`, `govulncheck`, `trivy-fs`.
-- **Formal drift**: `verify-lean-formalization`, `proof-traceability`,
-  `check_theorem_runtime_consistency.py` — a failure here means a runtime
-  formula no longer matches its Lean claim.
+- **Formal drift**: `full-validation-fast` (required, runs
+  `check_theorem_runtime_consistency.py`), `verify-lean-formalizations`, and
+  `verify-lean-formalization` — a failure here means a runtime formula no
+  longer matches its Lean claim.
 - **External reports**: GitHub Security Advisories (private reporting enabled)
   or email to maintainer.
 

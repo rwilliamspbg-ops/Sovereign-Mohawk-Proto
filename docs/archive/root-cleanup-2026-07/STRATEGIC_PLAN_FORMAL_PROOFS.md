@@ -363,28 +363,7 @@ jobs:
               body: '✓ Formal proofs verified (52 theorems, 0 placeholders)'
             })
 
-  proof-quality-checks:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-
-      - name: Check proof statistics
-        run: |
-          THEOREM_COUNT=$(find proofs/LeanFormalization -name '*.lean' -exec grep -c 'theorem\|def' {} + | awk '{s+=$1} END {print s}')
-          echo "Total theorem/definition count: $THEOREM_COUNT"
-          if [ "$THEOREM_COUNT" -lt 50 ]; then
-            echo "WARNING: Theorem count below 50"
-            exit 1
-          fi
-
-      - name: Verify file sizes (early detection of errors)
-        run: |
-          for file in proofs/LeanFormalization/*.lean; do
-            SIZE=$(wc -l < "$file")
-            if [ "$SIZE" -lt 5 ] && [ "$(basename $file)" != "Common.lean" ]; then
-              echo "WARNING: $file seems incomplete ($SIZE lines)"
-            fi
-          done
+  # The former second job in this draft was removed by PR #620 and is omitted.
 ```
 
 **3. Add Proof Quality Badge** (1 hour)
