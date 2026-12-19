@@ -18,6 +18,8 @@ This generates or refreshes:
 - `results/metrics/fedavg_scale_gate_validation.json`
 - `results/metrics/fedavg_scale_gate_validation.md`
 
+> **Local-only outputs (2026-12-18).** Outputs under `results/metrics/` are generated locally and are **not committed by default**: `.gitignore` ignores `results/**` (with a curated allowlist), so a fresh clone only sees artifacts that were deliberately curated. Committed/curated today: `results/metrics/fedavg_benchmark_compare.md` and `results/metrics/release_performance_evidence.md` (force-added snapshots), plus the allowlisted `results/metrics/scaling_evidence_spotlight_2026-04-11.md` and `results/metrics/latest_release_performance_badge.json`. **Local-only (ignored, not present in a fresh clone):** `results/metrics/fedavg_scale_gate_validation.json`, `results/metrics/fedavg_scale_gate_validation.md`, and `results/metrics/accelerator_backend_compare.json` / `results/metrics/accelerator_backend_compare.md` (the last two cited by `README.md`). The `test-results/swarm-runtime/` reports are not gitignored and are committed when generated.
+
 ## Simulator-First Repro (Laptop)
 
 Run a zero-config local simulation with 1k+ virtual nodes:

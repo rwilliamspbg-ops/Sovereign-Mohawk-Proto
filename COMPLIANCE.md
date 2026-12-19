@@ -1,5 +1,7 @@
 # EU AI Compliance Matrix (Articles 8-15)
 
+> **Scope banner (2026-12-18).** This is a planning/engineering control matrix, not a conformity assessment, certification, or legal opinion. It does not assert EU AI Act conformity, CE marking, or legal compliance; see the explicit non-claims in `docs/CLAIM_BOUNDARY_V1.md` (section 3).
+
 This document maps Sovereign Mohawk controls to AI Act Articles 8-15 with implementation and test evidence pointers.
 
 This engineering matrix is not legal advice. It documents engineering controls and evidence pointers only; it does not assert EU AI Act conformity, certification, or CE marking.

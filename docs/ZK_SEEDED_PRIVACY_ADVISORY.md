@@ -2,7 +2,7 @@
 
 **Advisory ID:** ZK-SEEDED-LENEXT-2026-12-03
 **Date:** 2026-12-03
-**Status:** Fixed in the working tree of branch `fix/zk-seeded-privacy-domain-separation` (not yet released)
+**Status:** Fixed and released on `main` in commit `f93a340cf` (PR #496, merged 2026-12-03); the domain-separation tags are present in `internal/zkweight_seeded_derivation.go` (`SeededNoiseSeedTagLabel = "MOHAWK_NOISE_SEED_V2"`) with regression coverage in `internal/zkweight_seeded_privacy_test.go`.
 **Severity:** High (confidentiality breach of a private witness value)
 
 ---
