@@ -63,14 +63,16 @@ def main() -> int:
             fail(f"{v['name']}: unknown classification {v['classification']!r}")
 
     # Every cited Go test must exist. Subtest paths are "TestFunc/case".
-    source = (NONFINITE_TEST.read_text(encoding="utf-8") if NONFINITE_TEST.is_file() else "")
-    overflow_source = (OVERFLOW_TEST.read_text(encoding="utf-8") if OVERFLOW_TEST.is_file() else "")
+    source = NONFINITE_TEST.read_text(encoding="utf-8") if NONFINITE_TEST.is_file() else ""
+    overflow_source = OVERFLOW_TEST.read_text(encoding="utf-8") if OVERFLOW_TEST.is_file() else ""
     all_source = source + "\n" + overflow_source
 
     for v in vectors:
         gt = v["goTest"]
         if not gt:
-            print(f"  {v['name']:<24} no Go test yet ({v['classification']:>8}) -> exported for Track A/B")
+            print(
+                f"  {v['name']:<24} no Go test yet ({v['classification']:>8}) -> exported for Track A/B"
+            )
             continue
         top, _, sub = gt.partition("/")
         if not re.search(rf"func\s+{re.escape(top)}\s*\(", all_source):
@@ -79,8 +81,12 @@ def main() -> int:
             fail(f"{v['name']}: cites missing subtest {gt}")
 
     covered = sum(1 for v in vectors if v["goTest"])
-    print(f"OK: {len(vectors)} vectors, {covered} backed by a Go test, {len(vectors) - covered} exported without one")
-    print(f"OK: sanitizer contract = {data['sanitizer']['function']} ({data['sanitizer']['file']}:{data['sanitizer']['line']})")
+    print(
+        f"OK: {len(vectors)} vectors, {covered} backed by a Go test, {len(vectors) - covered} exported without one"
+    )
+    print(
+        f"OK: sanitizer contract = {data['sanitizer']['function']} ({data['sanitizer']['file']}:{data['sanitizer']['line']})"
+    )
     return 0
 
 
