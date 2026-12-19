@@ -222,10 +222,23 @@ func runSupervisor(rootCtx context.Context, conf Config, meshPlan hva.Plan, peer
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 
-	round := 1
+	round, err := loadSubmittedRound(conf.NodeID)
+	if err != nil {
+		log.Fatalf("node agent: load gradient round state: %v", err)
+	}
+	if round < 1 {
+		round = 1
+	}
+	log.Printf("gradient round state: path=%s start=%d", gradientRoundPath(conf.NodeID), round)
+	if strings.TrimSpace(os.Getenv("MOHAWK_STATE_DIR")) == "" {
+		log.Printf("WARNING: MOHAWK_STATE_DIR is unset; round state is in %s and may be lost when the container is removed. Use a persistent volume.", gradientStateDir())
+	}
 	consecutiveFailures := 0
 
 	for {
+		if err := saveSubmittedRound(conf.NodeID, round); err != nil {
+			log.Printf("WARNING: could not persist gradient round %d: %v (continuing in-memory; restart may replay)", round, err)
+		}
 		if err := runSupervisedRound(rootCtx, conf, meshPlan, peerHost, runner, round); err != nil {
 			consecutiveFailures++
 			backoff := time.Duration(consecutiveFailures)

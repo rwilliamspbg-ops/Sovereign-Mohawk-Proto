@@ -119,7 +119,12 @@ func main() {
 	liveF, _ := strconv.Atoi(defaultString(os.Getenv("MOHAWK_LIVE_MULTIKRUM_F"), "0"))
 	liveBatchSize, _ := strconv.Atoi(defaultString(os.Getenv("MOHAWK_LIVE_BATCH_SIZE"), "0"))
 	liveM, _ := strconv.Atoi(defaultString(os.Getenv("MOHAWK_LIVE_MULTIKRUM_M"), "0"))
-	collector := newGradientBatchCollector(liveBatchSize, liveF, liveM)
+	guard := newReplayGuardAt(replayStatePath(), parseReplayResync())
+	if err := guard.LoadError(); err != nil {
+		log.Fatalf("gradient replay guard state unavailable: %v", err)
+	}
+	log.Printf("gradient replay guard: state=%s resync_after=%s", replayStatePath(), parseReplayResync())
+	collector := newGradientBatchCollectorWithGuard(liveBatchSize, liveF, liveM, guard)
 	if liveF > 0 {
 		log.Printf("live Multi-Krum enabled: f=%d m=%d batch_size=%d", liveF, liveM, collector.size)
 	}
@@ -130,7 +135,17 @@ func main() {
 		log.Printf("gradient received: round=%d len=%d node=%s task=%s",
 			msg.Round, len(msg.Gradients), sanitizeLogValue(msg.NodeID), sanitizeLogValue(msg.TaskID))
 		metrics.ObserveGradientReceived(msg.NodeID, msg.TaskID, msg.Round)
-		collector.add(msg.NodeID, msg.TaskID, msg.Round, msg.Gradients)
+		accepted, reason := collector.add(msg.NodeID, msg.TaskID, msg.Round, msg.Gradients)
+		if !accepted {
+			log.Printf("gradient rejected: round=%d node=%s task=%s reason=%s",
+				msg.Round, sanitizeLogValue(msg.NodeID), sanitizeLogValue(msg.TaskID), reason)
+			return &network.GradientAck{
+				Accepted:        false,
+				Reason:          reason,
+				NegotiatedKEX:   string(kexMode),
+				KEXPublicKeyLen: kexMode.ExpectedPublicKeyBytes(),
+			}
+		}
 		return &network.GradientAck{Accepted: true, NegotiatedKEX: string(kexMode), KEXPublicKeyLen: kexMode.ExpectedPublicKeyBytes()}
 	})
 
