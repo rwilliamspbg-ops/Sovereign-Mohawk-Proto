@@ -9,7 +9,7 @@
       "surrogate_verified_with_cast_bridge": 1
     }
   },
-  "input_merkle_root": "6c1b2128bf5d5a35450de8ad048583b7c5ab4c9690059c3e3764e42f3ffa3734",
+  "input_merkle_root": "f604d7e386f4fc53fed97ba050b682ed88862a93c16521842405a7e4084b4ab2",
   "inputs": [
     {
       "path": "capabilities.json",
@@ -17,27 +17,35 @@
     },
     {
       "path": "go.mod",
-      "sha256": "986a635b36ab2d7e4dc6d83567bdeff331e8b89d39a464ef1e7912f3e5cfec38"
+      "sha256": "2241d2f42a403788db5f70b1fcabb7f5137730e1013b264d65a59d4abf7f0995"
     },
     {
       "path": "proofs/FORMAL_TRACEABILITY_MATRIX.md",
-      "sha256": "6cefb2803bae0e89be5896477074bcee80d3c3644b7749ddda7fae370ae53dd2"
+      "sha256": "e71b8ed9229b25f60dad6db8454a72e756e32998fb11642c802f2c0fca71a873"
     },
     {
       "path": "proofs/LeanFormalization.lean",
-      "sha256": "e64114029cd6602d85d97e83567b494ff665ed5c89d68429820651126d059117"
+      "sha256": "2c068f0c484cddfda345617eef42b05a4abcc82d8297a509e6f58ee091b2f073"
+    },
+    {
+      "path": "proofs/LeanFormalization/BiasedConvergenceRadius.lean",
+      "sha256": "ad93d921d7a383295681e0e1c04079ee6ab2c4425843011d3538657709ec7560"
     },
     {
       "path": "proofs/LeanFormalization/CanonicalCapstoneInPlace.lean",
-      "sha256": "6b029e8fd68e457ddf895458a463d34f8d8e2700e7e83a1b43b84281eee9d33d"
+      "sha256": "276df76a29df575d9f93fe85c34e0473771e67272542ce0536e2b51550774a7a"
     },
     {
       "path": "proofs/LeanFormalization/CanonicalGroupLawMigration.lean",
-      "sha256": "aef0ffc4643403bd9fed3e3ee5709df115c9c1f34e6a85b87a75f4967903322c"
+      "sha256": "7b4198a7453f4be23e4fc5a490af34cc4aa7622bcf73c920182d10b19b4663df"
     },
     {
       "path": "proofs/LeanFormalization/CanonicalGroupLaws.lean",
       "sha256": "3f55b49b54b7ce13d8d29dd53dd3456ef8a37e0010a7d44df34e12cf7a345083"
+    },
+    {
+      "path": "proofs/LeanFormalization/CommitteeElectionRefinement.lean",
+      "sha256": "ae673455184cdb8a6a6dc811d5fa74b1b423c7774e225e0608d143210de8b4d3"
     },
     {
       "path": "proofs/LeanFormalization/CommitteeSelection.lean",
@@ -45,7 +53,7 @@
     },
     {
       "path": "proofs/LeanFormalization/Common.lean",
-      "sha256": "534fe3637791eeac032bc60f3203c17c50b0c8af178cd3a0a2d228c45a690179"
+      "sha256": "4460aa13bb1ebcd3685b83cf31d55ed354e149cf54b2dc277b752189ce8b833a"
     },
     {
       "path": "proofs/LeanFormalization/ConditionalExpectationGradient.lean",
@@ -65,11 +73,11 @@
     },
     {
       "path": "proofs/LeanFormalization/Ed25519BridgeC.lean",
-      "sha256": "7c30e1aaee95262bc04e123cc0721852a698470a46d531f7bf8575fc46facf2c"
+      "sha256": "0fe7faeb39b9c702c3af38f43c3e09b16a820e340edad4bfa701f38a9f0fd478"
     },
     {
       "path": "proofs/LeanFormalization/Ed25519CanonicalCapstone.lean",
-      "sha256": "a4fbfa04813f358a780ea9364415232b40e8b2a9e28a4c88e0aa3257e74e4db8"
+      "sha256": "d147d8e110c1372d99ba90c549e89a53e82b1bd1e779431f0e9e5d5a4fca1675"
     },
     {
       "path": "proofs/LeanFormalization/Ed25519CurveGroupLaw.lean",
@@ -89,7 +97,7 @@
     },
     {
       "path": "proofs/LeanFormalization/Ed25519UFCMAMigration.lean",
-      "sha256": "3754f596c87d2bc760d574351efb7d9f226948e34ff9378628cc7f8cc056ddaf"
+      "sha256": "de18be3b5ecc0fdc89157c21aa1705cad921bc721c1bf0e3df1cd598fab321b0"
     },
     {
       "path": "proofs/LeanFormalization/Ed25519UF_CMASecurity.lean",
@@ -108,12 +116,32 @@
       "sha256": "091775c3f2513ceb4926df75b010fa39cc6f1bb120281954ef1243ce49634819"
     },
     {
+      "path": "proofs/LeanFormalization/ExpectationBridgeUI.lean",
+      "sha256": "b94113495c3d5e586cac911601a5babac856d108fdb0c55bdda4492213832583"
+    },
+    {
       "path": "proofs/LeanFormalization/Filtration.lean",
       "sha256": "16abf170f4f9544829efb328ee165c21bdb8d5a28f53ae0ff5db39512801e907"
     },
     {
       "path": "proofs/LeanFormalization/FullInfoCounterexample.lean",
-      "sha256": "256920217f0b0ddb686463b5f05af94012bfdc1d6e1a9a912ac530b8bf540e89"
+      "sha256": "16c2daa18db793b02d4c173a090dafaafcbc8fd310394e857eb0ae9f354e4367"
+    },
+    {
+      "path": "proofs/LeanFormalization/GaussianMechanism.lean",
+      "sha256": "338ca6e50da6d3c71ba698160b67a413d67b48d5e47a6af6c000f8aabf1b9f33"
+    },
+    {
+      "path": "proofs/LeanFormalization/GoFloatSemantics.lean",
+      "sha256": "45db493670c9e63fc55e0a0cd3549f972a34a26616ee087fd121da1f36b5f031"
+    },
+    {
+      "path": "proofs/LeanFormalization/GoRuntimeBoundary.lean",
+      "sha256": "8fdd0f71175062bd5bc4006e41ded683a9bde71de07140e0ae036ccbcc7262b4"
+    },
+    {
+      "path": "proofs/LeanFormalization/HypergeometricCommittee.lean",
+      "sha256": "c4924511fa8754ba5ec039d957c644504f77624d2e3b80f17fc2524b0fd7b7b2"
     },
     {
       "path": "proofs/LeanFormalization/HypothesisNecessity.lean",
@@ -121,11 +149,15 @@
     },
     {
       "path": "proofs/LeanFormalization/KrumSelection.lean",
-      "sha256": "3747a55f77f1fa8eb34027cb244160842ad80b79840120e514b8b6134e09970f"
+      "sha256": "2aebc6bfc8b3a6343ed5d89bf1ec5628992cf817e42d81e31a78db6bcdfdc1bd"
     },
     {
       "path": "proofs/LeanFormalization/KrumSelectionAdversarial.lean",
       "sha256": "8bae46752c952c9a817638bdd4f18e2ad19377333ef11f5609dfc249912285de"
+    },
+    {
+      "path": "proofs/LeanFormalization/L2MartingaleConvergence.lean",
+      "sha256": "9e15ce8002a9fd6a36e987d2fbf81fb507f71900f026721e702f532b7ff6c303"
     },
     {
       "path": "proofs/LeanFormalization/Measurability.lean",
@@ -141,15 +173,51 @@
     },
     {
       "path": "proofs/LeanFormalization/MultiKrumConvergenceBias.lean",
-      "sha256": "7b88286e0567b6c5fd2266eb36520e8b17655942e888e92f4c532fcd94f050d4"
+      "sha256": "1fcfa9a8df519a285f60eb73d019e01f36e288f716c4761f4a9ee0ee99119a85"
+    },
+    {
+      "path": "proofs/LeanFormalization/MultiKrumRealBeta.lean",
+      "sha256": "7030ae42d38f5277a93f63447f1607a9a57bf278bfa883e2794ef530d27b9c62"
+    },
+    {
+      "path": "proofs/LeanFormalization/MultiKrumSelectionRule.lean",
+      "sha256": "18e3b131a8bec08ef095f9b4610c0d8ec4c27753a014ad97ac8cd46097c1abe6"
+    },
+    {
+      "path": "proofs/LeanFormalization/NoiseBundleDerivation.lean",
+      "sha256": "266ff565784419aed30b3fa366024bac87c079b023bf3341e45d404acd118aa3"
+    },
+    {
+      "path": "proofs/LeanFormalization/NoiseBundleL2.lean",
+      "sha256": "c0c246c6df65019a696417feb6b25a22325c8e71d9e694728115c9ba438030e9"
+    },
+    {
+      "path": "proofs/LeanFormalization/PQCOracleMigration.lean",
+      "sha256": "42ca8f16fa7354546350b1a3df2b927bd6bdb18ead6e52aa60cc44c372fe665e"
+    },
+    {
+      "path": "proofs/LeanFormalization/PerStepSmoothnessBridge.lean",
+      "sha256": "b465cba0d80783fa1982850cda172bb25cc51aae9a9158503d398b88df27fbd2"
     },
     {
       "path": "proofs/LeanFormalization/ProbabilityBoundedDLHardness.lean",
-      "sha256": "bb1ec601f5932d68554ef9b303377036155cbf96859122db8fe64ac9566e2d64"
+      "sha256": "f94af1f758fa29445475120943c0b03d0c9f681794e8e9947bee4c4b84056b61"
     },
     {
       "path": "proofs/LeanFormalization/ProtocolSafety.lean",
       "sha256": "e58e8b93713ed1bb836d73a49d4e223b6f0149262d4d663f001c6c0b57071b67"
+    },
+    {
+      "path": "proofs/LeanFormalization/QuorumLiveness.lean",
+      "sha256": "ec21c02d83784850bae20aa045cce5cf0572d1aa7c82d1e386f9a9782339cc34"
+    },
+    {
+      "path": "proofs/LeanFormalization/RationalEnvelopeExpectation.lean",
+      "sha256": "952c5b5529f1bb55f30291757c473e8106133ab73c488a573752390e60a3d519"
+    },
+    {
+      "path": "proofs/LeanFormalization/RationalG2ZeroNoiseBridge.lean",
+      "sha256": "a536287e7321826597a6cef17413912f3291ab2ca8e6074d289777c74e158644"
     },
     {
       "path": "proofs/LeanFormalization/RenyiDivergenceAdaptiveRO.lean",
@@ -157,7 +225,7 @@
     },
     {
       "path": "proofs/LeanFormalization/RenyiDivergenceBoundedRO.lean",
-      "sha256": "99f7fa1ae3c4bef11b71805dedccf3e4a0a3833c26a98467acf0948ed0a9016e"
+      "sha256": "0753e284724fe56a88780c24a3aa4797044af1b37e9149c3256119392a452a62"
     },
     {
       "path": "proofs/LeanFormalization/RenyiDivergenceCompose.lean",
@@ -173,7 +241,7 @@
     },
     {
       "path": "proofs/LeanFormalization/RenyiDivergenceMultivariateCovariance.lean",
-      "sha256": "aeca8b674a54d5233f775c7190411e44bdedc678d54fb66dad367096c9e49ef5"
+      "sha256": "f79e8ac5060cf0ff5bd751cec7feb3a82df758e826c042d4eecd2fa573942d19"
     },
     {
       "path": "proofs/LeanFormalization/RobbinsSiegmund.lean",
@@ -184,12 +252,16 @@
       "sha256": "a3cae320cf8097be3f16c7daa59a3d663deee738b2ea84fd04f787ee2547f52c"
     },
     {
+      "path": "proofs/LeanFormalization/SGDLimitL2.lean",
+      "sha256": "6e4f5ed97f1d2ceea9a0bc47739aab1779f2fe0dfb951c5aa074e756e569d01a"
+    },
+    {
       "path": "proofs/LeanFormalization/SchnorrForking.lean",
       "sha256": "de5f4c9eccadaaebd6189ea4283fe180573057151638c3568dd62e83aa0ac5a9"
     },
     {
       "path": "proofs/LeanFormalization/SchnorrHardnessMigration.lean",
-      "sha256": "d7e45837a1ea0ef4f90d43419ef7dbe2f334e538ef7725f1d46f65841ce2af05"
+      "sha256": "e78a280c3d3822442ffa2e9789f0b6ce2c23ae325ffb9c0b638b4d5718295443"
     },
     {
       "path": "proofs/LeanFormalization/SchnorrReduction.lean",
@@ -205,7 +277,19 @@
     },
     {
       "path": "proofs/LeanFormalization/SeededWeightUpdate.lean",
-      "sha256": "b6da416188c80ca4a57414c5ba09e4c90a94ead13d7c326ed361325eeda08ade"
+      "sha256": "c2316e062002a6e067bc90d2796f5ab50c649492382076f0b11e23fcd3eb1c40"
+    },
+    {
+      "path": "proofs/LeanFormalization/SelectionHonestySeparation.lean",
+      "sha256": "b34588602720566c97643bb7ed61e680a86c417bc2d493138047d0949b3827ab"
+    },
+    {
+      "path": "proofs/LeanFormalization/SelectionStochasticProcess.lean",
+      "sha256": "16020105cbcda154a56fa0d3a0847f017a1eb0bcb7fce0ae3e886e6ef65788ce"
+    },
+    {
+      "path": "proofs/LeanFormalization/StochasticLayer.lean",
+      "sha256": "2b29c2e4bb14d94bbf97dd93c709f6f0e66b52b3194200ef694b3a53afca384f"
     },
     {
       "path": "proofs/LeanFormalization/SupermartingaleConvergence.lean",
@@ -237,7 +321,7 @@
     },
     {
       "path": "proofs/LeanFormalization/Theorem5Cryptography.lean",
-      "sha256": "a52d94cf3953534c40b05fc179cd8534834a894ad4d0738a9ddb982423a44b85"
+      "sha256": "285bf1977e6b4806aeceb918faac9efd5fd2d4225e6e99051b4825fcdd5a23bf"
     },
     {
       "path": "proofs/LeanFormalization/Theorem5MiMCFormalization.lean",
@@ -253,7 +337,11 @@
     },
     {
       "path": "proofs/LeanFormalization/Theorem6MeasureTheoreticConvergence.lean",
-      "sha256": "779378156d0a2fb7a135b08e2fe989c25b9564924a5545636430cad88ea37e80"
+      "sha256": "518b557b27d7d2537c26914418befb30e15b95679e9b1357629596a77c9df0e2"
+    },
+    {
+      "path": "proofs/LeanFormalization/Theorem6StochasticBridge.lean",
+      "sha256": "2c9a8451124c4bb627c998eecd612fd1518aa66d0189ce8fe7183f023924420f"
     },
     {
       "path": "proofs/LeanFormalization/Theorem6StochasticConvergence.lean",
@@ -281,7 +369,7 @@
     },
     {
       "path": "proofs/LeanFormalization/UFCMAMigrationSecurity.lean",
-      "sha256": "912ad128c56a7515e823a8d27fb67200e99cff7800c51bfb8676a96479514f40"
+      "sha256": "4ec99c26effa4edc3f7b1bdcc41085da0d8ba4b65bffc1b9475207fc8cffa6b8"
     },
     {
       "path": "proofs/lakefile.lean",
@@ -293,10 +381,32 @@
     },
     {
       "path": "proofs/theorem_claims.json",
-      "sha256": "65e266ec3e90ffea7a31d6da256e38e65e48c531ad1281063a4cdaba5f595b40"
+      "sha256": "57a30a4cc9c4383396408434847ea052abbbb474f6e64728ffc6c4bdbf7effcb"
     }
   ],
   "lean_modules": [
+    {
+      "file": "proofs/LeanFormalization/BiasedConvergenceRadius.lean",
+      "module": "LeanFormalization.BiasedConvergenceRadius",
+      "symbol_count": 15,
+      "symbols": [
+        "biasFloor_cancels",
+        "biasRecursion_crude_bound",
+        "biasRecursion_error_step",
+        "biasRecursion_limsup_radius",
+        "biasRecursion_sub_radius_limsup_zero",
+        "biasRecursion_tail_bound",
+        "biasRecursion_tendsto_radius",
+        "biasRecursion_tendsto_radius_noise",
+        "biasRecursion_two_param_bound",
+        "biasStep_le_one",
+        "biasStep_nonneg",
+        "biasStep_prod_shift_tendsto_zero",
+        "prod_one_sub_le_exp_neg_sum",
+        "prod_one_sub_tendsto_zero",
+        "radius_is_four_not_two"
+      ]
+    },
     {
       "file": "proofs/LeanFormalization/CanonicalCapstoneInPlace.lean",
       "module": "LeanFormalization.CanonicalCapstoneInPlace",
@@ -333,6 +443,73 @@
         "fixedWidth_mulMul_false",
         "zmodSmul",
         "zmod_canonical_group_laws"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/CommitteeElectionRefinement.lean",
+      "module": "LeanFormalization.CommitteeElectionRefinement",
+      "symbol_count": 60,
+      "symbols": [
+        "candidateKey_lex",
+        "candidateKey_lex_lt",
+        "checkCandidatesAux",
+        "checkCandidatesAux_duplicate",
+        "checkCandidatesAux_emptyID",
+        "checkCandidatesAux_invalidSignature",
+        "checkCandidatesAux_missingSignature",
+        "checkCandidatesAux_wrongEpoch",
+        "chosenKeys",
+        "committeeRootHash",
+        "committeeRootHash_injOnInputs",
+        "key",
+        "key_ext",
+        "key_le_antisymm",
+        "key_le_total",
+        "key_le_trans",
+        "key_lt_of_le_of_ne",
+        "key_score_le_of_le",
+        "le",
+        "le_of_mem_take_not_mem",
+        "lt",
+        "lt_of_mem_take_not_mem",
+        "mem_selectedIDs",
+        "memberMap_inj",
+        "rootFields",
+        "rootFields_inj",
+        "root_ne_of_beacon_ne",
+        "root_ne_of_epoch_ne",
+        "root_ne_of_selected_ne",
+        "runElection",
+        "runElection_ok",
+        "runElection_underQuorum",
+        "runElection_wrongBeaconEpoch",
+        "selectCommittee",
+        "selectCommittee_ok",
+        "selectCommittee_underQuorum",
+        "selectedIDs",
+        "selectedIDs_length",
+        "selectedIDs_length_eq_target",
+        "selectedIDs_perm_chosen",
+        "selectedIDs_sortedPairwise",
+        "selection_lowest",
+        "selection_perm_eq",
+        "sortIDs",
+        "sortedKeys",
+        "sortedKeysKeys_perm_eq",
+        "sortedKeys_length",
+        "sortedKeys_perm_eq",
+        "verifyBeacon",
+        "verifyBeacon_emptySigner",
+        "verifyBeacon_invalidSignature",
+        "verifyBeacon_missingSignature",
+        "verifyBeacon_wrongEpoch",
+        "verifyBeacon_zeroRandomness",
+        "verifyCandidates",
+        "verifyCandidates_duplicate",
+        "verifyCandidates_emptyID",
+        "verifyCandidates_invalidSignature",
+        "verifyCandidates_missingSignature",
+        "verifyCandidates_wrongEpoch"
       ]
     },
     {
@@ -683,6 +860,15 @@
       ]
     },
     {
+      "file": "proofs/LeanFormalization/ExpectationBridgeUI.lean",
+      "module": "LeanFormalization.ExpectationBridgeUI",
+      "symbol_count": 2,
+      "symbols": [
+        "biased_multikrum_integral_converges_zero",
+        "biased_multikrum_integral_converges_zero_of_uniform_integrable"
+      ]
+    },
+    {
       "file": "proofs/LeanFormalization/Filtration.lean",
       "module": "LeanFormalization.Filtration",
       "symbol_count": 4,
@@ -710,6 +896,114 @@
         "integral_gsign_zero",
         "no_full_info_unbias_for_const_gradient",
         "top_hunbias_contradiction"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/GaussianMechanism.lean",
+      "module": "LeanFormalization.GaussianMechanism",
+      "symbol_count": 8,
+      "symbols": [
+        "GaussianMechanism",
+        "gaussianMechanism_calibrated",
+        "gaussianMechanism_rdp",
+        "gaussianMechanism_rdp_attained",
+        "gaussianMechanism_sensitivity_load_bearing",
+        "gaussianRDPBound_measure_general",
+        "gaussianRDP_integral_general",
+        "gaussianRDP_integrand_general"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/GoFloatSemantics.lean",
+      "module": "LeanFormalization.GoFloatSemantics",
+      "symbol_count": 35,
+      "symbols": [
+        "ScorePair",
+        "SortedB",
+        "allSmallIds",
+        "clientScores",
+        "eq",
+        "eq_finite",
+        "eq_negInf",
+        "eq_posInf",
+        "finiteScores",
+        "finiteScores_subset",
+        "isFinite",
+        "isNaN",
+        "le",
+        "leB",
+        "lt",
+        "lt_finite",
+        "lt_negInf",
+        "lt_negInf_posInf",
+        "lt_posInf",
+        "lt_posInf_not",
+        "lt_posInf_posInf",
+        "mem_finiteScores",
+        "neq_finite_posInf",
+        "neq_posInf_finite",
+        "no_full_selection_when_fewer",
+        "not_total_lt",
+        "overflows",
+        "satAdd",
+        "satAdd_finite",
+        "satAdd_overflow",
+        "scoreLE",
+        "scoreLEB",
+        "selection_eq_of_scores_eq",
+        "separation_does_not_determine_selection",
+        "sort_not_stable"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/GoRuntimeBoundary.lean",
+      "module": "LeanFormalization.GoRuntimeBoundary",
+      "symbol_count": 30,
+      "symbols": [
+        "IsNotNaN",
+        "f64Real",
+        "f64Real_eq_finite",
+        "f64Real_lt_finite",
+        "f64_eq_comm",
+        "f64_eq_refl_of_notNaN",
+        "f64_eq_trans_of_notNaN",
+        "f64_lt_irrefl_of_notNaN",
+        "f64_lt_of_eq_and_lt",
+        "f64_lt_of_lt_and_eq",
+        "f64_lt_trans_of_notNaN",
+        "f64_trichotomy_of_notNaN",
+        "lexLt",
+        "not_eq_of_lt",
+        "not_lt_of_eq",
+        "runtimeAgrees_core_card",
+        "runtimeCmp",
+        "runtimeCmpSpec",
+        "runtimeCmp_asym",
+        "runtimeCmp_eq_false_of_ne",
+        "runtimeCmp_irrefl",
+        "runtimeCmp_of_eq",
+        "runtimeCmp_of_lt",
+        "runtimeCmp_refines_score",
+        "runtimeCmp_total",
+        "runtimeCmp_trans",
+        "runtime_above_threshold_not_finite",
+        "runtime_overflow_saturates",
+        "runtime_rejects_when_fewer",
+        "runtime_under_threshold_finite"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/HypergeometricCommittee.lean",
+      "module": "LeanFormalization.HypergeometricCommittee",
+      "symbol_count": 7,
+      "symbols": [
+        "hypergeometricCount",
+        "hypergeometricTail_anti",
+        "hypergeometricTail_le_one",
+        "hypergeometricTail_zero",
+        "hypergeometric_iid_understates",
+        "sum_hypergeometricCount",
+        "sum_hypergeometricProb"
       ]
     },
     {
@@ -759,6 +1053,18 @@
         "krum_separation_margin",
         "neighborScoreReal_minimizer_in_honest_or_near",
         "neighborScoreReal_minimizer_separation_necessary"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/L2MartingaleConvergence.lean",
+      "module": "LeanFormalization.L2MartingaleConvergence",
+      "symbol_count": 5,
+      "symbols": [
+        "l1Bdd_of_l2Bdd",
+        "l2Bdd_incr_of_l2Bdd",
+        "l2Bdd_martingale_of_incr_condExp_tendsto_ae",
+        "l2Bdd_martingale_of_increments_tendsto_ae",
+        "l2Bdd_martingale_tendsto_ae"
       ]
     },
     {
@@ -879,13 +1185,167 @@
     {
       "file": "proofs/LeanFormalization/MultiKrumConvergenceBias.lean",
       "module": "LeanFormalization.MultiKrumConvergenceBias",
-      "symbol_count": 5,
+      "symbol_count": 7,
       "symbols": [
         "biased_descent_inequality",
         "biased_multikrum_convergence_ae",
+        "biased_multikrum_convergence_int",
+        "biased_multikrum_limsup_ae",
         "constant_bias_not_summable",
         "sgd_step_condexp_expand",
         "young_eta_norm_sq"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/MultiKrumRealBeta.lean",
+      "module": "LeanFormalization.MultiKrumRealBeta",
+      "symbol_count": 14,
+      "symbols": [
+        "card_sdiff_univ",
+        "mean_bias_of_ball",
+        "mean_bias_of_diameter",
+        "mean_eq_mkAggregate",
+        "mean_sub",
+        "mean_sub_mean_univ",
+        "mean_univ_eq_mix",
+        "mkAggregate_bias_of_ball",
+        "mkAggregate_bias_of_diameter",
+        "norm_mean_sub_mean_le_ball",
+        "norm_mean_sub_mean_le_diameter",
+        "separation_does_not_bound_bias",
+        "sub_mean",
+        "sum_eq_smul_mean"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/MultiKrumSelectionRule.lean",
+      "module": "LeanFormalization.MultiKrumSelectionRule",
+      "symbol_count": 37,
+      "symbols": [
+        "default_bias_bound_at_time",
+        "finiteScoreCount",
+        "finiteScoreGuard",
+        "finiteScoreGuard_of_le",
+        "finiteScoreGuard_real",
+        "goEffectiveM",
+        "goEffectiveM_le",
+        "goEffectiveM_of_pos_le",
+        "goEffectiveM_zero",
+        "goRanked_length",
+        "goRanked_nodup",
+        "goRanked_pairwise",
+        "goScore_eq_krumScore",
+        "goScore_eq_krumScore_of_guard",
+        "goSelect_eq_selected",
+        "goSelectionOf_bias_of_ball",
+        "goSelectionOf_bias_of_diameter",
+        "goSelectionOf_card",
+        "goSelectionOf_card_eq",
+        "goSelection_card_default",
+        "goSelection_card_eq",
+        "goSelection_card_of_le",
+        "goSelection_default_bias_of_ball",
+        "goSelection_default_bias_of_diameter",
+        "goSelection_default_compl_card",
+        "goSelection_zero",
+        "hbias_summable_of_summable_beta_sq",
+        "hbias_summable_of_summable_beta_sq_of_pos_t0",
+        "hbias_summable_stochastic",
+        "lexLe_antisymm",
+        "lexLe_isTrans",
+        "lexLe_total",
+        "mem_goSelectionOf",
+        "nodup_take",
+        "not_summable_const_beta",
+        "stochasticBeta_const",
+        "stochasticBeta_const_apply"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/NoiseBundleDerivation.lean",
+      "module": "LeanFormalization.NoiseBundleDerivation",
+      "symbol_count": 16,
+      "symbols": [
+        "ConditionalExpectationBundle",
+        "additiveGradient",
+        "additiveGradient_condExp_eq",
+        "additiveGradient_condExp_mul",
+        "additiveGradient_condExp_sq_le",
+        "additiveGradient_integrable",
+        "condExp_collapse",
+        "condExp_mul_eq_zero",
+        "condExp_sq_le_bound_sq",
+        "condExp_zero_of_indep",
+        "integrable_of_bound",
+        "measurable_set",
+        "noiseSigma",
+        "noiseSigma_le_ambient",
+        "stronglyMeasurable_amb",
+        "stronglyMeasurable_noiseSigma"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/NoiseBundleL2.lean",
+      "module": "LeanFormalization.NoiseBundleL2",
+      "symbol_count": 16,
+      "symbols": [
+        "ConditionalExpectationBundleL2",
+        "additiveGradientL2",
+        "additiveGradientL2_condExp_eq",
+        "additiveGradientL2_condExp_mul",
+        "additiveGradientL2_integrable",
+        "condExp_collapse",
+        "condExp_mul_eq_zero",
+        "condExp_sq_le_bound_sq",
+        "condExp_zero_of_indep",
+        "integrable_of_L2",
+        "integrable_sq_of_L2",
+        "l2NoiseSigma",
+        "l2NoiseSigma_le_ambient",
+        "measurable_set",
+        "stronglyMeasurable_amb",
+        "stronglyMeasurable_l2NoiseSigma"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/PQCOracleMigration.lean",
+      "module": "LeanFormalization.PQCOracleMigration",
+      "symbol_count": 8,
+      "symbols": [
+        "blocks_unwitnessed_acceptance",
+        "blocks_unwitnessed_hijack_safety",
+        "blocks_unwitnessed_post_epoch_accept",
+        "oracleTraceScheme",
+        "pqcDecodeMsg",
+        "pqcDecodeSig",
+        "pqcDecodeSig_encodeSig",
+        "pqcEncodeSig"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/PerStepSmoothnessBridge.lean",
+      "module": "LeanFormalization.PerStepSmoothnessBridge",
+      "symbol_count": 19,
+      "symbols": [
+        "StronglyConvexOn",
+        "convex_hsc_zero",
+        "convex_supporting_hyperplane",
+        "descentStep_eq_corrected_coefficient",
+        "gradient_rate_from_smooth_expectation",
+        "mean_distance_rate_from_smooth_strong",
+        "perRoundInequality_from_smooth_strong",
+        "perRoundIntegral_from_smooth_strong",
+        "per_step_inequality_from_smooth_expectation",
+        "real_inner_mul",
+        "requires",
+        "smooth_descentStep_arithmetic",
+        "smooth_hsmooth",
+        "smooth_one_step_corrected",
+        "smooth_one_step_general_direction",
+        "smooth_to_hsmooth_up_real",
+        "stronglyConvexOn_hsc",
+        "stronglyConvexOn_min_of_critical",
+        "uncorrected_coefficient_fails"
       ]
     },
     {
@@ -922,6 +1382,76 @@
       ]
     },
     {
+      "file": "proofs/LeanFormalization/QuorumLiveness.lean",
+      "module": "LeanFormalization.QuorumLiveness",
+      "symbol_count": 10,
+      "symbols": [
+        "is",
+        "quorumTailProbRat_mono_c",
+        "quorumTailProbRat_one",
+        "quorumTailProbRat_one_eq_chernoff",
+        "quorumTailProbRat_witness",
+        "quorumTailProb_le_one",
+        "quorumTailProb_mono_c",
+        "quorumTailProb_one",
+        "quorumTailProb_one_eq_binomial_zero",
+        "quorumTailProb_zero"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/RationalEnvelopeExpectation.lean",
+      "module": "LeanFormalization.RationalEnvelopeExpectation",
+      "symbol_count": 21,
+      "symbols": [
+        "integrable_const_of_probability",
+        "integrable_envelope_of_bounds",
+        "integral_const_rational",
+        "integral_envelope_bound",
+        "integral_envelope_bound_of_bounds",
+        "integral_envelope_eq_of_ae_eq_const",
+        "integral_rational_envelope_concrete_eq_of_version",
+        "rational_envelope_average_bound",
+        "rational_envelope_average_expectedDistSq",
+        "rational_envelope_concrete_eq",
+        "rational_envelope_concrete_expectation_lt_of_version",
+        "rational_envelope_concrete_lt",
+        "rational_envelope_concrete_real_eq",
+        "rational_envelope_concrete_real_lt",
+        "rational_envelope_expectation_bound_concrete",
+        "rational_envelope_expectation_bound_concrete_of_integrable",
+        "rational_envelope_nonneg",
+        "rational_envelope_real_cast_eq",
+        "rational_envelope_real_nonneg",
+        "rational_envelope_variance_mean_rate",
+        "rational_envelope_variance_telescope"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/RationalG2ZeroNoiseBridge.lean",
+      "module": "LeanFormalization.RationalG2ZeroNoiseBridge",
+      "symbol_count": 18,
+      "symbols": [
+        "arithmeticDecrease_zeroNoise_L1_eq_correctedShapeAddCorrection",
+        "arithmeticDecrease_zeroNoise_eq_correctedShapeAddCorrection",
+        "correctedShape_ne_zeroNoiseShape_of_g2_ne_zero",
+        "correctedShape_sub_zeroNoiseShape",
+        "correctedShape_sub_zeroNoiseShape_nonneg",
+        "correctedShape_sub_zeroNoiseShape_of_L1",
+        "descentStep_correctedShape",
+        "descentStep_corrected_matches_perStep",
+        "descentStep_corrected_of_L1_sigma2_eq_g2",
+        "descentStep_corrected_of_sigma2_eq_g2",
+        "descentStep_zeroNoiseShape",
+        "descentStep_zeroNoise_eq",
+        "descentStep_zeroNoise_neg",
+        "descentStep_zeroNoise_nonpos",
+        "descentStep_zeroNoise_shape",
+        "zeroNoise_eq_correctedShape_of_g2_zero",
+        "zeroNoise_eq_corrected_iff_of_L1_sigma2_zero",
+        "zeroNoise_shape_ne_correctedShape_of_g2_ne_zero"
+      ]
+    },
+    {
       "file": "proofs/LeanFormalization/RenyiDivergenceAdaptiveRO.lean",
       "module": "LeanFormalization.RenyiDivergenceAdaptiveRO",
       "symbol_count": 8,
@@ -939,8 +1469,9 @@
     {
       "file": "proofs/LeanFormalization/RenyiDivergenceBoundedRO.lean",
       "module": "LeanFormalization.RenyiDivergenceBoundedRO",
-      "symbol_count": 8,
+      "symbol_count": 9,
       "symbols": [
+        "naiveQ3",
         "naiveRewind_agrees_off_count",
         "roAcceptProb_three_eighths",
         "roCount_sum",
@@ -990,12 +1521,70 @@
     {
       "file": "proofs/LeanFormalization/RenyiDivergenceMultivariateCovariance.lean",
       "module": "LeanFormalization.RenyiDivergenceMultivariateCovariance",
-      "symbol_count": 4,
+      "symbol_count": 62,
       "symbols": [
+        "det_inv_ne_zero",
+        "dotProduct_mulVec_smul",
+        "dotProduct_mulVec_transpose",
+        "gaussianRDPMeasureKL_of_posDef",
+        "gaussianRDPMeasureKL_of_posDef_shift",
+        "gaussianRDPMeasure_correlated_mulMul",
+        "gaussianRDPMeasure_correlated_of_mul_mul",
+        "gaussianRDPMeasure_correlated_of_posDef",
+        "gaussianRDPMeasure_correlated_of_posDef_alpha_one",
+        "gaussianRDPMeasure_correlated_of_posDef_alpha_one_refuted",
+        "gaussianRDPMeasure_correlated_of_posDef_tendsto_alpha_one",
+        "gaussianRDPMeasure_diagonal_recovered",
+        "gaussianRDPMeasure_diagonal_shifted",
+        "gaussianRDP_integral_correlated_of_mul_mul",
+        "gaussianRDP_integral_correlated_of_posDef",
         "gaussian_integral_half_sq_1d",
         "gaussian_integral_isotropic_sum",
         "gaussian_quadratic_integral_matrix",
-        "integral_gaussian_density_covariance"
+        "integrable_gaussian_mul_lin_isotropic",
+        "integrable_mvGaussianDensity",
+        "integrable_mvGaussianDensityWithMean",
+        "integrable_mvGaussianDensityWithMean_mul_lin",
+        "integrable_mvGaussianDensity_mul_lin",
+        "integral_comp_sub_right_volume",
+        "integral_dotProduct_mul_mvGaussianDensity",
+        "integral_gaussian_density_covariance",
+        "integral_mul_log_mul_div_centred",
+        "integral_mul_log_mul_div_shifted",
+        "integral_mul_mvGaussianDensityWithMean",
+        "integral_mvGaussianDensityNaive_zero",
+        "integral_mvGaussianDensityWithMean",
+        "integral_mvGaussianDensityWithMean_component",
+        "integral_mvGaussianDensityWithMean_eq",
+        "log_div_mvGaussianDensityWithMean",
+        "log_div_mvGaussianDensityWithMean_neg",
+        "mvGaussianDensityB_diagonal_prefactor",
+        "mvGaussianDensityNaive_zero",
+        "mvGaussianDensitySq_eq",
+        "mvGaussianDensityWithMean_diagonal_eq_prodDensityM",
+        "mvGaussianDensityWithMean_eq",
+        "mvGaussianDensityWithMean_eq_centred",
+        "mvGaussianDensityWithMean_integrates_to_one_of_mul_mul",
+        "mvGaussianDensityWithMean_integrates_to_one_of_posDef",
+        "mvGaussianDensityWithMean_nonneg",
+        "mvGaussianDensityWithMean_pos",
+        "mvGaussianDensityWithMean_ratio_shift",
+        "mvGaussianDensity_diagonal_normalization",
+        "mvGaussianDensity_eq_mul_mul",
+        "mvGaussianDensity_eq_of_mul_mul",
+        "mvGaussianDensity_integrates_to_one_of_mul_mul",
+        "mvGaussianDensity_integrates_to_one_of_posDef",
+        "mvGaussianDensity_nonneg",
+        "not_posDef_zero",
+        "not_probability_density_zero",
+        "posDef_mul_mul",
+        "posDef_sqrt_det_ne_zero",
+        "posDef_sqrt_isHermitian",
+        "posDef_sqrt_mul_self",
+        "quad_shift_exponent",
+        "quadraticForm_inv_mul_eq_sq",
+        "quadraticForm_shift_eq",
+        "quadraticForm_sub_eq"
       ]
     },
     {
@@ -1016,6 +1605,41 @@
         "robbins_siegmund_deterministic",
         "robbins_siegmund_limit_zero",
         "summable_of_convergent_partial_sums_nonneg"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/SGDLimitL2.lean",
+      "module": "LeanFormalization.SGDLimitL2",
+      "symbol_count": 28,
+      "symbols": [
+        "SummablyL2BoundedIncrements",
+        "integral_sq_eq_lp_norm_sq",
+        "lp_norm_sq_eq_integral",
+        "sgdNoise",
+        "sgdNoise_ae_tendsto_of_l2Bdd",
+        "sgdNoise_apply",
+        "sgdNoise_condExp",
+        "sgdNoise_condExp_sub_eq_zero",
+        "sgdNoise_incr",
+        "sgdNoise_integrable",
+        "sgdNoise_l1Bdd_of_l2Bdd",
+        "sgdNoise_l2Cauchy_of_l2Bdd",
+        "sgdNoise_l2Cauchy_of_summable_l2_norms",
+        "sgdNoise_l2_cross_eq_zero",
+        "sgdNoise_l2_energy_add",
+        "sgdNoise_lpNorm_cauchy_of_l2Bdd",
+        "sgdNoise_lp_norm_bdd",
+        "sgdNoise_lp_norm_mono",
+        "sgdNoise_lp_norm_sq_add",
+        "sgdNoise_martingale",
+        "sgdNoise_memLp_of_l2Bdd",
+        "sgdNoise_stronglyMeasurable",
+        "sgdNoise_sub_eq_sum_shift",
+        "sgdNoise_submartingale",
+        "sgdNoise_succ",
+        "sgdNoise_tendsto_l2_of_l2Bdd",
+        "sgdNoise_tendsto_l2_of_uniformIntegrable",
+        "sgdNoise_uniformIntegrable_of_l2Bdd"
       ]
     },
     {
@@ -1101,28 +1725,92 @@
     {
       "file": "proofs/LeanFormalization/SeededWeightUpdate.lean",
       "module": "LeanFormalization.SeededWeightUpdate",
-      "symbol_count": 39,
+      "symbol_count": 104,
       "symbols": [
+        "SeededElement",
         "SeededHostPreconditions",
+        "SeededPrefixOf",
         "SeededWeightRelation",
         "deriveSeededStatement",
+        "head",
         "int_low16_window",
         "int_low16_window_aux",
+        "mimcChain_extends",
+        "mimcCipher_injective_in_message",
+        "mimcCommitmentChain_notPrefixOf_componentChain",
+        "mimcCommitmentChain_notPrefixOf_seedChain",
+        "mimcExtensionDefectIsStructural",
+        "mimcHashChain_cons",
+        "mimcHashChain_nil",
+        "mimcLegacyCommitment_extendsToSeed",
+        "mimcLegacySeedDigest_keyedByPublishedCommitment",
+        "mimcNewCommitment_absorbsSecretLast",
+        "mimcNewNoiseComponent_absorbsSeedLast",
+        "mimcNewNoiseSeed_absorbsSecretLast",
+        "mimcNewSeedDigest_messageIsPrivateSecret",
+        "mimcProductionCommitment_notPrefixOf_componentChain",
+        "mimcProductionCommitment_notPrefixOf_seedChain",
+        "mimcProductionSeedChain_notPrefixOf_commitmentChain",
+        "mimcSeedChain_notPrefixOf_commitmentChain",
+        "publiclyResumes",
         "seededCircuitDescription",
         "seededCircuitVK",
         "seededCircuitVK_ne_weightCircuitVK",
+        "seededCommitmentChain_isTerminal",
+        "seededCommitmentChain_ne_noiseComponentChain",
+        "seededCommitmentChain_ne_noiseSeedChain",
+        "seededCommitmentChain_notPrefixOf_noiseComponentChain",
+        "seededCommitmentChain_notPrefixOf_noiseSeedChain",
+        "seededCommitmentChain_secretLast",
+        "seededCommitmentElements",
+        "seededCommitmentTag",
+        "seededCommitment_notPubliclyExtends_noiseComponent",
+        "seededCommitment_notPubliclyExtends_noiseSeed",
+        "seededDomainTag",
+        "seededDomainTags_belowFieldPrime",
+        "seededDomainTags_pairwiseDistinct",
+        "seededElementHash",
         "seededField",
         "seededHash",
+        "seededHashFrom",
+        "seededHash_append",
         "seededHost_low_entropy_secret_rejected",
         "seededHost_zero_nonce_rejected",
         "seededImplProve",
         "seededImplVerify",
+        "seededLegacyCommitmentElements",
+        "seededLegacyCommitment_extendsToSeed",
+        "seededLegacyCommitment_prefixOf_legacySeedChain",
+        "seededLegacyCommitment_resumes_legacySeed",
+        "seededLegacyNoiseSeed",
+        "seededLegacyNoiseSeedElements",
+        "seededLegacySecretCommit",
         "seededLow16",
         "seededNoiseComponent",
+        "seededNoiseComponentChain_seedLast",
+        "seededNoiseComponentElements",
+        "seededNoiseComponentTag",
+        "seededNoiseComponent_notResumableFromPublicState",
+        "seededNoiseComponent_seedIsFinalMessage",
         "seededNoiseComponent_window",
+        "seededNoiseSeed",
+        "seededNoiseSeedChain_ne_noiseComponentChain",
+        "seededNoiseSeedChain_notPrefixOf_commitmentChain",
+        "seededNoiseSeedChain_secretLast",
+        "seededNoiseSeedElements",
+        "seededNoiseSeedShape_ne_legacyNoiseSeedShape",
+        "seededNoiseSeedTag",
+        "seededNoiseSeed_notResumableFromPublicState",
+        "seededNoiseSeed_secretIsFinalMessage",
         "seededNoiseVector",
         "seededNoiseVector_window",
+        "seededSecretCommit",
+        "seededSecretCommit_secretIsFinalMessage",
+        "seededShape_extensionDefectIsStructural",
         "seededSumSq",
+        "seededTags_commit_ne_component",
+        "seededTags_commit_ne_noiseSeed",
+        "seededTags_noiseSeed_ne_component",
         "seededWeight_completeness",
         "seededWeight_grad_norm_bound_out_of_range_rejected",
         "seededWeight_grad_norm_violation_rejected",
@@ -1135,6 +1823,7 @@
         "seededWeight_relation_of_derived",
         "seededWeight_secret_commitment_determined",
         "seededWeight_update_hash_determined",
+        "seededWeight_wrong_noise_seed_rejected",
         "seededWeight_zero_dataset_rejected",
         "seeded_impl_accept_iff",
         "seeded_impl_binding",
@@ -1142,6 +1831,105 @@
         "seeded_impl_rejects_legacy_vk",
         "seeded_impl_rejects_wrong_round_nonce",
         "seeded_impl_rejects_wrong_secret_commit"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/SelectionHonestySeparation.lean",
+      "module": "LeanFormalization.SelectionHonestySeparation",
+      "symbol_count": 35,
+      "symbols": [
+        "Honest",
+        "HonestIdentity",
+        "SeparatedByz",
+        "aggregate_bias_gap",
+        "honestIdentity",
+        "honestIdentity_iff",
+        "honestIdentity_iff_honest",
+        "honestIdentity_of_honest",
+        "honest_iff",
+        "honest_of_honestIdentity",
+        "honest_score_aggregate_bound",
+        "minimizer_card_le_near",
+        "minimizer_honest_of_no_infiltrators",
+        "minimizer_honest_or_near_of_honest_and_separated",
+        "neighborScoreReal_minimizer_honest_or_near",
+        "not_honest_and_separated",
+        "selection_safe_of_honest_and_separated",
+        "separatedByz_dist",
+        "separatedByz_iff",
+        "separatedByz_not_honest",
+        "separatedByz_of_not_honest",
+        "separated_score_aggregate_bound",
+        "separationObstructionFar",
+        "separationObstructionG",
+        "separationObstructionH",
+        "separationObstruction_bias_bound_fails",
+        "separationObstruction_byzantine_is_minimizer",
+        "separationObstruction_byzantine_score_le",
+        "separationObstruction_cluster_fails",
+        "separationObstruction_honest_pair_dist_sq_ge",
+        "separationObstruction_honest_scores_ge",
+        "separationObstruction_safety_conclusion_fails",
+        "separationObstruction_separated",
+        "separationObstruction_univ_diff_H",
+        "separationOnly_does_not_imply_honesty"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/SelectionStochasticProcess.lean",
+      "module": "LeanFormalization.SelectionStochasticProcess",
+      "symbol_count": 23,
+      "symbols": [
+        "SelectionRule",
+        "condExp_selectedValue_self",
+        "measurable_selectionValueBool",
+        "selectedBool",
+        "selectedBool_stronglyMeasurable",
+        "selectedBool_stronglyMeasurable_within",
+        "selectedValue",
+        "selectedValue_adapted",
+        "selectedValue_integrable",
+        "selectedValue_integrable_of_adapted",
+        "selectedValue_stronglyMeasurable",
+        "selectedValue_stronglyMeasurable_within",
+        "selectionIncrement",
+        "selectionIncrement_integrable",
+        "selectionIncrement_stronglyMeasurable",
+        "selectionNoise",
+        "selectionNoise_condExp",
+        "selectionNoise_integrable",
+        "selectionNoise_martingale",
+        "selectionNoise_stronglyMeasurable",
+        "selectionNoise_succ",
+        "selectionNoise_tendsto_ae_of_increment_l2bdd",
+        "selectionNoise_tendsto_ae_of_l2bdd"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/StochasticLayer.lean",
+      "module": "LeanFormalization.StochasticLayer",
+      "symbol_count": 20,
+      "symbols": [
+        "biasStep_prodFrom_tendsto_zero",
+        "hM_conv_of_bdd",
+        "hM_conv_of_l2bdd",
+        "noiseMartingale",
+        "noiseMartingale_condExp",
+        "noiseMartingale_integrable",
+        "noiseMartingale_l1_bdd_of_increments",
+        "noiseMartingale_martingale",
+        "noiseMartingale_stronglyMeasurable",
+        "noiseMartingale_submartingale",
+        "noiseMartingale_succ",
+        "noiseMartingale_succ'",
+        "noiseMartingale_sum",
+        "noiseSum_tendsto_zero_of_martingale_conv",
+        "prodFrom_zero_tendsto_zero",
+        "requires",
+        "stoch_neighbourhood_limsup",
+        "stoch_neighbourhood_limsup_of_bdd",
+        "stoch_neighbourhood_limsup_of_l2bdd",
+        "stoch_recursion_bound"
       ]
     },
     {
@@ -1302,7 +2090,7 @@
     {
       "file": "proofs/LeanFormalization/Theorem5Cryptography.lean",
       "module": "LeanFormalization.Theorem5Cryptography",
-      "symbol_count": 65,
+      "symbol_count": 73,
       "symbols": [
         "CircuitBoundRelation",
         "GenesisIdentityVK",
@@ -1349,6 +2137,7 @@
         "theorem_weight_derived_hashes",
         "theorem_weight_external_soundness_composition",
         "theorem_weight_external_soundness_composition_consistent",
+        "theorem_weight_full_completeness",
         "theorem_weight_gradient_out_of_range_rejected",
         "theorem_weight_length_mismatch_rejected",
         "theorem_weight_no_witness_not_honest",
@@ -1358,13 +2147,20 @@
         "theorem_weight_norm_guard",
         "theorem_weight_norm_violation_rejected",
         "theorem_weight_relation_of_derived",
+        "theorem_weight_toy_accepts_bound_rejected",
         "theorem_weight_zero_dataset_rejected",
+        "toyNegativeInputs",
+        "toyNegativeStatement",
+        "toyNegativeWitness",
         "verify",
         "verifyCircuitBound",
         "verifyCostMicros",
         "verifyMiMC",
         "verifyOps",
         "verifyWeight",
+        "verifyWeightFull",
+        "verifyWeight_full_iff",
+        "verifyWeight_full_imp_toy",
         "weightCircuitDescription",
         "weightCircuitVK",
         "weightHash",
@@ -1441,19 +2237,88 @@
     {
       "file": "proofs/LeanFormalization/Theorem6MeasureTheoreticConvergence.lean",
       "module": "LeanFormalization.Theorem6MeasureTheoreticConvergence",
-      "symbol_count": 11,
+      "symbol_count": 56,
       "symbols": [
+        "DescentStepReal",
+        "PerRoundInequality",
+        "PerRoundIntegral",
+        "Smooth",
         "TelescopedDescent",
+        "centered_variance_bound_of_ident",
+        "condExp_centered_sq_id",
         "convergence_rate_nonneg",
         "convergence_rate_sqrt_T",
         "convergence_rate_uniform",
+        "convergence_rate_uniform_real",
+        "convergence_rate_uniform_via_real",
         "cumulativeDescent",
         "descentStep",
+        "descentStep_eq_neg_stochastic_decrease",
+        "descentStep_eq_shape_of_eq_sigma2_g2",
         "descent_step_le_noise",
+        "descent_step_real_coefficient_gap",
+        "expectation_bridge",
+        "is",
+        "mean_distance_rate",
         "measure_theoretic_dominates_surrogate",
         "measure_theoretic_large_scale_guard",
+        "noisy_halved_bound",
+        "noisy_per_step_condExp",
+        "noisy_per_step_integral_of_condExp",
+        "noisy_per_step_pointwise",
+        "noisy_rate_from_condExp",
+        "noisy_rate_from_noisy_one_step",
+        "noisy_rate_from_noisy_one_step_condExp",
+        "noisy_rate_from_one_step",
+        "noisy_rate_general",
+        "noisy_rate_general_seq",
+        "noisy_rate_unhalved",
+        "noisy_sgd_centered_variance_le",
+        "noisy_sgd_centered_variance_theta_indexed",
+        "noisy_sgd_one_step_descent_condExp",
+        "noisy_sgd_one_step_descent_pointwise",
+        "noisy_telescope_summed",
+        "not_smooth_fourth_power",
+        "perRoundIntegral_of_ae",
+        "per_round_inequality_does_not_imply_gradient_rate",
+        "per_round_of_ambient",
+        "rate_from_corrected_descent_step",
+        "rate_from_descent_step",
+        "rate_from_deterministic_smoothness",
+        "sgd_one_step_gradient_descent",
+        "sgd_one_step_smoothness_expansion",
+        "smooth_descentStep_form",
+        "smooth_one_step_bound",
         "sqrt_mul_sq",
-        "telescopedBound_real"
+        "sum_range_sub_eq",
+        "sum_range_sub_eq'",
+        "telescope_per_round_integral",
+        "telescopedBound_real",
+        "telescoped_descent_of_stochastic_bound"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/Theorem6StochasticBridge.lean",
+      "module": "LeanFormalization.Theorem6StochasticBridge",
+      "symbol_count": 17,
+      "symbols": [
+        "aggregateArithmeticDecrease_eq_corrected_add_correction",
+        "aggregateDescentHypothesis",
+        "aggregateNoise",
+        "aggregateNoise_concrete",
+        "aggregateNoise_eq_clientVariance_add",
+        "aggregateNoise_nonneg",
+        "arithmeticDecrease",
+        "arithmeticDecrease_eq_correctedDecrease_add_correction",
+        "convergence_rate_uniform_of_aggregate",
+        "correctedDecrease",
+        "descentStep_eq_neg_aggregate_decrease",
+        "one_mul_correction",
+        "stochasticBridge_perRoundInequality",
+        "stochasticBridge_perRoundIntegral",
+        "stochasticBridge_telescope",
+        "stochasticEnvelope_eq_rate_add_aggregate",
+        "telescoped_descent_of_aggregate_bound"
       ]
     },
     {
@@ -1583,12 +2448,12 @@
   ],
   "schema_version": "formal_validation_report.v1",
   "summary": {
-    "input_file_count": 71,
-    "module_count": 64,
-    "theorem_symbol_count": 835
+    "input_file_count": 93,
+    "module_count": 86,
+    "theorem_symbol_count": 1458
   },
   "toolchain_lock": {
-    "go_version": "1.27.4",
+    "go_version": "1.27.5",
     "lean_toolchain": "leanprover/lean4:v4.30.0-rc2",
     "mathlib4_ref": "v4.30.0-rc2",
     "zk_backend_gnark_crypto": "v0.22.1-0.20261109214502-1b28c4e97311"
@@ -1596,25 +2461,42 @@
   "traceability": {
     "claims_path": "proofs/theorem_claims.json",
     "matrix_path": "proofs/FORMAL_TRACEABILITY_MATRIX.md",
-    "runtime_reference_count": 59,
+    "runtime_reference_count": 77,
     "runtime_references": [
       "internal/aggregator_multikrum_test.go::TestProcessGradientBatchWithMultiKrum",
       "internal/chernoff_lean_correspondence_test.go::TestChernoffLeanCorrespondence",
       "internal/chernoff_lean_correspondence_test.go::TestLorentzLeanCorrespondence",
+      "internal/dpmechanism/gaussian_test.go::TestGaussianRDPMatchesClosedForm",
+      "internal/dpmechanism/lean_correspondence_test.go::TestGaussianRDPMatchesLeanMechanismBound",
+      "internal/dpmechanism/lean_correspondence_test.go::TestGaussianRDPRejectsVarianceForSigma",
+      "internal/dpmechanism/mechanism_test.go::TestMechanismStepClipsAddsNoiseAndAccounts",
       "internal/federation/async_refinement_test.go::TestAsyncRefinementEnvelopeBound",
       "internal/hbft/simulator_test.go::TestSimulator_RunRound_CallsRealMultiKrumSelect",
       "internal/hbft/statcheck_test.go::TestRunStatCheck_EmpiricalRateRoughlyMatchesTheory",
       "internal/multikrum.go::MultiKrumAggregate",
       "internal/multikrum_lean_correspondence_test.go::TestMultiKrumLeanCorrespondence",
       "internal/multikrum_lean_correspondence_test.go::TestMultiKrumLeanCorrespondence_GeneralM",
+      "internal/multikrum_lean_differential_test.go::TestMultiKrumDifferential_F1ExactScoreDifferenceAgrees",
+      "internal/multikrum_lean_differential_test.go::TestMultiKrumDifferential_F1SummationOrderTieOnly",
+      "internal/multikrum_lean_differential_test.go::TestMultiKrumDifferential_F2NoClampRawIEEE",
+      "internal/multikrum_lean_differential_test.go::TestMultiKrumDifferential_F3NonFiniteRejected",
+      "internal/multikrum_lean_differential_test.go::TestMultiKrumDifferential_FiniteLargeMagnitudesAgree",
+      "internal/multikrum_lean_differential_test.go::TestMultiKrumSelect_ClampedAtN",
       "internal/multikrum_lean_differential_test.go::TestMultiKrumSelect_DifferentialAgainstLeanSpec",
       "internal/multikrum_lean_differential_test.go::TestMultiKrumSelect_DifferentialTieHeavy",
+      "internal/multikrum_nonfinite_test.go::TestMultiKrumAggregate_RejectsNonFiniteAndOverflow",
+      "internal/multikrum_nonfinite_test.go::TestMultiKrumSelect_LargeButFiniteStillWorks",
+      "internal/multikrum_nonfinite_test.go::TestMultiKrumSelect_NonFiniteGradientRejected",
+      "internal/multikrum_nonfinite_test.go::TestMultiKrumSelect_OverflowRejected",
+      "internal/multikrum_nonfinite_test.go::TestSquaredL2_DoesNotClamp",
       "internal/multikrum_property_test.go::TestMultiKrumSelect_Property_AboveEnvelopeSatisfiesPostconditions",
       "internal/multikrum_property_test.go::TestMultiKrumSelect_Property_BelowEnvelopeAlwaysErrors",
       "internal/multikrum_property_test.go::TestMultiKrumSelect_Property_Deterministic",
       "internal/multikrum_test.go::TestMultiKrumSelect",
       "internal/token/ledger_lean_correspondence_test.go::TestLedgerLeanCorrespondence",
       "internal/token/migration_signatures.go::verifyMigrationSignatureBundle",
+      "internal/token/migration_signatures_mldsa_coverage_test.go::TestMLDSAParameterSweepRoundTrips",
+      "internal/token/migration_signatures_test.go::TestVerifyMigrationSignatureBundle_MLDSALabelsRejected",
       "sdk/python/examples/flower_integrated/quickstart_pytorch.py::main",
       "sdk/python/tests/test_flower_client.py::test_fit_submits_update_and_builds_proof_manifest",
       "sdk/python/tests/test_flower_examples.py::test_all_flower_integrated_examples",
@@ -1643,6 +2525,7 @@
       "test/rdp_accountant_test.go::TestRDPAccountant_InitialBudget",
       "test/rdp_accountant_trace_test.go::TestRDPAccountantTrace",
       "test/rdp_conversion_bound_test.go::TestRDPConversionBound",
+      "test/review_findings_regression_test.go::TestReviewF9_CallerCannotDisableFiltering",
       "test/straggler_test.go::TestStragglerMonitor_ValidateLiveness_Fail",
       "test/straggler_test.go::TestStragglerMonitor_ValidateLiveness_Pass",
       "test/transport_byte_size_test.go::TestTransportByteSizeConvention",
