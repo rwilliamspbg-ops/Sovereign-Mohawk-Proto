@@ -4,9 +4,16 @@
 The repository has a machine-checked Chernoff repair for an idealized i.i.d.
 Bernoulli committee-assignment model. That theorem is easy to quote out of
 context, which would turn a model result into a false deployment guarantee.
-This gate scans public Markdown for citations of the deployment-scale theorem
-(or its numeric bound) and fails when the document carries no explicit scope
-caveat.
+This gate scans the *git-tracked* public Markdown for citations of the
+deployment-scale theorem (or its numeric bound) and fails when the document
+carries no explicit scope caveat.
+
+Only files tracked by git are scanned, enumerated with ``git ls-files`` rather
+than a filesystem walk: an untracked directory inside the repository -- a
+stale worktree, a vendored checkout, or an editor's scratch copy -- must not be
+able to fail a required CI gate. On a clean checkout the tracked set is
+identical to the previous filesystem walk, so behaviour on ``main`` is
+unchanged.
 
 Historical period records are excluded: docs/archive/**, CHANGELOG.md, and
 results/** snapshots. The live public claim surfaces are README.md, SCOPE.md,
@@ -19,7 +26,9 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -68,28 +77,53 @@ EXCLUDED_FILES = {
     # Internal engineering plan, not a public claim surface.
     "docs/LEAN_AXIOM_AUDIT_AND_REMOVAL_PLAN.md",
 }
+EXCLUDED_PARTS = frozenset({".lake", "node_modules", ".git", "build", "dist", "target"})
 
 
-def iter_public_markdown() -> list[Path]:
-    files: list[Path] = []
-    roots = [REPO_ROOT / "docs", REPO_ROOT / "proofs", REPO_ROOT]
-    for root in roots:
-        if not root.exists():
+def git_tracked_markdown(repo_root: Path = REPO_ROOT) -> list[str]:
+    """Return repo-relative posix paths of every git-tracked ``*.md`` file.
+
+    ``git -C`` keeps the enumeration independent of the caller's cwd, matching
+    the other ``scripts/ci`` gates. Untracked files -- stale worktrees, vendored
+    checkouts, scratch copies -- are never listed.
+    """
+    proc = subprocess.run(
+        ["git", "-C", str(repo_root), "ls-files", "-z", "--", "*.md"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f"git ls-files failed in {repo_root}: {proc.stderr.strip()}")
+    return [name for name in proc.stdout.split("\0") if name]
+
+
+def select_public_markdown(candidates: Iterable[str]) -> list[str]:
+    """Filter repo-relative posix paths to the public Markdown claim surface.
+
+    Pure: no git or filesystem access, so it is directly unit-testable. Applies
+    the explicit exclusions and returns a deterministic, de-duplicated list.
+    """
+    selected: set[str] = set()
+    for rel in candidates:
+        if not rel.endswith(".md"):
             continue
-        for path in root.rglob("*.md"):
-            rel = path.relative_to(REPO_ROOT).as_posix()
-            if rel in EXCLUDED_FILES:
-                continue
-            if any(rel.startswith(prefix) for prefix in EXCLUDED_PREFIXES):
-                continue
-            if any(
-                part in {".lake", "node_modules", ".git", "build", "dist", "target"}
-                for part in path.relative_to(REPO_ROOT).parts
-            ):
-                continue
-            files.append(path)
-    # De-duplicate while preserving a deterministic order.
-    return sorted({path.relative_to(REPO_ROOT).as_posix(): path for path in files}.values())
+        if rel in EXCLUDED_FILES:
+            continue
+        if any(rel.startswith(prefix) for prefix in EXCLUDED_PREFIXES):
+            continue
+        if any(part in EXCLUDED_PARTS for part in Path(rel).parts):
+            continue
+        selected.add(rel)
+    return sorted(selected)
+
+
+def iter_public_markdown(repo_root: Path = REPO_ROOT) -> list[Path]:
+    """Resolve the public Markdown claim surface from the git-tracked set."""
+    paths = [repo_root / rel for rel in select_public_markdown(git_tracked_markdown(repo_root))]
+    # A tracked file deleted from the worktree but not yet staged has no content
+    # to check; the previous filesystem walk also skipped it.
+    return [path for path in paths if path.is_file()]
 
 
 def citation_lines(text: str) -> list[tuple[int, str]]:
@@ -127,16 +161,16 @@ def check_text(rel: str, text: str) -> list[dict[str, object]]:
     ]
 
 
-def collect_violations() -> tuple[list[dict[str, object]], int, int]:
+def collect_violations(repo_root: Path = REPO_ROOT) -> tuple[list[dict[str, object]], int, int]:
     violations: list[dict[str, object]] = []
     checked = 0
-    files = iter_public_markdown()
-    for rel in files:
-        text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+    files = iter_public_markdown(repo_root)
+    for path in files:
+        text = path.read_text(encoding="utf-8")
         if not citation_lines(text):
             continue
         checked += 1
-        violations.extend(check_text(rel, text))
+        violations.extend(check_text(path.relative_to(repo_root).as_posix(), text))
     return violations, checked, len(files)
 
 
