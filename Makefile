@@ -302,6 +302,7 @@ validate-formal-tooling-tests:
 	@python3 tests/scripts/ci/test_tamper_evident_bundle_e2e.py
 	@python3 tests/scripts/ci/test_workflow_go_toolchain.py
 	@python3 tests/scripts/ci/test_check_compile_coverage.py
+	@python3 scripts/ci/check_compile_coverage.py
 	@python3 tests/scripts/ci/test_check_status_trust.py
 	@python3 tests/scripts/ci/test_check_doc_provenance.py
 
