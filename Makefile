@@ -6,6 +6,7 @@
 .PHONY: artifact-summary build-python-lib audit verify evidence-package paper-pdf
 .PHONY: sandbox-up sandbox-down forensics-drill forensics-drill-down forensics-rehearsal validate-formal-tooling-tests
 .PHONY: verify-formal-proofs refresh-formal-validation validate-formal validate-formal-container package-formal-verification-artifacts audit-ready-check audit-bundle docs-check docs-api docs-api-check
+.PHONY: check-axiom-free-wording check-correspondence-vectors
 .PHONY: go-live-gate go-live-gate-strict go-live-gate-advisory golden-path-e2e failure-injection-latency-check
 .PHONY: tpm-attestation-closure-check tpm-closure-summary ga-tag-ready-check release-performance-evidence
 .PHONY: openapi-spec capability-dashboard-matrix mainnet-one-click local-validation-scripts
@@ -143,6 +144,18 @@ evidence-package:
 	@bash scripts/run_evidence_package.sh $(EVIDENCE_ARGS)
 
 # Regenerate docs/ACADEMIC_PAPER.pdf (needs pandoc + typst).
+#
+# NOTE: `bash scripts/render_paper_pdf.sh --check` is deliberately NOT wired into CI.
+# Its staleness test compares file mtimes ([ "$SOURCE" -nt "$TARGET" ]), but a fresh
+# git checkout stamps every file with the checkout time and writes them in sorted path
+# order, so docs/ACADEMIC_PAPER.pdf is always written AFTER docs/ACADEMIC_PAPER.md and
+# the check passes for ANY committed state -- it cannot detect a genuinely stale PDF,
+# and on a parallel-checkout runner (checkout.workers defaults to nproc) it could
+# spuriously fail if the PDF happened to be written first. Verified on a fresh clone:
+# md 19:03:25.245 vs pdf 19:03:25.256 -> --check exit 0; touching only the .md flips it
+# to exit 1, i.e. it reacts to mtime order, not content. A content-based replacement
+# would need a PDF text extractor (pdftotext/pypdf) to assert the PDF's extracted text
+# still carries the numeric tokens the Markdown asserts.
 paper-pdf:
 	@bash scripts/render_paper_pdf.sh
 
@@ -280,6 +293,7 @@ validate-formal-tooling-tests:
 	@python3 tests/scripts/ci/test_claim_counts.py
 	@python3 tests/scripts/ci/test_refinement_coverage.py
 	@python3 tests/scripts/ci/test_claim_scope_citations.py
+	@python3 tests/scripts/ci/test_check_claim_scope_citations.py
 	@python3 tests/scripts/ci/test_refinement_coverage_open_gaps.py
 	@python3 tests/scripts/ci/test_formal_validation_container_runner.py
 	@python3 tests/scripts/ci/test_formal_validation_report_e2e.py
@@ -289,6 +303,23 @@ validate-formal-tooling-tests:
 	@python3 tests/scripts/ci/test_check_compile_coverage.py
 	@python3 tests/scripts/ci/test_check_status_trust.py
 	@python3 tests/scripts/ci/test_check_doc_provenance.py
+
+# Pure-Python claim-hygiene gate over README.md + top-level docs/*.md: fails if an
+# unqualified "axiom-free"/"sorry-free" sentence survives without an adjacent
+# `native_decide`/`Lean.ofReduceBool` qualifier or a Claim Boundary v1 section-4
+# pointer. Wired into the required full-validation-fast PR job; this target lets a
+# contributor run it locally with no Go or Lean toolchain and no network.
+check-axiom-free-wording:
+	@python3 scripts/ci/check_axiom_free_wording.py
+
+# Regenerates proofs/correspondence_vectors.json from the Lean spec and fails if it
+# differs from the committed file -- the Go correspondence tests read that JSON, so
+# a Lean change that moves a vector must fail here, not drift silently. Wired into
+# the required full-validation-fast PR job right after the Lean build; needs the
+# Lean toolchain and a built Specification library, so run
+# `cd proofs && lake build Specification` first if the .olean cache is cold.
+check-correspondence-vectors:
+	@python3 scripts/ci/check_correspondence_vectors.py --check
 
 # Referenced by docs/SUPPLY_CHAIN_SECURITY.md, docs/AUDITOR_QUICK_REFERENCE.md, and
 # README.md as an existing gate; added here because it didn't actually exist -- see

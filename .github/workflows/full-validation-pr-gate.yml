@@ -64,6 +64,14 @@ jobs:
       - name: Check theorem/runtime consistency
         run: python3 scripts/ci/check_theorem_runtime_consistency.py
 
+      # Fails the PR if README.md or any top-level docs/*.md asserts an
+      # unqualified "axiom-free"/"sorry-free" claim with no adjacent
+      # `native_decide`/`Lean.ofReduceBool` qualifier or Claim Boundary v1
+      # section-4 pointer. Pure Python over tracked files -- no Go, no Lean,
+      # no network -- so it sits with the other claim-hygiene steps above.
+      - name: Check axiom-free wording is qualified
+        run: python3 scripts/ci/check_axiom_free_wording.py
+
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
@@ -94,6 +102,17 @@ jobs:
       # cache here risks breaking those later steps.
       - name: Build and lint Lean formal proofs
         uses: ./.github/actions/lean-build-and-lint
+
+      # Fails the PR if a Lean spec change moves any Go <-> Lean correspondence
+      # vector without regenerating proofs/correspondence_vectors.json (the Go
+      # correspondence tests read that JSON instead of hard-coding values).
+      # Needs the Lean toolchain and the Specification library's .olean files
+      # (it runs `lake env lean --run CorrespondenceVectors.lean`), so it runs
+      # right after the Lean build above; measured ~26s wall with a warm Lean
+      # cache and no network, cheap enough to keep in this REQUIRED job so a
+      # silent spec/vector drift blocks the merge.
+      - name: Check Go <-> Lean correspondence vectors have not drifted
+        run: python3 scripts/ci/check_correspondence_vectors.py --check
 
       # docs/FORMAL_CLAIM_BOUNDARY.md is *generated* from the traceability
       # matrix. It drifted from its generator once -- PR #508 hand-edited the
