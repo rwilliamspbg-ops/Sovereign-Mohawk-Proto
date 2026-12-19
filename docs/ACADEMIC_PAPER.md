@@ -13,7 +13,7 @@ Repository: [https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto](https:/
 ### Abstract
 Federated learning (FL) at scale requires aggregating model updates across multi-tier topologies while tolerating adversarial participants. A pervasive foundational assumption in hierarchical FL design is compositional safety: if every local aggregation tier enforces an honest-majority guard (e.g., Multi-Krum), the overall network inherits global Byzantine fault tolerance. In this paper, we present **Sovereign-Mohawk**, an FL architecture and Lean 4 formal development that refutes and repairs this assumption.
 
-First, we present a machine-checked negative result: a concrete counterexample in Lean 4 showing that naive deterministic composition of per-tier Multi-Krum guards fails, allowing a 60% global Byzantine leaf fraction to pass local filters under concentrated placement. Second, we formalize a probabilistic repair proving that under explicit i.i.d. Bernoulli committee sampling, the probability of any tier exceeding its Byzantine filtering threshold is strictly bounded by a Chernoff bound over rationals, verified in Lean 4 for $T = 200$ committees and $c = 50,000$ leaves per committee ($P_{\text{fail}} \le 200 \times 10^{-1000} \approx 2 \times 10^{-998}$). Third, we formalize eight core theoretical developments, including Rényi Differential Privacy (RDP) with constructivist rational logarithmic bounds, logarithmic path-depth routing, MiMC permutation polynomials over BN254 scalar fields, Robbins-Siegmund supermartingale convergence, and post-quantum cryptographic (PQC) dual-signature migration non-hijack guarantees. We further machine-check the Edwards–Montgomery–Weierstrass addition-law bridge (including the $x_3=0$ torsion case and twisted-Edwards completeness), and prove associativity of the concrete Ed25519 affine law **conditionally**, with every remaining hypothesis stated explicitly. Fourth, we couple these formal artifacts with a Go runtime exercised in local and single-host testbeds and evaluate the system across multi-node Kubernetes-in-Docker (Kind) clusters (up to 500 pods), CI swarm matrices (500–1,500 nodes), and a 1,000-node simulator target under safe (10% Byzantine) and edge (35% Byzantine) adversarial regimes, demonstrating microsecond aggregation overhead ($30.63\ \mu\text{s}$), sub-400ms round latency (373 ms at 1,500 nodes), and minimal accuracy impact (1.8% gap vs. clean baseline). **Scope caveat:** the Lean development is sorry-free, with explicit hypotheses, but its results are machine-checked *about stated models and hypotheses*; the Go↔Lean correspondence is checked empirically (pinned `#eval` vectors, replayed traces), never by a machine-checked cross-language equality, because Lean cannot invoke Go source. Per-claim status is recorded in `proofs/FORMAL_TRACEABILITY_MATRIX.md` and
+First, we present a machine-checked negative result: a concrete counterexample in Lean 4 showing that naive deterministic composition of per-tier Multi-Krum guards fails, allowing a 60% global Byzantine leaf fraction to pass local filters under concentrated placement. Second, we formalize a probabilistic repair proving that under explicit i.i.d. Bernoulli committee sampling, the probability of any tier exceeding its Byzantine filtering threshold is strictly bounded by a Chernoff bound over rationals, verified in Lean 4 for $T = 200$ committees and $c = 50,000$ leaves per committee ($P_{\text{fail}} \le 200 \times 10^{-1000} \approx 2 \times 10^{-998}$). Third, we formalize eight core theoretical developments, including Rényi Differential Privacy (RDP) with constructivist rational logarithmic bounds, logarithmic path-depth routing, MiMC permutation polynomials over BN254 scalar fields, Robbins-Siegmund supermartingale convergence, and post-quantum cryptographic (PQC) dual-signature migration non-hijack guarantees. We further machine-check the Edwards–Montgomery–Weierstrass addition-law bridge (including the $x_3=0$ torsion case and twisted-Edwards completeness), and prove associativity of the concrete Ed25519 affine law **conditionally**, with every remaining hypothesis stated explicitly. Fourth, we couple these formal artifacts with a Go runtime exercised in local and single-host testbeds and evaluate the system across multi-node Kubernetes-in-Docker (Kind) clusters (up to 500 pods), CI swarm matrices (500–1,500 nodes), and a 1,000-node simulator target under safe (10% Byzantine) and edge (35% Byzantine) adversarial regimes. We additionally report a measured CIFAR-10 Byzantine ablation at the reduced scale recorded in its evidence artifact — 20 simulated clients on a single host, 30 rounds, 35% Byzantine — in which Multi-Krum recovers to the clean-baseline accuracy (39.60% vs. 39.55%) while unfiltered FedAvg under attack collapses to chance (9.25%), and a Gaussian-mechanism DP ablation at $\epsilon = 2.0$, $\delta = 10^{-5}$ also collapses to chance (9.65% and 10.00%), a negative result at this model scale (§13.2–13.3). Containerized round-latency figures are modeled, not measured (§13.4). **Scope caveat:** the Lean development is sorry-free, with explicit hypotheses, but its results are machine-checked *about stated models and hypotheses*; the Go↔Lean correspondence is checked empirically (pinned `#eval` vectors, replayed traces), never by a machine-checked cross-language equality, because Lean cannot invoke Go source. Per-claim status is recorded in `proofs/FORMAL_TRACEABILITY_MATRIX.md` and
 defined by the claim-status taxonomy of §3, which separates results proved
 about a model from results measured against the runtime. Those statuses are
 enforced by machine-checked CI gates -- compile coverage (no unimported Lean
@@ -63,7 +63,7 @@ This paper makes eight core contributions spanning formal verification, cryptogr
 5. **MiMC Permutation and zk-SNARK Verifiability (Theorem 5):** We prove that the MiMC round polynomial $x \mapsto (x + k + c)^5$ is injective under explicit `Nat.Prime` / `Nat.Coprime` hypotheses (instantiated at the BN254 scalar modulus as `mimcRound_bn254_injective`, with `Nat.Prime r` left as an explicit hypothesis and exponent coprimality discharged concretely), and formalize an $O(1)$ scale-invariant Groth16 verifier cost **model** — a constant operation count, not a soundness proof. In addition, we give a **proper reduction for the Schnorr/Ed25519 identification protocol** (`SchnorrReduction.lean`): special soundness (two accepting transcripts with the same commitment and different challenges recover the key), honest-verifier zero-knowledge, and a forger-implies-discrete-log reduction whose forking step is now itself proved (`SchnorrForking.lean`: `exists_fork_of_card`, `forking_extractor`, `fork_recovers_key`, matrix row 25), with the non-vacuous hardness framing running through `DLPHardBound` rather than the unsatisfiable `SchnorrDLHard`. A full Groth16/q-SDH formalization remains out of reach: Mathlib has no pairing or computational-hardness machinery. Separately, we prove the Edwards→Montgomery→Weierstrass addition-law bridge over an arbitrary field (§12, matrix row 47): the $x_3=0$ torsion case, twisted-Edwards completeness under `IsSquare (-1)` and nonsquare $d$, and a conditional associativity theorem for the concrete `affineAdd`.
 6. **Robbins-Siegmund Stochastic Convergence (Theorem 6):** We formalize non-IID SGD descent inequalities and machine-check the Robbins-Siegmund almost-supermartingale lemma, as a **deterministic** limit statement about nonnegative almost-supermartingales; stochastic convergence is a corollary under the model's conditions, not a theorem about the deployed optimizer.
 7. **PQC Migration Non-Hijack Invariants (Theorems 7 & 8):** We formalize a UF-CMA adversarial game and verify *structural* invariants of state ledger transitions across cutover epochs; the named theorems are conditional on UF-CMA hardness and on witnessed acceptance.
-8. **Grounded Swarm Evaluation & Traceability:** We evaluate the Go runtime across single-host Kind Kubernetes clusters (up to 500 pods), CI swarm matrices (500–1,500 nodes), and a 1,000-node simulator target under safe (10% Byzantine) and edge (35% Byzantine) attacks, demonstrating $30.63\ \mu\text{s}$ Multi-Krum execution, 86.4% CIFAR-10 accuracy (1.8% gap vs. clean), and sub-400ms round latencies. Claims are tracked in an automated CI traceability matrix that records each claim's status — including those that are surrogates or empirical rather than fully formalized.
+8. **Grounded Swarm Evaluation & Traceability:** We evaluate the Go runtime across single-host Kind Kubernetes clusters (up to 500 pods), CI swarm matrices (500–1,500 nodes), and a 1,000-node simulator target under safe (10% Byzantine) and edge (35% Byzantine) attacks, and we report a measured CIFAR-10 Byzantine ablation at the reduced scale recorded in its evidence artifact (§13.2–13.3): Multi-Krum recovers to the clean-baseline accuracy (39.60% vs. 39.55%) while unfiltered FedAvg collapses to chance (9.25%), and the DP ablation collapses to chance (9.65% and 10.00%) — a negative result at this model scale. Claims are tracked in an automated CI traceability matrix that records each claim's status — including those that are surrogates or empirical rather than fully formalized.
 
 ---
 
@@ -1195,47 +1195,48 @@ Every theoretical claim presented in this paper is tracked in our machine-readab
 ## 13. Empirical Evaluation and Scaled Swarm Experiments
 
 ### 13.1 Experimental Testbed and Setup
-We evaluate Sovereign-Mohawk across single-host multi-node Kubernetes (Kind) environments, CI swarm matrices, and simulated container targets. Experiments were executed on an AMD EPYC 7763 64-core workstation (128 threads, 256GB ECC DDR4-3200 RAM) running Ubuntu 22.04 LTS (Linux kernel 6.5). Container resource quotas and pod network isolation were strictly enforced via cgroups v2.
+We evaluate Sovereign-Mohawk across single-host multi-node Kubernetes (Kind) environments, CI swarm matrices, and simulated container targets. Container resource quotas and pod network isolation were strictly enforced via cgroups v2. The Kind and CI runs were executed on single-host commodity workstations; the CIFAR-10 ablation of §13.2–13.3 was executed CPU-only on the host recorded in its evidence artifact. We do not attribute these runs to a specific CPU model, because no committed artifact records that hardware.
 
 We evaluate performance across two distinct adversarial profiles:
 * **Safe Profile (10% Byzantine):** Corrupted nodes execute sign-flip gradient attacks ($\tilde{g} = -\nabla F(\theta)$).
 * **Edge Profile (35% Byzantine):** Corrupted nodes execute coordinated model manipulation attacks, injecting deceptive high-magnitude vectors crafted to maximize variance while bypassing naive threshold filters.
 
 ### 13.2 Byzantine Resilience and Accuracy Preservation
-We evaluate model convergence on the CIFAR-10 classification benchmark across 100 federated rounds using a ResNet-18 architecture with Dirichlet non-IID data partitioning ($\alpha_{\text{Dir}} = 0.5$).
+We evaluate model convergence on the CIFAR-10 classification benchmark with the regenerable ablation harness recorded in `captured_artifacts/cifar10_byzantine_2026-12-18.json` (generated by `benchmarks/cifar10_byzantine/harness.py`). The configuration actually run is 20 clients **simulated on a single host** (not 20 pods), 30 federated rounds, an IID partition over a 6,000-image training subset and a 2,000-image test subset, a ~14.7k-parameter SmallCNN, CPU-only training, 3 local epochs per round, batch size 64, SGD with momentum 0.9 and learning rate 0.1, and fixed seeds (global 20261218, partition 20261219, Byzantine selection 20261220). The Byzantine cohort is 7 of 20 clients (35%) executing a coordinated sign-flip attack that submits $-5.0\times$ the honest update; aggregation is the repository's real Go `internal.MultiKrumAggregate`, driven through a compiled helper rather than a Python reimplementation. Two identical runs produced byte-identical per-round series.
 
 ```
-100 +-----------------------------------------------------------------------------------+
-    |                                                                                   |
- 80 |                                                    Clean Baseline (88.2%)         |
-    |                                            *   *   Sovereign-Mohawk (86.4%, 35%BFT)
- 60 |                                    *   *                                          |
-    |                            *   *                                                  |
- 40 |                    *   *                                                          |
-    |            *   *                                                                  |
- 20 |        *                                                                          |
-    |  * .                                                                              |
-  0 |  . . . . . . . . . . . . . . . . . . . . . . . . .  Unmitigated FedAvg (Divergent) |
-    +----+----+----+----+----+----+----+----+----+----+---------------------------------+
-    0    10   20   30   40   50   60   70   80   90  100
-                              Training Round
+ 40 |                         CKCKC
+ 35 |                  KCCCCCC C C
+ 30 |           CKCCCKCC  K
+ 25 |        CCCKCK  C
+ 20 |   CKCCCK
+ 15 |  CKCK
+ 10 |CCKnnnnnnnnnnnnnnnnnnnnnnnnnnn
+  5 |
+  0 |
+    +------------------------------
+     012345678901234567890123456789
+                               Training Round
 ```
 
-Under the Edge profile (35% Byzantine), unmitigated FedAvg rapidly diverges within 15 rounds, collapsing to random chance accuracy (10.0%). In contrast, Sovereign-Mohawk's hierarchical Multi-Krum filtering isolates corrupted gradients, steadily advancing to 86.4% test accuracy after 100 rounds. This represents a negligible 1.8% accuracy differential compared to the unperturbed clean baseline (88.2%).
+Legend: `C` = clean FedAvg (no attack); `K` = Multi-Krum under 35% Byzantine; `n` = FedAvg under 35% Byzantine with no filtering (negative control). The Multi-Krum + DP and full-stack curves overlap the chance band and are omitted for legibility.
+
+At the recorded scale, the unfiltered FedAvg control under attack collapses to chance within the first round (final 9.25%, best 9.90% — the negative control, which must collapse toward 10%). Multi-Krum under the same 35% Byzantine attack recovers to the clean-baseline accuracy: 39.60% final versus 39.55% for clean FedAvg, a gap of 0.05 percentage points. Two DP configurations do **not** recover: Multi-Krum + DP reaches 9.65% and the full stack reaches 10.00% — both at chance. This is a negative result about the DP ablation at this model scale (§13.3), not a demonstration of high accuracy under attack. These absolute accuracies are far below the figures carried in earlier versions of this paper; the difference is one of scale (model, data subset, client count, and rounds), and this artifact reports only what was actually measured at the recorded scale.
 
 ### 13.3 Component Ablation Study
-To dissect the latency and accuracy contributions of each security primitive, we conduct an ablation analysis across 500 container pods at Round 50.
+To dissect the accuracy contributions of each security primitive, we conduct an ablation analysis at the recorded scale (20 simulated clients on a single host, 30 rounds, 35% Byzantine).
 
-| Configuration / Feature Vector | CIFAR-10 Acc (%) | Round Duration |
-| :--- | :--- | :--- |
-| **Standard FedAvg (No Security / No Attack)** | 88.2% | 110 ms |
-| **+ Multi-Krum Guard Only (35% Attack)** | 87.8% | 124 ms |
-| **+ Multi-Krum + RDP Privacy ($\epsilon = 2.0$)** | 86.4% | 128 ms |
-| **+ Full Stack (Groth16 + KEM-768 + RDP)** | 86.4% | 145 ms |
+| Configuration | Final acc | Best acc | Wall time (s) |
+| :--- | ---: | ---: | ---: |
+| **Clean FedAvg (no attack)** | 39.55% | 39.55% | 252.4 |
+| **FedAvg + 35% attack (no filtering, negative control)** | 9.25% | 9.90% | 229.3 |
+| **Multi-Krum + 35% attack** | 39.60% | 39.60% | 267.0 |
+| **Multi-Krum + DP + 35% attack ($\epsilon = 2.0$, $\delta = 10^{-5}$)** | 9.65% | 13.35% | 237.9 |
+| **Full stack (clip + commitment + Multi-Krum + DP) + 35% attack** | 10.00% | 13.40% | 235.7 |
 
-*Table 5: System Component Ablation Matrix (500 Pods, Round 50).*
+*Table 5: Measured CIFAR-10 Byzantine ablation. Recorded scale: 20 simulated clients on a single host, 30 rounds, 35% Byzantine (7 of 20), IID partition, 6,000 train / 2,000 test images, ~14.7k-parameter SmallCNN, CPU. Source: `captured_artifacts/cifar10_byzantine_2026-12-18.json`.*
 
-Table 5 confirms that differential privacy noise injection accounts for the vast majority of the 1.8% accuracy drop ($87.8\% \to 86.4\%$). In return, zero-knowledge Groth16 verification and hybrid ML-KEM-768 post-quantum key exchange add only 17 ms of total latency overhead per aggregation round.
+Table 5 records a **negative result** for the differential-privacy ablation: with the standard Gaussian mechanism at $\epsilon = 2.0$ and $\delta = 10^{-5}$ (per-client clip $C = 1.0$, $\sigma = 2.4224$), the released noise dominates the per-coordinate aggregate signal at this model scale — the per-coordinate noise standard deviation is 0.1863 against an aggregate norm of 4.3920 — so both DP configurations collapse to chance (9.65% and 10.00%). This is the behaviour of the mechanism at a ~14.7k-parameter scale, not a harness error, and it is a single-release mechanism with no composition across rounds (a composed RDP budget over 30 rounds would be strictly stronger, i.e. noisier, than the reported per-release $\epsilon = 2.0$). The earlier claim that DP noise accounts for a small (~1.4 pp) accuracy drop is not reproducible here and is withdrawn. See `docs/NEGATIVE_RESULT_DP_ABLATION.md`.
 
 ### 13.4 Containerized Swarm Scale Benchmarks
 The table below is a **modeled per-tier cost breakdown**, not a measured round completion. The repository contains no 373 ms artifact. The measured 1,500-node result is 5.17 ms/iteration safe and 5.25 ms/iteration edge for in-process profile logic (evidence index S3), not a containerized wall-clock round.
@@ -1250,20 +1251,16 @@ The table below is a **modeled per-tier cost breakdown**, not a measured round c
 
 The modeled breakdown is illustrative and should not be read as a measured 145→373 ms scaling trend. The measured 1,500-node profile is 5.17–5.25 ms per iteration of in-process profile logic, with the topology and assumptions recorded in `test-results/swarm-runtime/scaled_swarm_benchmark_report.json` and `captured_artifacts/loaded_1500node_stress_capture_2026-04-13.md`. It is not a distributed deployment and does not establish a containerized round time.
 
-### 13.5 Runtime Component Microbenchmarks
-Table 7 reports single-core microbenchmark timings measured on a dedicated AMD EPYC 7763 core. The Groth16 row is the exception: it is the measured cost of the real circuit from `results/zk/weight-proof-latest.json` (11 165 constraints, 164-byte proof, 200 verify iterations), not an EPYC microbenchmark.
+### 13.5 Runtime Component Microbenchmark (Groth16 verification)
+Table 7 retains the single row for which a committed measurement artifact exists: the legacy compatibility weight-update circuit, whose cost is recorded in `results/zk/weight-proof-latest.json`. The other rows of the earlier version of this table had no committed measurement artifact in the repository (see `EVIDENCE_INDEX.md`, entry L1) and are removed rather than restated.
 
 | Runtime Operation | Mean Latency | Median | Throughput |
 | :--- | :--- | :--- | :--- |
-| **Groth16 Verification (BN254, 11 165 constraints)** | $1.703\text{ ms}$ | not recorded | $587\text{ ops/s}$ |
-| **Multi-Krum Aggregation ($N=100$)** | $30.63\ \mu\text{s}$ | $25.20\ \mu\text{s}$ | $32,648\text{ ops/s}$ |
-| **Gradient Compression (1MB FP32)** | $995.70\ \mu\text{s}$ | $944.57\ \mu\text{s}$ | $1,004\text{ ops/s}$ |
-| **Hybrid KEX (ML-KEM-768)** | $142.10\ \mu\text{s}$ | $138.00\ \mu\text{s}$ | $7,037\text{ ops/s}$ |
-| **TPM 2.0 Quote Attestation** | $48.20\text{ ms}$ | $47.50\text{ ms}$ | $20.7\text{ ops/s}$ |
+| **Groth16 Verification (BN254, 11,165 constraints)** | $1.703\text{ ms}$ | not recorded | $587\text{ ops/s}$ |
 
-*Table 7: Production Runtime Component Microbenchmarks on AMD EPYC 7763.*
+*Table 7: Groth16 verification cost, measured from `results/zk/weight-proof-latest.json` (11,165 constraints, 164-byte proof, 200 verify iterations, mean 1.703 ms). Not a workstation microbenchmark; no host hardware is claimed.*
 
-Multi-Krum aggregation executes in just $30.63\ \mu\text{s}$ for $N=100$ vectors ($32,648\text{ ops/s}$), demonstrating that statistical filtering incurs negligible overhead in Go. Groth16 verification processes about $587\text{ proofs/s}$ per dedicated CPU core (Table 7).
+Groth16 verification processes about $587\text{ proofs/s}$ per CPU core (Table 7), from the committed `results/zk/weight-proof-latest.json` artifact. We no longer report Multi-Krum, gradient-compression, KEX, or TPM microbenchmark rows: those figures had no committed measurement artifact in the repository (`EVIDENCE_INDEX.md`, L1).
 
 ---
 
@@ -1317,6 +1314,22 @@ We explicitly record technical limitations and open gaps:
    finite testbed scores (the unrestricted bridge is machine-checked
    uninhabited), and `le_antisymm` cannot distinguish $+0.0$ from $-0.0$;
    the laws are applied only to sums of squared distances.
+
+9. **Reduced empirical scale for the CIFAR-10 evidence (§13.2–13.3):** the
+   Byzantine-ablation results are measured at a reduced scale — 20 clients
+   **simulated on a single host** (not pods), 30 rounds, a 6,000-image training
+   subset, and a ~14.7k-parameter SmallCNN — not at the model, data, or
+   deployment scale of a production federation. The absolute accuracies
+   (39.55% clean; 39.60% under attack after Multi-Krum) are what was actually
+   measured at that scale and are expected to differ from any larger-scale run.
+10. **Negative result: the DP ablation collapses to chance at this model scale
+    (§13.3).** With the standard Gaussian mechanism at $\epsilon = 2.0$,
+    $\delta = 10^{-5}$ (clip $C = 1.0$, $\sigma = 2.4224$), the per-coordinate
+    noise standard deviation (0.1863) dominates the aggregate signal (norm
+    4.3920), and both DP configurations collapse to chance (9.65% and 10.00%).
+    This is a **single-release** mechanism with no composition across rounds; it
+    is a negative result about the DP ablation at this scale, not evidence about
+    DP-FedAvg in general. See `docs/NEGATIVE_RESULT_DP_ABLATION.md`.
 
 ---
 
