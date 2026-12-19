@@ -1,0 +1,27 @@
+{
+  "schema": "sovereign-mohawk/float-order-boundary-vectors/v1",
+  "generated_by": "proofs/Refinement/FloatOrderBoundaryVectors.lean (namespace Refinement.FloatOrderBoundary, def boundaryVectors)",
+  "sanitizer": {
+    "file": "internal/multikrum.go",
+    "function": "validateFiniteGradients",
+    "line": 238,
+    "contract": "rejects any NaN or +/-Inf component in any gradient before scoring; finite components (including -0.0 and subnormals) pass and are scored",
+    "note": "scores themselves may be +Inf when squaredL2 overflows (TestMultiKrumSelect_OverflowRejected); gradients must not be"
+  },
+  "vectors": [
+    {"name": "pos_zero", "bits": 0, "classification": "+0.0", "goOutcome": "accept_finite", "goTest": "TestMultiKrumSelect_NonFiniteGradientRejected"},
+    {"name": "neg_zero", "bits": 9223372036854775808, "classification": "-0.0", "goOutcome": "accept_finite", "goTest": ""},
+    {"name": "smallest_subnormal", "bits": 1, "classification": "subnormal", "goOutcome": "accept_finite", "goTest": ""},
+    {"name": "largest_finite", "bits": 9218868437227405311, "classification": "normal", "goOutcome": "accept_finite", "goTest": "TestSquaredL2_DoesNotClamp"},
+    {"name": "positive_infinity", "bits": 9218868437227405312, "classification": "+Inf", "goOutcome": "reject_non_finite", "goTest": "TestMultiKrumSelect_NonFiniteGradientRejected/pos_inf_in_unselected_outlier"},
+    {"name": "negative_infinity", "bits": 18442240474082181120, "classification": "-Inf", "goOutcome": "reject_non_finite", "goTest": "TestMultiKrumSelect_NonFiniteGradientRejected/neg_inf_in_would_be_selected_candidate"},
+    {"name": "quiet_nan", "bits": 9221120237041090560, "classification": "NaN", "goOutcome": "reject_non_finite", "goTest": "TestMultiKrumSelect_NonFiniteGradientRejected/nan_in_unselected_outlier"},
+    {"name": "score_overflow_to_inf", "bits": 9218868437227405312, "classification": "+Inf", "goOutcome": "score_+Inf", "goTest": "TestMultiKrumSelect_OverflowRejected"}
+  ],
+  "lean": {
+    "file": "proofs/Refinement/FloatOrderBoundaryVectors.lean",
+    "table": "Refinement.FloatOrderBoundary.boundaryVectors",
+    "consistency_theorem": "Refinement.FloatOrderBoundary.table_contract_consistent",
+    "note": "table_contract_consistent is proved by `decide`; neg_zero_bits_row by native_decide (disclosed in check_native_decide_trust.py)."
+  }
+}
