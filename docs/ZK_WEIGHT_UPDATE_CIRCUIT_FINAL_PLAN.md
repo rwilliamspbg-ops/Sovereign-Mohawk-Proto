@@ -196,7 +196,7 @@ feat/zk-private-seed-migration  (current, 5 ahead)
        • zk-seeded-circuit-gate.yml (seeded tests + bench + artifact upload)
        • go-test.yml / go-test-race
        • verify-formal-proofs.yml (lake build + lint)
-       • verify-proofs.yml / proof-traceability
+       • verify-proofs.yml (verify-links, verify-lean-formalization)
        • full-validation-pr-gate.yml
 ```
 

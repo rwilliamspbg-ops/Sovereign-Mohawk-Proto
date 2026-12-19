@@ -53,8 +53,9 @@ Every compliance claim maps to:
   recorded scope in `proofs/FORMAL_TRACEABILITY_MATRIX.md`; several are
   surrogates or empirical correspondences, and the deterministic hierarchical
   BFT composition claim is disproven.
-- CI gates (`verify-lean-formalization`, `proof-traceability`) keep claims
-  honest.
+- CI gates (`full-validation-fast`, required; `verify-lean-formalizations`
+  and `verify-links`/`verify-lean-formalization`, informational) keep
+  claims honest.
 - External audit scope: `docs/EXTERNAL_AUDIT_SCOPE.md`.
 
 ## 6. Cross-references

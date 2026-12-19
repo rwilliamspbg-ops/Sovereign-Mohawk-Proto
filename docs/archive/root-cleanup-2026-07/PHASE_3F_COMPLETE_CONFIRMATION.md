@@ -91,9 +91,11 @@ The **Phase 3F: v1.0.0 GA Release Completion** has been **fully accomplished**. 
 | go-test | ✅ SUCCESS | 99.5% pass rate verified |
 | lint | ✅ SUCCESS | Code quality passed |
 | security-audit | ✅ SUCCESS | Zero CVEs found |
-| proof-quality-checks | ✅ SUCCESS | No unsafe axioms detected |
-| proof-traceability | ✅ SUCCESS | Formal mapping verified |
+
 | build-and-test | ⏳ Running | Standard Go build/test |
+
+Two former jobs were removed by PR #620; neither asserted anything about
+proof content, so neither could fail on bad proofs.
 
 **Critical:** verify-lean-formalizations workflow should pass with our CI fix. No other blocking workflows.
 
