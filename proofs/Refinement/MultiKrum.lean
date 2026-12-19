@@ -640,6 +640,59 @@ theorem multiKrumSelectManyImpl_one_eq_multiKrumSelectImpl (L : FloatOrderLaws) 
   simp only [List.isEmpty_iff]
   rw [if_neg hgradne, hidx]
 
+/-! ## Gap 3: Go's `n - f` selection cap (`multiKrumSelectManyCappedImpl`)
+
+Go's `MultiKrumSelect` (`internal/multikrum.go`) caps a caller-supplied `m` at
+`n - f` (`if m > n - f then m = n - f`), so a caller cannot select every
+candidate and thereby retain all `f` Byzantine updates -- the guard finding F9
+added. `multiKrumSelectManyImpl` models the raw `.take m` selection with no
+such cap; `Specification.multiKrumSelectManyCappedImpl` is the additive sibling
+that models Go's capped selection. The theorems below pin the two facts the
+divergence needs: the cap is exactly Go's `Nat.min m (n - f)`, and it never
+binds at Go's default `m = n - f - 2`. -/
+
+/-- Go's cap, modeled: for a caller-supplied `m ≠ 0` the effective selection
+count is `Nat.min m (n - f)`, exactly Go's `if m > n - f then m = n - f`. -/
+theorem multiKrumClampM_eq_min (n f m : Nat) (hm : m ≠ 0) :
+    multiKrumClampM n f m = Nat.min m (n - f) := by
+  simp [multiKrumClampM, hm]
+
+/-- The cap never binds at Go's default `m = n - f - 2` under Go's own
+`n > 2f + 2` precondition (`Nat.min (n - f - 2) (n - f) = n - f - 2`), so the
+capped selection reduces to the plain default-count selection. -/
+theorem multiKrumClampM_default (n f : Nat) (h : n > 2 * f + 2) :
+    multiKrumClampM n f (n - f - 2) = n - f - 2 := by
+  have hne : n - f - 2 ≠ 0 := by omega
+  rw [multiKrumClampM, if_neg hne]
+  exact Nat.min_eq_left (Nat.sub_le (n - f) 2)
+
+/-- The effective selection count never exceeds Go's `n - f` cap. -/
+theorem multiKrumClampM_le_nsubf (n f m : Nat) :
+    multiKrumClampM n f m ≤ n - f := by
+  unfold multiKrumClampM
+  split
+  · exact Nat.sub_le (n - f) 2
+  · exact Nat.min_le_right _ _
+
+/-- The capped variant equals the raw spec at Go's `Nat.min m (n - f)` count
+(for a caller-supplied `m ≠ 0`): the cap is exactly Go's `if m > n - f then
+m = n - f`. -/
+theorem multiKrumSelectManyCappedImpl_eq_min (nodes : List Node) (f m : Nat) (hm : m ≠ 0) :
+    multiKrumSelectManyCappedImpl nodes m f
+      = multiKrumSelectManyImpl nodes (Nat.min m (nodes.length - f)) (nodes.length - f - 2) := by
+  unfold multiKrumSelectManyCappedImpl
+  rw [multiKrumClampM_eq_min nodes.length f m hm]
+
+/-- At Go's default `m = n - f - 2` (with `n > 2f + 2`) the cap does not bind,
+so the capped variant and the raw general-`m` spec select identically: the
+default selection is unaffected by the cap. -/
+theorem multiKrumSelectManyCappedImpl_default_eq (nodes : List Node) (f : Nat)
+    (h : nodes.length > 2 * f + 2) :
+    multiKrumSelectManyCappedImpl nodes (nodes.length - f - 2) f
+      = multiKrumSelectManyImpl nodes (nodes.length - f - 2) (nodes.length - f - 2) := by
+  unfold multiKrumSelectManyCappedImpl
+  rw [multiKrumClampM_default nodes.length f h]
+
 /-! ## Theory ↔ implementation bridge at the score level (Tier 2 item 4)
 
 `krumScore_eq_sum_k_nearest` is the theory-side half of the correspondence

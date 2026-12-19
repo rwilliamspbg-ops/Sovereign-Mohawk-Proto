@@ -152,6 +152,27 @@ def multiKrumSelectManyImpl (nodes : List Node) (m k : Nat) : List Nat :=
   (sortAscByScore scored).take m |>.map Prod.fst
 
 
+/-- Go's `MultiKrumSelect` `m`-selection policy (`internal/multikrum.go`): a
+caller-supplied `m = 0` means the default neighbor count `n - f - 2`; otherwise
+the caller's `m` is capped at `n - f`, so a caller cannot select every candidate
+and thereby retain all `f` Byzantine updates. `n` is the candidate count. -/
+def multiKrumClampM (n f m : Nat) : Nat :=
+  if m = 0 then n - f - 2 else Nat.min m (n - f)
+
+
+/-- Capped general-`m` Multi-Krum selection: the variant of
+`multiKrumSelectManyImpl` that models Go's `m`-selection policy, i.e. the
+`n - f` cap on how many candidates may be selected (the guard finding F9
+added), and derives the neighbor count `k = n - f - 2` from the Byzantine
+bound `f` exactly as Go does. `multiKrumSelectManyImpl` itself is unchanged
+(a raw `.take m` with no cap); this is an additive sibling, so the existing
+Refinement theorems and pinned Go correspondence vectors keep working
+unmodified. See `Refinement/MultiKrum.lean`'s
+`multiKrumSelectManyCappedImpl_eq_min` / `multiKrumSelectManyCappedImpl_default_eq`. -/
+def multiKrumSelectManyCappedImpl (nodes : List Node) (m f : Nat) : List Nat :=
+  multiKrumSelectManyImpl nodes (multiKrumClampM nodes.length f m) (nodes.length - f - 2)
+
+
 def totalBytes (messages : List Message) : Nat :=
   messages.foldl (fun acc m => acc + m.size) 0
 

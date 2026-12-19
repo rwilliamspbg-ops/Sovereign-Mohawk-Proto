@@ -1,0 +1,17 @@
+{
+  "composeRDP.empty": "0",
+  "composeRDP.flat": "13/25",
+  "composeRDP.shard_a": "1/4",
+  "composeRDP.shard_b": "27/100",
+  "composeRDP.shard_split_total": "13/25",
+  "gaussianStepRDP.alpha10_sigma2": "5/4",
+  "multiKrum.cap_n5_f1_m5": "0 1 2 3",
+  "multiKrum.cap_n7_f1_m9": "2 3 4 1 5 0",
+  "multiKrum.cap_tie_n6_f1_m6": "0 1 2 3 4",
+  "multiKrum.n3_f0_m1_tie_break": "0",
+  "multiKrum.n4_f0_m1_all_honest": "3",
+  "multiKrum.n5_f1_m1_honest_cluster": "0",
+  "multiKrum.n6_f1_m3_honest_cluster": "0 3 1",
+  "multiKrum.n7_f1_m2_honest_cluster": "0 3",
+  "multiKrum.n7_f2_m1_honest_cluster": "0"
+}

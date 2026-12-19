@@ -88,10 +88,34 @@ type specPair struct {
 	score float64
 }
 
-// specMultiKrumSelectMany transcribes Specification.multiKrumSelectManyImpl with
-// Go's precondition and m-handling. Ranking is a stable ascending sort by score,
-// which matches sortAscByScore's stable insertion sort; Go's own ranking breaks
-// ties by index explicitly, so the two agree.
+// specClampM transcribes Specification.multiKrumClampM
+// (proofs/Specification/System.lean), the Lean model of Go's m-selection
+// policy: a caller-supplied m == 0 means the default neighbor count n-f-2,
+// otherwise m is capped at n-f so a caller cannot select every candidate and
+// thereby retain all f Byzantine updates. Go's runtime uses `m <= 0` for the
+// default (int domain); that is the same rule on the non-negative inputs this
+// generator draws. This cap is the guard finding F9 added -- see
+// docs/PRELIMINARY_FINDINGS_RESPONSE.md and docs/REVIEW_PACKET_MULTIKRUM.md --
+// and the Lean spec now models it too (theorems
+// Refinement.multiKrumSelectManyCappedImpl_eq_min / _default_eq), so this
+// oracle transcribes the capped Lean spec instead of re-adding a cap the Lean
+// spec lacked.
+func specClampM(n, f, m int) int {
+	if m <= 0 {
+		return n - f - 2
+	}
+	if m > n-f {
+		return n - f
+	}
+	return m
+}
+
+// specMultiKrumSelectMany transcribes Specification.multiKrumSelectManyCappedImpl
+// (the capped sibling of Specification.multiKrumSelectManyImpl) with Go's
+// precondition. Ranking is a stable ascending sort by score, which matches
+// sortAscByScore's stable insertion sort; Go's own ranking breaks ties by index
+// explicitly, so the two agree. The `m` count is the Lean spec's
+// multiKrumClampM (via specClampM above), not an oracle-local cap.
 func specMultiKrumSelectMany(updates [][]float64, f, m int) ([]int, error) {
 	n := len(updates)
 	if n == 0 {
@@ -107,17 +131,7 @@ func specMultiKrumSelectMany(updates [][]float64, f, m int) ([]int, error) {
 	if neighbors <= 0 {
 		return nil, errors.New("invalid multi-krum neighbor count")
 	}
-	if m <= 0 {
-		m = neighbors
-	}
-	// Mirrors the runtime's safety cap: selecting n candidates would retain
-	// every Byzantine update, so MultiKrumSelect never selects more than n-f.
-	// This is a deliberate divergence from the raw Lean `.take m` spec, which
-	// has no such cap; it is the guard that finding F9 (Multi-Krum selection
-	// count) requires. See docs/REVIEW_PACKET_MULTIKRUM.md.
-	if m > n-f {
-		m = n - f
-	}
+	m = specClampM(n, f, m)
 	// Lean's internal clamp: Nat.min k (gradients.length - 1). Under the
 	// precondition this never fires (Refinement.go_neighbors_no_clamp), but the
 	// transcription keeps it so the two sides stay comparable.
@@ -759,4 +773,48 @@ func TestMultiKrumDifferential_NonGridCharacterization(t *testing.T) {
 	}
 	t.Logf("WS6 non-grid characterization: %d trials, scoreDivergences=%d, selectionDivergences=%d",
 		trials, scoreDivergences, selectionDivergences)
+}
+
+// TestMultiKrumSelect_ClampedAtN pins the Go-side `m > n-f` clamp (finding F9)
+// against the Lean capped spec. A caller passing m = n must NOT get every
+// candidate back: MultiKrumSelect clamps m to n-f, leaving at least one
+// candidate out. This is the differential-test counterpart of the runtime
+// regression TestReviewF9_CallerCannotDisableFiltering
+// (test/review_findings_regression_test.go), which pins the same clamp through
+// MultiKrumAggregate; this test additionally requires the clamped selection to
+// equal the Lean spec transcription (specMultiKrumSelectMany, which now
+// transcribes Specification.multiKrumSelectManyCappedImpl), so the Go clamp and
+// the modeled Lean clamp are checked against each other, not just against a
+// hard-coded length.
+func TestMultiKrumSelect_ClampedAtN(t *testing.T) {
+	updates := [][]float64{{0, 0}, {1, 1}, {2, 2}, {3, 3}, {100, 100}, {101, 101}, {0.5, 0.5}}
+	const f = 1
+	n := len(updates)
+
+	selected, _, err := MultiKrumSelect(updates, f, n)
+	if err != nil {
+		t.Fatalf("MultiKrumSelect(m=n): %v", err)
+	}
+	if want := n - f; len(selected) != want {
+		t.Fatalf("m=n clamped selection length=%d, want n-f=%d (selected %v)", len(selected), want, selected)
+	}
+
+	want, err := specMultiKrumSelectMany(updates, f, n)
+	if err != nil {
+		t.Fatalf("spec transcription (m=n): %v", err)
+	}
+	if !sameIndices(selected, want) {
+		t.Fatalf("m=n selection %v, Lean capped spec %v", selected, want)
+	}
+
+	// Any m above n-f must clamp to the identical selection.
+	for _, m := range []int{n + 1, n + 10, 1 << 20} {
+		got, _, err := MultiKrumSelect(updates, f, m)
+		if err != nil {
+			t.Fatalf("MultiKrumSelect(m=%d): %v", m, err)
+		}
+		if !sameIndices(got, selected) {
+			t.Fatalf("m=%d selection %v != m=n clamped selection %v", m, got, selected)
+		}
+	}
 }
