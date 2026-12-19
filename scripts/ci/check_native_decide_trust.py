@@ -84,6 +84,21 @@ ALLOWED_FILES: dict[str, str] = {
         "for the restricted-order repair. The module states this in its own header: "
         "`native_decide` is used only in the controls, never in a capstone."
     ),
+    "LeanFormalization/Ed25519GroupLawsBoundary.lean": (
+        "smul_two_pow_256_isInfinity and smul_two_pow_255_add_self_isFinite are the "
+        "two closed Nat computations that exhibit the 256-bit wraparound: 2^256·B = O "
+        "while 2^255·B + 2^255·B is finite. Together with ed25519GroupLaws_unrestricted_false "
+        "they REFUTE the unrestricted Ed25519GroupLaws bundle (negative control, not a "
+        "result). Kernel `decide` was attempted and exceeds maxHeartbeats on the "
+        "256-step fold, so the VM is used for these two closed projections only; no "
+        "capstone theorem in this file uses native_decide."
+    ),
+    "Refinement/FloatOrderBoundaryVectors.lean": (
+        "neg_zero_bits_row is a closed Nat/String computation over the exported "
+        "vector table (the -0.0 row's bit pattern); it is a table-consistency check, "
+        "not a capstone. The file deliberately does NOT assert NonNegFiniteFloat 0.0 "
+        "because this toolchain has no Decidable instance for the opaque Float.le."
+    ),
 }
 
 ALLOWED_DECLS: dict[str, str] = {
