@@ -156,77 +156,21 @@ jobs:
               body: '✓ **Formal Proof Pipeline Passed**\n\n- Lean modules built successfully\n- No proof placeholders found\n- Theorem/runtime consistency checks passed'
             })
 
-  proof-quality-checks:
-    runs-on: ubuntu-latest
-    
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-
-      - name: Check proof statistics
-        working-directory: ./proofs
-        run: |
-          echo "=== Formal Proof Statistics ==="
-          THEOREM_COUNT=$(find LeanFormalization -name '*.lean' -exec grep -c "^theorem\|^lemma\|^def" {} + | awk '{s+=$1} END {print s}')
-          echo "Total theorems/lemmas/definitions: $THEOREM_COUNT"
-
-          # Keep this as an informational regression signal, not a hard gate.
-          if [ "$THEOREM_COUNT" -lt 40 ]; then
-            echo "⚠ Proof count below historical target (40): $THEOREM_COUNT"
-          else
-            echo "✓ Proof count meets historical target"
-          fi
-
-      - name: Verify file completeness
-        working-directory: ./proofs/LeanFormalization
-        run: |
-          echo "=== Proof File Integrity Check ==="
-          for file in *.lean; do
-            LINES=$(wc -l < "$file")
-            if [ "$LINES" -lt 5 ] && [ "$file" != "Common.lean" ]; then
-              echo "⚠ Warning: $file seems incomplete ($LINES lines)"
-            fi
-            echo "✓ $file ($LINES lines)"
-          done
-
-  proof-traceability:
-    runs-on: ubuntu-latest
-    
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-
-      - name: Validate traceability mappings
-        working-directory: ./proofs
-        run: |
-          echo "=== Formal Proof Traceability Check ==="
-          
-          # Check that each Lean file exists and is referenced
-          THEOREM_FILES=(
-            "Theorem1BFT.lean"
-            "Theorem2RDP.lean"
-            "Theorem3Communication.lean"
-            "Theorem4Liveness.lean"
-            "Theorem4ChernoffBounds.lean"
-            "Theorem5Cryptography.lean"
-            "Theorem6Convergence.lean"
-            "Theorem6ConvergenceReals.lean"
-            "Common.lean"
-          )
-          
-          for file in "${THEOREM_FILES[@]}"; do
-            if [ -f "LeanFormalization/$file" ]; then
-              echo "✓ $file present"
-            else
-              echo "✗ $file MISSING"
-              exit 1
-            fi
-          done
-          
-          # Verify traceability matrix exists
-          if [ -f "FORMAL_TRACEABILITY_MATRIX.md" ]; then
-            echo "✓ FORMAL_TRACEABILITY_MATRIX.md exists"
-          else
-            echo "⚠ Warning: FORMAL_TRACEABILITY_MATRIX.md not found"
-          fi
-          
-          echo ""
-          echo "✓ All traceability checks passed"
+  # The former `proof-quality-checks` and `proof-traceability` jobs were
+  # deleted, not repaired. Neither asserted anything about proof content, so
+  # neither could ever fail on bad proofs: `proof-quality-checks` counted
+  # `^theorem|^lemma|^def` lines and only *warned* below 40 (its "file
+  # completeness" loop warned too), and `proof-traceability` only checked that
+  # nine hardcoded filenames existed -- a filename-existence check, not
+  # traceability -- and only warned when the matrix was missing. Both are
+  # non-required jobs, so their output never blocked a merge; a permanently
+  # green job that looks like a proof gate is worse than no job. Their honest
+  # intent is already covered by real, failing checks: the required
+  # `full-validation-fast` gate runs ./.github/actions/lean-build-and-lint
+  # (real compile + vacuous/misleading-theorem lint),
+  # scripts/ci/validate_formal_traceability.sh, and
+  # scripts/ci/check_theorem_runtime_consistency.py, and
+  # scripts/ci/check_compile_coverage.py already asserts every
+  # LeanFormalization/*.lean file is reachable from an entry module. Re-adding
+  # either job as a re-run of an existing script would duplicate that coverage
+  # without adding a new failure mode, so deletion is the honest hardening.

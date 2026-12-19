@@ -54,6 +54,16 @@ jobs:
           python3 scripts/ci/check_refinement_coverage.py --base-ref origin/main --fail-on-unmapped
           python3 scripts/ci/check_claim_scope_citations.py
 
+      # Fails the PR if a runtime pattern cited by proofs/theorem_claims.json
+      # no longer resolves in internal/ -- i.e. a Go-side deletion or rename of
+      # a formula the formal proofs claim to model. Before this, the check ran
+      # only in verify-formal-proofs.yml / verify-proofs.yml, both path-filtered
+      # to proofs/** and scripts/ci/**, so a PR that edited only internal/*.go
+      # never ran it. It needs no Go or Lean toolchain and no base ref (pure
+      # Python regex checks), so it lives here with the claim-hygiene steps.
+      - name: Check theorem/runtime consistency
+        run: python3 scripts/ci/check_theorem_runtime_consistency.py
+
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
