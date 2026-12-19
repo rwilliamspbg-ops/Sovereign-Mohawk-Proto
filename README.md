@@ -4,7 +4,7 @@
 
 ## MOHAWK: Mobile Offloading Heterogenous Adaptive Weights for Knowledge
 
-**Research-first scope.** This is a formal-methods research prototype, not a certified or production-hardened system: the Lean development is axiom-free and sorry-free, but its theorems hold for stated models and hypotheses, and the Go↔Lean correspondence is empirical. Start with [Claim Boundary v1](docs/CLAIM_BOUNDARY_V1.md) (the authoritative claim surface), then the [formal claim boundary](docs/FORMAL_CLAIM_BOUNDARY.md) and the [traceability matrix](proofs/FORMAL_TRACEABILITY_MATRIX.md) for per-claim status. We do **not** claim end-to-end theorem-proved security, Groth16/q-SDH knowledge soundness, or EU AI Act certification. No 10 ms verifier is claimed — measured ZK costs are 1.703 ms verify / 55.5 ms prove ([results/zk/weight-proof-latest.json](results/zk/weight-proof-latest.json)).
+**Research-first scope.** This is a formal-methods research prototype, not a certified or production-hardened system: the Lean development is axiom-free and sorry-free apart from eight `native_decide`/`Lean.ofReduceBool` declarations (all negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](docs/CLAIM_BOUNDARY_V1.md)), but its theorems hold for stated models and hypotheses, and the Go↔Lean correspondence is empirical. Start with [Claim Boundary v1](docs/CLAIM_BOUNDARY_V1.md) (the authoritative claim surface), then the [formal claim boundary](docs/FORMAL_CLAIM_BOUNDARY.md) and the [traceability matrix](proofs/FORMAL_TRACEABILITY_MATRIX.md) for per-claim status. We do **not** claim end-to-end theorem-proved security, Groth16/q-SDH knowledge soundness, or EU AI Act certification. No 10 ms verifier is claimed — measured ZK costs are 1.703 ms verify / 55.5 ms prove ([results/zk/weight-proof-latest.json](results/zk/weight-proof-latest.json)).
 
 [![Latest Tag](https://img.shields.io/github/v/release/rwilliamspbg-ops/Sovereign-Mohawk-Proto?display_name=tag&label=Latest%20Tag)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/releases)
 [![Build](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/build-test.yml/badge.svg)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/build-test.yml)
@@ -37,7 +37,7 @@
 
 **Badge scope:** every workflow badge above reports only the status of its named CI job, not an independent audit or certification. In particular, *Dependency CVE Scan* runs `govulncheck ./...` (a dependency CVE scan), and *Research Readiness Gate* checks monitoring/tokenomics invariants (target health and minimum proof/hybrid verification counts) on a CI-hosted Docker stack — neither asserts production readiness. Go-live attestations are self-attested in-repo JSON (`self_attested`, `independent_review: false`), not independently audited.
 
-Sovereign Mohawk Proto is a federated-learning **runtime** with **modeled** Byzantine resilience, RDP privacy accounting, TPM-backed attestation, and deployable observability. It is a research prototype: the Lean development is axiom-free and sorry-free, but its theorems are about stated **models**, not a machine-checked proof of the Go binary, and the Go↔Lean correspondence is empirical. The contribution includes a documented **negative result** — deterministic hierarchical Multi-Krum composition is false, with a machine-checked counterexample — a **probabilistic repair** under a stated i.i.d. Bernoulli sampling model, and a **claim-hygiene workflow** that keeps status labels tied to evidence. Start with the [per-claim traceability matrix](proofs/FORMAL_TRACEABILITY_MATRIX.md) and the two short notes: [the hierarchical Multi-Krum negative result](docs/NEGATIVE_RESULT_HIERARCHICAL_KRUM.md) and [the claim-hygiene method](docs/CLAIM_HYGIENE_METHOD.md). Read each row's Notes column: "proved" here always means "proved under the row's stated hypotheses and scope". The "10M" figure is a Lean theorem parameter, not a deployed scale; see [Scale, honestly stated](#scale-honestly-stated).
+Sovereign Mohawk Proto is a federated-learning **runtime** with **modeled** Byzantine resilience, RDP privacy accounting, TPM-backed attestation, and deployable observability. It is a research prototype: the Lean development is axiom-free and sorry-free apart from eight `native_decide`/`Lean.ofReduceBool` declarations (all negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](docs/CLAIM_BOUNDARY_V1.md)), but its theorems are about stated **models**, not a machine-checked proof of the Go binary, and the Go↔Lean correspondence is empirical. The contribution includes a documented **negative result** — deterministic hierarchical Multi-Krum composition is false, with a machine-checked counterexample — a **probabilistic repair** under a stated i.i.d. Bernoulli sampling model, and a **claim-hygiene workflow** that keeps status labels tied to evidence. Start with the [per-claim traceability matrix](proofs/FORMAL_TRACEABILITY_MATRIX.md) and the two short notes: [the hierarchical Multi-Krum negative result](docs/NEGATIVE_RESULT_HIERARCHICAL_KRUM.md) and [the claim-hygiene method](docs/CLAIM_HYGIENE_METHOD.md). Read each row's Notes column: "proved" here always means "proved under the row's stated hypotheses and scope". The "10M" figure is a Lean theorem parameter, not a deployed scale; see [Scale, honestly stated](#scale-honestly-stated).
 
 ## Seeking External Formal Review
 
@@ -120,7 +120,7 @@ Adoption execution tracker (30/60/90): [docs/ADOPTION_ACCELERATION_PLAN.md](docs
 
 ### What the status labels actually mean
 
-The Lean development is **axiom-free and sorry-free**: `#print axioms` over all
+The Lean development is **axiom-free and sorry-free** -- no hand-written `axiom`, no `sorry` -- apart from eight `native_decide`/`Lean.ofReduceBool` declarations (all negative controls or IEEE-754 testbed lemmas; [Claim Boundary v1 §4](docs/CLAIM_BOUNDARY_V1.md)): `#print axioms` over all
 validated theorem symbols (regenerated by CI into
 [results/proofs/formal_validation_report.json](results/proofs/formal_validation_report.json))
 reports only Mathlib's foundation (`propext`, `Classical.choice`, `Quot.sound`),
@@ -154,7 +154,7 @@ axioms:
   `docs/GROTH16_AGM_DEPENDENCY_ASSESSMENT.md` and `docs/EXTERNAL_AUDIT_SCOPE.md`.
 
 "Axiom-free" is therefore a statement about the *proof tree*, not about
-*trust*: these five assumptions are still assumed. The status labels describe
+*trust*: these five assumptions are still assumed, and the eight `native_decide`/`Lean.ofReduceBool` declarations ([Claim Boundary v1 §4](docs/CLAIM_BOUNDARY_V1.md)) are a toolchain trust, not a mathematical assumption. The status labels describe
 how much of the system a claim covers:
 
 | Label | Meaning |
@@ -359,7 +359,7 @@ DATASET=https://app.synthesize.bio/datasets/<dataset-id> VALIDATION_PROFILE=fast
 
 - Proof verifier boot path is fail-closed by default; silent runtime disable is not allowed.
 - Insecure verifier fallback is opt-in for CI/dev only with `MOHAWK_ALLOW_INSECURE_WASM_FALLBACK=true`.
-- Privacy composition is standardized on RDP with fixed epsilon budget (`epsilon=2.0`) at runtime.
+- Privacy composition is standardized on RDP with a fixed target epsilon budget (`epsilon=2.0`); that is the RDP accountant's configuration, not a DP release guarantee -- no production path is a DP release path ([docs/DP_RELEASE_BOUNDARY.md](docs/DP_RELEASE_BOUNDARY.md)).
 - Formal Byzantine checks are fail-closed in aggregator services when required inputs are missing.
 - WASM static guardrails enforce size/function/import/local limits before module instantiation.
 - Production TPM mode rejects software/fake fallback without required build tags.
@@ -410,7 +410,7 @@ flowchart TB
     G["Global Layer<br/>Synthesis & Ledger Finality"]
     C["Continental Layer<br/>zk-SNARK Verification"]
     R["Regional Layer<br/>Byzantine Filtering (Multi-Krum)"]
-    E["Edge Layer<br/>10M design target (Local Differential Privacy)"]
+    E["Edge Layer<br/>10M design target (Local Differential Privacy: not implemented)"]
 
     E --> R --> C --> G
 ```
@@ -1309,7 +1309,7 @@ See [ROADMAP.md](ROADMAP.md) for detailed feature timeline and development prior
 ### Current Phase: v1.0.0 GA Closure (Q2 2026)
 
 **Program Stage:** Go-Live *Artifacts* Complete — the go-live evidence bundle
-exists and the Lean development is axiom-free and sorry-free. This is not a
+exists and the Lean development is axiom-free and sorry-free apart from eight `native_decide`/`Lean.ofReduceBool` declarations (all negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](docs/CLAIM_BOUNDARY_V1.md)). This is not a
 statement that the system's security claims are machine-checked end to end;
 see [Formal Verification Status](#formal-verification-status) and the
 [traceability matrix](proofs/FORMAL_TRACEABILITY_MATRIX.md) for per-claim
