@@ -1,5 +1,7 @@
 # Conformity Assessment and CE Path
 
+> **Scope banner (2026-12-18).** This is a planning/engineering template for a conformity workflow, not a conformity assessment, certification, or legal opinion. It does not assert CE marking or legal compliance; see the explicit non-claims in `docs/CLAIM_BOUNDARY_V1.md` (section 3).
+
 This document provides a practical conformity workflow for high-risk deployment contexts, including medical-adjacent scenarios.
 
 This document is not legal advice. Confirm obligations with qualified counsel and applicable notified bodies.
