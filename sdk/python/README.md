@@ -561,17 +561,16 @@ mypy mohawk/
 
 ## Performance
 
-Benchmark snapshot from `python -m pytest tests/test_benchmarks.py --benchmark-only -q` on March 14, 2026:
+The SDK aggregate and gradient-compression microbenchmark figures formerly tabulated here had no committed measurement artifact in this repository and are retracted, consistent with `docs/ACADEMIC_PAPER.md` §13.5 and `EVIDENCE_INDEX.md` entry L1. The benchmark tests still exist and can be run locally:
 
-| Benchmark | Mean | Median | Throughput |
-| --- | ---: | ---: | ---: |
-| `test_aggregate_nodes_performance` | 30.63 us | 25.20 us | 32,648 ops/s |
-| `test_gradient_compression_performance` | 995.70 us | 944.57 us | 1,004 ops/s |
+```bash
+python -m pytest tests/test_benchmarks.py --benchmark-only -q
+```
 
 - **Node initialization**: ~50ms
 - **zk-SNARK verification**: not measured by this suite. The `test_verify_proof_performance` row was a hardcoded `time.sleep(0.0104)` and is retracted; real figures live in `results/zk/weight-proof-latest.json` (verify 1.703 ms, prove 55.5 ms).
-- **Aggregation**: logarithmic path-depth proxy with 30.63us mean benchmark latency
-- **Gradient compression**: 995.70us mean for FP16 path in the benchmark suite
+- **Aggregation**: logarithmic path-depth proxy; no committed latency measurement is asserted here.
+- **Gradient compression**: FP16 path in the benchmark suite; no committed latency measurement is asserted here.
 - **Memory overhead**: 28 MB model-level estimate for 10M nodes (Lean transport spec), not a measured deployment figure
 
 ## Contributing
