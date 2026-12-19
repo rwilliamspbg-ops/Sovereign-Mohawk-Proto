@@ -23,10 +23,12 @@ python3 scripts/check_refinement.py --lean proofs/Specification/System.lean --go
 python3 scripts/ci/check_theorem_runtime_consistency.py
 ```
 
-CI reproduces the same checks on every PR (`verify-lean-formalization`,
-`verify-lean-formalizations`, `proof-traceability`, `proof-quality-checks`).
-The audit-ready target also runs the vacuous-theorem lint, the claim-count
-check, and the refinement-symbol manifest test, in addition to the gates above.
+CI reproduces the same checks on every PR: `full-validation-fast` in
+`full-validation-pr-gate.yml` is the required gate; `verify-lean-formalizations`
+in `verify-formal-proofs.yml` and `verify-links`/`verify-lean-formalization` in
+`verify-proofs.yml` are informational. The audit-ready target also runs the
+vacuous-theorem lint, the claim-count check, and the refinement-symbol manifest
+test, in addition to the gates above.
 
 ### Audit bundle verification
 

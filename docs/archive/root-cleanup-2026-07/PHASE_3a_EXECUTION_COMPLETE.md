@@ -20,10 +20,10 @@
 - Proof statistics extraction (theorem count, file sizes)
 - PR auto-comment with verification status
 - Artifact upload for audit trail
-- 3 job matrix:
-  - `verify-lean-formalizations`: Main build + placeholder scan
-  - `proof-quality-checks`: Theorem count validation
-  - `proof-traceability`: File presence verification
+- 3 job matrix at the time of this phase; the workflow now has a single
+  job, `verify-lean-formalizations` (main build + placeholder scan). The
+  other two jobs were removed by PR #620 because neither could ever fail
+  on bad proofs.
 
 **Triggers:**
 - Push to `main` with changes in `proofs/LeanFormalization/**`

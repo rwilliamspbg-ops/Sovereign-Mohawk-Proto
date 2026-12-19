@@ -55,8 +55,10 @@ repository root: [`SECURITY.md`](../../SECURITY.md).
 
 ## 4. Formal verification status
 
-- Lean 4 proofs under `proofs/`. CI: `verify-lean-formalization`,
-  `verify-lean-formalizations`, `proof-traceability`, `proof-quality-checks`.
+- Lean 4 proofs under `proofs/`. CI: required `full-validation-fast`
+  (`full-validation-pr-gate.yml`); informational `verify-lean-formalizations`
+  (`verify-formal-proofs.yml`) and `verify-links`/`verify-lean-formalization`
+  (`verify-proofs.yml`).
 - One-command check: `make audit-ready-check`.
 - Axiom inventory: `docs/EXTERNAL_AUDIT_SCOPE.md` section 6 (16 axioms,
   all documented; 0 `sorry`).
