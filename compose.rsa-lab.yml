@@ -1,0 +1,18 @@
+# Cross-host lab override: RSA attestation (chain-bound, skips the per-index
+# enrollment store that XMSS needs) + load the CA-signed orchestrator cert as
+# the TLS server cert (the full-stack service omits MOHAWK_TPM_CERT_FILE, so it
+# otherwise falls back to an rcgen self-signed localhost-only cert that agents
+# cannot verify against 10.0.0.87).
+services:
+  orchestrator:
+    environment:
+      - MOHAWK_TPM_IDENTITY_SIG_MODE=rsa
+      - MOHAWK_TPM_CERT_FILE=/run/secrets/mohawk_tpm_orchestrator_cert.pem
+      - MOHAWK_TPM_KEY_FILE=/run/secrets/mohawk_tpm_orchestrator_key.pem
+      - MOHAWK_TPM_CA_CERT_FILE=/run/secrets/mohawk_tpm_ca_cert.pem
+  federated-router:
+    environment:
+      - MOHAWK_TPM_IDENTITY_SIG_MODE=rsa
+      - MOHAWK_TPM_CERT_FILE=/run/secrets/mohawk_tpm_orchestrator_cert.pem
+      - MOHAWK_TPM_KEY_FILE=/run/secrets/mohawk_tpm_orchestrator_key.pem
+      - MOHAWK_TPM_CA_CERT_FILE=/run/secrets/mohawk_tpm_ca_cert.pem
