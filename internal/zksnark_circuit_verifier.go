@@ -21,15 +21,22 @@
 // generators with no circuit behind them.
 //
 // Circuit: DataCommitmentCircuit proves knowledge of a MiMC preimage of a
-// public Commitment. Callers bind proof validity to arbitrary submitted
-// data by computing Preimage = MiMC(data) off-circuit (see
-// DataCommitmentDigest) and Commitment = MiMC(Preimage); the circuit then
-// proves "I know a preimage of Commitment" without revealing it. Because
-// MiMC is collision-resistant, two different data payloads produce
-// different Commitments with overwhelming probability, so a proof that
-// verifies against a given Commitment is bound to the specific data that
-// produced it — the property genesisVK's fixed, content-free identity
-// (in zksnark_verifier.go) could not provide.
+// public Commitment bound to (round, tier):
+//
+//	Commitment == MiMC(Preimage || Round || Tier).
+//
+// Callers bind proof validity to arbitrary submitted data by computing
+// Preimage = MiMC(data) off-circuit (see DataCommitmentDigest) and the
+// context-bound commitment off-circuit; the circuit then proves
+// "I know a preimage of this context-bound Commitment" without revealing
+// it. Because MiMC is collision-resistant, two different data payloads or
+// different round/tier contexts produce different Commitments with
+// overwhelming probability, so a proof that verifies against a given
+// Commitment/context is bound to that specific data and round/tier — the
+// property genesisVK's fixed, content-free identity (in
+// zksnark_verifier.go) could not provide. The pyapi requires the commitment
+// and both context fields and rejects absent values with typed errors
+// (ErrProofCommitmentRequired / ErrProofContextRequired).
 //
 // Scope, stated plainly (read before citing this as production-ready):
 //  1. Setup provenance: single_party_dev. The (proving key, verifying key)
@@ -51,11 +58,11 @@
 //     purely additive, no existing caller's behavior changed.
 //     internal/batch/aggregator.go's Aggregator now also supports the circuit
 //     path: when Aggregator.GradientCommitment is non-nil, ProcessRound
-//     verifies via VerifyDataCommitmentProof instead of the legacy
-//     SHA-256-of-empty baseline check (see test/batch_zk_attestation_test.go).
-//     Connecting a real per-round gradient/model commitment into this
-//     circuit's Preimage remains separate follow-up work, not attempted
-//     here — today's callers must supply the commitment themselves.
+//     verifies via VerifyDataCommitmentRequest (commitment + Round/Tier)
+//     instead of the legacy SHA-256-of-empty baseline check (see
+//     test/batch_zk_attestation_test.go). The circuit binds the proof to
+//     the round/tier passed by the caller; callers must supply the gradient
+//     preimage/commitment and the aggregation context.
 //     (The formerly separate internal/computeproof.Trace type, whose
 //     commitment fields duplicated WeightStatement and which had no
 //     production producer, was removed on 2026-11-21. WeightStatement,
@@ -65,6 +72,7 @@ package internal
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"math/big"
 	"sync"
@@ -82,6 +90,8 @@ import (
 // Commitment, over the BN254 scalar field.
 type DataCommitmentCircuit struct {
 	Preimage   frontend.Variable
+	Round      frontend.Variable `gnark:",public"`
+	Tier       frontend.Variable `gnark:",public"`
 	Commitment frontend.Variable `gnark:",public"`
 }
 
@@ -92,6 +102,8 @@ func (c *DataCommitmentCircuit) Define(api frontend.API) error {
 		return fmt.Errorf("construct in-circuit MiMC hasher: %w", err)
 	}
 	h.Write(c.Preimage)
+	h.Write(c.Round)
+	h.Write(c.Tier)
 	api.AssertIsEqual(h.Sum(), c.Commitment)
 	return nil
 }
@@ -140,20 +152,50 @@ func DataCommitmentDigest(data []byte) *big.Int {
 	return new(big.Int).SetBytes(h.Sum(nil))
 }
 
-// ProveDataCommitment produces a Groth16 proof that the prover knows a
-// preimage of MiMC(preimage), for the given preimage field element
-// (typically DataCommitmentDigest(data)). Returns the serialized proof and
-// the public commitment the proof verifies against.
-func ProveDataCommitment(preimage *big.Int) (proofBytes []byte, commitment *big.Int, err error) {
+// Errors returned by the context-bound verifier. They distinguish a
+// caller that omitted the commitment (fail closed) from one that omitted
+// the round/tier context, so API responses can carry explicit codes.
+var (
+	// ErrProofCommitmentRequired means no commitment was supplied: a proof
+	// cannot be bound to any gradient/weight statement, so it is rejected.
+	ErrProofCommitmentRequired = errors.New("proof: commitment is required")
+	// ErrProofContextRequired means a commitment was supplied but round/tier
+	// context was missing; the proof is not bound to a round/tier, so it is
+	// rejected rather than verified against a zero context.
+	ErrProofContextRequired = errors.New("proof: round/tier context is required")
+)
+
+// dataCommitmentFieldBytes encodes a field element as 32-byte big-endian,
+// matching how the circuit writes frontend.Variable values into MiMC. This
+// matters for zero round/tier: big.Int.Bytes() would emit an empty slice and
+// produce a commitment that does not match the in-circuit encoding.
+func dataCommitmentFieldBytes(x *big.Int) []byte {
+	b := make([]byte, 32)
+	x.FillBytes(b)
+	return b
+}
+
+// ProveDataCommitmentContext produces a Groth16 proof that the prover knows
+// a preimage of Commitment == MiMC(preimage || round || tier), for the given
+// preimage field element (typically DataCommitmentDigest(data)) and public
+// round/tier context. Returns the serialized proof and the public commitment
+// the proof verifies against. The proof is bound to round/tier: verifying it
+// with any other context fails.
+func ProveDataCommitmentContext(preimage, round, tier *big.Int) (proofBytes []byte, commitment *big.Int, err error) {
+	if preimage == nil || round == nil || tier == nil {
+		return nil, nil, fmt.Errorf("prove data commitment: preimage/round/tier must be non-nil")
+	}
 	if err := ensureDataCommitmentSetup(); err != nil {
 		return nil, nil, err
 	}
 
 	h := gnarkmimc.MIMC_BN254.New()
-	h.Write(preimage.Bytes())
+	h.Write(dataCommitmentFieldBytes(preimage))
+	h.Write(dataCommitmentFieldBytes(round))
+	h.Write(dataCommitmentFieldBytes(tier))
 	commitment = new(big.Int).SetBytes(h.Sum(nil))
 
-	assignment := DataCommitmentCircuit{Preimage: preimage, Commitment: commitment}
+	assignment := DataCommitmentCircuit{Preimage: preimage, Round: round, Tier: tier, Commitment: commitment}
 	witness, err := frontend.NewWitness(&assignment, ecc.BN254.ScalarField())
 	if err != nil {
 		return nil, nil, fmt.Errorf("build witness: %w", err)
@@ -171,13 +213,28 @@ func ProveDataCommitment(preimage *big.Int) (proofBytes []byte, commitment *big.
 	return buf.Bytes(), commitment, nil
 }
 
-// VerifyDataCommitmentProof verifies a Groth16 proof against the
+// ProveDataCommitment is a deprecated zero-context wrapper retained for
+// existing callers/tests. New code (and the pyapi) must use
+// ProveDataCommitmentContext so proofs are bound to a round/tier.
+func ProveDataCommitment(preimage *big.Int) (proofBytes []byte, commitment *big.Int, err error) {
+	return ProveDataCommitmentContext(preimage, new(big.Int), new(big.Int))
+}
+
+// VerifyDataCommitmentProofContext verifies a Groth16 proof against the
 // circuit-derived verification key (dataCommitmentVK) and a public
-// commitment. Unlike VerifyProof in zksnark_verifier.go, a valid proof
-// here genuinely attests to knowledge of a preimage of commitment under a
+// commitment bound to round/tier. A nil commitment or missing round/tier is
+// a typed error (fail closed); a proof/context mismatch returns (false, nil).
+// Unlike VerifyProof in zksnark_verifier.go, a valid proof here genuinely
+// attests to knowledge of a preimage of the context-bound commitment under a
 // real, compiled circuit and a real trusted setup — not a fixed,
 // content-free identity.
-func VerifyDataCommitmentProof(proofBytes []byte, commitment *big.Int) (bool, error) {
+func VerifyDataCommitmentProofContext(proofBytes []byte, commitment, round, tier *big.Int) (bool, error) {
+	if commitment == nil {
+		return false, ErrProofCommitmentRequired
+	}
+	if round == nil || tier == nil {
+		return false, ErrProofContextRequired
+	}
 	if err := ensureDataCommitmentSetup(); err != nil {
 		return false, err
 	}
@@ -187,7 +244,7 @@ func VerifyDataCommitmentProof(proofBytes []byte, commitment *big.Int) (bool, er
 		return false, fmt.Errorf("deserialize proof: %w", err)
 	}
 
-	publicAssignment := DataCommitmentCircuit{Commitment: commitment}
+	publicAssignment := DataCommitmentCircuit{Commitment: commitment, Round: round, Tier: tier}
 	publicWitness, err := frontend.NewWitness(&publicAssignment, ecc.BN254.ScalarField(), frontend.PublicOnly())
 	if err != nil {
 		return false, fmt.Errorf("build public witness: %w", err)
@@ -197,4 +254,11 @@ func VerifyDataCommitmentProof(proofBytes []byte, commitment *big.Int) (bool, er
 		return false, nil
 	}
 	return true, nil
+}
+
+// VerifyDataCommitmentProof is a deprecated zero-context wrapper retained
+// for existing callers/tests. The pyapi and new code must use
+// VerifyDataCommitmentProofContext so proofs are bound to round/tier.
+func VerifyDataCommitmentProof(proofBytes []byte, commitment *big.Int) (bool, error) {
+	return VerifyDataCommitmentProofContext(proofBytes, commitment, new(big.Int), new(big.Int))
 }
