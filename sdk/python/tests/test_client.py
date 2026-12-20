@@ -247,8 +247,12 @@ class TestMohawkNode:
 
     def test_utility_coin_workflow(self, node):
         minted = node.mint_utility_coin(
-            to="edge-alice", amount=100.0, actor="protocol", memo="genesis",
-            auth_token="test-token", role="protocol"
+            to="edge-alice",
+            amount=100.0,
+            actor="protocol",
+            memo="genesis",
+            auth_token="test-token",
+            role="protocol",
         )
         assert minted["success"] is True
 
@@ -257,7 +261,8 @@ class TestMohawkNode:
             to_account="edge-bob",
             amount=25.0,
             memo="inference reward",
-            auth_token="test-token", role="protocol"
+            auth_token="test-token",
+            role="protocol",
         )
         assert transferred["success"] is True
 
