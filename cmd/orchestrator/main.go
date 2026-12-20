@@ -116,9 +116,18 @@ func main() {
 	}
 	observePQCPolicyMetrics()
 	observeThinkerClausesFromCapabilities(defaultString(os.Getenv("MOHAWK_CAPABILITIES_PATH"), "capabilities.json"))
-	liveF, _ := strconv.Atoi(defaultString(os.Getenv("MOHAWK_LIVE_MULTIKRUM_F"), "0"))
-	liveBatchSize, _ := strconv.Atoi(defaultString(os.Getenv("MOHAWK_LIVE_BATCH_SIZE"), "0"))
-	liveM, _ := strconv.Atoi(defaultString(os.Getenv("MOHAWK_LIVE_MULTIKRUM_M"), "0"))
+	liveF, err := strconv.Atoi(defaultString(os.Getenv("MOHAWK_LIVE_MULTIKRUM_F"), "0"))
+	if err != nil {
+		log.Fatalf("MOHAWK_LIVE_MULTIKRUM_F=%q is not a valid integer; refusing to start without aggregation (fail closed)", os.Getenv("MOHAWK_LIVE_MULTIKRUM_F"))
+	}
+	liveBatchSize, err := strconv.Atoi(defaultString(os.Getenv("MOHAWK_LIVE_BATCH_SIZE"), "0"))
+	if err != nil {
+		log.Fatalf("MOHAWK_LIVE_BATCH_SIZE=%q is not a valid integer; refusing to start", os.Getenv("MOHAWK_LIVE_BATCH_SIZE"))
+	}
+	liveM, err := strconv.Atoi(defaultString(os.Getenv("MOHAWK_LIVE_MULTIKRUM_M"), "0"))
+	if err != nil {
+		log.Fatalf("MOHAWK_LIVE_MULTIKRUM_M=%q is not a valid integer; refusing to start", os.Getenv("MOHAWK_LIVE_MULTIKRUM_M"))
+	}
 	guard := newReplayGuardAt(replayStatePath(), parseReplayResync())
 	if err := guard.LoadError(); err != nil {
 		log.Fatalf("gradient replay guard state unavailable: %v", err)
@@ -127,6 +136,11 @@ func main() {
 	collector := newGradientBatchCollectorWithGuard(liveBatchSize, liveF, liveM, guard)
 	if liveF > 0 {
 		log.Printf("live Multi-Krum enabled: f=%d m=%d batch_size=%d", liveF, liveM, collector.size)
+	} else {
+		// Fail closed: do not start an unfiltered aggregation path that would
+		// ack gradients without Multi-Krum. Every submission is rejected until
+		// MOHAWK_LIVE_MULTIKRUM_F is set to a positive integer.
+		log.Printf("live Multi-Krum DISABLED (f<=0): gradient submissions will be rejected with accepted=false (fail closed); set MOHAWK_LIVE_MULTIKRUM_F>0 to enable aggregation")
 	}
 	server.UtilityLedger = utilityLedger
 	// Register the libp2p gradient-submission protocol so edge nodes can deliver

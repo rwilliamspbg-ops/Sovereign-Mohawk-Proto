@@ -161,3 +161,160 @@ func TestValidateAPIAccessFileOnlyModeRequiresFile(t *testing.T) {
 		t.Fatal("expected file-only mode to require token file")
 	}
 }
+
+// TestParseAPIAuthModeDefaultsToRequired verifies the fail-closed default:
+// an unset MOHAWK_API_AUTH_MODE must require a token instead of allowing
+// unauthenticated traffic.
+func TestParseAPIAuthModeDefaultsToRequired(t *testing.T) {
+	mode, err := parseAPIAuthMode("")
+	if err != nil {
+		t.Fatalf("unset MOHAWK_API_AUTH_MODE must default to required: %v", err)
+	}
+	if mode != apiAuthModeRequired {
+		t.Fatalf("mode = %q, want %q", mode, apiAuthModeRequired)
+	}
+}
+
+// TestParseAPIAuthModeRejectsOptionalAndInvalid verifies the historical
+// optional mode and unknown values are startup errors, not silent downgrades.
+func TestParseAPIAuthModeRejectsOptionalAndInvalid(t *testing.T) {
+	for _, raw := range []string{"optional", "OPTIONAL", " Optional ", "bogus", "none"} {
+		if _, err := parseAPIAuthMode(raw); err == nil {
+			t.Fatalf("MOHAWK_API_AUTH_MODE=%q must be rejected (fail closed)", raw)
+		}
+	}
+	for _, raw := range []string{"required", " file-only ", ""} {
+		if _, err := parseAPIAuthMode(raw); err != nil {
+			t.Fatalf("MOHAWK_API_AUTH_MODE=%q should be valid: %v", raw, err)
+		}
+	}
+}
+
+// TestRolePolicyDefaultsToEnforced verifies roles are enforced unless an
+// operator explicitly disables them.
+func TestRolePolicyDefaultsToEnforced(t *testing.T) {
+	t.Setenv("MOHAWK_API_ENFORCE_ROLES", "")
+	if policy := loadAPIRolePolicy(); !policy.enabled {
+		t.Fatal("MOHAWK_API_ENFORCE_ROLES must default to true (fail closed)")
+	}
+	t.Setenv("MOHAWK_UTILITY_ENFORCE_ROLES", "")
+	if policy := loadUtilityRolePolicy(); !policy.enabled {
+		t.Fatal("MOHAWK_UTILITY_ENFORCE_ROLES must default to true (fail closed)")
+	}
+}
+
+// TestValidateAPISecurityStartupMissingToken verifies a required-mode
+// configuration without a token is rejected at startup.
+func TestValidateAPISecurityStartupMissingToken(t *testing.T) {
+	originalMode, originalToken := apiAuthMode, apiAuthToken
+	originalAPIPolicy, originalUtilityPolicy := apiRolePolicy, utilityRolePolicy
+	t.Cleanup(func() {
+		apiAuthMode, apiAuthToken = originalMode, originalToken
+		apiRolePolicy, utilityRolePolicy = originalAPIPolicy, originalUtilityPolicy
+	})
+
+	apiAuthMode = apiAuthModeRequired
+	apiAuthToken = ""
+	apiRolePolicy = apiRolePolicyConfig{}
+	utilityRolePolicy = utilityRolePolicyConfig{}
+
+	if err := validateAPISecurityStartup(); err == nil {
+		t.Fatal("expected startup error when required mode has no token")
+	}
+}
+
+// TestValidateAPISecurityStartupFileOnlyMissingToken verifies file-only mode
+// without a readable token file is rejected at startup.
+func TestValidateAPISecurityStartupFileOnlyMissingToken(t *testing.T) {
+	originalMode, originalToken := apiAuthMode, apiAuthToken
+	originalAPIPolicy, originalUtilityPolicy := apiRolePolicy, utilityRolePolicy
+	t.Cleanup(func() {
+		apiAuthMode, apiAuthToken = originalMode, originalToken
+		apiRolePolicy, utilityRolePolicy = originalAPIPolicy, originalUtilityPolicy
+	})
+
+	apiAuthMode = apiAuthModeFileOnly
+	apiAuthToken = ""
+	apiRolePolicy = apiRolePolicyConfig{}
+	utilityRolePolicy = utilityRolePolicyConfig{}
+
+	if err := validateAPISecurityStartup(); err == nil {
+		t.Fatal("expected startup error when file-only mode has no token")
+	}
+}
+
+// TestValidateAPISecurityStartupRejectsEmptyRolePolicy verifies an enabled
+// role policy with an empty allow-list is a startup error, not an allow-all.
+func TestValidateAPISecurityStartupRejectsEmptyRolePolicy(t *testing.T) {
+	originalMode, originalToken := apiAuthMode, apiAuthToken
+	originalAPIPolicy, originalUtilityPolicy := apiRolePolicy, utilityRolePolicy
+	t.Cleanup(func() {
+		apiAuthMode, apiAuthToken = originalMode, originalToken
+		apiRolePolicy, utilityRolePolicy = originalAPIPolicy, originalUtilityPolicy
+	})
+
+	apiAuthMode = apiAuthModeRequired
+	apiAuthToken = "token"
+	apiRolePolicy = apiRolePolicyConfig{
+		enabled:      true,
+		allowedByOp:  map[string]map[string]struct{}{"hybrid": {}},
+		requiredByOp: map[string]bool{"hybrid": true},
+	}
+	utilityRolePolicy = utilityRolePolicyConfig{}
+
+	if err := validateAPISecurityStartup(); err == nil {
+		t.Fatal("expected startup error for an empty hybrid role allow-list")
+	}
+}
+
+// TestValidateAPISecurityStartupAcceptsSecureConfig verifies the fail-closed
+// defaults are accepted when a token and role policy are configured.
+func TestValidateAPISecurityStartupAcceptsSecureConfig(t *testing.T) {
+	originalMode, originalToken := apiAuthMode, apiAuthToken
+	originalAPIPolicy, originalUtilityPolicy := apiRolePolicy, utilityRolePolicy
+	t.Cleanup(func() {
+		apiAuthMode, apiAuthToken = originalMode, originalToken
+		apiRolePolicy, utilityRolePolicy = originalAPIPolicy, originalUtilityPolicy
+	})
+
+	apiAuthMode = apiAuthModeRequired
+	apiAuthToken = "token"
+	apiRolePolicy = apiRolePolicyConfig{
+		enabled:      true,
+		allowedByOp:  map[string]map[string]struct{}{"hybrid": {"admin": {}}},
+		requiredByOp: map[string]bool{"hybrid": true},
+	}
+	utilityRolePolicy = utilityRolePolicyConfig{
+		enabled:      true,
+		allowedByOp:  map[string]map[string]struct{}{"mint": {"admin": {}}},
+		requiredByOp: map[string]bool{"mint": true},
+	}
+
+	if err := validateAPISecurityStartup(); err != nil {
+		t.Fatalf("secure configuration rejected: %v", err)
+	}
+}
+
+// TestValidateAPIAccessRequiredWithoutTokenRejects verifies that at request
+// time a required-mode configuration with no token denies everything rather
+// than falling back to an anonymous allow.
+func TestValidateAPIAccessRequiredWithoutTokenRejects(t *testing.T) {
+	originalMode, originalToken := apiAuthMode, apiAuthToken
+	originalAPIPolicy, originalUtilityPolicy := apiRolePolicy, utilityRolePolicy
+	t.Cleanup(func() {
+		apiAuthMode, apiAuthToken = originalMode, originalToken
+		apiRolePolicy, utilityRolePolicy = originalAPIPolicy, originalUtilityPolicy
+	})
+
+	apiAuthMode = apiAuthModeRequired
+	apiAuthToken = ""
+	apiRolePolicy = apiRolePolicyConfig{}
+	utilityRolePolicy = utilityRolePolicyConfig{}
+
+	if err := validateAPIAccess("hybrid", "", "anything"); err == nil {
+		t.Fatal("expected request rejection when required mode has no token")
+	}
+	if err := validateUtilityAccess("mint", "admin", "anything"); err == nil {
+		t.Fatal("expected utility request rejection when required mode has no token")
+	}
+}

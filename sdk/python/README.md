@@ -391,13 +391,13 @@ async def run():
 Utility coin hardening runtime controls:
 
 - Set `MOHAWK_LEDGER_STATE_PATH` and `MOHAWK_LEDGER_AUDIT_PATH` to enable persistent ledger state + append-only audit trail.
-- Set `MOHAWK_API_TOKEN` (or `MOHAWK_API_TOKEN_FILE`) to require API token authorization on mint/transfer requests.
-- Set `MOHAWK_API_AUTH_MODE` to `optional` (default), `required`, or `file-only` for global API token behavior.
+- Set `MOHAWK_API_TOKEN` (or `MOHAWK_API_TOKEN_FILE`); it is required at startup. Without it, `InitializeNode` fails and every request is denied.
+- Set `MOHAWK_API_AUTH_MODE` to `required` (default) or `file-only`. The historical `optional` mode is disabled: omitting or mistyping the setting fails startup rather than falling back to unauthenticated access.
 - Set `MOHAWK_UTILITY_RATE_LIMIT_PER_MIN` to cap utility coin endpoint operations per principal per minute.
-- Set `MOHAWK_UTILITY_ENFORCE_ROLES=true` to require role authorization for mint/burn/transfer/backup/restore.
+- Role authorization is enforced by default for utility and hybrid endpoints (`MOHAWK_API_ENFORCE_ROLES` / `MOHAWK_UTILITY_ENFORCE_ROLES` default to `true`). Supply `MOHAWK_API_TOKEN_ROLE` to bind the token to a role (requests may then omit the per-call role) or pass a `role` on each request; requests without an allowed role are denied. Set either variable to `false` only for a deliberate, documented rollback.
 - Configure allowed roles with `MOHAWK_UTILITY_MINT_ALLOWED_ROLES`, `MOHAWK_UTILITY_BURN_ALLOWED_ROLES`, `MOHAWK_UTILITY_TRANSFER_ALLOWED_ROLES`, `MOHAWK_UTILITY_BACKUP_ALLOWED_ROLES`, and `MOHAWK_UTILITY_RESTORE_ALLOWED_ROLES`.
-- Optionally bind the configured API token to a fixed role with `MOHAWK_API_TOKEN_ROLE`.
-- Set `MOHAWK_API_ENFORCE_ROLES=true` and configure `MOHAWK_API_HYBRID_ALLOWED_ROLES` for non-utility endpoint role gates.
+- Bind the configured API token to a fixed role with `MOHAWK_API_TOKEN_ROLE`.
+- `MOHAWK_API_HYBRID_ALLOWED_ROLES` gates the non-utility hybrid endpoint; keep `MOHAWK_API_ENFORCE_ROLES` enabled for that gate to apply.
 
 ### Strict Auth Smoke Validation
 

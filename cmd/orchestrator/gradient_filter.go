@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"math"
 	"strings"
 	"sync"
 	"time"
@@ -57,14 +58,37 @@ func newGradientBatchCollectorWithGuard(size, f, m int, guard *replayGuard) *gra
 	return &gradientBatchCollector{size: size, f: f, m: m, guard: guard}
 }
 
-// add admits a gradient only if the replay guard accepts it. It returns
-// (false, reason) for stale rounds or replays so the caller can fail closed
-// instead of appending the entry to the batch.
+// finiteGradient reports whether every component is finite. Non-finite
+// gradients cannot be ranked (internal/multikrum.go rejects them), so admitting
+// them would only defer the failure to batch aggregation where the ack for
+// earlier gradients has already been sent. Reject them at admission instead.
+func finiteGradient(vector []float64) bool {
+	for _, v := range vector {
+		if math.IsNaN(v) || math.IsInf(v, 0) {
+			return false
+		}
+	}
+	return true
+}
+
+// add admits a gradient only if the replay guard accepts it and Multi-Krum
+// aggregation is enabled. It returns (false, reason) for a disabled aggregator,
+// non-finite gradients, stale rounds or replays so the caller can fail closed
+// instead of acking an update that will never be aggregated or filtered.
 func (c *gradientBatchCollector) add(node, task string, round int, vector []float64) (bool, string) {
-	if c == nil || c.f <= 0 {
-		// Live Multi-Krum is disabled; nothing is aggregated, so there is no
-		// batch to protect.
-		return true, ""
+	if c == nil {
+		return false, "collector_unavailable"
+	}
+	if c.f <= 0 {
+		// Fail closed: with Multi-Krum disabled there is no aggregation to
+		// attest to, so accepting (and acking) a gradient would ack an update
+		// that is never filtered. The shipped compose/helm defaults set
+		// MOHAWK_LIVE_MULTIKRUM_F > 0; a bare binary run must opt in
+		// explicitly rather than silently fall back to unfiltered aggregation.
+		return false, "multikrum_disabled_failclosed"
+	}
+	if !finiteGradient(vector) {
+		return false, "non_finite_gradient"
 	}
 	if c.guard == nil {
 		c.guard = newReplayGuard(parseReplayResync())
@@ -104,8 +128,14 @@ func (c *gradientBatchCollector) add(node, task string, round int, vector []floa
 	}
 	metrics.ObserveMultiKrumDecision(len(entries), len(indices), len(filteredNodes), err == nil)
 	if err != nil {
-		log.Printf("multikrum decision: batch=%d f=%d m=%d selected=0 filtered=0 result=error err=%v", len(entries), c.f, c.m, err)
-		return true, ""
+		// Do not ack the completing submission and drop the batch: nothing
+		// from it is aggregated or used. Admission acks already sent for
+		// earlier gradients in the same batch cannot be recalled, but the
+		// batch is discarded so no unaggregated update is used. The replay
+		// guard retains their hashes so a retry must regenerate the vectors
+		// rather than replay them.
+		log.Printf("CRITICAL: multikrum aggregation failed; rejecting batch=%d f=%d m=%d selected=0 err=%v", len(entries), c.f, c.m, err)
+		return false, "multikrum_aggregation_failed"
 	}
 	log.Printf("multikrum decision: batch=%d f=%d m=%d selected=%d filtered=%d selected_nodes=%s filtered_nodes=%s result=success",
 		len(entries), c.f, c.m, len(indices), len(filteredNodes),
