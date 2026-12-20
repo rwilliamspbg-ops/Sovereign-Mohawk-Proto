@@ -68,8 +68,9 @@ $S \cdot B = R + h \cdot A$. It composes:
 3. `ufcma_security_of_dl_hard` — the random-oracle forking reduction
    $\phi \ge \epsilon^2 - \epsilon/N$, hence $\epsilon \le 1/N$ under
    `SchnorrDLHard`.
-4. `SchnorrDLHard dlL` — the discrete-log hardness assumption (an explicit
-   `def`, not an axiom).
+4. `DLPHardBoundAt dlL t ε` with `ε < 1` — the merged per-key discrete-log
+   hardness bound (the satisfiable form; `SchnorrDLHard` is an unsatisfiable
+   `def` and is not a hypothesis here).
 
 **Two scope limits, load-bearing:** the group laws are **assumed**, not proved
 from the curve arithmetic; and the random oracle is a **uniform-challenge**
@@ -181,7 +182,8 @@ None is an `axiom`; each is an explicit argument at the use site.
 | `FloatOrderLaws` | IEEE-754 non-NaN order laws (structure) | Multi-Krum refinement |
 | `Fact (Nat.Prime dlL)` | number fact, not discharged by `decide` at 254 bits | Ed25519 group order |
 | `Fact (Nat.Prime bn254Prime)` | number fact | MiMC at BN254 |
-| `SchnorrDLHard` | cryptographic hardness (`def`) | Schnorr / Ed25519 security |
+| `SchnorrDLHard` | unsatisfiable hardness `def` (negative control) | Schnorr rows 25/31/32 only; not a hypothesis for Ed25519 |
+| `DLPHardBoundAt` (ε<1) | per-key DL success-probability bound | Ed25519 capstone row 33 |
 | `Ed25519GroupLaws affineBase` | four curve-model laws (structure) | Ed25519 verification-equation bridge |
 | `[Nonempty Tape]`, `[Nonempty C]`, `qH ≠ 0` | non-degeneracy of the RO model | bounded-query forking bound |
 

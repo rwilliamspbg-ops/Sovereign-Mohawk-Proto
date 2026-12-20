@@ -106,6 +106,69 @@ func TestHTTPFlowDenyRoute(t *testing.T) {
 	}
 }
 
+// TestRouterDefaultRejectsGarbageQuote verifies the fail-closed default: with
+// MOHAWK_ROUTER_ALLOW_INSECURE_DEV_QUOTES unset/false a fabricated quote must
+// not publish an offer or write provenance.
+func TestRouterDefaultRejectsGarbageQuote(t *testing.T) {
+	t.Setenv("MOHAWK_ROUTER_ALLOW_INSECURE_DEV_QUOTES", "")
+	r, err := newRouterFromEnv()
+	if err != nil {
+		t.Fatalf("newRouterFromEnv: %v", err)
+	}
+	mux := buildMux(r)
+
+	body := map[string]any{
+		"source_vertical":     "climate",
+		"model_id":            "climate-garbage-quote-v1",
+		"summary":             "embeddings",
+		"expected_proof_root": "",
+		"publisher_node_id":   "publisher-forged",
+		"publisher_quote":     []byte("definitely not a TPM quote"),
+		"proof_payload":       []byte("proof"),
+	}
+	resp := performJSON(t, mux, http.MethodPost, "/router/publish", body)
+	if resp.Code != http.StatusBadRequest {
+		t.Fatalf("expected rejected publish 400 with default quote policy, got %d body=%s", resp.Code, resp.Body.String())
+	}
+
+	resp = performJSON(t, mux, http.MethodGet, "/router/provenance", nil)
+	if resp.Code != http.StatusOK {
+		t.Fatalf("provenance status=%d body=%s", resp.Code, resp.Body.String())
+	}
+	var records []router.ProvenanceRecord
+	if err := json.Unmarshal(resp.Body.Bytes(), &records); err != nil {
+		t.Fatalf("decode provenance: %v", err)
+	}
+	if len(records) != 0 {
+		t.Fatalf("garbage-quote publish wrote %d provenance records, want 0", len(records))
+	}
+}
+
+// TestRouterInsecureQuoteOptInIsExplicit documents that the insecure path is
+// reachable only via an explicit opt-in, never by default.
+func TestRouterInsecureQuoteOptInIsExplicit(t *testing.T) {
+	t.Setenv("MOHAWK_ROUTER_ALLOW_INSECURE_DEV_QUOTES", "true")
+	r, err := newRouterFromEnv()
+	if err != nil {
+		t.Fatalf("newRouterFromEnv: %v", err)
+	}
+	mux := buildMux(r)
+
+	body := map[string]any{
+		"source_vertical":     "climate",
+		"model_id":            "climate-insecure-opt-in-v1",
+		"summary":             "embeddings",
+		"expected_proof_root": "",
+		"publisher_node_id":   "publisher-forged",
+		"publisher_quote":     []byte("definitely not a TPM quote"),
+		"proof_payload":       []byte("proof"),
+	}
+	resp := performJSON(t, mux, http.MethodPost, "/router/publish", body)
+	if resp.Code != http.StatusOK {
+		t.Fatalf("explicit insecure opt-in should accept the dev quote, got %d body=%s", resp.Code, resp.Body.String())
+	}
+}
+
 func performJSON(t *testing.T, mux *http.ServeMux, method, path string, body any) *httptest.ResponseRecorder {
 	t.Helper()
 	var payload []byte

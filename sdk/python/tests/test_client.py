@@ -1,5 +1,13 @@
 """Unit tests for the MOHAWK Python client."""
 
+import os
+
+# The pyapi default is fail-closed; configure the test token before the
+# bridge/pyapi global state is initialized (the bridge may load the library
+# at import time, before pytest fixtures run).
+os.environ.setdefault("MOHAWK_API_AUTH_MODE", "required")
+os.environ.setdefault("MOHAWK_API_TOKEN", "test-token")
+
 import array
 import json
 
@@ -25,6 +33,9 @@ class TestMohawkNode:
         """Create a node instance for testing."""
         try:
             monkeypatch.setenv("MOHAWK_DP_SIGMA", "5")
+            # The pyapi default is fail-closed: a token must be configured for
+            # utility operations. Use the test token explicitly in the workflow.
+            monkeypatch.setenv("MOHAWK_API_TOKEN", "test-token")
             return MohawkNode()
         except InitializationError:
             pytest.skip("Go library not available")
@@ -40,14 +51,20 @@ class TestMohawkNode:
         assert result["success"] is True
         assert "message" in result
 
-    def test_verify_proof(self, node):
-        """Test zk-SNARK proof verification."""
+    def test_verify_proof_rejects_retired_placeholder(self, node):
+        """Test that the retired genesis placeholder is rejected by default.
+
+        The placeholder path cannot attest to any data and is default-deny;
+        verification must fail closed rather than accept a dummy proof.
+        """
         proof = {"proof": "0xtest", "public_inputs": ["input1"]}
         try:
             result = node.verify_proof(proof)
-            assert "success" in result
-        except ProofTooShortError:
-            assert True
+        except VerificationError:
+            return  # real verifier: default-deny confirmed
+        if "simulated" in result.get("message", ""):
+            pytest.skip("pure-Python simulation mode; real-verifier default-deny is covered by CI")
+        pytest.fail(f"expected default-deny rejection, got: {result}")
 
     def test_aggregate_updates(self, node):
         """Test federated learning aggregation."""
@@ -238,7 +255,12 @@ class TestMohawkNode:
 
     def test_utility_coin_workflow(self, node):
         minted = node.mint_utility_coin(
-            to="edge-alice", amount=100.0, actor="protocol", memo="genesis"
+            to="edge-alice",
+            amount=100.0,
+            actor="protocol",
+            memo="genesis",
+            auth_token="test-token",
+            role="protocol",
         )
         assert minted["success"] is True
 
@@ -247,6 +269,8 @@ class TestMohawkNode:
             to_account="edge-bob",
             amount=25.0,
             memo="inference reward",
+            auth_token="test-token",
+            role="protocol",
         )
         assert transferred["success"] is True
 
@@ -259,9 +283,13 @@ class TestMohawkNode:
         assert ledger["success"] is True
 
         try:
-            backup = node.backup_utility_coin_ledger("/tmp/mohawk_ledger_backup.json")
+            backup = node.backup_utility_coin_ledger(
+                "/tmp/mohawk_ledger_backup.json", auth_token="test-token", role="operator"
+            )
             assert backup["success"] is True
-            restore = node.restore_utility_coin_ledger("/tmp/mohawk_ledger_backup.json")
+            restore = node.restore_utility_coin_ledger(
+                "/tmp/mohawk_ledger_backup.json", auth_token="test-token", role="admin"
+            )
             assert restore["success"] is True
         except AggregationError as exc:
             assert "persistent state is not configured" in str(exc)

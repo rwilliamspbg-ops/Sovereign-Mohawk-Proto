@@ -1,6 +1,6 @@
 # Security Overview — Sovereign Mohawk
 
-**Status**: Real content as of 2026-11-04; verified against commit `9d9181a22`.
+**Status**: Real content as of 2026-12-19; verified against HEAD `52e01de55`.
 
 This document is the index for the security documentation set. The canonical
 security policy (vulnerability reporting, supported versions) lives in the

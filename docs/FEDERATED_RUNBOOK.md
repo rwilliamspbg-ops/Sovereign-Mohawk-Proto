@@ -2,6 +2,8 @@
 
 This runbook documents operator steps for monitoring, acknowledging, and remediating federated learning (FL) anomalies in the Ops Assistant.
 
+**Status**: Real content as of 2026-12-20; verified against HEAD `aafbd6772`.
+
 ## Overview
 
 - The Ops Assistant exposes a Federated Intelligence Scoreboard under `/api/fl/intelligence/scoreboard` and a lightweight ops summary at `/api/ops/summary`.

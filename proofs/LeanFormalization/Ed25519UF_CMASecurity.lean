@@ -10,7 +10,7 @@ import LeanFormalization.SchnorrUF_CMAWithOracle
 /-!
 # The crypto capstone: Ed25519 UF-CMA in the exponent abstraction
 
-This file composes the four proved pieces of the cryptographic package into a
+This file composes the proved pieces of the cryptographic package into a
 single security statement about the **real** Ed25519 verification equation:
 
 1. `Ed25519GroupLaws affineBase` — the explicit, finite bundle of curve-model
@@ -19,7 +19,8 @@ single security statement about the **real** Ed25519 verification equation:
    the exponent equation;
 3. `ufcma_security_of_dl_hard` — the random-oracle forking reduction for the
    UF-CMA game with a signing oracle (row 32);
-4. `SchnorrDLHard dlL` — the discrete-logarithm hardness assumption.
+4. `DLPHardBoundAt dlL t ε` — the merged per-key discrete-log hardness bound,
+   with `ε < 1`.
 
 ## The transfer
 
@@ -30,7 +31,7 @@ single security statement about the **real** Ed25519 verification equation:
 `verificationEquation_iff_ModEq` composed with the `ZMod`/`Nat.ModEq` bridge;
 it is what makes the exponent-model UF-CMA bound a statement about Ed25519.
 
-## The capstone
+## The capstone (bounded-hardness form)
 
 `Ed25519UFCMAAdversary k` is the UF-CMA adversary of row 32 equipped with the
 nonce exponent that fixes the nonce point `R = r·B`. Its success probability
@@ -38,13 +39,38 @@ nonce exponent that fixes the nonce point `R = r·B`. Its success probability
 `ufcmaSuccessProbability` (the acceptance sets correspond pointwise by the
 transfer), and therefore `ed25519_ufcma_security` concludes:
 
-    under Ed25519GroupLaws affineBase and SchnorrDLHard dlL,
-    ed25519SuccessProbability adv a ≤ 1 / dlL.
+    under Ed25519GroupLaws affineBase and a per-key bound
+    DLPHardBoundAt dlL t ε with ε < 1,
+    ed25519SuccessProbability adv a ≤ 1/dlL + ε.
+
+The hardness hypothesis is the merged per-key bound `DLPHardBoundAt`, not
+`SchnorrDLHard`. That predicate is unsatisfiable (`schnorrDLHard_unsat` in
+`LeanFormalization/SchnorrForking.lean`: the identity adversary returns its own
+input, so it "recovers" its public key). It is therefore not a hypothesis
+here; using it would make every consumer vacuous. `DLPHardBoundAt` is the
+satisfiable form the reduction actually consumes.
+
+## Status: vacuous at affineBase / bridge_partial, not fully_formalized
+
+`Ed25519GroupLaws affineBase` is refuted in the unrestricted form by
+`ed25519GroupLaws_unrestricted_false` (`Ed25519GroupLawsBoundary.lean`): the
+implementation reads exponents mod `2^256`, so `2^256·B = O` while
+`2^255·B + 2^255·B` is a finite point, and the odd subgroup order `L` does
+not divide `2^256`. Since `ed25519_ufcma_security` takes that bundle as an
+explicit hypothesis, the theorem is vacuous at `affineBase`; its matrix status
+is `bridge_partial`, not `fully_formalized`. The non-vacuous route is the
+canonical-exponent bundle `CanonicalGroupLaws` (mod-L/canonical) with
+`instG`/`hadd`, as consumed by `CanonicalGroupLawMigration` and
+`Ed25519CanonicalCapstone`; those files do not use this unrestricted
+`affineBase` statement.
 
 ## Scope and honesty
 
 * The group laws on `AffinePoint` are **assumed**, not proved — they are a
   modeling choice about the unaudited `affineScalarMulImpl` / `affineAdd`.
+  At `affineBase` the unrestricted bundle is in fact refuted, which is why the
+  capstone is recorded as vacuous there rather than as a proved Ed25519
+  security statement.
 * The random oracle is the **uniform-challenge** abstraction of row 32, not a
   function-space measure; the `ε²/q_H` loss of full Pointcheval–Stern is not
   recovered.

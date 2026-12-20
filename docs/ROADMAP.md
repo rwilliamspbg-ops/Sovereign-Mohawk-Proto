@@ -1,6 +1,6 @@
 # Roadmap
 
-This roadmap tracks the gap between documented claims and runtime implementation. It is updated as items are completed.
+This roadmap tracks the gap between documented claims and runtime implementation. It is updated as items are completed. For the program/product roadmap (phases 1-6, blockchain/incentive layer), see the root [ROADMAP.md](../ROADMAP.md); this file is the claim-gap tracker.
 
 ## Status legend
 
@@ -30,8 +30,9 @@ This roadmap tracks the gap between documented claims and runtime implementation
 - ✅ Clarified `TESTING_AND_PERFORMANCE_VALIDATION_COMPLETE.md` zero-placeholder
   claim (L1 only).
 - ✅ `internal/thresholdagg` documented as plaintext, not FHE, then **deleted** as dead code (zero production importers).
-- ⏳ Correct stale scaffold references in `docs/INDEX.md` (still marked
-  "Last Updated: May 9, 2026" and references placeholder scaffolds).
+- ✅ Correct stale scaffold references in `docs/INDEX.md` (2026-12-20:
+  date refreshed to 2026-12-20, placeholder-scaffold claims replaced with
+  the accurate "no scaffolds remain" statement).
 
 ## Phase 1 — Real cryptography and verification (2–4 weeks)
 
@@ -88,8 +89,7 @@ This roadmap tracks the gap between documented claims and runtime implementation
 - ✅ Remove duplicate `server/` directory (no `server/` remains).
 - ✅ Remove `pyapi.exe` and update `.gitignore` (PR #291).
 - ✅ Delete 0-byte abandoned files (none tracked).
-- ⏳ Correct `docs/INDEX.md` (stale "Last Updated" date and placeholder-scaffold
-  references).
+- ✅ Correct `docs/INDEX.md` (2026-12-20: date and placeholder-scaffold text corrected).
 
 ## Recent security work
 

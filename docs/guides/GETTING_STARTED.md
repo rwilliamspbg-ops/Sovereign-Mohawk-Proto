@@ -9,7 +9,7 @@ For what's still a placeholder elsewhere in the docs tree, see
 
 ## Prerequisites
 
-- **Go** — version pinned in [go.mod](../../go.mod) (`go 1.26.6` as of this
+- **Go** — version pinned in [go.mod](../../go.mod) (`go 1.27.5` as of this
   writing). Only needed if you're building the Go runtime or the Python
   SDK's native library.
 - **A working C compiler, with `CGO_ENABLED=1`** — required specifically
@@ -166,10 +166,11 @@ docker compose -f docker-compose.sandbox.yml down
 
 ## What's not covered here
 
-- **Kubernetes/cloud deployment** — `docs/guides/DEPLOYMENT.md` and the
-  `docs/guides/KUBERNETES_DEPLOYMENT.md` / `CLOUD_DEPLOYMENT.md` paths
-  linked from [docs/INDEX.md](../INDEX.md) are still placeholder scaffolds
-  as of this writing. `deploy/cloud-templates/README.md` and
+- **Kubernetes/cloud deployment** — `docs/guides/DEPLOYMENT.md` covers the
+  paths that exist, but `docs/guides/KUBERNETES_DEPLOYMENT.md` and
+  `CLOUD_DEPLOYMENT.md` were never created (see
+  [docs/INDEX.md](../INDEX.md)); there is no step-by-step Kubernetes/cloud
+  walkthrough yet. `deploy/cloud-templates/README.md` and
   `./scripts/helm-install.sh` / `make deploy-to-kind` exist in this repo,
   but are not walked through step-by-step anywhere yet.
 - **Performance numbers** — don't trust any throughput/latency figure you

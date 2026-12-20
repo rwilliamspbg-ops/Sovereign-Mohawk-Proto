@@ -263,12 +263,14 @@ without `make` (`python3 scripts/ci/...`) and in CI through
   (`quarantined` or `runner`). The real tree has 93 files: 92 reachable, 4
   quarantined drafts and 1 runner (`Ed25519Test.lean`, executed via
   `ci_command`). A quarantined file that becomes imported fails the gate.
-- **Status/trust** (`scripts/ci/check_status_trust.py`): the 50-row
+- **Status/trust** (`scripts/ci/check_status_trust.py`): the 51-row
   `proofs/status_manifest.json` must agree with `proofs/status_taxonomy.json`
   and with every matrix Status cell; in strict mode every probe-required
   row's symbols must resolve in the axiom probe with foundation-only axioms.
-  The real run is 27/27 probe-required rows OK, 0 failures. Rows that are
-  not probe-required are tier 1-4 model claims, not unchecked claims.
+  Strict mode requires the axiom probe and covers 26 probe-required rows;
+  it must report 26/26 OK, 0 failures (27 before row 33 was demoted from
+  `fully_formalized` to `bridge_partial`). Rows that are not probe-required
+  are tier 1-4 model claims, not unchecked claims.
 - **Axiom probe** (`scripts/ci/check_native_decide_trust.py --json
   results/proofs/axiom_probe.json`): `#print axioms` over the cited
   declarations. The current probe resolves 588/657 symbols; the 7 unresolved
@@ -286,7 +288,7 @@ without `make` (`python3 scripts/ci/...`) and in CI through
   structure fields, not axioms (§11.3).
 
 The manifests are the auditable summary: `proofs/status_manifest.json`
-(50 rows), `proofs/status_taxonomy.json` (tiers 1-5), and
+(51 rows), `proofs/status_taxonomy.json` (tiers 1-5), and
 `proofs/quarantined/manifest.json` (4 quarantined drafts with reasons plus
 the Ed25519 runner). The regression suites (19 compile-coverage, 32
 status-trust, 20 doc-provenance checks) pass locally;

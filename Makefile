@@ -5,7 +5,7 @@
 .PHONY: help validate setup start stop status logs restart clean test build lint black format push
 .PHONY: artifact-summary build-python-lib audit verify evidence-package paper-pdf
 .PHONY: sandbox-up sandbox-down forensics-drill forensics-drill-down forensics-rehearsal validate-formal-tooling-tests
-.PHONY: verify-formal-proofs refresh-formal-validation validate-formal validate-formal-container package-formal-verification-artifacts audit-ready-check audit-bundle docs-check docs-api docs-api-check
+.PHONY: verify-formal-proofs refresh-formal-validation validate-formal validate-formal-container package-formal-verification-artifacts audit-ready-check audit-bundle docs-check docs-api docs-api-check ed25519-vectors
 .PHONY: check-axiom-free-wording check-correspondence-vectors
 .PHONY: go-live-gate go-live-gate-strict go-live-gate-advisory golden-path-e2e failure-injection-latency-check
 .PHONY: tpm-attestation-closure-check tpm-closure-summary ga-tag-ready-check release-performance-evidence
@@ -291,6 +291,7 @@ validate-formal-tooling-tests:
 	@python3 tests/scripts/ci/test_claim_transitions.py
 	@python3 tests/scripts/ci/test_claim_transition_log.py
 	@python3 tests/scripts/ci/test_claim_counts.py
+	@python3 tests/scripts/ci/test_check_theorem_claims.py
 	@python3 tests/scripts/ci/test_refinement_coverage.py
 	@python3 tests/scripts/ci/test_claim_scope_citations.py
 	@python3 tests/scripts/ci/test_check_claim_scope_citations.py
@@ -323,6 +324,14 @@ check-axiom-free-wording:
 check-correspondence-vectors:
 	@python3 scripts/ci/check_correspondence_vectors.py --check
 
+# Ed25519 RFC 8032 vector gate. Builds the LeanFormalization library (so the
+# imported modules have .olean files) then runs Ed25519Test.lean, whose main
+# returns non-zero if any RFC vector or negative control fails. This is the
+# same command the required CI gate runs.
+ed25519-vectors:
+	@cd proofs && lake build LeanFormalization
+	@cd proofs && lake env lean --run LeanFormalization/Ed25519Test.lean
+
 # Referenced by docs/SUPPLY_CHAIN_SECURITY.md, docs/AUDITOR_QUICK_REFERENCE.md, and
 # README.md as an existing gate; added here because it didn't actually exist -- see
 # proofs/FORMAL_TRACEABILITY_MATRIX.md's Theorem 3 row for how this lint script caught
@@ -330,6 +339,10 @@ check-correspondence-vectors:
 # does not.
 verify-formal-proofs:
 	@cd proofs && lake build LeanFormalization Specification Refinement
+	@cd proofs && lake env lean --run LeanFormalization/Ed25519Test.lean
+	@python3 scripts/ci/check_theorem_claims.py --repo-root .
+	@python3 scripts/ci/check_float_order_assumptions.py --repo-root .
+	@python3 -m pytest -q tests/scripts/ci/test_check_float_order_assumptions.py
 	@python3 scripts/ci/lint_formal_proof_claims.py --repo-root .
 	@mkdir -p results/proofs
 	@python3 scripts/ci/check_compile_coverage.py
@@ -344,6 +357,10 @@ verify-formal-proofs:
 # One-command audit-ready check for external reviewers.
 audit-ready-check:
 	@cd proofs && lake build LeanFormalization Specification Refinement
+	@cd proofs && lake env lean --run LeanFormalization/Ed25519Test.lean
+	@python3 scripts/ci/check_theorem_claims.py --repo-root .
+	@python3 scripts/ci/check_float_order_assumptions.py --repo-root .
+	@python3 -m pytest -q tests/scripts/ci/test_check_float_order_assumptions.py
 	@python3 scripts/check_refinement.py --lean proofs/Specification/System.lean --go internal/
 	@python3 scripts/ci/lint_formal_proof_claims.py --repo-root .
 	@mkdir -p results/proofs

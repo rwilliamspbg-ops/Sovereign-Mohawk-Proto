@@ -163,6 +163,13 @@ services:
     environment:
       - IPFS_API_ENDPOINT=http://ipfs:5001
       - MOHAWK_LIBP2P_PORT=4101
+      # Fail-closed defaults: Multi-Krum must be enabled with f > 0 and the
+      # replay guard must persist to a writable volume. With f <= 0 the
+      # orchestrator rejects gradient submissions (accepted=false) instead of
+      # acking unaggregated updates.
+      - MOHAWK_LIVE_MULTIKRUM_F=${MOHAWK_LIVE_MULTIKRUM_F:-3}
+      - MOHAWK_LIVE_MULTIKRUM_M=${MOHAWK_LIVE_MULTIKRUM_M:-0}
+      - MOHAWK_ORCH_STATE_DIR=/var/lib/mohawk/orchestrator-state
       - MOHAWK_TRANSPORT_KEX_MODE=${MOHAWK_TRANSPORT_KEX_MODE:-x25519-mlkem768-hybrid}
       - MOHAWK_DISABLE_QUIC=true
       - MOHAWK_TPM_IDENTITY_SIG_MODE=${MOHAWK_TPM_IDENTITY_SIG_MODE:-xmss}
@@ -190,6 +197,7 @@ services:
       - MOHAWK_UTILITY_RESTORE_ALLOWED_ROLES=admin
     volumes:
       - ./data/utility-ledger:/var/lib/mohawk/utility-ledger
+      - ./data/orchestrator-state:/var/lib/mohawk/orchestrator-state
       - ./runtime-secrets/mohawk_api_token:/run/secrets/mohawk_api_token:ro
       - ./runtime-secrets/mohawk_tpm_ca_cert.pem:/run/secrets/mohawk_tpm_ca_cert.pem:ro
       - ./runtime-secrets/mohawk_tpm_orchestrator_cert.pem:/run/secrets/mohawk_tpm_orchestrator_cert.pem:ro
@@ -274,7 +282,8 @@ services:
       - MOHAWK_ROUTER_METRICS_ADDR=:8088
       - MOHAWK_ROUTER_ALLOWED_ROUTES=climate->agriculture,climate->supply-chain,oncology->supply-chain
       - MOHAWK_ROUTER_PROVENANCE_PATH=/var/lib/mohawk/router/provenance.json
-      - MOHAWK_ROUTER_ALLOW_INSECURE_DEV_QUOTES=${MOHAWK_ROUTER_ALLOW_INSECURE_DEV_QUOTES:-true}
+      # Fail closed by default: dev quote acceptance is an explicit opt-in.
+      - MOHAWK_ROUTER_ALLOW_INSECURE_DEV_QUOTES=${MOHAWK_ROUTER_ALLOW_INSECURE_DEV_QUOTES:-false}
       - MOHAWK_TPM_CA_CERT_FILE=/run/secrets/mohawk_tpm_ca_cert.pem
     volumes:
       - .:/workspace

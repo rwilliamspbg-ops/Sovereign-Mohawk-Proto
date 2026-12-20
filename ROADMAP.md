@@ -120,8 +120,8 @@ TPM production closure self-attestation (2026-04-11; not independently audited):
 
 ### A6. Documentation Completeness (Gap Alignment, added 2026-08-15)
 
-- [x] Replace placeholder scaffolds under `docs/architecture/`, `docs/guides/`, `docs/api/`, `docs/security/`, and `docs/performance/` with real content. **Completed 2026-11-04**: all 31 scaffolds replaced with code-verified content (PRs #253, #254, #255, #256). `grep -rl "Scaffold document created" docs/` now returns 0 (except the historical note in INDEX.md).
-- [x] Publish a rendered gRPC/REST API reference. **Completed 2026-11-04**: `docs/api/GRPC_FEDERATION.md` (hand-transcribed from `api/federation/federation.proto`), `docs/api/API_REFERENCE.md`, `docs/api/PYTHON_SDK_GUIDE.md` (PR #254). Open follow-up: add `make docs-api` regeneration target so the generated part stays in sync.
+- [x] Replace placeholder scaffolds under `docs/architecture/`, `docs/guides/`, `docs/api/`, `docs/security/`, and `docs/performance/` with real content. **Completed 2026-11-04**: all 31 scaffolds replaced with code-verified content (PRs #253, #254, #255, #256). `grep -rl "Scaffold document created" docs/` now returns 0.
+- [x] Publish a rendered gRPC/REST API reference. **Completed 2026-11-04**: `docs/api/GRPC_FEDERATION.md` (hand-transcribed from `api/federation/federation.proto`), `docs/api/API_REFERENCE.md`, `docs/api/PYTHON_SDK_GUIDE.md` (PR #254). The `make docs-api` / `docs-api-check` targets were added in #391; the reference is generated and drift-checked.
 - [x] Note: README, the Flower-compatible quickstart, `make` targets, `genesis-launch.sh`, and the Helm/Kind deployment docs (`helm/sovereign-mohawk/README.md`, `deploy/kubernetes/scale-test/README.md`) were verified 2026-08-15 as genuinely substantive — this gap is specifically the `docs/` subdirectory scaffolds and API reference, not the top-level onboarding path. (Confirmed still accurate 2026-11-04.)
 
 ### A7. Formal Verification Remaining Gaps (Gap Alignment, added 2026-08-15)

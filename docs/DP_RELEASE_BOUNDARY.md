@@ -1,10 +1,10 @@
 # DP Release Boundary Inventory
 
-**Status:** design spike (branch `feat/dp-wiring-spike`), not production wiring. This document inventories every aggregation/release path in the repository as of `origin/main` @ `1a7f932ee` (PR #498), identifies which paths can support a DP claim, and recommends the single authoritative v1 path. It does not modify any production aggregation path.
+**Status:** design inventory, updated 2026-12-04. The recommended v1 path (`internal/dpwire`) is wired into `cmd/fl-aggregator` behind `FL_DP_ENABLED=1` (PR #503, `a95b26bb7`). This document inventories aggregation/release paths and identifies which can support a DP claim; it does not modify any production aggregation path.
 
 **Scope:** `internal/federation/rpc_handler.go`, `internal/streaming_aggregator.go`, `internal/aggregator.go`, `internal/pyapi/api.go`, `cmd/fl-aggregator/main.go`, `cmd/orchestrator/aggregator.go`, `internal/batch/aggregator.go`, plus the accounting helpers `internal/federation/dp_tier_tracking.go`, `internal/rdp_accountant.go`, `internal/dp_config.go`, and the mechanism library `internal/dpmechanism`.
 
-**Non-claims.** Nothing in this document asserts that the existing aggregation paths are differentially private. The ZK circuit proves a deterministic relation and is not a DP mechanism; the seeded 16-bit noise is a deterministic PRF output, not Gaussian DP noise. No production path currently combines (a) per-update clipping to a configured bound, (b) calibrated Gaussian/sampled-Gaussian noise, and (c) an accounting record tied to the same released statistic. The recommended v1 path is the new `internal/dpwire` fixed-participation helper, which is additive and is not wired into any path in this spike.
+**Non-claims.** Nothing in this document asserts that the existing aggregation paths are differentially private. The ZK circuit proves a deterministic relation and is not a DP mechanism; the seeded 16-bit noise is a deterministic PRF output, not Gaussian DP noise. No production path currently combines (a) per-update clipping to a configured bound, (b) calibrated Gaussian/sampled-Gaussian noise, and (c) an accounting record tied to the same released statistic. The recommended v1 path is the new `internal/dpwire` fixed-participation helper, which is wired into `cmd/fl-aggregator`'s `POST /fl/dp/release` endpoint behind `FL_DP_ENABLED=1` since PR #503 (2026-12-04) — the single authoritative v1 DP release path.
 
 ---
 
@@ -96,6 +96,8 @@ A path that only records accounting, or only adds noise that is never released, 
 | Accounting | **None.** |
 | Participation / selection | Single client per request; no cross-client aggregation. |
 | DP status | **Not DP.** The clip is real but the release does not exist; the hardcoded bound is not a DP calibration. The missing-token default is an authentication risk, not a DP issue. |
+
+> **2.5a DP release path (added 2026-12-04):** `POST /fl/dp/release` in `cmd/fl-aggregator/dp_wiring.go` mounts the `dpwire` fixed-participation helper behind `FL_DP_ENABLED=1` with a durable ledger. This is the one path that applies calibrated noise and records accounting; all other rows remain non-DP.
 
 ### 2.6 `cmd/orchestrator/aggregator.go` — regional shard buffer
 

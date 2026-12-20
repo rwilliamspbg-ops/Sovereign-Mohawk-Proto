@@ -53,19 +53,22 @@ func NewCoordinatorWithCommitteeElection(config TierConfig, serverAddr, parentAd
 // NewCoordinatorWithCommitteeElectionSource builds a coordinator whose RPC
 // aggregation path uses the election. candidates returns candidate proofs for
 // an epoch, targetSize is the committee size, and epochFunc supplies the
-// current epoch. Election/candidate/quorum failures skip the round instead of
-// aggregating an unelected set. The older NewCoordinatorWithCommitteeElection
-// attaches the election for explicit ElectCommittee calls only; use this
-// constructor when the RPC aggregation path must be committee-bounded.
+// current epoch. identity pins each node's signing key and is required: without
+// it a SourceNodeID is an unauthenticated claim. Election/candidate/quorum/
+// identity failures skip the round instead of aggregating an unelected set.
+// The older NewCoordinatorWithCommitteeElection attaches the election for
+// explicit ElectCommittee calls only; use this constructor when the RPC
+// aggregation path must be committee-bounded.
 func NewCoordinatorWithCommitteeElectionSource(
 	config TierConfig,
 	serverAddr, parentAddr string,
 	election *CommitteeElection,
+	identity *NodeKeyRegistry,
 	candidates func(context.Context, uint64) ([]hbft.CandidateProof, error),
 	targetSize int,
 	epochFunc func() uint64,
 ) (*Coordinator, error) {
-	handler, err := NewRPCHandlerWithCommittee(config, serverAddr, election, candidates, targetSize, epochFunc)
+	handler, err := NewRPCHandlerWithCommittee(config, serverAddr, election, identity, candidates, targetSize, epochFunc)
 	if err != nil {
 		return nil, err
 	}

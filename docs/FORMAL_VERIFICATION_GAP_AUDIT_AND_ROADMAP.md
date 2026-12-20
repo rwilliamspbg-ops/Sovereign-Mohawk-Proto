@@ -580,9 +580,10 @@ embedding's error bound as the bridge) rather than more `native_decide`.
 strongest instances (12, 13) are exact-equality pins over exact arithmetic with six and four
 pinned vectors respectively, plus a 2,000-case differential run for row 12. The weakest
 (row 14) is formula-level because the runtime computes round bytes across a cgo boundary.
-Row 16 and row 42 are correspondence *by inspection of the definition* — the matrix says so
-plainly, which is the right behaviour, but it means the row's Go-facing content is not
-machine-checked at all.
+Row 16 and row 42 remain correspondence *by inspection of the definition*; the matrix says so
+plainly. Go regression tests now pin the row 16 aggregate mean and the row 42 separation
+negative/positive controls (P2.0), so the Go-facing behavior is tested, but the Lean↔Go
+equality is still empirical, not a machine-checked cross-language proof.
 
 **X-2 · Four rows out of 49 have a re-executable package.** **[read]**
 `reports/refinement_coverage.md` maps all 49 rows to the four packages built this cycle
@@ -920,7 +921,7 @@ no longer routine convex analysis at its original statement: that statement is f
 |---|---|---|---|
 | P2.1 | Unconditional associativity of `affineAdd` on the on-curve domain. | Route (a): discharge the 20 `AffineAssocConditions` from `y ≠ 1`, `x ≠ 0`, on-curve equations and canonical coordinates, using the already-proved `edwards_y_ne_one_of_x_ne_zero` and `edwards_denoms_ne_zero`. Route (b): prove `edwardsToMont`/`montgomeryToEdwards` are mutually inverse **and** addition-compatible (`edwardsToMont_eq_montAdd_of_complete` is already proved at field level), then transport `WeierstrassCurve.Affine.Point.instAddCommGroup` through a homomorphism — note that a birational point map alone does not transfer the group law. | `affineAdd_associative_of_complete` becomes `affineAdd_associative` with no `AffineAssocConditions` argument; `#print axioms` standard; the existing violator controls retained. |
 | P2.2 | Discharge `congMul` and `injective` for `affineScalarMulImpl`. | Both follow from `[L]B = O` with `L` prime and scalar multiplication being a bijection on `⟨B⟩`; needs P2.1 plus the fold-level laws in `Ed25519ScalarMulStructure.lean`. | The two laws are theorems, not structure fields; a control at a composite modulus where injectivity fails. |
-| P2.3 | Delete `Ed25519GroupLaws` as a hypothesis from rows 26/33 and restate the capstone. | Compose P2.1/P2.2 with the existing `verificationEquation_iff_ModEq` bridge; the only remaining hypothesis is `SchnorrDLHard dlL`. | `ed25519_ufcma_security` takes no group-law argument; the matrix rows 26/33 move to `fully_formalized (unconditional group law)` with a `CLAIM_TRANSITIONS.md` entry. |
+| P2.3 | Migrate rows 26/33 from the refuted unrestricted `Ed25519GroupLaws affineBase` to the canonical mod-L bundle (`CanonicalGroupLaws` with `instG`/`hadd`) and restate the capstone. | Compose P2.1/P2.2 with the existing `verificationEquation_iff_ModEq` bridge. The unrestricted bundle is refuted (`ed25519GroupLaws_unrestricted_false`), so merely deleting it is not enough: the non-vacuous capstone must use canonical exponents in `[0,L)`. The remaining hardness hypothesis is the per-key bound `DLPHardBoundAt dlL t ε` with `ε < 1`; `SchnorrDLHard` is unsatisfiable and is not a hypothesis. | The canonical-capstone theorem takes no unrestricted group-law argument; rows 26/33 record the applicable status with a `CLAIM_TRANSITIONS.md` entry, and a false vector still fails `Ed25519Test.lean` via the required CI gate. |
 
 Risk: high — this is the single largest proof-engineering item in the repo and the one most
 likely to require a new lemma about `affineScalarMulImpl`'s fold. The payoff is that two rows

@@ -8,7 +8,7 @@
 [![Integrity Guard - Linter](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/lint.yml/badge.svg)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/lint.yml)
 [![Performance Gate](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/performance-gate.yml/badge.svg)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/performance-gate.yml)
 
-![SDK Version](https://img.shields.io/badge/SDK-2.0.1.Alpha-blue?logo=python)
+![SDK Version](https://img.shields.io/badge/SDK-2.2.0-blue?logo=python)
 ![Python Support](https://img.shields.io/badge/Python-3.8%2B-blue?logo=python)
 ![Compression Mean](https://img.shields.io/badge/Compression-0.996ms-informational)
 ![Async Client](https://img.shields.io/badge/SDK-Async%20Supported-6f42c1)
@@ -67,7 +67,7 @@ pip install -e .[flower]
 
 ```python
 import mohawk
-print(mohawk.__version__)  # Should print: 2.0.1.Alpha
+print(mohawk.__version__)  # Should print: 2.2.0
 ```
 
 ## GitHub Release Publishing
@@ -82,8 +82,8 @@ python -m pip install --upgrade build twine
 python -m build --sdist
 python -m twine check dist/*
 
-git tag sdk-v2.0.1.Alpha
-git push origin sdk-v2.0.1.Alpha
+git tag sdk-v2.2.0
+git push origin sdk-v2.2.0
 ```
 
 Pushing an `sdk-v*` tag triggers `.github/workflows/publish-python-sdk.yml`, which validates that the tag matches `mohawk.__version__`, builds the source package, and uploads it to a GitHub Release.
@@ -255,25 +255,6 @@ transferred = node.transfer_utility_coin(
     nonce=2,
 )
 print(transferred)
-```
-minted = node.mint_utility_coin(
-    to="edge-alice",
-    amount=100.0,
-    actor="protocol",
-    idempotency_key="mint-001",
-    nonce=1,
-)
-print(minted)
-
-payment = node.transfer_utility_coin(
-    from_account="edge-alice",
-    to_account="edge-bob",
-    amount=25.0,
-    idempotency_key="tx-001",
-    nonce=2,
-)
-print(payment)
-
 print(node.utility_coin_balance("edge-bob"))
 print(node.utility_coin_ledger())
 ```
@@ -282,11 +263,11 @@ print(node.utility_coin_ledger())
 
 ```python
 # 1) Load by filesystem path
-result = node.load_wasm("wasm-modules/fl_task/target/wasm32-wasi/release/fl_task.wasm")
+result = node.load_wasm("wasm-modules/fl_task/target/wasm32-unknown-unknown/release/fl_task.wasm")
 print(result["module_hash"])
 
 # 2) Hot-reload inline bytes
-with open("wasm-modules/fl_task/target/wasm32-wasi/release/fl_task.wasm", "rb") as f:
+with open("wasm-modules/fl_task/target/wasm32-unknown-unknown/release/fl_task.wasm", "rb") as f:
     wasm_bytes = f.read()
 
 # Sign sha256(wasm_bytes) with your approved signing workflow and pass
@@ -410,29 +391,27 @@ async def run():
 Utility coin hardening runtime controls:
 
 - Set `MOHAWK_LEDGER_STATE_PATH` and `MOHAWK_LEDGER_AUDIT_PATH` to enable persistent ledger state + append-only audit trail.
-- Set `MOHAWK_API_TOKEN` (or `MOHAWK_API_TOKEN_FILE`) to require API token authorization on mint/transfer requests.
-- Set `MOHAWK_API_AUTH_MODE` to `optional` (default), `required`, or `file-only` for global API token behavior.
+- Set `MOHAWK_API_TOKEN` (or `MOHAWK_API_TOKEN_FILE`); it is required at startup. Without it, `InitializeNode` fails and every request is denied.
+- Set `MOHAWK_API_AUTH_MODE` to `required` (default) or `file-only`. The historical `optional` mode is disabled: omitting or mistyping the setting fails startup rather than falling back to unauthenticated access.
 - Set `MOHAWK_UTILITY_RATE_LIMIT_PER_MIN` to cap utility coin endpoint operations per principal per minute.
-- Set `MOHAWK_UTILITY_ENFORCE_ROLES=true` to require role authorization for mint/burn/transfer/backup/restore.
+- Role authorization is enforced by default for utility and hybrid endpoints (`MOHAWK_API_ENFORCE_ROLES` / `MOHAWK_UTILITY_ENFORCE_ROLES` default to `true`). Supply `MOHAWK_API_TOKEN_ROLE` to bind the token to a role (requests may then omit the per-call role) or pass a `role` on each request; requests without an allowed role are denied. Set either variable to `false` only for a deliberate, documented rollback.
 - Configure allowed roles with `MOHAWK_UTILITY_MINT_ALLOWED_ROLES`, `MOHAWK_UTILITY_BURN_ALLOWED_ROLES`, `MOHAWK_UTILITY_TRANSFER_ALLOWED_ROLES`, `MOHAWK_UTILITY_BACKUP_ALLOWED_ROLES`, and `MOHAWK_UTILITY_RESTORE_ALLOWED_ROLES`.
-- Optionally bind the configured API token to a fixed role with `MOHAWK_API_TOKEN_ROLE`.
-- Set `MOHAWK_API_ENFORCE_ROLES=true` and configure `MOHAWK_API_HYBRID_ALLOWED_ROLES` for non-utility endpoint role gates.
+- Bind the configured API token to a fixed role with `MOHAWK_API_TOKEN_ROLE`.
+- `MOHAWK_API_HYBRID_ALLOWED_ROLES` gates the non-utility hybrid endpoint; keep `MOHAWK_API_ENFORCE_ROLES` enabled for that gate to apply.
 
 ### Strict Auth Smoke Validation
 
-Use reproducible smoke targets to validate positive and negative auth/role behavior:
+Run the strict-auth smoke script to validate positive and negative auth/role behavior:
 
 ```bash
-# Host execution
-make strict-auth-smoke-host
-
-# Container execution (recommended for deployment parity)
-make strict-auth-smoke-container
+python scripts/strict_auth_smoke.py
 ```
+
+Optional flags: `--lib-path` (path to the libmohawk shared library) and `--token-file` (API token file).
 
 ### Container Troubleshooting (Alpine + ctypes)
 
-If `ctypes.CDLL("libmohawk.so")` fails in an Alpine/musl runtime with a TLS relocation error (for example `initial-exec TLS resolves to dynamic definition`), run strict smoke validation from a glibc-based container path instead (`make strict-auth-smoke-container`).
+If `ctypes.CDLL("libmohawk.so")` fails in an Alpine/musl runtime with a TLS relocation error (for example `initial-exec TLS resolves to dynamic definition`), run strict smoke validation from a glibc-based container path instead (`python scripts/strict_auth_smoke.py`).
 
 ### Accelerator APIs
 

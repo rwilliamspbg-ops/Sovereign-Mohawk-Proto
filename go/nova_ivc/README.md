@@ -37,5 +37,5 @@ module's `go build ./...`. It is a separate module and must be opted into
 explicitly:
 
 ```
-go test ./go/nova_ivc/...
+cd go/nova_ivc && go test ./...
 ```

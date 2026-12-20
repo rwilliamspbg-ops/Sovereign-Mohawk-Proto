@@ -7,7 +7,7 @@
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | Node-agent fails to start: "verifier module missing" | Fail-closed verifier boot; `MOHAWK_ALLOW_INSECURE_WASM_FALLBACK` not set and no valid verifier | Provide a valid verifier module, or set `MOHAWK_ALLOW_INSECURE_WASM_FALLBACK=true` for CI/dev only |
-| QUIC UDP-buffer instability | Host UDP socket tuning unavailable | Set `MOHAWK_DISABLE_QUIC=true` (falls back to TCP) |
+| QUIC UDP-buffer instability | Host UDP socket tuning unavailable | QUIC is not enabled in the current adapter; `MOHAWK_DISABLE_QUIC` is deployment-only/unwired (see `docs/architecture/TRANSPORT_LAYER.md`) |
 | Multi-Krum panics: "n <= 2f+2" | Committee too small for Byzantine bound | Increase `NodesPerCommittee` or lower `f` |
 | `verify-lean-formalization` CI fails | Runtime formula drifted from Lean claim | Run `make audit-ready-check`; update `proofs/theorem_claims.json` if a theorem changed |
 | TPM attestation fails on non-Linux | Hardware TPM only on Linux | Use default backend (lower assurance) or run on Linux |
@@ -16,7 +16,7 @@
 
 ## 1. Common issues
 
-- **Build failures**: ensure Go 1.25+, Python 3.8+, Lean via elan.
+- **Build failures**: ensure Go 1.27.5+, Python 3.8+, Lean via elan.
 - **Port conflicts**: check `docker-compose.yml` port mappings.
 - **Permission errors on TPM**: run with appropriate privileges on Linux.
 

@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"fmt"
+	"testing"
+)
 
 func poisonedBatch() [][]float64 {
 	batch := make([][]float64, 0, 6)
@@ -62,5 +65,63 @@ func TestProcessLiveMultiKrumM5FiltersOnlyPoison(t *testing.T) {
 		if idx == len(batch)-1 {
 			t.Fatal("poisoned gradient was selected with m=5")
 		}
+	}
+}
+
+// TestCollectorRejectsWhenMultiKrumDisabled verifies the fail-closed default:
+// with f <= 0 every submission is rejected (including stale/duplicate rounds)
+// and nothing is staged for aggregation.
+func TestCollectorRejectsWhenMultiKrumDisabled(t *testing.T) {
+	c := newGradientBatchCollectorWithGuard(10, 0, 0, newReplayGuard(0))
+
+	cases := []struct {
+		name   string
+		node   string
+		task   string
+		round  int
+		vector []float64
+	}{
+		{"fresh", "n1", "t", 1, []float64{1, 2, 3}},
+		{"duplicate", "n1", "t", 1, []float64{1, 2, 3}},
+		{"stale", "n1", "t", 0, []float64{4, 5, 6}},
+	}
+	for _, tc := range cases {
+		if ok, reason := c.add(tc.node, tc.task, tc.round, tc.vector); ok {
+			t.Fatalf("%s: gradient accepted with f=0 (no aggregation)", tc.name)
+		} else if reason != "multikrum_disabled_failclosed" {
+			t.Fatalf("%s: reason = %q, want multikrum_disabled_failclosed", tc.name, reason)
+		}
+	}
+	if len(c.pending) != 0 {
+		t.Fatalf("pending = %d, want 0 when Multi-Krum is disabled", len(c.pending))
+	}
+}
+
+// TestCollectorRejectsBatchOnAggregationError verifies that a batch which
+// cannot be aggregated is not acknowledged: the completing submission returns
+// false and no entries remain staged.
+func TestCollectorRejectsBatchOnAggregationError(t *testing.T) {
+	c := newGradientBatchCollectorWithGuard(5, 1, 0, newReplayGuard(0))
+	for i := 0; i < 4; i++ {
+		v := make([]float64, 8)
+		for j := range v {
+			v[j] = float64(i*8 + j)
+		}
+		if ok, reason := c.add(fmt.Sprintf("n%d", i), "t", i+1, v); !ok {
+			t.Fatalf("buffered gradient %d rejected: %q", i, reason)
+		}
+	}
+
+	huge := make([]float64, 8)
+	for j := range huge {
+		huge[j] = 1e200
+	}
+	if ok, reason := c.add("poison", "t", 5, huge); ok {
+		t.Fatal("gradient admitted into a batch that cannot be aggregated")
+	} else if reason != "multikrum_aggregation_failed" {
+		t.Fatalf("reason = %q, want multikrum_aggregation_failed", reason)
+	}
+	if len(c.pending) != 0 {
+		t.Fatalf("pending = %d, want 0 after rejected batch", len(c.pending))
 	}
 }

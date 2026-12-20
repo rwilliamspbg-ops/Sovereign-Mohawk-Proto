@@ -1,0 +1,75 @@
+{
+  "description": "Shared Multi-Krum vector corpus for the non-finite/overflow/rejection contract. Finite cases are the differential surface shared with the Lean boundary vectors; non-finite/rejection cases are Go-only domain exclusions because the Lean spec has no fail-closed guards and is scoped to finite inputs.",
+  "cases": [
+    {
+      "name": "nan_component_unselected_outlier",
+      "updates": [["0"], ["1"], ["2"], ["3"], ["4"], ["NaN"]],
+      "f": 1,
+      "m": 3,
+      "expect": {"kind": "reject_non_finite", "gradient": 5, "component": 0}
+    },
+    {
+      "name": "nan_component_would_be_selected",
+      "updates": [["0"], ["NaN"], ["2"], ["3"], ["4"], ["100"]],
+      "f": 1,
+      "m": 3,
+      "expect": {"kind": "reject_non_finite", "gradient": 1, "component": 0}
+    },
+    {
+      "name": "pos_inf_component_unselected_outlier",
+      "updates": [["0"], ["1"], ["2"], ["3"], ["4"], ["+Inf"]],
+      "f": 1,
+      "m": 3,
+      "expect": {"kind": "reject_non_finite", "gradient": 5, "component": 0}
+    },
+    {
+      "name": "neg_inf_component_selected_candidate",
+      "updates": [["0"], ["1"], ["-Inf"], ["3"], ["4"], ["100"]],
+      "f": 1,
+      "m": 3,
+      "expect": {"kind": "reject_non_finite", "gradient": 2, "component": 0}
+    },
+    {
+      "name": "pairwise_distance_overflow",
+      "updates": [["0"], ["1.5e154"], ["-1.5e154"], ["1e153"]],
+      "f": 0,
+      "m": 2,
+      "expect": {"kind": "reject_distance_overflow", "pair_a": 0, "pair_b": 1}
+    },
+    {
+      "name": "score_overflow_with_finite_distances",
+      "updates": [["0"], ["1e154"], ["1.1e154"], ["1.2e154"]],
+      "f": 0,
+      "m": 2,
+      "expect": {"kind": "select", "selected": [2, 1], "inf_score": 0}
+    },
+    {
+      "name": "score_overflow_below_m_finite",
+      "updates": [["-2"], ["-1"], ["0"], ["1"], ["2"], ["-6e153"], ["6e153"]],
+      "f": 0,
+      "m": 6,
+      "expect": {"kind": "reject_score_overflow", "candidate": 5}
+    },
+    {
+      "name": "finite_large_magnitudes",
+      "updates": [["0"], ["1e150"], ["1.1e150"], ["1.2e150"]],
+      "f": 0,
+      "m": 2,
+      "expect": {"kind": "select", "inf_score": -1}
+    },
+    {
+      "name": "finite_small_cluster",
+      "updates": [["0"], ["1"], ["2"], ["3"], ["4"], ["100"]],
+      "f": 1,
+      "m": 3,
+      "expect": {"kind": "select", "inf_score": -1}
+    },
+    {
+      "name": "aggregate_outlier_filtered",
+      "updates": [["1"], ["1.1"], ["0.9"], ["10"], ["1.05"]],
+      "f": 1,
+      "m": 3,
+      "expect": {"kind": "aggregate", "outlier_not_selected": 3}
+    }
+  ]
+}

@@ -120,7 +120,7 @@ Use short, scoped branch names:
 
 ### Go Toolchain Guard (Required)
 
-This repository requires Go `1.27.4` from `go.mod`.
+This repository requires Go `1.27.5` from `go.mod`.
 
 Before running `go`, `make lint`, `make verify`, or benchmark commands, source:
 
@@ -152,7 +152,7 @@ If your PR changes aggregation, accelerator, or performance-critical paths, incl
 1. Run the Go FedAvg benchmark matrix locally:
 
 ```bash
-TOOLROOT=/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.4.linux-amd64 \
+TOOLROOT=/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.5.linux-amd64 \
 GOROOT=$TOOLROOT PATH=$TOOLROOT/bin:$PATH GOTOOLCHAIN=local \
 go test ./test -run '^$' -bench BenchmarkAggregateParallel -benchmem -benchtime=200ms
 ```
@@ -160,7 +160,7 @@ go test ./test -run '^$' -bench BenchmarkAggregateParallel -benchmem -benchtime=
 1. Generate base-vs-current benchmark comparison:
 
 ```bash
-TOOLROOT=/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.4.linux-amd64 \
+TOOLROOT=/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.5.linux-amd64 \
 BASE_REF=origin/main BENCH_TIME=200ms BENCH_COUNT=10 \
 USE_BENCHSTAT=always BENCHSTAT_ALPHA=0.01 \
 REPORT_PATH=results/metrics/fedavg_benchmark_compare.md \
@@ -200,7 +200,7 @@ Common pitfalls and fixes:
 * Low host UDP/socket buffers causing readiness warnings:
   * Run `scripts/validate_host_network_tuning.sh` and then apply via `sudo bash scripts/host_tuning.sh --persist`.
 * Docker Desktop + TPM flow mismatch on non-Linux hosts:
-  * Use `make strict-auth-smoke-container` to validate the glibc path in a reproducible container.
+  * Run `python scripts/strict_auth_smoke.py` (optionally `--lib-path`/`--token-file`) to validate the glibc path in a reproducible container.
 * Windows checkout fails with `Filename too long`:
   * Enable long paths before cloning or checking out: `git config --system core.longpaths true`.
   * If the repository is still too deep for the host, clone it into a shorter path such as `C:\src\Sovereign-Mohawk-Proto`.

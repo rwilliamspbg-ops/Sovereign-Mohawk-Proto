@@ -91,6 +91,13 @@ runs:
         lake build Refinement
         echo "All formal theorems compiled successfully."
 
+    # Ed25519Test.lean is deliberately NOT imported by LeanFormalization.lean,
+    # so `lake build LeanFormalization` does not build or run it. This step
+    # builds the imported .olean cache (done above) and then runs the vector
+    # runner directly. Its `main` returns exit code 1 if any RFC 8032 vector or
+    # negative control fails, so a verifier that regresses to always-true fails
+    # this required job instead of printing a passing result.
+
     - name: Lint formal proof claims (vacuous/misleading theorem scan)
       shell: bash
       run: python3 scripts/ci/lint_formal_proof_claims.py --repo-root .
@@ -108,6 +115,11 @@ runs:
     - name: Reject native_decide toolchain trust outside the allowlist
       shell: bash
       run: python3 scripts/ci/check_native_decide_trust.py
+
+    - name: Run Ed25519 RFC 8032 vector gate (non-zero exit on failure)
+      shell: bash
+      working-directory: proofs
+      run: lake env lean --run LeanFormalization/Ed25519Test.lean
 
     - name: Cleanup transient Mathlib cache
       if: always()

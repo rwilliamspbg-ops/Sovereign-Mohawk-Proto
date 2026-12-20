@@ -242,6 +242,12 @@ func (a *Aggregator) ProcessGradientBatch(updates [][]float64, totalNodes int, o
 	if opts.ByzantineF > 0 {
 		_, selectedIndices, _, err := MultiKrumAggregate(selected, opts.ByzantineF, opts.MultiKrumM)
 		if err != nil {
+			// Non-finite inputs must not be routed through the norm-based
+			// fallback: trimByGradientNorm ranks by normSq and can retain a NaN
+			// vector, producing a NaN mean. Reject the round instead.
+			if IsNonFiniteGradientError(err) {
+				return BatchProcessingResult{}, fmt.Errorf("multi-krum filtering failed: %w", err)
+			}
 			if !opts.EnableAsyncFallback {
 				return BatchProcessingResult{}, fmt.Errorf("multi-krum filtering failed: %w", err)
 			}

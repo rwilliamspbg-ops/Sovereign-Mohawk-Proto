@@ -51,12 +51,15 @@ type Aggregator struct {
 	WeightProof     []byte
 	WeightStatement *internalpkg.WeightStatement
 
-	// GradientCommitment retains the older, single-scalar DataCommitmentCircuit
-	// path (internal.VerifyDataCommitmentProof) for backward compatibility.
-	// Prefer WeightProof: the data-commitment circuit binds one field element,
-	// not the update.
+	// GradientCommitment/GradientProof use the context-bound
+	// DataCommitmentCircuit path (internal.VerifyDataCommitmentRequest),
+	// which binds the proof to Round/Tier. Prefer WeightProof: the
+	// weight-circuit proof binds the full update; this path is the
+	// gradient-commitment compatibility path.
 	GradientCommitment *big.Int
 	GradientProof      []byte
+	Round              uint64
+	Tier               uint64
 
 	// NonceStore, when non-nil, requires seeded proofs to go through
 	// ProcessRoundWithNonce. The caller supplies the authenticated client ID
@@ -148,7 +151,7 @@ func (a *Aggregator) ProcessRoundContext(ctx context.Context, mode Mode) (err er
 			metrics.ObserveZKSetupRejection(commitStatus.Verifier, commitStatus.SetupProvenance)
 			return err
 		}
-		ok, err := internalpkg.VerifyDataCommitmentProof(a.GradientProof, a.GradientCommitment)
+		ok, err := internalpkg.VerifyDataCommitmentRequest(a.GradientProof, a.GradientCommitment, &a.Round, &a.Tier)
 		if err != nil || !ok {
 			return fmt.Errorf("zk circuit attestation failure: %v", err)
 		}

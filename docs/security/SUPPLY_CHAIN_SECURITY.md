@@ -1,6 +1,6 @@
 # Supply Chain Security — Sovereign Mohawk
 
-**Status**: Real content as of 2026-11-04; verified against commit `9d9181a22`.
+**Status**: Real content as of 2026-12-19; verified against HEAD `52e01de55`.
 
 ## 1. Scope
 

@@ -13,7 +13,7 @@ Multi-tier gradient aggregation protocol over gRPC.
 
 ## 2. Tiers
 
-`TierLevel`: Regional (1) -> Continental (2) -> Global (3). (Edge nodes sit below Regional.)
+`TierLevel`: Regional (1, L2) -> Continental (2, L3) -> Global (3, L4). Edge nodes (L1) sit below Regional and are not a `TierLevel`.
 
 ## 3. Gradient forwarding
 

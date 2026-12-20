@@ -13,6 +13,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"math/big"
@@ -128,23 +129,36 @@ type utilityRateLimiter struct {
 	counters    map[string]rateWindowCounter
 }
 
-func loadAPIAuthMode() string {
-	raw := strings.TrimSpace(strings.ToLower(os.Getenv("MOHAWK_API_AUTH_MODE")))
-	switch raw {
-	case "", apiAuthModeOptional:
-		return apiAuthModeOptional
-	case apiAuthModeRequired:
-		return apiAuthModeRequired
+// parseAPIAuthMode validates MOHAWK_API_AUTH_MODE. The default is required:
+// with no configuration the API must deny traffic rather than serve it
+// unauthenticated. The historical "optional" mode is intentionally rejected
+// so a disabled security path cannot be reintroduced by omitting or mistyping
+// the setting; misconfiguration is a startup error, not a silent downgrade.
+func parseAPIAuthMode(raw string) (string, error) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "", apiAuthModeRequired:
+		return apiAuthModeRequired, nil
 	case apiAuthModeFileOnly:
-		return apiAuthModeFileOnly
+		return apiAuthModeFileOnly, nil
+	case apiAuthModeOptional:
+		return "", fmt.Errorf("MOHAWK_API_AUTH_MODE=%q is disabled (fail closed); use %q or %q", apiAuthModeOptional, apiAuthModeRequired, apiAuthModeFileOnly)
 	default:
-		log.Printf("invalid MOHAWK_API_AUTH_MODE=%q; defaulting to %s", raw, apiAuthModeOptional)
-		return apiAuthModeOptional
+		return "", fmt.Errorf("invalid MOHAWK_API_AUTH_MODE=%q; use %q or %q", raw, apiAuthModeRequired, apiAuthModeFileOnly)
 	}
 }
 
+func loadAPIAuthMode() string {
+	mode, err := parseAPIAuthMode(os.Getenv("MOHAWK_API_AUTH_MODE"))
+	if err != nil {
+		log.Fatalf("pyapi startup: %v", err)
+	}
+	return mode
+}
+
 func loadAPIRolePolicy() apiRolePolicyConfig {
-	enabled := parseBoolEnv("MOHAWK_API_ENFORCE_ROLES", false)
+	// Fail closed: role enforcement is on unless an operator explicitly
+	// disables it. A token without a bound/requested role is then denied.
+	enabled := parseBoolEnv("MOHAWK_API_ENFORCE_ROLES", true)
 	hybridRoles := parseRoleSet(os.Getenv("MOHAWK_API_HYBRID_ALLOWED_ROLES"), "verifier,operator,admin,protocol")
 
 	return apiRolePolicyConfig{
@@ -159,7 +173,9 @@ func loadAPIRolePolicy() apiRolePolicyConfig {
 }
 
 func loadUtilityRolePolicy() utilityRolePolicyConfig {
-	enabled := parseBoolEnv("MOHAWK_UTILITY_ENFORCE_ROLES", false)
+	// Fail closed: role enforcement is on unless an operator explicitly
+	// disables it.
+	enabled := parseBoolEnv("MOHAWK_UTILITY_ENFORCE_ROLES", true)
 	mintRoles := parseRoleSet(os.Getenv("MOHAWK_UTILITY_MINT_ALLOWED_ROLES"), "minter,admin,protocol")
 	burnRoles := parseRoleSet(os.Getenv("MOHAWK_UTILITY_BURN_ALLOWED_ROLES"), "operator,admin,protocol")
 	transferRoles := parseRoleSet(os.Getenv("MOHAWK_UTILITY_TRANSFER_ALLOWED_ROLES"), "user,operator,admin,protocol")
@@ -183,6 +199,34 @@ func loadUtilityRolePolicy() utilityRolePolicyConfig {
 			"restore":  true,
 		},
 	}
+}
+
+// validateAPISecurityStartup rejects configurations that cannot serve
+// authenticated traffic or that would fail open. It is called from
+// InitializeNode so a missing token or an empty role policy is a startup error
+// instead of an implicit allow.
+func validateAPISecurityStartup() error {
+	if apiAuthMode != apiAuthModeRequired && apiAuthMode != apiAuthModeFileOnly {
+		return fmt.Errorf("MOHAWK_API_AUTH_MODE=%q is not supported (fail closed requires required or file-only)", apiAuthMode)
+	}
+	if apiAuthToken == "" {
+		return fmt.Errorf("MOHAWK_API_AUTH_MODE=%q requires MOHAWK_API_TOKEN or MOHAWK_API_TOKEN_FILE to be configured", apiAuthMode)
+	}
+	if apiRolePolicy.enabled {
+		for op := range apiRolePolicy.allowedByOp {
+			if len(apiRolePolicy.allowedByOp[op]) == 0 {
+				return fmt.Errorf("MOHAWK_API_ENFORCE_ROLES=true but no allowed roles configured for %q", op)
+			}
+		}
+	}
+	if utilityRolePolicy.enabled {
+		for op := range utilityRolePolicy.allowedByOp {
+			if len(utilityRolePolicy.allowedByOp[op]) == 0 {
+				return fmt.Errorf("MOHAWK_UTILITY_ENFORCE_ROLES=true but no allowed roles configured for %q", op)
+			}
+		}
+	}
+	return nil
 }
 
 func loadUtilityRateLimiter() *utilityRateLimiter {
@@ -453,6 +497,10 @@ func InitializeNode(configJSON *C.char) *C.char {
 	if err := json.Unmarshal([]byte(configStr), &config); err != nil {
 		return marshalResult(false, fmt.Sprintf("Failed to parse config: %v", err), "")
 	}
+	if err := validateAPISecurityStartup(); err != nil {
+		log.Printf("FATAL: pyapi security configuration invalid: %v", err)
+		return marshalResult(false, fmt.Sprintf("security configuration invalid: %v", err), "")
+	}
 
 	state.mu.Lock()
 	defer state.mu.Unlock()
@@ -520,7 +568,23 @@ func VerifyZKProof(proofJSON *C.char) *C.char {
 		metrics.ObserveAcceleratorOpLatency("cpu", "proof_verify", latencyMS)
 		return marshalResultEC(false, "PROOF_PARSE_ERROR", fmt.Sprintf("invalid commitment: %v", err), "")
 	}
-	valid, err := verifyProofPayload(proofBytes, commitment)
+	round, err := extractUint64Field(payload, "round")
+	if err != nil {
+		latencyMS := float64(time.Since(started).Microseconds()) / 1000.0
+		metrics.ObserveProofVerification("groth16", false, latencyMS)
+		metrics.ObserveAcceleratorOp("cpu", "proof_verify", false)
+		metrics.ObserveAcceleratorOpLatency("cpu", "proof_verify", latencyMS)
+		return marshalResultEC(false, "PROOF_PARSE_ERROR", fmt.Sprintf("invalid round: %v", err), "")
+	}
+	tier, err := extractUint64Field(payload, "tier")
+	if err != nil {
+		latencyMS := float64(time.Since(started).Microseconds()) / 1000.0
+		metrics.ObserveProofVerification("groth16", false, latencyMS)
+		metrics.ObserveAcceleratorOp("cpu", "proof_verify", false)
+		metrics.ObserveAcceleratorOpLatency("cpu", "proof_verify", latencyMS)
+		return marshalResultEC(false, "PROOF_PARSE_ERROR", fmt.Sprintf("invalid tier: %v", err), "")
+	}
+	valid, err := verifyProofPayload(proofBytes, commitment, round, tier)
 	latencyMS := float64(time.Since(started).Microseconds()) / 1000.0
 	if err != nil {
 		metrics.ObserveProofVerification("groth16", false, latencyMS)
@@ -532,10 +596,7 @@ func VerifyZKProof(proofJSON *C.char) *C.char {
 		metrics.ObserveProofVerification("groth16", false, latencyMS)
 		metrics.ObserveAcceleratorOp("cpu", "proof_verify", false)
 		metrics.ObserveAcceleratorOpLatency("cpu", "proof_verify", latencyMS)
-		reason := "pairing check failed: proof does not satisfy genesis VK"
-		if commitment != nil {
-			reason = "pairing check failed: proof does not satisfy commitment"
-		}
+		reason := "pairing check failed: proof does not satisfy the supplied commitment"
 		return marshalResultEC(false, "PROOF_INVALID", reason, "")
 	}
 	metrics.ObserveProofVerification("groth16", true, latencyMS)
@@ -960,9 +1021,11 @@ func safeIntFromCInt(v C.int) (int, error) {
 func BatchVerifyProofs(payloadJSON *C.char) *C.char {
 	raw := C.GoString(payloadJSON)
 	var proofs []struct {
-		ID         string `json:"id"`
-		Proof      string `json:"proof"`
-		Commitment string `json:"commitment,omitempty"`
+		ID         string  `json:"id"`
+		Proof      string  `json:"proof"`
+		Commitment string  `json:"commitment,omitempty"`
+		Round      *uint64 `json:"round,omitempty"`
+		Tier       *uint64 `json:"tier,omitempty"`
 	}
 	if err := json.Unmarshal([]byte(raw), &proofs); err != nil {
 		return marshalResult(false, fmt.Sprintf("parse error: %v", err), "")
@@ -972,6 +1035,7 @@ func BatchVerifyProofs(payloadJSON *C.char) *C.char {
 		ID    string `json:"id"`
 		Valid bool   `json:"valid"`
 		Error string `json:"error,omitempty"`
+		Code  string `json:"code,omitempty"`
 	}
 
 	results := make([]verifyResult, len(proofs))
@@ -998,9 +1062,17 @@ func BatchVerifyProofs(payloadJSON *C.char) *C.char {
 				results[idx] = verifyResult{ID: id, Valid: false, Error: fmt.Sprintf("invalid commitment: %v", err)}
 				return
 			}
+			if commitment == nil {
+				results[idx] = verifyResult{ID: id, Valid: false, Code: "PROOF_COMMITMENT_REQUIRED", Error: "a commitment is required"}
+				return
+			}
+			if p.Round == nil || p.Tier == nil {
+				results[idx] = verifyResult{ID: id, Valid: false, Code: "PROOF_CONTEXT_REQUIRED", Error: "round and tier are required"}
+				return
+			}
 			proofBytes := decodeProofString(proof)
 			batchStart := time.Now()
-			valid, err := verifyProofPayload(proofBytes, commitment)
+			valid, err := verifyProofPayload(proofBytes, commitment, p.Round, p.Tier)
 			batchLatency := float64(time.Since(batchStart).Microseconds()) / 1000.0
 			metrics.ObserveProofVerification("groth16", valid && err == nil, batchLatency)
 			r := verifyResult{ID: id, Valid: valid}
@@ -1448,18 +1520,38 @@ func extractCommitment(payload map[string]any) (*big.Int, error) {
 	return internalpkg.ParseCommitmentHex(raw)
 }
 
-// verifyProofPayload picks the verification path for a proof: when a
-// commitment is supplied, it verifies against the real per-round Groth16
-// circuit (DataCommitmentCircuit, a genuine compiled circuit with its own
-// trusted setup — see internal/zksnark_circuit_verifier.go); otherwise it
-// falls back to the legacy fixed genesis-identity path
-// (internalpkg.VerifyProof) for backward compatibility with callers that
-// never send a commitment.
-func verifyProofPayload(proofBytes []byte, commitment *big.Int) (bool, error) {
-	if commitment != nil {
-		return internalpkg.VerifyDataCommitmentProof(proofBytes, commitment)
+// verifyProofPayload requires a commitment and round/tier context and
+// verifies against the context-bound DataCommitmentCircuit. There is no
+// no-commitment/genesis fallback: a caller that omits either is rejected
+// with a typed error so a vacuous "valid" verdict cannot be produced.
+func verifyProofPayload(proofBytes []byte, commitment *big.Int, round, tier *uint64) (bool, error) {
+	return internalpkg.VerifyDataCommitmentRequest(proofBytes, commitment, round, tier)
+}
+
+// extractUint64Field reads a non-negative integer JSON field (number or
+// numeric string) and distinguishes "absent" (nil, nil) from a present but
+// invalid value (error). Missing round/tier is a hard failure, not a zero.
+func extractUint64Field(payload map[string]any, key string) (*uint64, error) {
+	raw, ok := payload[key]
+	if !ok || raw == nil {
+		return nil, nil
 	}
-	return internalpkg.VerifyProof(proofBytes, nil)
+	switch v := raw.(type) {
+	case float64:
+		if v < 0 || v > 9223372036854775807 {
+			return nil, fmt.Errorf("field %q out of range", key)
+		}
+		u := uint64(v)
+		return &u, nil
+	case string:
+		u, err := strconv.ParseUint(strings.TrimSpace(v), 10, 64)
+		if err != nil {
+			return nil, fmt.Errorf("field %q must be a non-negative integer: %w", key, err)
+		}
+		return &u, nil
+	default:
+		return nil, fmt.Errorf("field %q must be a non-negative integer", key)
+	}
 }
 
 func extractNodeIDArg(raw string) string {
@@ -1483,6 +1575,12 @@ func extractNodeIDArg(raw string) string {
 func classifyProofError(err error) string {
 	if err == nil {
 		return ""
+	}
+	switch {
+	case errors.Is(err, internalpkg.ErrProofCommitmentRequired):
+		return "PROOF_COMMITMENT_REQUIRED"
+	case errors.Is(err, internalpkg.ErrProofContextRequired):
+		return "PROOF_CONTEXT_REQUIRED"
 	}
 	msg := err.Error()
 	switch {
