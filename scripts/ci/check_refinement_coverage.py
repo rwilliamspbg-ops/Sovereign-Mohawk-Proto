@@ -123,6 +123,11 @@ REFINEMENT_SURFACES: dict[str, list[str]] = {
         "proofs/Refinement/ZKCircuit.lean",
         "proofs/Refinement/DLP.lean",
         "test/zksnark_circuit_verifier_test.go",
+        "internal/zksnark_circuit_binding_test.go",
+    ],
+    "internal/proof_binding.go": [
+        "proofs/Refinement/ZKCircuit.lean",
+        "internal/zksnark_circuit_binding_test.go",
     ],
     "internal/token/migration_signatures.go": [
         "proofs/LeanFormalization/Theorem7PQCMigrationContinuity.lean",
