@@ -182,6 +182,34 @@ func MultiKrumAggregate(updates [][]float64, f int, m int) ([]float64, []int, []
 	}
 	scale := 1.0 / float64(len(selected))
 	for i := range mean {
+		// Keep the naive finite mean bit-identical to the previous
+		// sum-then-scale behaviour. If a component's partial sum overflowed
+		// (+Inf) even though the true mean is finite (e.g. three identical
+		// 1e308 updates), recompute that component with scaled addends.
+		if math.IsInf(mean[i], 0) || math.IsNaN(mean[i]) {
+			// Recompute this component in a scaled domain: divide by the
+			// component's max magnitude before summing, then rescale. This
+			// cannot overflow when the true mean is finite, including
+			// MaxFloat64, because |scaled sum| <= len(selected).
+			maxAbs := 0.0
+			for _, idx := range selected {
+				if a := math.Abs(updates[idx][i]); a > maxAbs {
+					maxAbs = a
+				}
+			}
+			if maxAbs == 0 || math.IsNaN(maxAbs) || math.IsInf(maxAbs, 0) {
+				return nil, nil, nil, fmt.Errorf("%w: component %d; refusing to publish a non-finite mean", errNonFiniteMean, i)
+			}
+			var scaledSum float64
+			for _, idx := range selected {
+				scaledSum += updates[idx][i] / maxAbs
+			}
+			mean[i] = maxAbs * (scaledSum / float64(len(selected)))
+			if math.IsInf(mean[i], 0) || math.IsNaN(mean[i]) {
+				return nil, nil, nil, fmt.Errorf("%w: component %d; refusing to publish a non-finite mean", errNonFiniteMean, i)
+			}
+			continue
+		}
 		mean[i] *= scale
 	}
 	return mean, selected, scores, nil
@@ -228,6 +256,28 @@ var errDistanceOverflow = errors.New("multi-krum: pairwise squared distance over
 // not itself an error when at least m candidates have finite scores — its +Inf
 // score is then provably outside the top-m and the round proceeds.
 var errScoreOverflow = errors.New("multi-krum: Krum score overflow")
+
+// errNonFiniteMean reports an aggregate mean that is still not finite after
+// the scaled recomputation. It is distinct from the input/ranking sentinels so
+// callers can log the aggregation stage.
+var errNonFiniteMean = errors.New("multi-krum: non-finite aggregate mean")
+
+// IsNonFiniteGradientError reports whether err is caused by non-finite input
+// data or a non-finite aggregate mean. Callers must not fall back to a plain
+// mean for these: the plain mean would reintroduce the contaminated/NaN value.
+func IsNonFiniteGradientError(err error) bool {
+	return errors.Is(err, errNonFiniteGradient) || errors.Is(err, errNonFiniteMean)
+}
+
+// IsNonFiniteAggregationError additionally covers finite inputs whose squared
+// distances or Krum scores overflow float64. A mean fallback can reintroduce
+// Inf/NaN (or select a different, unrobust set), so callers should reject the
+// round rather than silently fall back.
+func IsNonFiniteAggregationError(err error) bool {
+	return IsNonFiniteGradientError(err) ||
+		errors.Is(err, errDistanceOverflow) ||
+		errors.Is(err, errScoreOverflow)
+}
 
 // validateFiniteGradients rejects any NaN or +/-Inf component before scoring.
 // Non-finite components have no meaningful Krum score: NaN propagates into every
