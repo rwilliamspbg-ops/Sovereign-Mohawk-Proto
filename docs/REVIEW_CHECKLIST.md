@@ -110,7 +110,7 @@ Discrepancies found (row, expected, observed, evidence):
 - [ ] I reviewed the #592 gate set and its scope:
   - [ ] `check_compile_coverage.py`: every `.lean` under the covered roots is reachable from an entry module or listed in `proofs/quarantined/manifest.json` with a non-empty reason and kind. At #592: 93 files, 92 reachable, 4 quarantined, 1 runner.
   - [ ] `check_status_trust.py`: 51-row manifest checked against the taxonomy and matrix Status cells; strict mode requires probe-required symbols to resolve with foundation-only axioms. At #592: 27/27 probe-required rows OK (26/26 after row 33 was demoted to bridge_partial).
-  - [ ] `check_doc_provenance.py`: audited document carries a full 40-hex `Tree audited:` sha that exists and is an ancestor of HEAD, with a `Committed:` marker; the 2026-04-19 completion report carries a `SUPERSEDED` banner.
+  - [ ] `check_doc_provenance.py`: audited document carries a full 40-hex `Tree audited:` sha that exists and is an ancestor of HEAD, with a `Committed:` marker; the 2026-04-19 completion report carries a `SUPERSEDED` banner; an older audited commit is accepted only when the document declares itself historical (otherwise the gate fails), and `--require-head` is strict.
   - [ ] `check_native_decide_trust.py`: `native_decide` trust policy unchanged, with `--json` emitter.
   - [ ] I recorded that these were **not run** by the read-only script because they need the regenerated `results/proofs/axiom_probe.json` (or full history for provenance) and/or a clean tree; they belong to `make audit-ready-check`/CI.
 - [ ] I checked `proofs/quarantined/manifest.json` (4 quarantined drafts with reasons plus 1 runner with `ci_command`) and confirmed I did not edit it.

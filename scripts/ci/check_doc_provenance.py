@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Provenance gate for audited documents and completion reports.
 
-Two stale-evidence failures are prevented here:
+Three stale-evidence failures are prevented here:
 
 1. An audit document that names a commit it never audited, or a commit that is
    not an ancestor of the tree it claims to describe. The document must carry a
@@ -16,6 +16,13 @@ Two stale-evidence failures are prevented here:
    ``Committed:`` marker with a full 40-hex sha, i.e. it records the commit it
    lives at. If that marker names a sha that is not a commit, it is still a
    violation.
+
+3. A document that names a commit older than HEAD without declaring itself a
+   historical checkpoint. A snapshot may be older than HEAD only when the
+   document says so explicitly (for example "nothing in it should be read as
+   current"); otherwise the gate fails, because a silently stale audit is the
+   defect this gate exists to prevent. ``--require-head`` rejects even a
+   declared historical checkpoint.
 
 The Lean completion report is a 2026-04-19 snapshot from a different tree. It
 must carry a clearly delimited ``SUPERSEDED`` banner so no reader can cite it as
@@ -65,6 +72,24 @@ NOT_COMMITTED_RE = re.compile(r"\bnot\s+(?:yet\s+)?(?:been\s+)?committed\b", re.
 COMMITTED_MARKER_RE = re.compile(
     r"^\s*\**\s*committed:\s*\**\s*`?([0-9a-f]{40})`?",
     re.IGNORECASE | re.MULTILINE,
+)
+
+# Phrases that mark a snapshot as historical rather than current. An audited
+# commit older than HEAD is tolerated only when the document carries one of
+# these; without one, the stale sha is an undeclared stale audit and fails.
+HISTORICAL_DECLARATION_RE = re.compile(
+    r"(?:"
+    r"nothing in it should be read as current"
+    r"|should not be read as current"
+    r"|not a current audit"
+    r"|is not current"
+    r"|are not current"
+    r"|historical checkpoint"
+    r"|historical record"
+    r"|historical records"
+    r"|superseded"
+    r")",
+    re.IGNORECASE,
 )
 
 # A banner line: "SUPERSEDED — 2026-12-17", possibly delimited by "=", "-", or a
@@ -269,6 +294,59 @@ def check_superseded_banner(
     )
 
 
+def check_snapshot_currency(
+    sha: str | None,
+    head: str | None,
+    commits_behind: int | None,
+    doc_text: str | None,
+    checks: list[dict[str, object]],
+    failures: list[str],
+) -> tuple[bool, bool]:
+    """Record whether the audited tree is HEAD or a declared historical checkpoint.
+
+    Returns (snapshot_is_current, historical_declaration). An audited commit
+    older than HEAD is only acceptable when the document explicitly declares
+    itself non-current; an undeclared stale snapshot is a failure.
+    """
+    historical_declaration = bool(
+        doc_text is not None and HISTORICAL_DECLARATION_RE.search(doc_text)
+    )
+    if sha is None or head is None or commits_behind is None:
+        return False, historical_declaration
+
+    if sha == head:
+        _record(
+            checks,
+            failures,
+            "audit-snapshot-currency",
+            True,
+            "audited tree is HEAD (current snapshot)",
+        )
+        return True, historical_declaration
+
+    if historical_declaration:
+        _record(
+            checks,
+            failures,
+            "audit-snapshot-currency",
+            True,
+            f"historical checkpoint: {sha} is {commits_behind} commit(s) behind HEAD; "
+            "the document declares itself non-current (not a current audit)",
+        )
+        return False, True
+
+    _record(
+        checks,
+        failures,
+        "audit-snapshot-currency",
+        False,
+        f"audited tree {sha} is {commits_behind} commit(s) behind HEAD and the document "
+        "does not declare itself a historical checkpoint; re-audit at HEAD or add an "
+        "explicit non-current declaration (e.g. 'nothing in it should be read as current')",
+    )
+    return False, False
+
+
 def _emit_json(payload: dict[str, object]) -> None:
     try:
         print(json.dumps(payload, indent=2))
@@ -300,7 +378,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--require-head",
         action="store_true",
-        help="strict mode: the audited sha must equal HEAD, not merely be an ancestor",
+        help=(
+            "strict mode: the audited sha must equal HEAD, not merely be an ancestor "
+            "or a declared historical checkpoint"
+        ),
     )
     return parser
 
@@ -358,6 +439,10 @@ def main(argv: list[str] | None = None) -> int:
     if doc_text is not None:
         check_not_committed(repo_root, doc_text, checks, failures)
 
+    snapshot_is_current, historical_declaration = check_snapshot_currency(
+        sha, head, commits_behind, doc_text, checks, failures
+    )
+
     payload = {
         "ok": not failures,
         "repo_root": str(repo_root),
@@ -366,6 +451,13 @@ def main(argv: list[str] | None = None) -> int:
         "audited_sha": sha,
         "head_sha": head,
         "commits_behind": commits_behind,
+        "snapshot_is_current": snapshot_is_current,
+        "snapshot_status": (
+            "current"
+            if snapshot_is_current
+            else "historical_checkpoint" if historical_declaration else "undeclared_stale"
+        ),
+        "historical_declaration": historical_declaration,
         "strict_head_mode": args.require_head,
         "checks": checks,
         "failures": failures,
@@ -378,7 +470,21 @@ def main(argv: list[str] | None = None) -> int:
         for failure in failures:
             print(f"  - {failure}", file=sys.stderr)
     elif not args.quiet:
-        behind = f", {commits_behind} commit(s) behind HEAD" if commits_behind is not None else ""
+        if snapshot_is_current:
+            currency = "current snapshot (audited tree is HEAD)"
+        elif historical_declaration:
+            currency = (
+                f"historical checkpoint, {commits_behind} commit(s) behind HEAD "
+                "(not a current audit)"
+            )
+        else:
+            currency = "stale snapshot without a historical declaration"
+        if historical_declaration and not snapshot_is_current:
+            print(
+                f"WARNING: audit snapshot is a historical checkpoint "
+                f"({commits_behind} commit(s) behind HEAD); it is not a current audit",
+                file=sys.stderr,
+            )
         tolerated = any(
             check["id"] == "no-uncommitted-self-description"
             and check["ok"]
@@ -392,7 +498,9 @@ def main(argv: list[str] | None = None) -> int:
         )
         print(
             "doc provenance check passed"
-            f": audited {sha or '(no sha)'}{behind}; report carries a SUPERSEDED banner; {tail}"
+            f": audited {sha or '(no sha)'} is {currency}; "
+            "report carries a SUPERSEDED banner; "
+            f"{tail}"
         )
 
     return 1 if failures else 0

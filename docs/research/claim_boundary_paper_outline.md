@@ -67,7 +67,7 @@ PR `d7638d336` (#592, 2026-12-17) added four machine-checked gates and manifests
 
 1. **`check_status_trust.py`** — checks the 50-row status manifest against the taxonomy and the matrix Status cells, and in strict mode requires every probe-required row's symbols to resolve in `results/proofs/axiom_probe.json` with only `propext`/`Classical.choice`/`Quot.sound`.
 2. **`check_compile_coverage.py`** — every `.lean` under `proofs/LeanFormalization`, `proofs/Specification`, and `proofs/Refinement` must be reachable from an entry module or listed in `proofs/quarantined/manifest.json` with a non-empty reason and kind (`quarantined` or `runner`).
-3. **`check_doc_provenance.py`** — the audited document must carry a full 40-hex `Tree audited:` sha that exists and is an ancestor of HEAD, must not self-describe as uncommitted (or must carry a `Committed:` marker), and the 2026-04-19 completion report must carry a `SUPERSEDED` banner.
+3. **`check_doc_provenance.py`** — the audited document must carry a full 40-hex `Tree audited:` sha that exists and is an ancestor of HEAD, must not self-describe as uncommitted (or must carry a `Committed:` marker); an older audited commit is accepted only when the document declares itself historical (otherwise the gate fails); and the 2026-04-19 completion report must carry a `SUPERSEDED` banner. `--require-head` is the strict mode.
 4. **`check_native_decide_trust.py`** — unchanged policy, now with a JSON emitter and fixed name matching; native-decide results are allowlisted rather than treated as axioms.
 
 The same workflow runs `check_claim_transitions.py` (Status diffs against `origin/main` require a new, dated `Row <id>` entry and a numeric PR link), `check_claim_transition_log.py` (no placeholder or missing PR links), `check_claim_counts.py` (hand-written counts must match the tree), `check_refinement.py`, `check_refinement_coverage.py`, `check_claim_scope_citations.py`, and `generate_formal_claim_boundary.py --check`.
@@ -76,7 +76,7 @@ Verified on the current checkout (all exit 0):
 
 - Status/trust: the 50-row table above, with `27/27 probe-required rows OK` and `0 fail`.
 - Compile coverage: `93` files under the roots, `92` reachable, `4` quarantined, `1` runner; the one unreachable file is `proofs/LeanFormalization/Ed25519Test.lean`, designated the runner.
-- Provenance: audited commit `e6f6ce6eb0af893ea01ef33ec2cb21da08fd1c27`, `4 commit(s) behind HEAD`, SUPERSEDED banner present, no uncommitted self-description.
+- Provenance: audited commit `e6f6ce6eb0af893ea01ef33ec2cb21da08fd1c27`, a historical checkpoint behind HEAD (not a current audit), SUPERSEDED banner present, no uncommitted self-description.
 - Claim transitions: `No claim Status transitions in this diff.` (exit 0).
 - Claim counts: `50 matrix rows; 5 standing assumptions` (exit 0).
 - Boundary: `formal claim boundary check passed` (exit 0).
@@ -209,7 +209,7 @@ Every row maps a paper assertion to matrix row, status/tier, evidence, path, and
 | 1 | Matrix has 50 rows; taxonomy and manifest agree; 27/27 probe rows ok | — (manifest) | status/trust gate | 50-row table; 27 ok | `proofs/status_manifest.json`, `proofs/FORMAL_TRACEABILITY_MATRIX.md`, `scripts/ci/check_status_trust.py` | #592 |
 | 2 | Tier counts 17/7/12/13/1; 50 total; 0 invalid | — (manifest) | status/trust gate | tier summary | same as #1 | #592 |
 | 3 | Compile coverage 93/92/4/1; runner is `Ed25519Test.lean` | — (manifest) | compile-coverage gate | file counts | `scripts/ci/check_compile_coverage.py`, `proofs/quarantined/manifest.json` | #592 |
-| 4 | Provenance: audited `e6f6ce6eb`, 4 commits behind HEAD, SUPERSEDED banner | — (manifest) | provenance gate | check output | `scripts/ci/check_doc_provenance.py` | #592 |
+| 4 | Provenance: audited `e6f6ce6eb`, historical checkpoint behind HEAD (not a current audit), SUPERSEDED banner | — (manifest) | provenance gate | check output | `scripts/ci/check_doc_provenance.py` | #592 |
 | 5 | Claim transitions require new dated entry + PR; no transitions in current diff | — (process) | transition gate | “No claim Status transitions in this diff.” | `proofs/CLAIM_TRANSITIONS.md`, `scripts/ci/check_claim_transitions.py` | #375 (parser), #592 (entries) |
 | 6 | Generated boundary matches generator; 50 rows / 5 assumptions | — (generated) | boundary + counts checks | `--check` passed | `docs/FORMAL_CLAIM_BOUNDARY.md`, `scripts/ci/generate_formal_claim_boundary.py`, `scripts/ci/check_claim_counts.py` | #592 |
 | 7 | Scalar Gaussian RDP derived: `D_α = αΔ²/(2σ²)`, only `σ≠0`, `α≠1` | 34 | `gaussian_rdp_derived` (4) | `gaussianRDP_integral`, `gaussianRDPBound_measure`, `renyiDivergenceMeasure_count_eq_renyiDivergence` | `proofs/LeanFormalization/RenyiDivergenceMeasure.lean`; matrix row 34 | #373 (row 2 transition) |

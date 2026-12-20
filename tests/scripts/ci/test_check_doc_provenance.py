@@ -19,10 +19,16 @@ Cases:
   f. --require-head against an older cited commit -> exit 1 (default passes)
   g. "It is not committed" WITH a valid Committed marker -> tolerated, passes
   h. short sha in the Tree audited line -> exit 1 (full 40-hex required)
+  i. stale sha without a historical declaration -> exit 1 (undeclared stale audit)
+  j. stale sha WITH a historical declaration -> passes, but reports
+     snapshot_is_current=false / snapshot_status=historical_checkpoint
+  k. real repository -> with --json, reports the shipped audit as a
+     historical checkpoint (snapshot_is_current=false, commits_behind>0)
 """
 
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import sys
@@ -118,16 +124,18 @@ def check(condition: bool, message: str) -> None:
     print(f"  ok: {message}")
 
 
-def fixture_doc(tmp: Path, sha: str) -> Path:
+def fixture_doc(tmp: Path, sha: str, historical: bool = False) -> Path:
     tmp.mkdir(parents=True, exist_ok=True)
     doc = tmp / "audit.md"
-    doc.write_text(
+    text = (
         "# Fixture audit\n\n"
         f"**Tree audited:** `main` @ `{sha}`\n\n"
         "This document is a working artifact, not a claim surface. It is tracked in git.\n"
-        f"**Committed:** `{sha}`\n",
-        encoding="utf-8",
     )
+    if historical:
+        text += "Nothing in it should be read as current.\n"
+    text += f"**Committed:** `{sha}`\n"
+    doc.write_text(text, encoding="utf-8")
     return doc
 
 
@@ -223,7 +231,7 @@ def test_isolated_repo_with_real_commit_passes(tmp: Path) -> None:
 
 def test_strict_head_mode_fails_on_older_commit(tmp: Path) -> None:
     repo, shas = make_repo(tmp / "f", commits=2)
-    doc = fixture_doc(tmp / "f", shas[0])
+    doc = fixture_doc(tmp / "f", shas[0], historical=True)
     report = fixture_report(tmp / "f")
     rc, _ = run_gate("--repo-root", str(repo), "--doc", str(doc), "--report", str(report))
     check(rc == 0, "ancestor sha passes by default (rc=0)")
@@ -232,6 +240,96 @@ def test_strict_head_mode_fails_on_older_commit(tmp: Path) -> None:
     )
     check(rc == 1, "--require-head rejects an older cited commit (rc=1)")
     check("strict mode" in out, "failure names strict head mode")
+
+
+def _real_repo_skip_reason() -> str | None:
+    """Return why the real-repo integration case cannot run, or None."""
+    shallow = (
+        subprocess.run(
+            ["git", "rev-parse", "--is-shallow-repository"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        == "true"
+    )
+    rc, out = run_gate("--json")
+    if (
+        rc != 0
+        and shallow
+        and ("not a commit in this repository" in out or "not an ancestor of HEAD" in out)
+    ):
+        return "shallow clone without the audited commit"
+    return None
+
+
+def test_stale_without_historical_declaration_fails(tmp: Path) -> None:
+    repo, shas = make_repo(tmp / "i", commits=2)
+    doc = fixture_doc(tmp / "i", shas[0], historical=False)
+    report = fixture_report(tmp / "i")
+    rc, out = run_gate("--repo-root", str(repo), "--doc", str(doc), "--report", str(report))
+    check(rc == 1, "stale sha without a historical declaration is rejected (rc=1)")
+    check(
+        "does not declare itself a historical checkpoint" in out,
+        "failure names the missing historical declaration",
+    )
+
+
+def test_stale_with_historical_declaration_passes_and_flags_not_current(tmp: Path) -> None:
+    repo, shas = make_repo(tmp / "j", commits=2)
+    doc = fixture_doc(tmp / "j", shas[0], historical=True)
+    report = fixture_report(tmp / "j")
+    rc, out = run_gate(
+        "--repo-root", str(repo), "--doc", str(doc), "--report", str(report), "--json"
+    )
+    check(rc == 0, "declared historical checkpoint passes (rc=0)")
+    data, _ = json.JSONDecoder().raw_decode(out)
+    check(data["snapshot_is_current"] is False, "json snapshot_is_current is false")
+    check(
+        data["snapshot_status"] == "historical_checkpoint",
+        "json snapshot_status is historical_checkpoint",
+    )
+    check(data["commits_behind"] == 1, "json commits_behind is 1")
+    check(data["historical_declaration"] is True, "json historical_declaration is true")
+    rc, out = run_gate("--repo-root", str(repo), "--doc", str(doc), "--report", str(report))
+    check("historical checkpoint" in out, "text labels the snapshot historical")
+    check("not a current audit" in out, "text states the snapshot is not a current audit")
+
+
+def test_real_repository_reports_snapshot_currency() -> None:
+    skip = _real_repo_skip_reason()
+    if skip:
+        print(f"  skip: real repository {skip} (gate logic covered by the isolated-repo fixtures)")
+        return
+    rc_json, out_json = run_gate("--json")
+    rc_text, out_text = run_gate()
+    check(rc_json == 0 and rc_text == 0, f"real repository passes (rc={rc_json}/{rc_text})")
+    data, _ = json.JSONDecoder().raw_decode(out_json)
+    check(data["ok"] is True, "json ok is true")
+    expected_current = data["audited_sha"] == data["head_sha"]
+    check(
+        data["snapshot_is_current"] is expected_current,
+        "json snapshot_is_current equals audited_sha == head_sha",
+    )
+    check(
+        data["snapshot_status"] == ("current" if expected_current else "historical_checkpoint"),
+        "json snapshot_status matches the audited commit",
+    )
+    if expected_current:
+        check("current snapshot" in out_text, "current snapshot is reported")
+    else:
+        check(
+            data["commits_behind"] is not None and data["commits_behind"] > 0,
+            "json commits_behind is positive",
+        )
+        check(
+            data["historical_declaration"] is True,
+            "json historical_declaration is true when behind HEAD",
+        )
+        check(
+            "historical checkpoint" in out_text and "not a current audit" in out_text,
+            "text reports the historical checkpoint as not a current audit",
+        )
 
 
 def test_marker_tolerates_uncommitted_sentence(tmp: Path) -> None:
@@ -271,6 +369,9 @@ def main() -> int:
         test_strict_head_mode_fails_on_older_commit(tmp_path / "f")
         test_marker_tolerates_uncommitted_sentence(tmp_path / "g")
         test_short_sha_rejected(tmp_path / "h")
+        test_stale_without_historical_declaration_fails(tmp_path / "i")
+        test_stale_with_historical_declaration_passes_and_flags_not_current(tmp_path / "j")
+        test_real_repository_reports_snapshot_currency()
     print("doc-provenance gate tests passed")
     return 0
 
