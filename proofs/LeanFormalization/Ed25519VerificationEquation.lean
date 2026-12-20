@@ -40,10 +40,19 @@ An earlier revision also carried `zeroMul` (`0·B = O`) and `oneMul` (`1·B = B`
 Both had **zero dependents** — no theorem consumed them — and were removed
 (2026-11-21): an unconsumed field is a strictly stronger assumption than the
 development needs, so dropping it makes every theorem above assume less. The
-negative control `constantMul_violates_oneMul`, which existed only to show
-`oneMul` was load-bearing, was removed with it; `constantMul_not_injective`
-remains as the negative control for `injective`; the other three consumed laws
-(`addMul`, `mulMul`, `congMul`) each gained a concrete violator below.
+remaining controls are **scheme-level**, not implementation violations:
+`nonAdditiveSmul`, `paritySmul` and `constantMul` are artificial scalar
+multiplications on `AffinePoint` using the same `affineAdd`, so they show that
+the four laws are not automatic for an arbitrary `Nat → AffinePoint →
+AffinePoint` operation. They do not show that the unaudited
+`affineScalarMulImpl` violates them. In particular, `injective` is recorded as
+**open / no implementation control**: the implementation's canonical
+cancellation is not proved here, and the unrestricted form is separately
+refuted by `ed25519GroupLaws_unrestricted_false` in
+`Ed25519GroupLawsBoundary.lean`; `constantMul_not_injective` only exhibits a
+collapsing scalar multiplication, not a defect in `affineScalarMulImpl`. The
+other three consumed laws (`addMul`, `mulMul`, `congMul`) each gained a
+scheme-level violator below.
 
 ## What is deliberately not claimed
 
@@ -83,8 +92,10 @@ structure Ed25519GroupLaws (B : AffinePoint) where
   /-- Cancellation on **canonical** exponents `[0, L)`. The unrestricted form
       is false for this implementation: it reads only 256 bits, so `0` and
       `2^256` produce the same point, while `L` is odd and cannot divide
-      `2^256`. See `fixedWidth_injective_false` below. Callers reduce exponents
-      mod `L` before applying this field. -/
+      `2^256`. See `ed25519GroupLaws_unrestricted_false` in
+      `Ed25519GroupLawsBoundary.lean` for the refutation of the unrestricted
+      form; canonical injectivity itself is not proved here. Callers reduce
+      exponents mod `L` before applying this field. -/
   injective : ∀ k1 k2 : Nat, k1 < ed25519L → k2 < ed25519L →
       affineScalarMulImpl k1 B = affineScalarMulImpl k2 B →
       Nat.ModEq ed25519L k1 k2
@@ -174,7 +185,7 @@ theorem ed25519_recover_hdiff_needed (hp : Fact (Nat.Prime dlL)) :
         = 7 % dlL) :=
   recovery_yields_secret_hdiff_needed hp
 
-/-- **Negative control: cancellation is not automatic.** The transfer's
+/-- **Scheme-level negative control: cancellation is not automatic.** The transfer's
     injective law fails for a scalar multiplication that collapses exponents;
     concretely the constant-`identity` map sends every exponent to the same
     point, so `0` and `1` are identified while `0 ≢ 1 (mod L)`. -/
@@ -199,7 +210,7 @@ def nonAdditiveSmul (k : Nat) (P : AffinePoint) : AffinePoint :=
 def paritySmul (k : Nat) (P : AffinePoint) : AffinePoint :=
   if k % 2 == 0 then P else affineIdentity
 
-/-- **Negative control: `addMul` is not automatic.** `nonAdditiveSmul 3` is the
+/-- **Scheme-level negative control: `addMul` is not automatic.** `nonAdditiveSmul 3` is the
     identity, while `nonAdditiveSmul 1 + nonAdditiveSmul 2` is `B + O = B`. -/
 theorem nonAdditiveSmul_violates_addMul :
     nonAdditiveSmul 3 affineBase ≠
@@ -207,14 +218,14 @@ theorem nonAdditiveSmul_violates_addMul :
   intro h
   simp [nonAdditiveSmul, affineAdd, affineBase, affineIdentity] at h
 
-/-- **Negative control: `mulMul` is not automatic.** `paritySmul 1 (paritySmul 2 B)`
+/-- **Scheme-level negative control: `mulMul` is not automatic.** `paritySmul 1 (paritySmul 2 B)`
     is `O`, while `paritySmul (1*2) B` is `B`. -/
 theorem paritySmul_violates_mulMul :
     paritySmul 1 (paritySmul 2 affineBase) ≠ paritySmul (1 * 2) affineBase := by
   intro h
   simp [paritySmul, affineIdentity, affineBase] at h
 
-/-- **Negative control: `congMul` is not automatic.** `paritySmul` distinguishes
+/-- **Scheme-level negative control: `congMul` is not automatic.** `paritySmul` distinguishes
     `L` from `0` even though `L ≡ 0 (mod L)`. -/
 theorem paritySmul_violates_congMul :
     ¬ (Nat.ModEq ed25519L ed25519L 0 →

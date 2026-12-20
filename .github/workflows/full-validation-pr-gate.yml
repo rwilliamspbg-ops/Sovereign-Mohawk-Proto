@@ -61,6 +61,14 @@ jobs:
       # to proofs/** and scripts/ci/**, so a PR that edited only internal/*.go
       # never ran it. It needs no Go or Lean toolchain and no base ref (pure
       # Python regex checks), so it lives here with the claim-hygiene steps.
+      # Reconciles proofs/theorem_claims.json and proofs/status_manifest.json
+      # with the 51-row matrix: every manifest status must equal the matrix row's
+      # normalized taxonomy status, and every theorem_claims record must use a
+      # taxonomy id with existing Lean modules and runtime patterns. This is the
+      # cross-check that was missing; it is pure Python and needs no Lean build.
+      - name: Check theorem_claims/status_manifest reconciliation
+        run: python3 scripts/ci/check_theorem_claims.py --repo-root .
+
       - name: Check theorem/runtime consistency
         run: python3 scripts/ci/check_theorem_runtime_consistency.py
 
@@ -111,6 +119,14 @@ jobs:
       # right after the Lean build above; measured ~26s wall with a warm Lean
       # cache and no network, cheap enough to keep in this REQUIRED job so a
       # silent spec/vector drift blocks the merge.
+      # Explicit required-job gate (the shared composite action also runs this
+      # step). Ed25519Test.lean is not imported by LeanFormalization.lean, so
+      # it is not built by `lake build`; it is run directly and exits non-zero
+      # if any RFC 8032 vector or negative control fails.
+      - name: Run Ed25519 RFC 8032 vector gate (non-zero exit on failure)
+        working-directory: proofs
+        run: lake env lean --run LeanFormalization/Ed25519Test.lean
+
       - name: Check Go <-> Lean correspondence vectors have not drifted
         run: python3 scripts/ci/check_correspondence_vectors.py --check
 

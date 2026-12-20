@@ -100,7 +100,7 @@
     },
     {
       "id": "theorem6_convergence",
-      "status": "surrogate_verified_with_cast_bridge",
+      "status": "bridge_partial",
       "formal_scope": "integer and rational convergence envelopes with runtime guard alignment; measure-theoretic descent-inequality derivation now machine-checked (DescentInequalityFull.lean, PR #281)",
       "blocking_gaps": [
         "stronger non-convex O(1/sqrt(KT)) convergence bounds remain roadmap work"
@@ -130,7 +130,7 @@
     },
     {
       "id": "theorem6_seeded_weight",
-      "status": "surrogate_verified",
+      "status": "model_verified",
       "formal_scope": "deterministic centered-16-bit truncated-PRF noise; two-layer witness relation; exact acceptance condition; completeness for derived statements; binding of SecretCommit/RoundNonce/NoiseSeed to the statement; fail-closed negative controls",
       "lean_modules": [
         "proofs/LeanFormalization/SeededWeightUpdate.lean"

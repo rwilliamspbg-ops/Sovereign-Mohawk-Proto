@@ -380,7 +380,7 @@ runtime.
 | --- | --- |
 | Audit scope, priorities, trusted base | [`docs/EXTERNAL_AUDIT_SCOPE.md`](EXTERNAL_AUDIT_SCOPE.md) §2, §3 |
 | **Review in under 30 minutes** | [`docs/EXTERNAL_AUDIT_SCOPE.md`](EXTERNAL_AUDIT_SCOPE.md) §1.1 |
-| Per-claim status (50 rows) | [`proofs/FORMAL_TRACEABILITY_MATRIX.md`](../proofs/FORMAL_TRACEABILITY_MATRIX.md) |
+| Per-claim status (51 rows) | [`proofs/FORMAL_TRACEABILITY_MATRIX.md`](../proofs/FORMAL_TRACEABILITY_MATRIX.md) |
 | Axiom audit and removal history | [`docs/LEAN_AXIOM_AUDIT_AND_REMOVAL_PLAN.md`](LEAN_AXIOM_AUDIT_AND_REMOVAL_PLAN.md) |
 | Report template | [`docs/AUDIT_REPORT_TEMPLATE.md`](AUDIT_REPORT_TEMPLATE.md) |
 | Reviewer log and credit policy | [`AUDITS.md`](../AUDITS.md) |
@@ -580,7 +580,7 @@ closed in both directions, each unconditional for arbitrary `Matrix.PosDef S`. T
 is necessary (#544), not a gap to close.
 
 Where to look: matrix rows 21/22/30/44/49 (their Notes columns carry the dated
-updates), `docs/FORMAL_CLAIM_BOUNDARY.md` (generated from the 50-row matrix),
+updates), `docs/FORMAL_CLAIM_BOUNDARY.md` (generated from the 51-row matrix),
 `docs/EXTERNAL_AUDIT_SCOPE.md` §6, `docs/MAJOR_WIN_PLAN.md` A.3, and
 `docs/AUDIT_ASSURANCE_STATUS.md` (amended 2026-12-15 for #537–#553).
 

@@ -156,7 +156,29 @@ jobs:
               body: '✓ **Formal Proof Pipeline Passed**\n\n- Lean modules built successfully\n- No proof placeholders found\n- Theorem/runtime consistency checks passed'
             })
 
-  # The former `proof-quality-checks` and `proof-traceability` jobs were
+  # Dedicated Ed25519 RFC 8032 vector gate. The composite action also runs the
+  # test inside the main job; this job makes the gate a named, individually
+  # loggable check and fails if Ed25519Test.lean exits non-zero (false vector
+  # or tampered negative control).
+  ed25519-vector-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MATHLIB_CACHE_DIR: ${{ github.workspace }}/proofs/.lake/mathlib-cache
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - name: Build and lint Lean formal proofs
+        uses: ./.github/actions/lean-build-and-lint
+        with:
+          remove-tools-dir: 'true'
+
+      - name: Run Ed25519 RFC 8032 vector gate (non-zero exit on failure)
+        working-directory: proofs
+        run: lake env lean --run LeanFormalization/Ed25519Test.lean
+
   # deleted, not repaired. Neither asserted anything about proof content, so
   # neither could ever fail on bad proofs: `proof-quality-checks` counted
   # `^theorem|^lemma|^def` lines and only *warned* below 40 (its "file

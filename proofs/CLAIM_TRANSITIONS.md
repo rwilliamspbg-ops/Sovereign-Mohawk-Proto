@@ -804,3 +804,13 @@ The Status cell previously carried prose; it now prefixes the canonical taxonomy
 The runtime election is implemented in internal/hbft/committee_election.go with signed epoch beacons and RFC 9381 ECVRF sortition, covered by internal/hbft/committee_election_test.go and canonical vectors in results/hbft/committee_election_vectors.json, and wired through internal/federation. This is an empirical integration, not a Lean theorem or machine-checked cross-language proof; beacon unpredictability and sybil resistance without TPM/stake binding remain assumptions, and the simulator PCG shuffle remains test-only.
 
 - **PR:** #609
+
+### 2026-12-20 -- Row 33 (Ed25519 UF-CMA capstone): bounded-hardness hypothesis; vacuous at affineBase
+
+`fully_formalized (capstone composition; the group laws remain an explicit hypothesis)` -> `bridge_partial (capstone composition; vacuous at affineBase because Ed25519GroupLaws affineBase is refuted; the group laws remain an explicit hypothesis)`
+
+The capstone's actual hypothesis is the merged per-key bound `DLPHardBoundAt dlL t ε` with `ε < 1`, and its conclusion is `ed25519SuccessProbability adv a ≤ 1/dlL + ε`. `SchnorrDLHard` is unsatisfiable (`schnorrDLHard_unsat`: the identity adversary returns its own key) and is not a hypothesis. Because `ed25519_ufcma_security` takes `Ed25519GroupLaws affineBase`, which `ed25519GroupLaws_unrestricted_false` refutes (2^256·B = O while 2^255·B + 2^255·B is finite; odd L does not divide 2^256), the capstone is vacuous at `affineBase` and is recorded as `bridge_partial`, not `fully_formalized`. The non-vacuous route is the canonical-exponent `CanonicalGroupLaws` (mod-L/canonical) with `instG`/`hadd` in `CanonicalGroupLawMigration`/`Ed25519CanonicalCapstone`, which does not use this unrestricted `affineBase` statement. The Lean file header and matrix row 33 were updated accordingly; no theorem statement was changed and no axiom/sorry/native_decide was added.
+
+Prepared locally on branch `fix/p3-ed25519-boundary` for the prospective remediation PR #656; no push or PR has been opened.
+
+- **PR:** #656
