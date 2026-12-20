@@ -19,7 +19,7 @@ Phase 3a has been subjected to comprehensive stress testing including 40+ indivi
 ✅ **100% Documentation Coverage** (all sections present & valid)  
 ✅ **100% Link Integrity** (all references validated)  
 ✅ **100% CI/CD Configuration** (fully operational)  
-✅ **Zero Placeholders (L1)** (L1 supermartingale convergence proof is machine-checked; the almost-sure strengthening `supermartingale_convergence_ae` remains WIP with a documented `sorry`)  
+✅ **Zero Placeholders / No Axioms (L1)** (L1 supermartingale convergence proof is machine-checked; the almost-sure a.s. limsup strengthening `supermartingale_convergence_ae` remains an **open item** requiring `∑b_t < ∞` (fails under constant bias); no `sorry`, `axiom`, or `native_decide` is used)
 ✅ **Internal Validation Complete** (evidence package ready for independent audit)
 
 ---

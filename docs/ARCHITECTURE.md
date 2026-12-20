@@ -1,6 +1,6 @@
 # Architecture Overview — Sovereign Mohawk
 
-**Status**: Real content as of 2026-11-04; verified against commit `9d9181a22`.
+**Status**: Real content as of 2026-12-20; verified against HEAD `2b1372a90`.
 
 ## 1. What this system is
 
