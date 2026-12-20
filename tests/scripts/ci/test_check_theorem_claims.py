@@ -80,7 +80,9 @@ def main() -> int:
             print(f"  - {failure}")
         return 1
 
-    print("check_theorem_claims tests passed: clean tree, bogus status, manifest disagreement, restore")
+    print(
+        "check_theorem_claims tests passed: clean tree, bogus status, manifest disagreement, restore"
+    )
     return 0
 
 

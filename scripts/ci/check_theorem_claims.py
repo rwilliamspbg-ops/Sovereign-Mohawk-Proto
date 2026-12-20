@@ -51,7 +51,9 @@ def main() -> int:
     if len(rows) != EXPECTED_ROWS:
         failures.append(f"matrix has {len(rows)} rows, expected {EXPECTED_ROWS}")
     if len(manifest) != EXPECTED_ROWS:
-        failures.append(f"status_manifest.json has {len(manifest)} entries, expected {EXPECTED_ROWS}")
+        failures.append(
+            f"status_manifest.json has {len(manifest)} entries, expected {EXPECTED_ROWS}"
+        )
 
     matrix_numbers = {row.number for row in rows}
     if set(manifest) != matrix_numbers:
@@ -79,15 +81,21 @@ def main() -> int:
     try:
         claims = json.loads(claims_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        print(f"theorem claims reconciliation failed: cannot read {claims_path}: {exc}",
-              file=sys.stderr)
+        print(
+            f"theorem claims reconciliation failed: cannot read {claims_path}: {exc}",
+            file=sys.stderr,
+        )
         return 1
 
     if claims.get("schema_version") != "theorem_claims.v1":
-        failures.append(f"theorem_claims.json: unexpected schema_version {claims.get('schema_version')!r}")
+        failures.append(
+            f"theorem_claims.json: unexpected schema_version {claims.get('schema_version')!r}"
+        )
     records = claims.get("claims", [])
     if len(records) != EXPECTED_CLAIMS:
-        failures.append(f"theorem_claims.json has {len(records)} records, expected {EXPECTED_CLAIMS}")
+        failures.append(
+            f"theorem_claims.json has {len(records)} records, expected {EXPECTED_CLAIMS}"
+        )
 
     seen_ids: set[str] = set()
     for record in records:
@@ -98,26 +106,36 @@ def main() -> int:
 
         status = record.get("status")
         if status not in taxonomy:
-            failures.append(f"theorem_claims.json: claim `{claim_id}` status {status!r} is not in status_taxonomy.json")
+            failures.append(
+                f"theorem_claims.json: claim `{claim_id}` status {status!r} is not in status_taxonomy.json"
+            )
         if status != "fully_formalized" and not record.get("blocking_gaps"):
-            failures.append(f"theorem_claims.json: claim `{claim_id}` is `{status}` but has no blocking_gaps")
+            failures.append(
+                f"theorem_claims.json: claim `{claim_id}` is `{status}` but has no blocking_gaps"
+            )
         if not record.get("lean_modules"):
             failures.append(f"theorem_claims.json: claim `{claim_id}` has no lean_modules")
             continue
         for module in record["lean_modules"]:
             if not (root / module).exists():
-                failures.append(f"theorem_claims.json: claim `{claim_id}` missing Lean module {module}")
+                failures.append(
+                    f"theorem_claims.json: claim `{claim_id}` missing Lean module {module}"
+                )
 
         for target in record.get("runtime_targets", []):
             rel_path = target.get("path", "")
             abs_path = root / rel_path
             if not abs_path.exists():
-                failures.append(f"theorem_claims.json: claim `{claim_id}` missing runtime target {rel_path}")
+                failures.append(
+                    f"theorem_claims.json: claim `{claim_id}` missing runtime target {rel_path}"
+                )
                 continue
             text = abs_path.read_text(encoding="utf-8")
             for pattern in target.get("patterns", []):
                 if re.search(pattern, text, flags=re.MULTILINE) is None:
-                    failures.append(f"theorem_claims.json: claim `{claim_id}` pattern not found in {rel_path}: {pattern}")
+                    failures.append(
+                        f"theorem_claims.json: claim `{claim_id}` pattern not found in {rel_path}: {pattern}"
+                    )
 
     if failures:
         print("theorem claims reconciliation FAILED", file=sys.stderr)

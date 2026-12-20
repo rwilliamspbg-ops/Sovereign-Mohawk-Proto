@@ -336,8 +336,7 @@ def render(
             # Do not attribute a negated reference (row 33: SchnorrDLHard is
             # unsatisfiable and not a hypothesis) to the assumption list.
             and not (
-                name == "SchnorrDLHard"
-                and re.search(r"not a hypothesis", r["text"], re.IGNORECASE)
+                name == "SchnorrDLHard" and re.search(r"not a hypothesis", r["text"], re.IGNORECASE)
             )
         ]
         lines.append(f"- `{name}` — matrix row(s) {', '.join(str(i) for i in consuming)}")
