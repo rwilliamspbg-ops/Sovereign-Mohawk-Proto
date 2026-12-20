@@ -4,7 +4,7 @@
 
 ## 1. What is implemented
 
-DAG-based tier topology with failover.
+Hierarchical tier topology with path hops and failover.
 
 - Tier levels: Regional -> Continental -> Global (`internal/federation/types.go`).
 - Path tracking: `PathHops` breadcrumb trail on `GradientMessage`.
@@ -17,7 +17,7 @@ DAG-based tier topology with failover.
 
 ## 3. Open items
 
-- Explicit DAG consistency proofs are not present; topology correctness is validated by integration tests (`federation_end_to_end_test.go`).
+- Explicit topology-consistency proofs are not present; topology correctness is validated by integration tests (`federation_end_to_end_test.go`).
 
 ## 4. Cross-references
 

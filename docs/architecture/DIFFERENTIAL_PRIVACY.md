@@ -8,7 +8,7 @@ Rényi Differential Privacy (RDP) accountant tracking the privacy budget across
 federated rounds.
 
 - Implementation: `internal/rdp_accountant.go`.
-- Budget: epsilon = 2.0 (enforced by the privacy guard).
+- Budget: default epsilon = 2.0 (configurable; enforced by the privacy guard).
 - Formalization: `proofs/LeanFormalization/` RDP composition (Theorem 2 region).
 
 ## 2. How it works
@@ -26,7 +26,7 @@ federated rounds.
 
 ## 4. Configuration
 
-- Budget set in `internal/rdp_accountant.go` (epsilon = 2.0).
+- Default budget 2.0 in `internal/dp_config.go` (`defaultDPTargetEpsilon`); the accountant takes the configured value (`internal/aggregator.go` passes `dp.TargetEpsilon`).
 - Tests: `test/rdp_accountant_test.go`.
 
 ## 5. Cross-references

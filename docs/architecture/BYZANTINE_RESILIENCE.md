@@ -1,6 +1,6 @@
 # Byzantine Resilience Architecture
 
-**Status**: Real content as of 2026-11-04; verified against commit `9d9181a22`.
+**Status**: Real content as of 2026-12-20; verified against HEAD `a12672dec`.
 
 ## 1. What is implemented
 

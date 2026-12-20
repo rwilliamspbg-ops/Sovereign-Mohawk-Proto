@@ -1,6 +1,6 @@
 # API Reference — Sovereign Mohawk
 
-**Status**: Real content as of 2026-11-04; verified against commit `9d9181a22`.
+**Status**: Real content as of 2026-12-20; verified against HEAD `a12672dec`.
 
 ## 1. Overview
 
@@ -44,7 +44,7 @@ For godoc-style detail, run `go doc ./internal/<package>`.
 
 - mTLS between tiers; TPM-backed node identity.
 - PQC hybrid KEX for transport (x25519-mlkem768).
-- Insecure fallback (`MOHAWK_ALLOW_INSECURE_WASM_FALLBACK`) is CI/dev only.
+- Insecure fallback (`MOHAWK_ALLOW_INSECURE_WASM_FALLBACK`) is a developer/CI escape hatch: it bypasses the WASM verifier and should not be enabled in production.
 
 ## 5. Error model
 
