@@ -6,7 +6,7 @@
 
 Sovereign Mohawk is a theorem-guided federated-learning runtime: edge devices
 train locally, gradients flow up a four-tier hierarchy (L1 Edge -> L2 Regional
--> L3 Continental -> L4 Global), and each tier aggregates with Byzantine
+-> L3 Continental -> L4 Global; `TierLevel` covers L2-L4: Regional=1, Continental=2, Global=3; edge sits below L2), and each tier aggregates with Byzantine
 filtering and privacy accounting. Lean 4 formal proofs cover *models* of the
 key invariants, each with a recorded status and scope; refinement bridges
 connect some of them to Go predicates, and those correspondences are
@@ -60,8 +60,7 @@ Key honesty notes: hierarchical BFT composition is **disproven** (there is a
 machine-checked counterexample), and only single-tier Multi-Krum plus a
 probabilistic Chernoff repair under an explicit sampling model are
 machine-checked; the MPC trusted setup is simulated in-process; the Lean
-development is axiom-free and sorry-free apart from eight `native_decide`/`Lean.ofReduceBool` declarations (all negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](CLAIM_BOUNDARY_V1.md)), with two explicit hypotheses
-(`FloatOrderLaws` and `Fact (Nat.Prime dlL)`); and no claim is a machine-checked
+development is axiom-free and sorry-free apart from 11 declarations whose transitive axiom set includes `Lean.ofReduceBool` via `native_decide` (all negative controls or IEEE-754 testbed lemmas; 15 syntactic `native_decide` occurrences; see [Claim Boundary v1 §4](CLAIM_BOUNDARY_V1.md) and `scripts/ci/check_native_decide_trust.py`), with the explicit hypotheses enumerated there; and no claim is a machine-checked
 statement about the deployed Go binary.
 
 ## 6. Cross-references

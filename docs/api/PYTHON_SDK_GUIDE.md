@@ -42,8 +42,10 @@ import asyncio
 from mohawk import AsyncMohawkNode
 
 async def main():
-    async with AsyncMohawkNode(config_path="node.json") as node:
-        await node.start_round()
+    async with AsyncMohawkNode() as node:
+        await node.start("node.json")
+        result = await node.aggregate([...])  # your gradient updates
+        print(result)
 
 asyncio.run(main())
 ```
@@ -51,10 +53,15 @@ asyncio.run(main())
 ### 3.3 Hybrid proof check
 
 ```python
-from mohawk import HybridProofCheck
+from mohawk import HybridProofCheck, MohawkNode
 
-result = HybridProofCheck.verify(proof_bytes, commitment_hex)
-print(result.accepted, result.backend)
+check = HybridProofCheck(
+    snark_proof="<snark-proof-hex>",
+    stark_proof="<stark-proof-hex>",
+)
+with MohawkNode(config_path="node.json") as node:
+    receipt = node.verify_hybrid(check)
+    print(receipt.success, receipt.backend)
 ```
 
 ## 4. Where to find more
@@ -64,7 +71,8 @@ print(result.accepted, result.backend)
 - gRPC federation service: `docs/api/GRPC_FEDERATION.md`.
 - Getting started (Docker/K8s): `docs/guides/GETTING_STARTED.md`.
 
-## 5. Open items
+## 5. Generation
 
-- `make docs-api` target to regenerate the gRPC reference from the proto
-  (currently hand-maintained).
+`docs/api/GRPC_FEDERATION.md` is generated from `api/federation/federation.proto`
+by `make docs-api`; CI runs `make docs-api-check` to fail if the committed copy
+drifts from the proto.
