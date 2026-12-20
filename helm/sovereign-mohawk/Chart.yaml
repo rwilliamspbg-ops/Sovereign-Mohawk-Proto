@@ -35,13 +35,9 @@ annotations:
   # Artifact Hub annotations for discovery
   artifacthub.io/changes: |
     - kind: added
-      description: Initial Helm chart for Sovereign Mohawk
+      description: Initial Helm chart for the Sovereign Mohawk orchestrator (Deployment, Service, PVC, optional PDB, NetworkPolicy, RBAC)
     - kind: added
-      description: Kubernetes StatefulSet for orchestrator with persistence
-    - kind: added
-      description: DaemonSet and Deployment options for node-agents
-    - kind: added
-      description: Prometheus and Grafana observability stack integration
+      description: NetworkPolicy segmentation and RBAC for the orchestrator service account
   
   artifacthub.io/containsSecurityUpdates: "false"
   artifacthub.io/prerelease: "false"
