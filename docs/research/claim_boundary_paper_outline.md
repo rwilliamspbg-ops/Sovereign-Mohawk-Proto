@@ -167,7 +167,7 @@ The formal verifier container and `make validate-formal` are the supported paths
 
 ### 5.1 Toolchain and commands
 
-Pinned: Lean `v4.30.0-rc2` (`proofs/lean-toolchain`), the Mathlib ref in `proofs/lakefile.lean`, Go `1.27.4` (`go.mod`), and the gnark-crypto version pin. From the repository root:
+Pinned: Lean `v4.30.0-rc2` (`proofs/lean-toolchain`), the Mathlib ref in `proofs/lakefile.lean`, Go `1.27.5` (`go.mod`), and the gnark-crypto version pin. From the repository root:
 
 ```bash
 make validate-formal                 # fails closed on matrix/test/report/bundle drift
@@ -177,7 +177,7 @@ python3 scripts/ci/verify_formal_verification_bundle.py \
 make validate-formal-container       # pinned formal-verifier image
 ```
 
-Clean-room container verification uses `docker/formal-verifier/Dockerfile` (Ubuntu 24.04, Lean via Elan, Go 1.27.4). For WSL, copy `proofs` to native storage and run `lake exe cache get` then `lake build LeanFormalization Specification Refinement`; do not build on `/mnt/c`.
+Clean-room container verification uses `docker/formal-verifier/Dockerfile` (Ubuntu 24.04, Lean via Elan, Go 1.27.5). For WSL, copy `proofs` to native storage and run `lake exe cache get` then `lake build LeanFormalization Specification Refinement`; do not build on `/mnt/c`.
 
 The #592 gates can be run directly:
 

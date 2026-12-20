@@ -58,7 +58,7 @@ For godoc-style detail, run `go doc ./internal/<package>`.
 - Proto package: `federation`, Go package
   `github.com/sovereign-mohawk/proto-gen/federation;federationpb`.
 - Changes to the proto must be backward-compatible; field numbers are stable.
-- Python SDK version: see `sdk/python/` (2.0.1.Alpha).
+- Python SDK version: see `sdk/python/` (2.2.0).
 
 ## 7. Cross-references
 

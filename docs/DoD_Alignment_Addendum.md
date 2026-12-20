@@ -45,7 +45,7 @@ This addendum provides **explicit, evidence-based mappings** of Sovereign-Mohawk
 
 ---
 
-*This addendum is maintained in `docs/DoD_Alignment_Addendum.md`. It will be updated with each major release.*
+*This addendum is a historical v2.1.0 document (current release v2.2.0 / SDK 2.2.0). It is maintained in `docs/DoD_Alignment_Addendum.md` and will be updated with each major release.*
 
 Full DoD RMF Control-Mapping Spreadsheet Template
 (Copy the table below into Excel/Google Sheets or save as CSV. It is comprehensive and tailored to a sovereign federated-learning AI system.)RMF / NIST SP 800-53 Rev 5 Control Mapping Template – Sovereign-Mohawk-ProtoControl Family
