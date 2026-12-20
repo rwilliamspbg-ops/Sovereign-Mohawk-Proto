@@ -40,14 +40,20 @@ class TestMohawkNode:
         assert result["success"] is True
         assert "message" in result
 
-    def test_verify_proof(self, node):
-        """Test zk-SNARK proof verification."""
+    def test_verify_proof_rejects_retired_placeholder(self, node):
+        """Test that the retired genesis placeholder is rejected by default.
+
+        The placeholder path cannot attest to any data and is default-deny;
+        verification must fail closed rather than accept a dummy proof.
+        """
         proof = {"proof": "0xtest", "public_inputs": ["input1"]}
         try:
             result = node.verify_proof(proof)
-            assert "success" in result
-        except ProofTooShortError:
-            assert True
+        except VerificationError:
+            return  # real verifier: default-deny confirmed
+        if "simulated" in result.get("message", ""):
+            pytest.skip("pure-Python simulation mode; real-verifier default-deny is covered by CI")
+        pytest.fail(f"expected default-deny rejection, got: {result}")
 
     def test_aggregate_updates(self, node):
         """Test federated learning aggregation."""
