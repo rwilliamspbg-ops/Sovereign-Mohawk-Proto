@@ -30,6 +30,7 @@ This documentation describes a federated-learning runtime with **modeled** Byzan
 - [Measured Claim Brief: Hierarchical Multi-Krum / BFT (MCP)](research/mcp_measured_claim_brief.md) - one-page research brief with ranked options, explicit non-claims, and the local/global distinction
 - [Claim Boundary: Measured Hierarchical Multi-Krum / BFT (MCP)](CLAIM_BOUNDARY_MEASURED_HIERARCHICAL_BFT.md) - claim/limit/evidence table, non-claims, reading rule, and residuals for the MCP claim
 - [MCP Test Report](research/mcp_measured_claim_test_report.md) - negative/positive controls, boundary sweeps, and artifact paths for the measured claim package
+- [Runtime Credited-Weight Accounting vs `HTree.fractionSafe`](research/runtime_credited_weight_to_fractionSafe.md) - Go-side accounting correspondence and controls; the residual stays open (no Lean refinement)
 - [MCP External Note](research/mcp_measured_claim_external_note.md) - short external summary with the same limits
 - [Claim Hygiene Method](CLAIM_HYGIENE_METHOD.md) - lint + claim-transition-log workflow, with three cases the gate caught
 - [Differential Privacy](architecture/DIFFERENTIAL_PRIVACY.md) - RDP accounting
