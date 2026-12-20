@@ -32,11 +32,15 @@ It does three things, in order of increasing strength:
    `Ed25519GroupLawsResidual` states the three *substantive* laws with the
    domain conditions the implementation actually supports (`k1, k2, k1+k2 < 2^256`
    for `addMul`; the same for `mulMul`; canonical exponents for `injective`),
-   and is documented as **not proved here**. It is the exact hypothesis set the
-   canonical-exponent migration (`CanonicalGroupLawMigration`) needs. The one
-   field that is *not* an assumption — `congMul` restricted to canonical
-   exponents — is proved below in full: on `[0, L)` congruence mod `L` is
-   equality, so that field is vacuous.
+   and is documented as **not proved here**. It is the **2^256-window bundle**,
+   not the canonical mod-L bundle: the canonical-exponent migration
+   (`CanonicalGroupLawMigration`) consumes `CanonicalGroupLaws` with
+   `instG`/`hadd`, whose exponents live in `[0, L)` and whose `addMul`/`mulMul`
+   reduce the argument mod `L`. The residual is a different, weaker scoped
+   bundle and is not what the migration needs. The one field that is *not* an
+   assumption — `congMul` restricted to canonical exponents — is proved below
+   in full: on `[0, L)` congruence mod `L` is equality, so that field is
+   vacuous.
 
 ### Honest status
 

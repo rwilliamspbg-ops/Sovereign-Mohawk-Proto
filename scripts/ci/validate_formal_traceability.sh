@@ -2,6 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$ROOT_DIR"
 MATRIX_FILE="$ROOT_DIR/proofs/FORMAL_TRACEABILITY_MATRIX.md"
 ENTRY_FILE="$ROOT_DIR/proofs/LeanFormalization.lean"
 
@@ -28,9 +29,20 @@ if [[ ${#expected_modules[@]} -eq 0 ]]; then
   fail "No Lean modules found in traceability matrix"
 fi
 
+# Standalone runners listed in proofs/quarantined/manifest.json (kind
+# "runner" with a ci_command) are deliberately not imported by the library
+# entry; they are executed by their CI command instead. Honor that convention.
+RUNNER_MANIFEST="$ROOT_DIR/proofs/quarantined/manifest.json"
+
 for mod in "${expected_modules[@]}"; do
   if ! grep -q "import LeanFormalization.$mod" "$ENTRY_FILE"; then
-    fail "Lean entry file missing import for module $mod"
+    if grep -q "LeanFormalization/$mod\.lean" "$RUNNER_MANIFEST" \
+       && grep -q '"kind": *"runner"' "$RUNNER_MANIFEST" \
+       && grep -q 'ci_command' "$RUNNER_MANIFEST"; then
+      :
+    else
+      fail "Lean entry file missing import for module $mod (and it is not a configured runner)"
+    fi
   fi
   if ! grep -q "LeanFormalization/$mod\.lean" "$MATRIX_FILE"; then
     fail "Traceability matrix missing Lean module row for $mod"
