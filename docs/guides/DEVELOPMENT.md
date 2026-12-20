@@ -4,7 +4,7 @@
 
 ## 1. Prerequisites
 
-- Go 1.25+ (`go.mod`).
+- Go 1.27.5 (`go.mod`).
 - Python 3.8+ (SDK).
 - Lean 4 via elan (proofs).
 - Docker (optional, for Compose).

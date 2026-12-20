@@ -27,7 +27,7 @@ scripts/helm-install.sh
 scripts/kind_post_deploy_health.sh
 ```
 
-Helm charts: `deploy/helm/kubernetes/`. Cloud templates: `deploy/helm/cloud-templates/`.
+Helm charts: `helm/sovereign-mohawk/`. Cloud templates: `deploy/cloud-templates/`.
 
 ### C. Genesis launch (node bootstrap)
 
@@ -40,7 +40,7 @@ Helm charts: `deploy/helm/kubernetes/`. Cloud templates: `deploy/helm/cloud-temp
 ## 2. Resource requirements
 
 - Based on 500-pod test evidence in `results/go-live/evidence/`.
-- Constrained hosts: set `MOHAWK_DISABLE_QUIC=true`.
+- Constrained hosts: QUIC is not enabled in the current adapter; deployment profiles may set `MOHAWK_DISABLE_QUIC`, but no in-tree Go code reads it yet (see `docs/architecture/TRANSPORT_LAYER.md`).
 
 ## 3. Environment variables
 
@@ -48,7 +48,7 @@ Helm charts: `deploy/helm/kubernetes/`. Cloud templates: `deploy/helm/cloud-temp
 |---|---|---|
 | `MOHAWK_REGIONAL_SHARD` | Regional shard name | `local-us-east` |
 | `MOHAWK_METRICS_PROFILE` | Metrics profile | `global-testnet` |
-| `MOHAWK_DISABLE_QUIC` | Disable QUIC transport | unset |
+| `MOHAWK_DISABLE_QUIC` | Deployment-profile switch; no in-tree Go reader (QUIC not enabled) | unset |
 | `MOHAWK_ALLOW_INSECURE_WASM_FALLBACK` | Insecure verifier fallback (CI/dev only) | unset |
 
 ## 4. Post-deployment validation
