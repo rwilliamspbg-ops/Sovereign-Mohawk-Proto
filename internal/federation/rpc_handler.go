@@ -476,6 +476,10 @@ func (h *RPCHandler) flushPendingAggregations(ctx context.Context) {
 				continue
 			}
 			aggregated, method = h.aggregate(filtered)
+			if aggregated == nil {
+				log.Printf("ERROR: [%s rpc-handler] round %s rejected (non-finite/overflow); not publishing", h.config.TierID, round)
+				continue
+			}
 			log.Printf(
 				"[%s rpc-handler] aggregated %d/%d committee gradients (round=%s) method=%s norm=%.4f",
 				h.config.TierID,
@@ -492,6 +496,10 @@ func (h *RPCHandler) flushPendingAggregations(ctx context.Context) {
 			}
 
 			aggregated, method = h.aggregate(gradients)
+			if aggregated == nil {
+				log.Printf("ERROR: [%s rpc-handler] round %s rejected (non-finite/overflow); not publishing", h.config.TierID, round)
+				continue
+			}
 			log.Printf(
 				"[%s rpc-handler] aggregated %d gradients from children (round=%s) method=%s norm=%.4f",
 				h.config.TierID,
@@ -600,6 +608,10 @@ func (h *RPCHandler) flushAsync(ctx context.Context) {
 	}
 
 	aggregated, method := h.aggregate(collected)
+	if aggregated == nil {
+		log.Printf("ERROR: [%s rpc-handler] async aggregate rejected (non-finite/overflow); not publishing", h.config.TierID)
+		return
+	}
 	log.Printf(
 		"[%s rpc-handler] async aggregated %d gradients (window=%d latest=%d) method=%s norm=%.4f",
 		h.config.TierID,
@@ -631,6 +643,15 @@ func (h *RPCHandler) flushAsync(ctx context.Context) {
 func (h *RPCHandler) aggregate(gradients []*GradientMessage) (result *GradientMessage, method string) {
 	aggregated, err := h.multiKrumAggregate(gradients)
 	if err != nil {
+		// Non-finite data or non-representable magnitudes must not be silently
+		// replaced by a plain mean: the fallback reintroduces the contaminated
+		// or Inf/NaN result Multi-Krum rejected. Return a rejection so the
+		// round is not published; only genuine small-n/quorum errors fall back.
+		if internal.IsNonFiniteAggregationError(err) {
+			log.Printf("ERROR: [%s rpc-handler] multi-krum rejected non-finite/overflow input (%v); refusing mean fallback",
+				h.config.TierID, err)
+			return nil, "rejected"
+		}
 		log.Printf("WARN: [%s rpc-handler] multi-krum unavailable (%v), falling back to mean aggregation",
 			h.config.TierID, err)
 		return h.simpleAggregate(gradients), "mean-fallback"
