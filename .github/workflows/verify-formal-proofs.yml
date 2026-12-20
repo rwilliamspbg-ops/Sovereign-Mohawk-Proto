@@ -190,6 +190,9 @@ jobs:
       - name: Check FloatOrderLaws assumption boundary
         run: python3 scripts/ci/check_float_order_assumptions.py --repo-root .
 
+      - name: Install pytest
+        run: python3 -m pip install pytest
+
       - name: Test FloatOrderLaws assumption checker
         run: python3 -m pytest -q tests/scripts/ci/test_check_float_order_assumptions.py
 
