@@ -21,7 +21,7 @@ Reading order: this boundary → [traceability matrix](../proofs/FORMAL_TRACEABI
 - Row 10 — Chernoff-style probabilistic liveness extension closes the failure-probability gap — `Phase 3b model; redundancy-copy formula and the general c-of-r quorum t…`
 - Row 11 — Real-valued convergence envelope preserves the runtime guard while refining the proof model — `measure_theoretic_verified (Gaps 1-4 scaffolding)`
 - Row 15 — Lean ledger spec (`transferSpec`) conserves total balance for valid transfers exactly matching… — `mass_conservation_proved; absent_account_and_insufficient_balance_guard…`
-- Row 17 — Corrected deterministic composition for hierarchical Multi-Krum, and a probabilistic bound on t… — `fully_formalized (deterministic counting) and model_verified (condi…`
+- Row 17 — Corrected deterministic composition for hierarchical Multi-Krum, and a probabilistic bound on t… — `fully_formalized (deterministic counting) and model_verified (proba…`
 - Row 18 — A proper reduction for the Schnorr/Ed25519 identification protocol: special soundness (key extr… — `fully_formalized (algebra over the additive group ZMod q, prime q…`
 - Row 21 — WeightUpdateCircuit: a Groth16/BN254 proof bound to the full per-update statement (model hashes… — `circuit_relation_modeled; Groth16/q-SDH soundness is an explicit AGM st…`
 - Row 22 — `Refinement/ZKCircuit.lean` models `WeightUpdateCircuit` and proves the structural refinement:… — `structural_refinement; knowledge soundness stated conditional on an exp…`
@@ -63,7 +63,7 @@ Reading order: this boundary → [traceability matrix](../proofs/FORMAL_TRACEABI
 
 Rows with an assumed or conditional guarantee:
 
-- Row 1 — Single-tier 5/9 Byzantine guard; hierarchical composition disproved (machine-checked counterexa… — i.i.d. model
+- Row 1 — Single-tier 5/9 Byzantine guard; hierarchical composition disproved (machine-checked counterexa… — clustering/separation model; i.i.d. model
 - Row 2 — Integer composition surrogate for a 4-tier privacy-budget profile; the scalar Gaussian RDP boun… — conditional on invariants
 - Row 6 — Surrogate convergence envelope decreases with rounds and grows with heterogeneity (with real-va… — conditional on invariants
 - Row 8 — PQC migration continuity requires dual signatures across cutover phases — witnessed acceptance
@@ -72,9 +72,9 @@ Rows with an assumed or conditional guarantee:
 - Row 12 — Lean Krum spec matches Go's `MultiKrumSelect`/`MultiKrumAggregate`, including its `n > 2f+2` sa… — FloatOrderLaws; assumption; explicit hypothesis
 - Row 15 — Lean ledger spec (`transferSpec`) conserves total balance for valid transfers exactly matching… — assumed
 - Row 16 — Multi-Krum aggregated SGD converges almost surely to the optimum under a Robbins–Monro diminish… — unbiasedness
-- Row 17 — Corrected deterministic composition for hierarchical Multi-Krum, and a probabilistic bound on t… — clustering/separation model; i.i.d. model; conditional on invariants; not proved / not uncondit…
+- Row 17 — Corrected deterministic composition for hierarchical Multi-Krum, and a probabilistic bound on t… — clustering/separation model; i.i.d. model; not proved / not unconditional; scope limit (not cla…
 - Row 18 — A proper reduction for the Schnorr/Ed25519 identification protocol: special soundness (key extr… — explicit hypothesis
-- Row 19 — Multi-Krum **selection** safety under a stated clustering/separation model: every honest candid… — assumption; unbiasedness; clustering/separation model
+- Row 19 — Multi-Krum **selection** safety under a stated clustering/separation model: every honest candid… — assumption; unbiasedness; clustering/separation model; conditional on invariants; not proved /…
 - Row 21 — WeightUpdateCircuit: a Groth16/BN254 proof bound to the full per-update statement (model hashes… — assumption; Groth16 AGM knowledge soundness
 - Row 22 — `Refinement/ZKCircuit.lean` models `WeightUpdateCircuit` and proves the structural refinement:… — Ed25519GroupLaws; assumption; Groth16 AGM knowledge soundness; conditional on invariants; not p…
 - Row 23 — Hypothesis-necessity negative controls for the discrete-log and Schnorr reductions: every load-… — Fact (Nat.Prime ...); assumption; explicit hypothesis
@@ -94,10 +94,10 @@ Rows with an assumed or conditional guarantee:
 - Row 45 — **Ed25519 `affineScalarMulImpl`: base cases and produced-point invariants.** The double-and-add… — Ed25519GroupLaws; assumed; conditional on invariants; not proved / not unconditional
 - Row 46 — **Ed25519 `affineAdd`: birational bridge to a Montgomery model.** `affineAdd`'s group law lives… — assumed; conditional on invariants
 - Row 47 — **Ed25519 affine addition law, field-level bridge**: the Edwards to Montgomery addition-law com… — assumed; conditional on invariants; not proved / not unconditional; scope limit (not claimed/fo…
-- Row 48 — **Committee-selection bias model for the Chernoff repair**: arithmetic bias-monotonicity of the… — i.i.d. model; scope limit (not claimed/formalized/refined/recovered)
+- Row 48 — **Committee-selection bias model for the Chernoff repair**: arithmetic bias-monotonicity of the… — clustering/separation model; i.i.d. model; scope limit (not claimed/formalized/refined/recovere…
 - Row 49 — Production private-seed `WeightUpdateCircuitSeeded`: `NoiseSeed = MiMC(SEED_TAG, RoundNonce, Cl… — Groth16 AGM knowledge soundness; scope limit (not claimed/formalized/refined/recovered)
 - Row 50 — The additive-noise Gaussian mechanism for a real-valued query with a stated L2 sensitivity: rel… — scope limit (not claimed/formalized/refined/recovered)
-- Row 51 — **Committee election runtime replacement for the i.i.d. gap — implemented and empirically teste… — unbiasedness; i.i.d. model; scope limit (not claimed/formalized/refined/recovered)
+- Row 51 — **Committee election runtime replacement for the i.i.d. gap — implemented and empirically teste… — unbiasedness; clustering/separation model; i.i.d. model; scope limit (not claimed/formalized/re…
 
 ## What is only tested
 
@@ -108,10 +108,10 @@ Rows with an assumed or conditional guarantee:
 - Row 13 — Lean RDP accountant spec (`composeRDP`/`rdpAccountant`) matches Go's `RDPAccountant` additive l… — `empirically_verified_ledger; conversion_bound_closed_via_computable_san…`
 - Row 14 — Naive (uncompressed) hierarchical-round byte count is exactly `dimension * (n+1) * 4`, grounded… — `fixed_vacuous_stub; formula_level_correspondence_only`
 - Row 16 — Multi-Krum aggregated SGD converges almost surely to the optimum under a Robbins–Monro diminish… — `measure_theoretic_verified (real a.s. convergence via supermartingal…`
-- Row 19 — Multi-Krum **selection** safety under a stated clustering/separation model: every honest candid… — `fully_formalized under the stated model; not unconditional`
+- Row 19 — Multi-Krum **selection** safety under a stated clustering/separation model: every honest candid… — `fully_formalized under the stated model; not unconditional (the runti…`
 - Row 20 — Go-side cross-check of the sibling `CausalMohawkBridge` project's Chernoff tail bound and Loren… — `empirically_pinned_external; adds no claim to this repo`
 - Row 42 — **Multi-Krum under adversarial clustering**: when the Byzantine candidates split into `Far` (se… — `fully_formalized for the split-Byzantine model; the honest-cluster/se…`
-- Row 51 — **Committee election runtime replacement for the i.i.d. gap — implemented and empirically teste… — `empirically_verified_integration`
+- Row 51 — **Committee election runtime replacement for the i.i.d. gap — implemented and empirically teste… — `empirically_verified_integration (fail-closed election and no silent…`
 
 ## Reviewer evidence index
 

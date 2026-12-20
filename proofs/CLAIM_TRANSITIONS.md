@@ -814,3 +814,44 @@ The capstone's actual hypothesis is the merged per-key bound `DLPHardBoundAt dlL
 Shipped via remediation PR #659 (squash merge d2d3b1ee2).
 
 - **PR:** #659
+
+
+### 2026-12-20 -- Row 1 (hierarchical BFT): measured-claim scope recorded
+
+`fully_formalized (single-tier arithmetic guard and machine-checked disproof); Chernoff tail bound proved only under an idealized i.i.d. Bernoulli committee model; runtime assignment is deterministic and test-only (see row 48); hierarchical_bookkeeping_and_selection_replay_validated_via_trace (structural only; does not confirm the Chernoff tail bound, see Notes); chernoff_bound_statistical_sanity_check_added (empirical regression tripwire at CI-feasible scale, NOT machine-checked verification of the deployment-scale bound, see Notes)` -> `fully_formalized (single-tier arithmetic guard and machine-checked disproof); model_verified (Chernoff tail bound proved only under an idealized i.i.d. Bernoulli committee model, not a deployment guarantee); runtime assignment is a VRF sortition approximation, not a Lean instantiation (see rows 48/51); no hypergeometric Chernoff bound is proved (row 48)`
+
+Records the measured-claim split without changing the leading taxonomy id: the deterministic global-composition claim remains false (machine-checked counterexample), while the Chernoff bound is explicitly a model result about the i.i.d. Bernoulli committee model, not a deployment or global Byzantine-fraction guarantee. The runtime election is now a VRF approximation (row 51), not a Lean instantiation. No hypergeometric Chernoff bound is added; row 48 formalizes the sampler layer but still consumes a supplied tail. Residual items are listed in the row Notes and in docs/CLAIM_BOUNDARY_MEASURED_HIERARCHICAL_BFT.md (adaptive corruption, grinding, Byzantine orchestrator, beacon hardness, full selection safety without clustering, sybil resistance without identity binding, VRF-to-Go refinement gap).
+
+- **PR:** #663
+
+### 2026-12-20 -- Row 17 (hierarchical Multi-Krum guard): measured-claim scope recorded
+
+`fully_formalized` (deterministic counting) and `model_verified` (conditional on an idealized i.i.d. Bernoulli assignment; no committee assignment exists in the deployed path; see row 48) -> `fully_formalized` (deterministic counting) and `model_verified` (probabilistic bound on the runtime's `n > 2f+2` precondition under an idealized i.i.d. Bernoulli assignment; runtime assignment is a VRF sortition approximation, not a Lean instantiation; see rows 48/51)
+
+The deterministic `fractionSafe` composition is unchanged. The probabilistic half is restated as the model bound on the runtime's own `n > 2f+2` precondition, not connected to a runtime randomness source, and the row now names the VRF election as an empirical approximation rather than a Lean instantiation. The row still does not claim selection safety (row 19) or that the runtime computes `fractionSafe`. Residuals are recorded in the row Notes and in the measured-claim boundary document.
+
+- **PR:** #663
+
+### 2026-12-20 -- Row 19 (Multi-Krum selection safety): measured-claim scope recorded
+
+`fully_formalized` under the stated model; **not** unconditional -> `fully_formalized` under the stated model; not unconditional (the runtime election supplies committee assignment only as an empirical VRF approximation, rows 48/51, so this selection result is not about the deployed assignment)
+
+The selection theorem remains model-conditional under the clustering/separation assumption; the update only records that the runtime election supplies assignment as an empirical VRF approximation, so this row is not about the deployed assignment. No unconditional selection safety, adversarial-cluster-placement proof, or VRF-to-Go refinement is claimed. Residuals are recorded in the row Notes and in the measured-claim boundary document.
+
+- **PR:** #663
+
+### 2026-12-20 -- Row 48 (committee-selection bias model): measured-claim scope recorded
+
+`arithmetic_bias_bounds_proved; hypergeometric_sampler_model_proved; assignment model NOT instantiated by the runtime` -> `arithmetic_bias_bounds_proved; hypergeometric_sampler_model_proved; the runtime assignment is a VRF sortition approximation, not a Lean instantiation of this model (row 51); adaptive corruption, grinding, and a Byzantine orchestrator remain unformalized`
+
+The earlier runtime-election blocker note is superseded by the implemented VRF election (row 51): the Lean assignment model is still not instantiated by the runtime, and the VRF election is an empirical approximation, not a Lean instantiation. No Chernoff/Hoeffding bound on the hypergeometric tail is added; `tail` remains a supplied input. Adaptive corruption, grinding, and a Byzantine orchestrator remain unformalized, and the residual list is recorded in the row Notes and in the measured-claim boundary document.
+
+- **PR:** #663
+
+### 2026-12-20 -- Row 51 (committee election runtime replacement): measured-claim scope recorded
+
+`empirically_verified_integration` -> `empirically_verified_integration` (fail-closed election and no silent fallback; empirical only, not a Lean instantiation or VRF-to-Go refinement)
+
+Records the runtime side of the measured claim: under-quorum rounds skip instead of falling back to an unelected set, and aggregation uses only elected nodes. The status id is unchanged; the parenthetical makes the fail-closed/no-silent-fallback behavior explicit while keeping the row at empirical integration. This is not a Lean theorem, not a VRF-to-Go refinement, and not evidence for adaptive-corruption/grinding/Byzantine-orchestrator resistance or sybil resistance without identity binding. Residuals are recorded in the row Notes and in the measured-claim boundary document.
+
+- **PR:** #663
