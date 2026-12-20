@@ -4,6 +4,7 @@
 deployment assessment, and not a Status change by itself; the matrix, manifest
 and transition entries are updated separately in this branch.
 **Date:** 2026-12-20. **Base:** `main` @ `c577b0d6f` (after `git fetch origin main`).
+**PR:** #663.
 **Claim-surface impact:** adds a research summary and a boundary document; it
 does not promote or demote any row on its own. Matrix edits are recorded in
 `proofs/CLAIM_TRANSITIONS.md` with a numeric PR link.

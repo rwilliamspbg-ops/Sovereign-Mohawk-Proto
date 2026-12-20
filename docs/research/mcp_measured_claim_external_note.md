@@ -4,6 +4,7 @@
 users of the Sovereign-Mohawk documentation. Not an audit, certification, or
 deployment endorsement.
 **Date:** 2026-12-20. **Base:** `main` @ `c577b0d6f`.
+**PR:** #663.
 
 ---
 

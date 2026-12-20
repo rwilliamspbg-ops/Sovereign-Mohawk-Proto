@@ -4,6 +4,7 @@
 runtime or Lean source edited).
 **Date:** 2026-12-20. **Base:** `main` @ `c577b0d6f` (detached worktree,
 branch `docs/mcp-measured-claim`).
+**PR:** #663.
 **Scope:** negative controls, positive controls, boundary sweeps, and artifact
 paths for the measured claim. This report records what was executed in this
 worktree; it does not certify production behavior and does not promote any
@@ -29,7 +30,7 @@ All commands ran from `C:/Users/rwill/smp-mcp-docs` on Go `go1.27.5 windows/amd6
 | `python3 scripts/ci/generate_formal_claim_boundary.py --check` | pass (before and after matrix edits, after regeneration) | Generated boundary matches the matrix |
 | `python3 scripts/ci/check_compile_coverage.py` | pass: 111 files, 110 reachable, 4 quarantined, 1 runner | No Lean file escapes verification unnoticed |
 | `python3 scripts/ci/check_claim_counts.py` | pass: 51 matrix rows, 5 standing assumptions | Hand-written row/assumption markers match the tree |
-| `python3 scripts/ci/check_status_trust.py --axiom-probe results/proofs/axiom_probe.json` | pass with regenerated probe (see §5) | Status taxonomy + manifest + axiom probe |
+| `python3 scripts/ci/check_status_trust.py --axiom-probe results/proofs/axiom_probe.json` | pass with the axiom probe generated from the same Lean sources at this commit (the worktree-local regeneration is blocked by the worktree's Lean package cache; see §6) | Status taxonomy + manifest + axiom probe |
 | `python3 scripts/ci/check_claim_transition_log.py` | pass after transitions are added | Every transition entry has a numeric PR and no placeholder |
 | `python3 scripts/ci/check_claim_transitions.py` | pass after transitions are added | Every Status-cell change vs `origin/main` has a new transition entry |
 | `python3 scripts/ci/check_claim_scope_citations.py` | pass | Deployment-scale citations carry scope caveats |
@@ -75,13 +76,13 @@ All commands ran from `C:/Users/rwill/smp-mcp-docs` on Go `go1.27.5 windows/amd6
 
 - `results/hbft/committee_election_vectors.json` — canonical election fixture (tracked; regenerated/compared by `TestCanonicalVectors`).
 - `results/hbft/sortition_chernoff_report.json` — generated sweep artifact (git-ignored under `results/**`; regenerate with `SMM_WRITE_SORTITION_CHERNOFF_REPORT=1 go test ./internal/hbft/ -run TestWriteSortitionChernoffReport -count=1`).
-- `results/proofs/axiom_probe.json` — generated `#print axioms` probe (git-ignored); `check_status_trust.py` consumes it. Regenerate with `python3 scripts/ci/check_native_decide_trust.py --json results/proofs/axiom_probe.json` (this can take several minutes because it probes every cited symbol).
+- `results/proofs/axiom_probe.json` — generated `#print axioms` probe (git-ignored); `check_status_trust.py` consumes it. It was generated from the same Lean sources at this commit in the primary checkout and copied into the worktree's gitignored `results/proofs/` because the worktree's `.lake` package cache would not regenerate it (lake tried to re-fetch `batteries` and aborted on a stale index lock). The probe contains 657 cited symbols: 650 resolve foundation-only, and 7 are unresolved external `CausalMohawkBridge` symbols (row 20), which is the expected non-gating set. `python3 scripts/ci/check_native_decide_trust.py --json results/proofs/axiom_probe.json` is the regeneration command; it can take several minutes because it probes every cited symbol.
 - Test logs: not checked in; the commands and results above are the record. Re-run with `-v` for per-test output.
 - Matrix/transition artifacts: `proofs/FORMAL_TRACEABILITY_MATRIX.md`, `proofs/status_manifest.json`, `proofs/CLAIM_TRANSITIONS.md`.
 
 ## 6. Residual / not measured here
 
-- Lean was not rebuilt or re-proved in this worktree (no Lean source changed); the axiom probe was regenerated for the status/trust gate. Any Lean claim remains as recorded in the matrix.
+- Lean was not rebuilt or re-proved in this worktree (no Lean source changed); the axiom probe was generated from the same Lean sources at this commit (see §5). Worktree-local probe regeneration is blocked by the worktree's Lean package cache (lake re-fetch of `batteries` / stale index lock), so the gate ran with the same-commit probe from the primary checkout; the probe is a gitignored artifact and the Lean sources are untouched by this PR. Any Lean claim remains as recorded in the matrix.
 - The sortition tripwire measures **selection frequency**, not Byzantine-committee failure; it is not a security or deployment measurement.
 - No end-to-end deployment, WAN, adversarial-orchestrator, adaptive-corruption, grinding, or beacon-hardness experiment was run; those are residuals listed in `docs/CLAIM_BOUNDARY_MEASURED_HIERARCHICAL_BFT.md`.
 - The runtime child's in-parallel runtime path was not modified by this package; tests above exercise the committed implementation at `c577b0d6f`.

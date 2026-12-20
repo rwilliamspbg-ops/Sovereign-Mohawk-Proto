@@ -5,6 +5,7 @@ narrows what may be said about hierarchical Multi-Krum/BFT composition; it does
 not promote any matrix row and does not amend `docs/CLAIM_BOUNDARY_V1.md`
 (frozen; subagents may propose pointers, not edits).
 **Date:** 2026-12-20. **Base:** `main` @ `c577b0d6f`.
+**PR:** #663.
 **Companion:** `docs/research/mcp_measured_claim_brief.md` (one-page research
 brief with ranked options); `docs/COMMITTEE_SELECTION_AUDIT.md` and
 `docs/COMMITTEE_SECURITY_ASSUMPTIONS.md` (election/assumption records);
