@@ -127,7 +127,11 @@ type AttestationJob struct {
 	Resp   chan error
 }
 
-var JobQueue = make(chan AttestationJob, 100)
+// JobQueue must hold at least the maximum concurrent cohort (128) plus
+// retries. The old 100-slot queue plus a GOMAXPROCS-sized worker pool capped
+// /attest at 16 on a 16-core host; agent attestation requests time out after
+// 10s, so extra agents queued and never completed attestation.
+var JobQueue = make(chan AttestationJob, 512)
 
 func (s *Server) HandleAttest(w http.ResponseWriter, r *http.Request) {
 	var req struct {
