@@ -9,8 +9,9 @@
 
 ## 2. Known single-host limits
 
-- QUIC UDP-buffer instability on constrained hosts (use
-  `MOHAWK_DISABLE_QUIC=true`).
+- QUIC UDP-buffer instability on constrained hosts; QUIC is not enabled in
+  the current adapter (`internal/transport/interface.go` marks it future) and
+  `MOHAWK_DISABLE_QUIC` has no in-tree Go reader yet.
 - TPM attestation only hardware-backed on Linux.
 - In-process MPC trusted setup is a demo key (not a distributed ceremony).
 
@@ -23,8 +24,8 @@
 
 ## 4. Auto-scaling
 
-- Helm-based scaling via `deploy/helm/kubernetes/`.
-- Cloud templates: `deploy/helm/cloud-templates/`.
+- Helm-based scaling via `helm/sovereign-mohawk/`.
+- Cloud templates: `deploy/cloud-templates/`.
 
 ## 5. Cross-references
 

@@ -6,7 +6,7 @@
 
 ### Health checks
 
-- Node agent: `curl http://localhost:8080/health` (or the configured port).
+- Node agent: `curl http://localhost:9100/metrics` (metrics address; default `:9100`, `MOHAWK_NODE_METRICS_ADDR`).
 - Federation tiers: `HealthCheckRequest` / `HealthCheckResponse` (see
   `docs/api/GRPC_FEDERATION.md`).
 - CI gate: `make go-live-gate` (runs the full validation).

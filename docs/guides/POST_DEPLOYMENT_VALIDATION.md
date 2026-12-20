@@ -4,7 +4,7 @@
 
 ## 1. Smoke tests
 
-- Node health: `curl http://<node>:8080/health`.
+- Node health: `curl http://<node>:9100/metrics` (node metrics endpoint; default `:9100`).
 - Federation health: `HealthCheckRequest` / `HealthCheckResponse`.
 - Formal proofs: `make audit-ready-check`.
 
