@@ -274,16 +274,14 @@ func TestRuntimeCreditedWeight_MatchesLeanAccountingOnRealRounds(t *testing.T) {
 
 // TestRuntimeCreditedWeight_SafeTierCanBeFractionUnsafe is the negative control
 // for the residual: a tier the runtime credits as safe can be fraction-unsafe
-// by actual counts, using only committee sizes the runtime can form (10 nodes,
-// f=3, 2f+2=8 < 10). Two committees are 40% Byzantine and locally safe; the
-// third is wholly Byzantine and unsafe, so it contributes no credited weight.
-// The runtime's gate is true, but the tier is 18/30 Byzantine.
+// by actual counts, using only committee sizes the runtime can form (11 nodes,
+// f=4, 2f+2=10 < 11; even sizes are rejected by the same precondition).
+// Two committees are 5/11 Byzantine and locally safe; the third is wholly
+// Byzantine and unsafe, so it contributes no credited weight. The runtime's
+// gate is true, but the tier is 21/33 Byzantine.
 //
-// The committees are 11 nodes, a size the runtime forms (f=4 via
-// hva.MaximumByzantineNodes, 2f+2=10 < 11; even sizes are rejected by the
-// same precondition). This reproduces the documented residual at
-// runtime-accounting level. It is a label configuration, not a claim about the
-// probability of such a draw.
+// This reproduces the documented residual at runtime-accounting level. It is a
+// label configuration, not a claim about the probability of such a draw.
 func TestRuntimeCreditedWeight_SafeTierCanBeFractionUnsafe(t *testing.T) {
 	committees := [][]bool{
 		leanCommitteeLabels(6, 5),  // 6 honest, 5 Byzantine: safe (12 > 11)
