@@ -486,3 +486,33 @@ real signed test beacons and the real RFC 9381 verifier.
 - `SECURITY.md` (WS3) — committee-assignment scope statement.
 - `proofs/FORMAL_TRACEABILITY_MATRIX.md` rows 1, 17, 48 — read-only context;
   not modified here.
+
+## 11. Federation tier identity binding (transport-level; separate change)
+
+A later change added per-node identity binding to the committee-bounded
+federation aggregation path (`internal/federation/committee_identity.go`,
+wired in `internal/federation/rpc_handler.go`). It is **not** TPM or stake
+binding and does not change any assumption in sections 1-8:
+
+- `NodeKeyRegistry` pins one Ed25519 signing key per `NodeID` and rejects a
+  public key shared by two NodeIDs (a key-sharing Sybil/equivocation vector).
+- Every gradient is signed over `epoch round || NodeID || gradient ID ||
+  dimension || exact vector bits`. A committee-bounded tier
+  (`NewRPCHandlerWithCommittee`) requires such a registry and fails closed at
+  construction without one; there is no unauthenticated fallback.
+- Per round, gradients that are unsigned, signed by an unpinned or foreign
+  key, or equivocating (two different vectors from one NodeID in one round)
+  are excluded. The round is aggregated only from elected NodeIDs with one
+  authenticated gradient each, and only if the survivors meet
+  `max(committee size, tier quorum)`. Otherwise the round is skipped.
+- Skipped rounds emit structured evidence (committee root, beacon hash,
+  selected/participating/excluded sets, duplicate count, local `f`,
+  method, skip reason) as a JSON log line and in `RPCHandler.Stats()` /
+  `LastCommitteeEvidence()`.
+
+What this still does **not** provide: proof that one key equals one entity or
+one device (cloning/emulation above the attestation layer), stake or lock
+economics, or any constraint on enrolling new `NodeIDs` into the candidate
+pool. Candidate-pool Sybil resistance remains the section 2 assumption. The
+narrow claim is that a NodeID cannot contribute more than one authenticated
+gradient per round and cannot attribute a gradient to a key it does not hold.
