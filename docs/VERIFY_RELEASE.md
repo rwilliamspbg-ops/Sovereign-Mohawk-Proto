@@ -322,13 +322,13 @@ consistent and reproducible from the tag. It says nothing about the Go binary.
 ```bash
 cat proofs/lean-toolchain        # leanprover/lean4:v4.30.0-rc2
 grep mathlib proofs/lakefile.lean # mathlib4 @ v4.30.0-rc2
-grep -E 'go 1\.' go.mod           # go 1.27.4
+grep -E 'go 1\.' go.mod           # go 1.27.5
 ```
 
 Use `elan` (the repo's CI does) so the Lean version comes from
 `proofs/lean-toolchain`, not from your default install. The Go toolchain is
-enforced by `go 1.27.4` in `go.mod` and `scripts/ensure_go_toolchain.sh`;
-`GOTOOLCHAIN=go1.27.4+auto` is set in the release workflows.
+enforced by `go 1.27.5` in `go.mod` and `scripts/ensure_go_toolchain.sh`;
+`GOTOOLCHAIN=go1.27.5+auto` is set in the release workflows.
 
 **4.2.2 Rebuild the formal verification report and check it against the tree.**
 
@@ -388,7 +388,7 @@ Merkle root `93c1ec507f020c70573c30394e15a836b48cdad69b6074a86a33c81833a3bae3`,
 report input Merkle root
 `6c1b2128bf5d5a35450de8ad048583b7c5ab4c9690059c3e3764e42f3ffa3734`, 71
 input files, 835 theorem symbols, Lean `v4.30.0-rc2`, mathlib `v4.30.0-rc2`,
-Go `1.27.4`, gnark-crypto
+Go `1.27.5`, gnark-crypto
 `v0.22.1-0.20261109214502-1b28c4e97311`.
 
 What this proves: the bundle is self-consistent, and the report is bound to the

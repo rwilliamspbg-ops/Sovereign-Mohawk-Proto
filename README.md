@@ -566,7 +566,7 @@ Full release notes: [RELEASE_NOTES_PQC_OVERHAUL.md](docs/RELEASE_NOTES_PQC_OVERH
 
 ### Go Runtime
 
-Sovereign-Mohawk is built with **Go 1.27.4+**.
+Sovereign-Mohawk is built with **Go 1.27.5+**.
 
 ```bash
 git clone https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto.git
@@ -1069,7 +1069,7 @@ Latest runtime microbenchmark matrix for `AggregateParallel` includes:
 Run locally:
 
 ```bash
-TOOLROOT=/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.4.linux-amd64 \
+TOOLROOT=/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.5.linux-amd64 \
 GOROOT=$TOOLROOT PATH=$TOOLROOT/bin:$PATH GOTOOLCHAIN=local \
 go test ./test -run '^$' -bench BenchmarkAggregateParallel -benchmem -benchtime=200ms
 ```
@@ -1077,7 +1077,7 @@ go test ./test -run '^$' -bench BenchmarkAggregateParallel -benchmem -benchtime=
 Generate a base-vs-current comparison report:
 
 ```bash
-TOOLROOT=/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.4.linux-amd64 \
+TOOLROOT=/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.5.linux-amd64 \
 BASE_REF=origin/main BENCH_TIME=200ms BENCH_COUNT=10 \
 BENCH_CPU=2 \
 USE_BENCHSTAT=always BENCHSTAT_ALPHA=0.01 \
@@ -1307,7 +1307,7 @@ Sovereign-Mohawk-Proto/
 🔧 **Technical Details:**
 
 * Exported Go bridge now includes proof batching, hybrid verification, bridge transfer, device info, gradient compression, and utility-ledger operations.
-* Python package version: `2.1.0`.
+* Python package version: `2.2.0`.
 * Strict CI gates: build/test, linter, performance gate, capability sync, proof audit, and pages deploy.
 * The SDK aggregate/compression mean latencies formerly quoted here had no committed measurement artifact and are retracted (see `EVIDENCE_INDEX.md` entry L1). (The 10.55 ms verify figure was a `time.sleep` mock and is retracted; measured zk verification is 1.703 ms — `results/zk/weight-proof-latest.json`.)
 
