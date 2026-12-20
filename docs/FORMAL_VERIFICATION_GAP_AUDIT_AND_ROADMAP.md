@@ -580,9 +580,10 @@ embedding's error bound as the bridge) rather than more `native_decide`.
 strongest instances (12, 13) are exact-equality pins over exact arithmetic with six and four
 pinned vectors respectively, plus a 2,000-case differential run for row 12. The weakest
 (row 14) is formula-level because the runtime computes round bytes across a cgo boundary.
-Row 16 and row 42 are correspondence *by inspection of the definition* — the matrix says so
-plainly, which is the right behaviour, but it means the row's Go-facing content is not
-machine-checked at all.
+Row 16 and row 42 remain correspondence *by inspection of the definition*; the matrix says so
+plainly. Go regression tests now pin the row 16 aggregate mean and the row 42 separation
+negative/positive controls (P2.0), so the Go-facing behavior is tested, but the Lean↔Go
+equality is still empirical, not a machine-checked cross-language proof.
 
 **X-2 · Four rows out of 49 have a re-executable package.** **[read]**
 `reports/refinement_coverage.md` maps all 49 rows to the four packages built this cycle
