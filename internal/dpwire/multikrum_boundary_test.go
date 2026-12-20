@@ -21,7 +21,7 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/dpmechanism"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/dpmechanism"
 )
 
 // topKByNorm returns the indices of the k updates with the largest L2 norm.

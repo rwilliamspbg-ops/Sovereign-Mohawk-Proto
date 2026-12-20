@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/cluster"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/transport"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/cluster"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/transport"
 )
 
 func main() {

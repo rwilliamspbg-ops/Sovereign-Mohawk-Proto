@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/wasmhost"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/wasmhost"
 )
 
 // TranslationRequest represents a gradient payload remapped between domain schemas.

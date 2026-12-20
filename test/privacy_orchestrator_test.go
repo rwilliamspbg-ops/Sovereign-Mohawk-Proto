@@ -3,7 +3,7 @@ package test
 import (
 	"testing"
 
-	privacy "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/privacy"
+	privacy "github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/privacy"
 )
 
 func TestPrivacyOrchestratorAllocatesWithinBudget(t *testing.T) {

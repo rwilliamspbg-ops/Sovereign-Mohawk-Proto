@@ -5,7 +5,7 @@ import (
 	"sync/atomic"
 
 	"github.com/prometheus/client_golang/prometheus"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/zkprovenance"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/zkprovenance"
 )
 
 var (

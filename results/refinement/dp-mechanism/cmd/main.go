@@ -25,7 +25,7 @@ import (
 	"math/big"
 	"os"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/dpmechanism"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/dpmechanism"
 )
 
 // row is one pinned input and its two exact-rational results.

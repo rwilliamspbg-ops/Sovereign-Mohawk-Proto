@@ -5,7 +5,7 @@ import (
 	"math/big"
 	"testing"
 
-	internal "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
+	internal "github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
 )
 
 /**

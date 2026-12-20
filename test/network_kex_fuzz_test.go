@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/network"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/network"
 )
 
 func TestKEXModeParserNeverInventsUnknownMode(t *testing.T) {

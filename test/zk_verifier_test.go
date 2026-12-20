@@ -3,7 +3,7 @@ package test
 import (
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/proofs"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/proofs"
 )
 
 func TestVerifyHashCommitment(t *testing.T) {

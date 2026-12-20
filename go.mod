@@ -11,7 +11,7 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-module github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto
+module github.com/rwilliamspbg-ops/sovereign-mohawk-proto
 
 go 1.27.5
 

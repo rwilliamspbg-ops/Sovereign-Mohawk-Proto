@@ -13,7 +13,7 @@ import (
 	corehost "github.com/libp2p/go-libp2p/core/host"
 	peer "github.com/libp2p/go-libp2p/core/peer"
 	ma "github.com/multiformats/go-multiaddr"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/network"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/network"
 )
 
 // classicalRequested reports whether the operator asked for the non-default

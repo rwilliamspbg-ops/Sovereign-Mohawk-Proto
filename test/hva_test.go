@@ -3,7 +3,7 @@ package test
 import (
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/hva"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/hva"
 )
 
 func TestBuildPlan(t *testing.T) {

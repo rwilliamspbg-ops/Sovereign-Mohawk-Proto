@@ -20,8 +20,8 @@ import (
 	"math/rand/v2"
 	"sync/atomic"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/hva"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/hva"
 )
 
 // SimulatorConfig configures a Simulator run.

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/batch"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/batch"
 )
 
 func TestFedAvgVariantMatrixProfiles(t *testing.T) {

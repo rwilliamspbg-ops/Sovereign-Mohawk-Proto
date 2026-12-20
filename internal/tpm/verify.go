@@ -19,7 +19,7 @@ package tpm
 import (
 	"fmt"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/hva"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/hva"
 )
 
 // VerifyShardIntegrity ensures that a regional shard has enough participants

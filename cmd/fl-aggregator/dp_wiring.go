@@ -25,8 +25,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/dpmechanism"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/dpwire"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/dpmechanism"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/dpwire"
 )
 
 // This file wires the design's authoritative v1 DP release path into the

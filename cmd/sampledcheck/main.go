@@ -1,6 +1,6 @@
 package main
 
-import _ "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/optional/sampledcheck"
+import _ "github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/optional/sampledcheck"
 
 func main() {
 	// Goal B: optional sampled (Freivalds-style) consistency check.

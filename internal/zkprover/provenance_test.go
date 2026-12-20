@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/zkprovenance"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/zkprovenance"
 )
 
 // The provenance gate must run before the prover is touched. Using a nil

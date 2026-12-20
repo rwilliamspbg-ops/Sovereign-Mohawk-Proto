@@ -26,7 +26,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/dpmechanism"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/dpmechanism"
 )
 
 // ServiceConfig configures the production HTTP DP release endpoint. The

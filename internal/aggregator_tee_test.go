@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/tee"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/tee"
 )
 
 func TestAggregatorEnclavePassthrough(t *testing.T) {

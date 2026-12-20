@@ -24,7 +24,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/hva"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/hva"
 )
 
 type Capability string

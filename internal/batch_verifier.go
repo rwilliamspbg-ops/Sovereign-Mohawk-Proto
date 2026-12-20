@@ -22,7 +22,7 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/accelerator"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/accelerator"
 )
 
 // BatchVerifier manages parallel verification of node signatures.

@@ -57,7 +57,7 @@ import (
 	"math"
 	"sync"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/dpmechanism"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/dpmechanism"
 )
 
 // DefaultAlpha is the RDP order used when a ledger is configured with Alpha 0.

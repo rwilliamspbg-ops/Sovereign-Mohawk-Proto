@@ -14,7 +14,7 @@
 
 package internal
 
-import "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/zkprovenance"
+import "github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/zkprovenance"
 
 // Verifier names used in provenance status output and metrics labels.
 const (

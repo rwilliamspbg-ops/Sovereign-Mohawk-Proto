@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/router"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/tpm"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/router"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/tpm"
 )
 
 // TestFederatedRouterCrossProcessEnrollmentProvisioning simulates process A

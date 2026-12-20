@@ -5,7 +5,7 @@ import (
 	"crypto/rand"
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/batch"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/batch"
 )
 
 func TestBatchVerifier_VerifySignatures_Valid(t *testing.T) {

@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/tpm"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/tpm"
 )
 
 func TestPublishDiscoverAndProvenance(t *testing.T) {

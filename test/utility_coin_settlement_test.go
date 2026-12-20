@@ -3,7 +3,7 @@ package test
 import (
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/token"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/token"
 )
 
 func TestUtilityCoinTaskSettlement(t *testing.T) {

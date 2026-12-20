@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	internalpkg "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
+	internalpkg "github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
 )
 
 func TestAggregateUpdatesCore_ListPayload(t *testing.T) {

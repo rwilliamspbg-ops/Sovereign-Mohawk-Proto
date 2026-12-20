@@ -22,7 +22,7 @@ import (
 	"errors"
 	"sync"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/accelerator"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/accelerator"
 )
 
 // BatchVerifier manages the O(1) verification of node manifests.

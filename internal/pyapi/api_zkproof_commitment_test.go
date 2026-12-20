@@ -12,7 +12,7 @@ import (
 	"errors"
 	"testing"
 
-	internalpkg "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
+	internalpkg "github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
 )
 
 func TestExtractCommitment(t *testing.T) {

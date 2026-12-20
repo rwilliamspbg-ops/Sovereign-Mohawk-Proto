@@ -15,7 +15,7 @@ import (
 	"time"
 	"unicode"
 
-	internalpkg "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
+	internalpkg "github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
 )
 
 // ProofScheme identifies supported proof systems.

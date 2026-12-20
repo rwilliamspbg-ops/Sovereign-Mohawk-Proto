@@ -19,7 +19,7 @@ import (
 	"fmt"
 	"os"
 
-	internal "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
+	internal "github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
 )
 
 type request struct {

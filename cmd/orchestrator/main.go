@@ -32,14 +32,14 @@ import (
 	"unicode"
 
 	"github.com/prometheus/client_golang/prometheus/promhttp"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/accelerator"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/ipfs"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/manifest"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/metrics"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/network"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/startup"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/token"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/tpm"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/accelerator"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/ipfs"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/manifest"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/metrics"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/network"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/startup"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/token"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/tpm"
 )
 
 var orchPriv ed25519.PrivateKey

@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/ipfs"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/ipfs"
 )
 
 func TestIPFSBackendPutAndGet(t *testing.T) {

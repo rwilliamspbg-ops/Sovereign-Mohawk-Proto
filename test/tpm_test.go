@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/tpm"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/tpm"
 )
 
 func TestVerifyByzantineResilience_Valid(t *testing.T) {

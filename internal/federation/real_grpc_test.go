@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	federationpb "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/gen"
+	federationpb "github.com/rwilliamspbg-ops/sovereign-mohawk-proto/gen"
 )
 
 func TestRealGRPCRoundTrip(t *testing.T) {

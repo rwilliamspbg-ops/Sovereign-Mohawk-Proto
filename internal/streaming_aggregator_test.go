@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/transport"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/transport"
 )
 
 // TestStreamingAggregatorChunkReassembly verifies tensor reconstruction from chunks

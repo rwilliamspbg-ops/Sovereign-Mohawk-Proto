@@ -21,7 +21,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/dpmechanism"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/dpmechanism"
 )
 
 // zeroReader makes GaussianNoise return exact zeros: unitOpenInterval maps a

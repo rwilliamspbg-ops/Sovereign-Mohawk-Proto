@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	internalpkg "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/metrics"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/zknonce"
+	internalpkg "github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/metrics"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/zknonce"
 )
 
 // SeededNonceGate enforces one-time acceptance of seeded weight proofs. It is

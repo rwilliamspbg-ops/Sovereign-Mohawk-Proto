@@ -825,7 +825,7 @@ const file_federation_proto_rawDesc = "" +
 	"\x11FederationService\x12M\n" +
 	"\x0fForwardGradient\x12\x1b.federation.GradientRequest\x1a\x1b.federation.ForwardResponse\"\x00\x12G\n" +
 	"\fForwardBatch\x12\x18.federation.BatchRequest\x1a\x1b.federation.ForwardResponse\"\x00\x12b\n" +
-	"\x10ReceiveGradients\x12!.federation.GradientStreamMessage\x1a%.federation.AggregationStreamResponse\"\x00(\x010\x01BPZNgithub.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/gen/federation;federationpbb\x06proto3"
+	"\x10ReceiveGradients\x12!.federation.GradientStreamMessage\x1a%.federation.AggregationStreamResponse\"\x00(\x010\x01BPZNgithub.com/rwilliamspbg-ops/sovereign-mohawk-proto/gen/federation;federationpbb\x06proto3"
 
 var (
 	file_federation_proto_rawDescOnce sync.Once

@@ -26,7 +26,7 @@ import (
 	"path/filepath"
 	"runtime"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/hbft"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/hbft"
 )
 
 type wireSuite struct {

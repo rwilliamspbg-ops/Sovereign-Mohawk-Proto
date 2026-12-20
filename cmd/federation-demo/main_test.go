@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/federation"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/federation"
 )
 
 func TestTierLevelFromName(t *testing.T) {

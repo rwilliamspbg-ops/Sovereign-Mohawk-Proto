@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	mohawkaccel "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/accelerator"
+	mohawkaccel "github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/accelerator"
 )
 
 // AcceleratorType identifies hardware accelerator capabilities

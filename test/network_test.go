@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/network"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/network"
 )
 
 func TestDefaultConfigIncludesTCPAndQUIC(t *testing.T) {

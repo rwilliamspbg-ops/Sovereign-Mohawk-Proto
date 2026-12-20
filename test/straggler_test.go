@@ -3,7 +3,7 @@ package test
 import (
 	"testing"
 
-	internal "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
+	internal "github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
 )
 
 func TestStragglerMonitor_CalculateSuccessProbability_HighNodes(t *testing.T) {

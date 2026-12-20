@@ -6,7 +6,7 @@ import (
 	"github.com/leanovate/gopter"
 	"github.com/leanovate/gopter/gen"
 	"github.com/leanovate/gopter/prop"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/scheduler"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/scheduler"
 )
 
 func TestSchedulerAllocateProperty(t *testing.T) {

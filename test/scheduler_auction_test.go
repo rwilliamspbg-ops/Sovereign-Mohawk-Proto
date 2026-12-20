@@ -3,7 +3,7 @@ package test
 import (
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/scheduler"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/scheduler"
 )
 
 func TestAuctionAllocatorSelectsBestPricePerformance(t *testing.T) {

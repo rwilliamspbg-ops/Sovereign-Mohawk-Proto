@@ -6,8 +6,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/metrics"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/metrics"
 )
 
 // processLiveMultiKrumIndices runs the real Multi-Krum aggregator and returns

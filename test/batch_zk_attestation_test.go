@@ -3,8 +3,8 @@ package test
 import (
 	"testing"
 
-	internalpkg "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/batch"
+	internalpkg "github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/batch"
 )
 
 // TestBatchAggregator_ZKCircuitAttestation verifies that when a gradient

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/token"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/token"
 )
 
 func TestUtilityCoinPersistentLedgerRestore(t *testing.T) {

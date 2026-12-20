@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/hbft"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/hbft"
 )
 
 // TestHBFTStatisticalSanityCheck runs the Technique-B empirical trial batch

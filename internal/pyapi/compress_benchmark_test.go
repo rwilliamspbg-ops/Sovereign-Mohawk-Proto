@@ -8,7 +8,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/accelerator"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/accelerator"
 )
 
 type benchCompressRequest struct {

@@ -923,7 +923,7 @@ func openTargetURL(target string) (string, bool) {
 	case "orchestrator":
 		return "https://localhost:8080", true
 	case "readme":
-		return "https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/blob/main/README.md", true
+		return "https://github.com/rwilliamspbg-ops/sovereign-mohawk-proto/blob/main/README.md", true
 	default:
 		return "", false
 	}

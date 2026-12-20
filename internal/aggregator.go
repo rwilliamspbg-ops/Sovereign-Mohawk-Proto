@@ -23,9 +23,9 @@ import (
 	"sort"
 	"time"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/hva"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/metrics"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/tee"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/hva"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/metrics"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/tee"
 )
 
 // Tier represents the hierarchical level of the aggregator.

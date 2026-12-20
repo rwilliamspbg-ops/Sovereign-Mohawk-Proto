@@ -18,7 +18,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/federation"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/federation"
 )
 
 func envDefault(key, fallback string) string {

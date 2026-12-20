@@ -16,7 +16,7 @@ import (
 	"os"
 	"strings"
 
-	smp "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
+	smp "github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
 )
 
 type ledgerCase struct {

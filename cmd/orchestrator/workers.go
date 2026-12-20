@@ -18,7 +18,7 @@ import (
 	"errors"
 	"log"
 	// Ensure this path matches the module name in your go.mod
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/tpm"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/tpm"
 )
 
 // StartAttestationWorkers initializes a pool of goroutines to process jobs.

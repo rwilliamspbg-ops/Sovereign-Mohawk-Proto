@@ -12,7 +12,7 @@ import (
 
 	"github.com/tmc/vrf"
 
-	hbft "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/hbft"
+	hbft "github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/hbft"
 )
 
 func federationTestRPCHandlerConfig() TierConfig {

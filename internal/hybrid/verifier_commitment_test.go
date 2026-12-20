@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	internalpkg "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
+	internalpkg "github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
 )
 
 func TestSNARKVerifier_CommitmentBound_ValidProof(t *testing.T) {

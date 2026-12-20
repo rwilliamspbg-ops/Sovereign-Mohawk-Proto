@@ -24,7 +24,7 @@ package dpbatch
 import (
 	"context"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/dpwire"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/dpwire"
 )
 
 // Aggregator binds a validated fixed-participation query to a ledger.

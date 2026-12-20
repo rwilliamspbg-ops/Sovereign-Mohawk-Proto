@@ -19,7 +19,7 @@ import (
 	"math"
 	"sync"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
 )
 
 const defaultAlpha = 10.0

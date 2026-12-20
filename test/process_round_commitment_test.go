@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/batch"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/batch"
 )
 
 // TestProcessRound_RequiresGradientCommitmentByDefault verifies that the

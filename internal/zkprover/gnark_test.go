@@ -6,7 +6,7 @@ import (
 	"math/big"
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
 )
 
 func testGradients() []float64 {

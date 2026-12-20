@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
 )
 
 // ProduceWeightProof is the node-side production producer for per-update weight

@@ -3,7 +3,7 @@ package test
 import (
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/network"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/network"
 )
 
 func TestParseAggregationModeAliases(t *testing.T) {

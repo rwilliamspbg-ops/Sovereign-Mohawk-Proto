@@ -19,7 +19,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/zkprovenance"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/zkprovenance"
 )
 
 // skipIfProductionBuild skips a test that requires NON-production mode when

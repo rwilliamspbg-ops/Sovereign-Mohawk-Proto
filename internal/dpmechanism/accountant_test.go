@@ -21,7 +21,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
 )
 
 func TestAccountantRecordsAndChecksBudget(t *testing.T) {

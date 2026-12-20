@@ -14,10 +14,10 @@ import (
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus/promhttp"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/metrics"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/proofs"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/router"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/tpm"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/metrics"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/proofs"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/router"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/tpm"
 )
 
 func main() {

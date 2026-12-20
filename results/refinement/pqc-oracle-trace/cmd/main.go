@@ -47,7 +47,7 @@ import (
 
 	"github.com/cloudflare/circl/sign/mldsa/mldsa65"
 
-	smp "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/token"
+	smp "github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/token"
 )
 
 type result struct {

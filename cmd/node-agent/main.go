@@ -38,14 +38,14 @@ import (
 	libp2ppeer "github.com/libp2p/go-libp2p/core/peer"
 	"github.com/multiformats/go-multiaddr"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/accelerator"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/hva"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/ipfs"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/metrics"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/network"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/tpm"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/wasmhost"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/accelerator"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/hva"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/ipfs"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/metrics"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/network"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/tpm"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/wasmhost"
 )
 
 // Config simulates the capability manifest for a 10M-node edge participant.

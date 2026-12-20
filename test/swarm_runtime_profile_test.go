@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/batch"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/metrics"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/batch"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/metrics"
 )
 
 // TestSwarmRuntimeProfileFromEnv runs one runtime swarm profile based on env vars.

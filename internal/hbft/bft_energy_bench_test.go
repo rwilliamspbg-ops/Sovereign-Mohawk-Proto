@@ -17,7 +17,7 @@ package hbft
 import (
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/energy"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/energy"
 )
 
 // BenchmarkRunRound_BoundsBytes reports bytes/op for a fixed BFT round and,

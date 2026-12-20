@@ -20,7 +20,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/dpwire"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/dpwire"
 )
 
 const (

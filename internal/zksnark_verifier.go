@@ -77,7 +77,7 @@ import (
 	"time"
 
 	"github.com/consensys/gnark-crypto/ecc/bn254"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/zkprovenance"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/zkprovenance"
 )
 
 // ErrGenesisPlaceholderRejected is returned when a proof is offered to the

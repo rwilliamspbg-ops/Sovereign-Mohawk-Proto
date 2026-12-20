@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	internalpkg "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/zknonce"
+	internalpkg "github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/zknonce"
 )
 
 func testNonce(seed byte) zknonce.Nonce {

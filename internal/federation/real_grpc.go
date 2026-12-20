@@ -4,7 +4,7 @@ import (
 	"context"
 	"net"
 
-	federationpb "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/gen"
+	federationpb "github.com/rwilliamspbg-ops/sovereign-mohawk-proto/gen"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/test/bufconn"

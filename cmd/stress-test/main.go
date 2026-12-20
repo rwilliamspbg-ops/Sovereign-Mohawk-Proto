@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/transport"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/transport"
 )
 
 // StressTestConfig holds parameters for running a transport stress test.

@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	internal "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
+	internal "github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
 )
 
 // TestRDPAccountantTrace drives a realistic multi-shard, multi-round

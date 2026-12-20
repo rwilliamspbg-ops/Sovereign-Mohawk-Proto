@@ -6,7 +6,7 @@ import (
 	"os"
 	"testing"
 
-	internal "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
+	internal "github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
 )
 
 // correspondenceVectorsPath is the generated Go <-> Lean vector file, written by

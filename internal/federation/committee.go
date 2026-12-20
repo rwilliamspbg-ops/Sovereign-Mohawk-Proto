@@ -9,7 +9,7 @@ import (
 	"context"
 	"errors"
 
-	hbft "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/hbft"
+	hbft "github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/hbft"
 )
 
 // CommitteeElection exposes the hbft committee coordinator as a federation

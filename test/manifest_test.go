@@ -3,7 +3,7 @@ package test
 import (
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/manifest"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/manifest"
 )
 
 func TestValidateCommunicationComplexity_Valid(t *testing.T) {

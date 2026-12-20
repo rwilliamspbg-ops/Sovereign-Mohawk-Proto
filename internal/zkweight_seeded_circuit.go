@@ -30,7 +30,7 @@ import (
 	"github.com/consensys/gnark/frontend/cs/r1cs"
 	"github.com/consensys/gnark/std/hash/mimc"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/zkprovenance"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/zkprovenance"
 )
 
 const (

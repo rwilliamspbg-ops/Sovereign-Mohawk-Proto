@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/transport"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/transport"
 )
 
 // ChunkAssembly buffers gradient chunks until complete

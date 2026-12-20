@@ -30,9 +30,9 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/energy"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/hbft"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/procstats"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/energy"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/hbft"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/procstats"
 )
 
 type benchConfig struct {

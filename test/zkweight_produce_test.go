@@ -5,9 +5,9 @@ import (
 	"math/big"
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/batch"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/zkprover"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/batch"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/zkprover"
 )
 
 // produceFixture is honestWeightFixture seen from the node side: the SDK-facing

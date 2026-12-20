@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/ipfs"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/ipfs"
 )
 
 func TestAuthorizeAdmin_FailClosedWhenTokenMissing(t *testing.T) {

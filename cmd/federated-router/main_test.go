@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/router"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/router"
 )
 
 func TestHTTPFlowAllowRoute(t *testing.T) {

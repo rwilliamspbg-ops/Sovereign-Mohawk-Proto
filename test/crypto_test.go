@@ -3,7 +3,7 @@ package test
 import (
 	"testing"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/crypto"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/crypto"
 )
 
 func TestVerifyBatchIntegrity_Valid(t *testing.T) {

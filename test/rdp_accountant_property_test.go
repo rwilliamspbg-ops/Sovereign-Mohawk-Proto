@@ -6,7 +6,7 @@ import (
 	"math/rand/v2"
 	"testing"
 
-	internal "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
+	internal "github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
 )
 
 // Property-based regression net for row 13 of proofs/FORMAL_TRACEABILITY_MATRIX.md

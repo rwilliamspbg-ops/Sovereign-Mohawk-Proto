@@ -20,7 +20,7 @@ import (
 	"path/filepath"
 	"time"
 
-	internal "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
+	internal "github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
 )
 
 type measurement struct {

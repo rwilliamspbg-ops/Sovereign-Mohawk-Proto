@@ -4,7 +4,7 @@ import (
 	"math/big"
 	"testing"
 
-	internal "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
+	internal "github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
 )
 
 // honestWeightFixture builds a satisfiable update: 8 gradients with a known L2

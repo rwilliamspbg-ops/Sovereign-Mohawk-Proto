@@ -28,11 +28,11 @@ import (
 	"time"
 
 	corehost "github.com/libp2p/go-libp2p/core/host"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/hva"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/ipfs"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/metrics"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/network"
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/token"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/hva"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/ipfs"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/metrics"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/network"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal/token"
 )
 
 // Server handles orchestrator HTTP requests.

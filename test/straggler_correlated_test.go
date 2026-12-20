@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	internal "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
+	internal "github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
 )
 
 func TestStragglerMonitor_CorrelatedFailureBound(t *testing.T) {

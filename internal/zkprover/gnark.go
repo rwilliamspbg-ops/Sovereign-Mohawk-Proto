@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"math/big"
 
-	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
+	"github.com/rwilliamspbg-ops/sovereign-mohawk-proto/internal"
 )
 
 // GnarkProver proves the optional private-seed WeightUpdateCircuitSeeded mode.
