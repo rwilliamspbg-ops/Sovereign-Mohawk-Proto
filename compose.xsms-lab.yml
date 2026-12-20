@@ -1,0 +1,23 @@
+services:
+  orchestrator:
+    environment:
+      - GOLOG_LEVEL=debug
+      - MOHAWK_LIBP2P_ANNOUNCE_ADDRS=/ip4/10.0.0.87/tcp/4101
+      - MOHAWK_TPM_IDENTITY_SIG_MODE=xmss
+      - MOHAWK_TPM_IDENTITY_STATE_DIR=/identity-state
+      - MOHAWK_TPM_CERT_FILE=/run/secrets/mohawk_tpm_orchestrator_cert.pem
+      - MOHAWK_TPM_KEY_FILE=/run/secrets/mohawk_tpm_orchestrator_key.pem
+      - MOHAWK_TPM_CA_CERT_FILE=/run/secrets/mohawk_tpm_ca_cert.pem
+      - MOHAWK_TPM_CA_KEY_FILE=/run/secrets/mohawk_tpm_ca_key.pem
+    volumes:
+      - C:/Users/rwill/mohawk-identity:/identity-state
+      - ./runtime-secrets/mohawk_tpm_ca_key.pem:/run/secrets/mohawk_tpm_ca_key.pem:ro
+  federated-router:
+    environment:
+      - MOHAWK_TPM_IDENTITY_SIG_MODE=xmss
+      - MOHAWK_TPM_IDENTITY_STATE_DIR=/identity-state
+      - MOHAWK_TPM_CA_CERT_FILE=/run/secrets/mohawk_tpm_ca_cert.pem
+      - MOHAWK_TPM_CA_KEY_FILE=/run/secrets/mohawk_tpm_ca_key.pem
+    volumes:
+      - C:/Users/rwill/mohawk-identity:/identity-state
+      - ./runtime-secrets/mohawk_tpm_ca_key.pem:/run/secrets/mohawk_tpm_ca_key.pem:ro

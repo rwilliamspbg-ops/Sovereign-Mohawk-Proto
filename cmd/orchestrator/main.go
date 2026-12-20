@@ -71,7 +71,7 @@ func main() {
 	if tune.RecommendedWorker > 0 {
 		runtime.GOMAXPROCS(tune.RecommendedWorker)
 	}
-	workerCount := runtime.GOMAXPROCS(0)
+	workerCount := resolveAttestationWorkerCount(runtime.GOMAXPROCS(0))
 	log.Printf("orchestrator autotune selected backend=%s workers=%d", tune.SelectedDevice.Backend, workerCount)
 	StartAttestationWorkers(workerCount)
 
@@ -201,6 +201,23 @@ func main() {
 
 	log.Println("orchestrator listening with mTLS on :8080")
 	log.Fatal(httpServer.ListenAndServeTLS("", ""))
+}
+
+// resolveAttestationWorkerCount sizes the /attest worker pool. The previous
+// GOMAXPROCS-sized pool capped concurrent attestation at 16 on a 16-core host;
+// agents time out after 10s, so extra attestations queued and never completed.
+// Default to 128 (the ladder maximum) and never shrink below GOMAXPROCS.
+func resolveAttestationWorkerCount(numCPU int) int {
+	n := 128
+	if raw := strings.TrimSpace(os.Getenv("MOHAWK_ATTESTATION_WORKERS")); raw != "" {
+		if parsed, err := strconv.Atoi(raw); err == nil && parsed > 0 {
+			n = parsed
+		}
+	}
+	if numCPU > n {
+		n = numCPU
+	}
+	return n
 }
 
 func handlePubkey(w http.ResponseWriter, r *http.Request) {
