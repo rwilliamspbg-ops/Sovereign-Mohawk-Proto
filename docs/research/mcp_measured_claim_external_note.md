@@ -3,8 +3,8 @@
 **Status:** short external note for reviewers, partner teams, and downstream
 users of the Sovereign-Mohawk documentation. Not an audit, certification, or
 deployment endorsement.
-**Date:** 2026-12-20. **Base:** `main` @ `c577b0d6f`.
-**PR:** #663.
+**Date:** 2026-12-20. **Base:** `main` @ `e09320b48` (includes merged #663 docs and #664 runtime).
+**PRs:** #663 (measured-claim docs), #664 (committee-bounded runtime), and this documentation integration note.
 
 ---
 
@@ -35,6 +35,8 @@ with signed epoch beacons, covered by election, aggregation, and canonical-vecto
 tests. It is empirically tested, not machine-checked against the Lean model;
 there is no VRF↔Go refinement and no claim of one.
 
+#664 (runtime, merged 2026-12-20; no Lean change) completes the composition path on that empirical surface: a committee-bounded tier aggregates only elected NodeIDs, each contributing one Ed25519-authenticated gradient signed over round/NodeID/gradient ID/dimension/exact bits (`internal/federation/committee_identity.go`, signed v2 wire, equivocation/duplicate exclusion), and skips the round rather than weakening the Multi-Krum guard when `n <= 2f+2` (`internal/federation/rpc_handler.go`, reason `aggregation_rejected`); quorum is `max(committee size, tier quorum)`, and rounds emit structured evidence and skip counts in `Stats()`. This is runtime behavior covered by 20 committee-path tests and pinned vectors. It is not a Lean theorem, not a VRF↔Go refinement, and not a claim against adaptive corruption, grinding, a Byzantine orchestrator, or sybil resistance.
+
 ## What we do not claim
 
 - No deterministic 5/9, 80%, 2/3, or other fixed global Byzantine-fraction
@@ -43,7 +45,11 @@ there is no VRF↔Go refinement and no claim of one.
 - No instantiation of the Lean i.i.d./hypergeometric model by the VRF runtime,
   and no adaptive-corruption, grinding, Byzantine-orchestrator, or
   beacon-hardness proof.
-- No sybil resistance without TPM/stake/identity binding; beacon
+- No sybil resistance without TPM/stake/identity binding. #664's `NodeKeyRegistry`
+  is transport-level only: one Ed25519 key per NodeID, key-sharing rejection,
+  signed gradients, and fail-closed skips; it is not entity/device binding, not
+  stake or lock economics, not TPM attestation, and not enrollment control, so
+  candidate-pool Sybil resistance remains the section 2 assumption. Beacon
   unpredictability/unbiasedness before epoch lock remains a deployment
   assumption.
 
@@ -58,7 +64,11 @@ there is no VRF↔Go refinement and no claim of one.
   `ProtocolSafety.lean`, `CommitteeSelection.lean`,
   `HypergeometricCommittee.lean`, `KrumSelection.lean`.
 - Go election: `internal/hbft/committee_election.go`,
-  `internal/federation/committee.go`, and the tests/vectors cited in row 51.
+  `internal/federation/committee.go`, `internal/federation/committee_identity.go`,
+  `internal/federation/rpc_handler.go`, `internal/federation/wire.go`,
+  `internal/federation/committee_failclosed_test.go`, and
+  `docs/COMMITTEE_SECURITY_ASSUMPTIONS.md` (section 11); the tests/vectors cited
+  in row 51.
 - Claim-boundary docs: `docs/CLAIM_BOUNDARY_MEASURED_HIERARCHICAL_BFT.md` and
   `docs/research/mcp_measured_claim_brief.md`; test report:
   `docs/research/mcp_measured_claim_test_report.md`.

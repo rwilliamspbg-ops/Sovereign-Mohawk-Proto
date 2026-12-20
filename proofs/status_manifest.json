@@ -2,7 +2,7 @@
   {
     "row": 1,
     "status": "fully_formalized",
-    "basis": "LeanFormalization/Theorem1BFT.lean: matrix Status cell begins 'fully_formalized (single-tier arithmetic guard and machine-checked disproof); model_verified (Chernoff tail bound proved only under an idealized i.i.d. Bernoulli committee model, not a deployment guarantee); ... no hypergeometric Chernoff bound is proved (row 48)'"
+    "basis": "LeanFormalization/Theorem1BFT.lean: matrix Status cell begins 'fully_formalized (single-tier arithmetic guard and machine-checked disproof); model_verified (Chernoff tail bound proved only under an idealized i.i.d. Bernoulli committee model, not a deployment guarantee); ... no hypergeometric Chernoff bound is proved (row 48); runtime #664 (2026-12-20, PR #664; empirical, not Lean) adds a committee-bounded path that skips when the local Multi-Krum guard is unsatisfiable, which adds no Lean theorem"
   },
   {
     "row": 2,
@@ -82,7 +82,7 @@
   {
     "row": 17,
     "status": "fully_formalized",
-    "basis": "LeanFormalization/ProtocolSafety.lean: matrix Status cell begins '`fully_formalized` (deterministic counting) and `model_verified` (probabilistic bound on the runtime's `n > 2f+2` precondition under an idealized i.i.d. Bernoulli assignment; runtime assignment is a VRF approximation, not a Lean instantiation; see rows 48/51)'"
+    "basis": "LeanFormalization/ProtocolSafety.lean: matrix Status cell begins '`fully_formalized` (deterministic counting) and `model_verified` (probabilistic bound on the runtime's `n > 2f+2` precondition under an idealized i.i.d. Bernoulli assignment; runtime assignment is a VRF approximation, not a Lean instantiation; see rows 48/51); runtime #664 (2026-12-20, PR #664; empirical, not Lean) enforces the same n > 2f+2 precondition by skipping with aggregation_rejected instead of weakening f, which adds no Lean theorem"
   },
   {
     "row": 18,
@@ -92,7 +92,7 @@
   {
     "row": 19,
     "status": "fully_formalized",
-    "basis": "LeanFormalization/KrumSelection.lean: matrix Status cell begins '`fully_formalized` under the stated model; not unconditional (the runtime election supplies committee assignment only as an empirical VRF approximation, rows 48/51)'"
+    "basis": "LeanFormalization/KrumSelection.lean: matrix Status cell begins '`fully_formalized` under the stated model; not unconditional (the runtime election supplies committee assignment only as an empirical VRF approximation, rows 48/51); runtime #664 (2026-12-20, PR #664; empirical, not Lean) adds identity-bound committee aggregation and fail-closed skips, which neither instantiate nor strengthen this selection-safety result, which adds no Lean theorem"
   },
   {
     "row": 20,
@@ -237,7 +237,7 @@
   {
     "row": 48,
     "status": "arithmetic_bias_bounds_proved",
-    "basis": "LeanFormalization/CommitteeSelection.lean: matrix Status cell begins '`arithmetic_bias_bounds_proved; hypergeometric_sampler_model_proved; the runtime assignment is a VRF sortition approximation, not a Lean instantiation of this model (row 51); adaptive corruption, grinding, and a Byzantine orchestrator remain unformalized`'"
+    "basis": "LeanFormalization/CommitteeSelection.lean: matrix Status cell begins '`arithmetic_bias_bounds_proved; hypergeometric_sampler_model_proved; the runtime assignment is a VRF sortition approximation, not a Lean instantiation of this model (row 51); adaptive corruption, grinding, and a Byzantine orchestrator remain unformalized); runtime #664 (2026-12-20, PR #664; empirical, not Lean) adds transport-level NodeKeyRegistry/signed-wire identity binding, not a PMF-level model, which adds no Lean theorem`'"
   },
   {
     "row": 49,
@@ -252,6 +252,6 @@
   {
     "row": 51,
     "status": "empirically_verified_integration",
-    "basis": "internal/hbft/committee_election.go; internal/hbft/committee_election_test.go; results/hbft/committee_election_vectors.json: matrix Status cell begins '`empirically_verified_integration` (fail-closed election and no silent fallback; empirical only, not a Lean instantiation or VRF-to-Go refinement)'"
+    "basis": "internal/hbft/committee_election.go; internal/hbft/committee_election_test.go; results/hbft/committee_election_vectors.json: matrix Status cell begins '`empirically_verified_integration` (fail-closed election and no silent fallback; empirical only, not a Lean instantiation or VRF-to-Go refinement); runtime #664 (2026-12-20, PR #664; empirical, not Lean) adds identity-bound committee aggregation (quorum max(committee, tier), skip when n <= 2f+2, structured evidence/stats), which adds no Lean theorem'"
   }
 ]

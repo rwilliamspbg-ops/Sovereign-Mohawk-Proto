@@ -3,7 +3,7 @@
 **Status:** research brief for the measured claim package; not a proof, not a
 deployment assessment, and not a Status change by itself (matrix/manifest
 changes are recorded separately). **Date:** 2026-12-20. **Base:** `main` @
-`c577b0d6f`. **PR:** #663.
+`e09320b48`. **PRs:** #663 (measured-claim docs package), #664 (committee-bounded runtime aggregation), and this documentation integration PR.
 
 ## One-sentence position
 
@@ -44,6 +44,7 @@ empirically tested but is **not** a machine-checked instantiation of the Lean mo
   covered by tests and pinned vectors, but there is no Lean theorem, no VRF↔Go
   refinement, and no machine-checked Go↔Lean equality. The simulator PCG shuffle
   remains test-only.
+- **#664 completes the composition path on that same empirical surface** (runtime, merged 2026-12-20; no Lean change): a committee-bounded tier elects, verifies, and aggregates only elected NodeIDs with one authenticated gradient each. `internal/federation/committee_identity.go` supplies `NodeKeyRegistry` (one pinned Ed25519 key per NodeID, key-sharing rejection) and the signed v2 wire over `epoch round || NodeID || gradient ID || dimension || exact vector bits`, with equivocation excluding the NodeID and identical retransmissions deduplicated; `internal/federation/rpc_handler.go` keeps the configured Multi-Krum `f` only when `n > 2f+2` and otherwise skips with `aggregation_rejected` (never a mean or weaker guard), uses quorum `max(committee size, tier quorum)`, and emits structured `CommitteeEvidence` plus `Stats()` skip counts. This is runtime behavior covered by 20 committee-path tests and the canonical vectors, not a Lean theorem, not a VRF↔Go refinement, and not evidence for adaptive corruption, grinding, a Byzantine orchestrator, or sybil resistance.
 - **Sortition frequency tripwire** (test-only): 20 candidates, target 5, 2000
   epochs, seed `407715774446` gives counts 476..521 (max deviation 24, 1.2%)
   against expected 500, Chernoff union `0.00316`, Hoeffding union `0.00182`,
@@ -85,7 +86,13 @@ clustering/separation; no adaptive-corruption, grinding, Byzantine-orchestrator,
 or beacon-hardness proof; no sybil resistance without TPM/stake/identity
 binding; no concrete deployment, mainnet, or production-hardening claim; and no
 claim that the simulator shuffle or any test-only assignment is the production
-election path.
+election path. #664's `NodeKeyRegistry` is transport-level identity binding only:
+it pins one Ed25519 key per NodeID and rejects a key shared by two NodeIDs, but
+it is not entity/device binding, not stake or lock economics, not TPM
+attestation, and not control over enrollment into the candidate pool. It makes
+one NodeID unable to contribute more than one authenticated gradient per round
+and unable to sign under a key it does not hold; it does not make the candidate
+pool Sybil-resistant.
 
 ## Residuals
 
@@ -93,7 +100,8 @@ Adaptive corruption; grinding; Byzantine orchestrator; beacon hardness; full
 selection safety without clustering; sybil resistance without identity binding;
 and the VRF↔Go refinement gap. Also open: a Chernoff/Hoeffding bound on the
 hypergeometric tail, and any connection from the runtime's credited-weight
-accounting to `HTree.fractionSafe`. Full list:
+accounting to `HTree.fractionSafe` (the runtime's credited-weight accounting has no
+connection to it; #664 leaves that accounting unchanged). Full list:
 `docs/CLAIM_BOUNDARY_MEASURED_HIERARCHICAL_BFT.md`.
 
 ## Reading rule and evidence
@@ -103,7 +111,7 @@ about the Go binary and not independent of the model; "empirically verified"
 means runtime tests exercise the path, not a machine-checked proof. Authoritative
 surfaces: `proofs/FORMAL_TRACEABILITY_MATRIX.md` (rows 1/17/19/48/51),
 `proofs/status_manifest.json`, `proofs/CLAIM_TRANSITIONS.md` (dated entries with
-PR #663), and the generated `docs/FORMAL_CLAIM_BOUNDARY.md`. Supporting:
+PR #663 and #664), and the generated `docs/FORMAL_CLAIM_BOUNDARY.md`. Supporting:
 `proofs/LeanFormalization/{Theorem1BFT,ProtocolSafety,CommitteeSelection,HypergeometricCommittee,KrumSelection}.lean`,
 `internal/hbft/committee_election.go`, `internal/federation/committee.go`,
 `internal/hbft/committee_election_test.go`,
@@ -112,5 +120,8 @@ PR #663), and the generated `docs/FORMAL_CLAIM_BOUNDARY.md`. Supporting:
 `results/hbft/committee_election_vectors.json`,
 `docs/COMMITTEE_SELECTION_AUDIT.md`, `docs/COMMITTEE_SECURITY_ASSUMPTIONS.md`,
 `docs/NEGATIVE_RESULT_HIERARCHICAL_KRUM.md`, and the test report
-`docs/research/mcp_measured_claim_test_report.md`. `docs/CLAIM_BOUNDARY_V1.md`
+`docs/research/mcp_measured_claim_test_report.md`;
+`internal/federation/committee_identity.go`, `internal/federation/rpc_handler.go`,
+`internal/federation/wire.go`, `internal/federation/committee_failclosed_test.go`,
+and `docs/COMMITTEE_SECURITY_ASSUMPTIONS.md` (section 11). `docs/CLAIM_BOUNDARY_V1.md`
 is frozen and is not amended by this brief.

@@ -4,8 +4,8 @@
 narrows what may be said about hierarchical Multi-Krum/BFT composition; it does
 not promote any matrix row and does not amend `docs/CLAIM_BOUNDARY_V1.md`
 (frozen; subagents may propose pointers, not edits).
-**Date:** 2026-12-20. **Base:** `main` @ `c577b0d6f`.
-**PR:** #663.
+**Date:** 2026-12-20. **Base:** `main` @ `e09320b48` (includes merged #663 docs and #664 runtime).
+**PRs:** #663 (measured-claim docs), #664 (committee-bounded runtime), and this documentation integration PR.
 **Companion:** `docs/research/mcp_measured_claim_brief.md` (one-page research
 brief with ranked options); `docs/COMMITTEE_SELECTION_AUDIT.md` and
 `docs/COMMITTEE_SECURITY_ASSUMPTIONS.md` (election/assumption records);
@@ -33,7 +33,7 @@ machine-checked instantiation of the Lean model.
 | 17 | The count-based `HTree.fractionSafe` predicate composes deterministically over nonempty children; the counterexample tree is `safe` but not `fractionSafe`. The runtime's `n > 2f+2` precondition failure probability is bounded under an idealized i.i.d. Bernoulli assignment (`≤ 400/10^1000` at 200 committees x 50,000 nodes, 10% Byzantine). | The runtime does not compute `fractionSafe` and does not know which nodes are Byzantine; the bound is not connected to a runtime randomness source; the production accounting is credited-weight, not count-based. Selection safety is row 19, not this row. | `proofs/LeanFormalization/ProtocolSafety.lean`; row 17 Status/Notes |
 | 19 | Under an explicit clustering/separation model (Byzantines `Far` outside the honest cluster, separation `D`), every honest candidate's Krum score is strictly below every separated Byzantine candidate's, so any minimizer is honest. | Model-conditional only; not unconditional. A strong adversary can place gradients inside the honest cluster. Float↔Real score/minimizer-pair transfer and convergence unbiasedness remain open. The runtime election supplies assignment only as an empirical VRF approximation (rows 48/51). | `proofs/LeanFormalization/KrumSelection.lean`, `Refinement/MultiKrum.lean`; row 19 Status/Notes |
 | 48 | Arithmetic bias-monotonicity of the Chernoff bound and a union bound over supplied per-committee tails, with machine-checked negative controls; the hypergeometric without-replacement sampler layer is formalized (mass sums to 1, tail is a probability and antitone), and the i.i.d. substitution is shown optimistic (`5/21` vs `144/625`). | No Chernoff/Hoeffding bound on the hypergeometric tail; `tail` remains a supplied input. No adaptive corruption, grinding, Byzantine orchestrator, or PMF-level adversary-vs-sampler game. The runtime assignment is a VRF approximation, not a Lean instantiation of this model. | `proofs/LeanFormalization/CommitteeSelection.lean`, `HypergeometricCommittee.lean`; row 48 Status/Notes |
-| 51 | RFC 9381 ECVRF sortition with signed epoch beacons, fail-closed beacon/candidate validation, deterministic lowest-score selection with lexicographic tie-breaking, and aggregation that skips under-quorum rounds instead of falling back to an unelected set. Empirically covered by election/aggregation tests and pinned canonical vectors. | No Lean theorem, no VRF↔Go refinement, no machine-checked cross-language equality. Beacon unpredictability/unbiasedness and sybil resistance without TPM/stake binding are deployment assumptions. Adaptive corruption, grinding, and a Byzantine orchestrator are not formalized. The simulator PCG shuffle is test-only. | `internal/hbft/committee_election.go`, `internal/federation/committee.go`, `internal/hbft/committee_election_test.go`, `internal/federation/committee_aggregation_test.go`, `results/hbft/committee_election_vectors.json`; row 51 Status/Notes |
+| 51 | RFC 9381 ECVRF sortition with signed epoch beacons, fail-closed beacon/candidate validation, deterministic lowest-score selection with lexicographic tie-breaking, and aggregation that skips under-quorum rounds instead of falling back to an unelected set. Empirically covered by election/aggregation tests and pinned canonical vectors. | No Lean theorem, no VRF↔Go refinement, no machine-checked cross-language equality. Beacon unpredictability/unbiasedness and sybil resistance without TPM/stake binding are deployment assumptions. Adaptive corruption, grinding, and a Byzantine orchestrator are not formalized. The simulator PCG shuffle is test-only. #664's committee-bounded aggregation is runtime evidence, not a Lean theorem: it adds identity binding (one Ed25519 key per NodeID, signed v2 wire, equivocation/duplicate exclusion), quorum `max(committee size, tier quorum)`, and a skip when the local Multi-Krum guard is unsatisfiable (`n <= 2f+2`, reason `aggregation_rejected`). That binding is transport-level only — not entity/device binding, not TPM/stake, not enrollment control — and it does not strengthen selection safety or close any residual. | `internal/hbft/committee_election.go`, `internal/federation/committee.go`, `internal/hbft/committee_election_test.go`, `internal/federation/committee_aggregation_test.go`, `results/hbft/committee_election_vectors.json`; row 51 Status/Notes |
 | (tripwire) | Sortition frequency matches the i.i.d. expectation at 20 candidates / target 5 / 2000 epochs / seed `407715774446`: counts 476..521, max deviation 24 (1.2%), Chernoff union `0.00316`, Hoeffding union `0.00182`, false-failure target `< 0.01`; 250-epoch determinism digest `447790c58b18c6b9117726f9ad86d539a2542f25836614cba8f4f3172f40cc98`. | Not a Byzantine-committee failure probability; an empirical regression tripwire, not a proof or deployment evidence. Test-only. | `internal/hbft/sortition_chernoff_benchmark_test.go` (`TestSortitionVsChernoffTripwire`) |
 
 **Reading rule for this table:** "Proved" means proved in Lean 4 about the row's
@@ -66,6 +66,12 @@ This repository and this package do **not** claim:
    parameter is the production election path or a deployment.
 9. That `fractionSafe` is computed by the runtime, or that the runtime's
    credited-weight accounting inherits the count-based predicate's composition.
+10. That #664's `NodeKeyRegistry` provides entity/device binding, TPM or stake
+    attestation, stake/lock economics, or control over enrollment into the
+    candidate pool; it is transport-level identity binding (one Ed25519 key per
+    NodeID, signed v2 wire, equivocation/duplicate exclusion) and makes one
+    NodeID unable to contribute more than one authenticated gradient per round.
+    Candidate-pool Sybil resistance remains the section 2 assumption.
 
 ## 4. Residuals (explicit open items)
 
@@ -89,11 +95,16 @@ This repository and this package do **not** claim:
    `NodeID`, `EpochID`, `VRFPubKey`, and `Proof`.
 7. **VRF↔Go refinement gap** — no Lean module refines the Go election; row 51
    remains `empirically_verified_integration`, and `check_refinement_coverage.py`
-   records the Go election file as an acknowledged open gap.
+   records the Go election file as an acknowledged open gap. #664 adds
+   `internal/federation/committee_identity.go`, `rpc_handler.go`, `wire.go`, and
+   the fail-closed tests, but no Lean module and no refinement entry covers
+   them, so the gap widens in file count without changing its status.
 8. Also open: a Chernoff/Hoeffding bound on the hypergeometric tail; a
    connection from the runtime's credited-weight accounting to
-   `HTree.fractionSafe`; and any cross-language or deployment-scale measurement
-   of the election (the tripwire is frequency-only and test-only).
+   `HTree.fractionSafe` (#664 leaves the aggregation accounting unchanged, so
+   the gap is not closed by the runtime work); and any cross-language or
+   deployment-scale measurement of the election (the tripwire is frequency-only
+   and test-only).
 
 ## 5. Change record and status discipline
 
@@ -103,7 +114,11 @@ package; every Status-cell text change is recorded in
 `proofs/status_manifest.json` / `proofs/theorem_claims.json` are reconciled by
 `scripts/ci/check_theorem_claims.py`. The leading taxonomy id of each row is
 unchanged except where a narrower scope is recorded; no row is promoted to a
-stronger tier on the strength of this document. The generated
+stronger tier on the strength of this document. #664 adds no Lean claim and no
+Status tier: it records runtime evidence (identity binding, quorum, skip
+semantics, evidence/stats) for rows 1/17/19/48/51 without changing any leading
+id, so each affected row carries a dated 2026-12-20 entry naming #664 and the
+leading id is unchanged. The generated
 `docs/FORMAL_CLAIM_BOUNDARY.md` is regenerated from the matrix and must not be
 hand-edited.
 
@@ -116,6 +131,9 @@ hand-edited.
   adds the measured-claim narrative and residuals that the generator's
   keyword classification does not carry.
 - `docs/COMMITTEE_SELECTION_AUDIT.md` and
-  `docs/COMMITTEE_SECURITY_ASSUMPTIONS.md` record the election implementation
-  and its trust assumptions; `docs/NEGATIVE_RESULT_HIERARCHICAL_KRUM.md`
-  records the disproof and the corrected predicate.
+  `docs/COMMITTEE_SECURITY_ASSUMPTIONS.md` (including section 11, added by #664)
+  record the election implementation and its trust assumptions;
+  `docs/NEGATIVE_RESULT_HIERARCHICAL_KRUM.md` records the disproof and the
+  corrected predicate. #664's `internal/federation/committee_identity.go`,
+  `rpc_handler.go`, and `wire.go` are runtime-only with no Lean model and no
+  refinement entry.
