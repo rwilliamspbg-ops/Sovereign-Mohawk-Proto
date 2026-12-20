@@ -1,5 +1,13 @@
 """Unit tests for the MOHAWK Python client."""
 
+import os
+
+# The pyapi default is fail-closed; configure the test token before the
+# bridge/pyapi global state is initialized (the bridge may load the library
+# at import time, before pytest fixtures run).
+os.environ.setdefault("MOHAWK_API_AUTH_MODE", "required")
+os.environ.setdefault("MOHAWK_API_TOKEN", "test-token")
+
 import array
 import json
 
