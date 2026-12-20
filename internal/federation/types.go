@@ -34,6 +34,13 @@ type GradientMessage struct {
 	// Provenance
 	PathHops []string // Breadcrumb trail of tier nodes
 	Proof    []byte   // Byzantine resilience proof
+
+	// NodeSignature is the Ed25519 signature by SourceNodeID over the
+	// canonical gradient message (see gradientSigningMessage in
+	// committee_identity.go). Committee-bounded tiers require it and reject
+	// gradients that carry none; the unelected path preserves the old
+	// unsigned wire format (wire version 1).
+	NodeSignature []byte
 }
 
 // FederationHealth tracks tier-to-tier link status

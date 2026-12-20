@@ -7,10 +7,13 @@ package federation
 import (
 	"context"
 	"encoding/binary"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
 	"net"
+	"sort"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -57,6 +60,73 @@ type RPCHandler struct {
 	committeeCandidates func(context.Context, uint64) ([]hbft.CandidateProof, error)
 	committeeTargetSize int
 	committeeEpoch      func() uint64
+
+	// identity pins each node's signing key. It is required whenever
+	// committeeElection is set: without it a SourceNodeID is an
+	// unauthenticated claim and the round cannot be bounded.
+	identity *NodeKeyRegistry
+
+	// evidenceMu/evidence guard the structured round record exposed by
+	// Stats and emitted as a JSON log line per round.
+	evidenceMu            sync.Mutex
+	lastCommitteeEvidence CommitteeEvidence
+	committeeSkips        map[string]int64
+}
+
+// CommitteeEvidence is the structured record emitted for every
+// committee-bounded round, whether it aggregated or was skipped. It is the
+// audit artifact for "who was elected, who was authenticated, what was
+// aggregated, and why a round was skipped".
+type CommitteeEvidence struct {
+	TierID         string            `json:"tier"`
+	Round          string            `json:"round"`
+	Epoch          uint64            `json:"epoch"`
+	BeaconHash     string            `json:"beacon_hash,omitempty"`
+	CommitteeRoot  string            `json:"committee_root,omitempty"`
+	Selected       []string          `json:"selected,omitempty"`
+	VerifiedCount  int               `json:"verified_count,omitempty"`
+	Participating  []string          `json:"participating,omitempty"`
+	Excluded       map[string]string `json:"excluded,omitempty"`
+	DuplicateCount int               `json:"duplicate_count"`
+	InputCount     int               `json:"input_count"`
+	Quorum         int               `json:"quorum"`
+	LocalF         int               `json:"local_f"`
+	Method         string            `json:"method,omitempty"`
+	Skipped        bool              `json:"skipped"`
+	SkipReason     string            `json:"skip_reason,omitempty"`
+}
+
+// emitCommitteeEvidence records the round in the handler's last-evidence slot,
+// increments the skip counter for skipped rounds, and logs the record as a
+// single JSON line so it can be shipped to an audit sink.
+func (h *RPCHandler) emitCommitteeEvidence(ev CommitteeEvidence, skipped bool, skipReason string) {
+	ev.TierID = h.config.TierID
+	if ev.Skipped != skipped {
+		ev.Skipped = skipped
+	}
+	if skipped && skipReason != "" {
+		ev.SkipReason = skipReason
+	}
+	if b, err := json.Marshal(ev); err == nil {
+		log.Printf("committee_evidence %s", string(b))
+	}
+	h.evidenceMu.Lock()
+	defer h.evidenceMu.Unlock()
+	if h.committeeSkips == nil {
+		h.committeeSkips = make(map[string]int64)
+	}
+	if skipped {
+		h.committeeSkips[ev.SkipReason]++
+	}
+	h.lastCommitteeEvidence = ev
+}
+
+// LastCommitteeEvidence returns a copy of the most recent committee-bounded
+// round record (aggregation or skip), or the zero value if none yet.
+func (h *RPCHandler) LastCommitteeEvidence() CommitteeEvidence {
+	h.evidenceMu.Lock()
+	defer h.evidenceMu.Unlock()
+	return h.lastCommitteeEvidence
 }
 
 // SetAggregationCallback installs a sink for completed aggregates. It is safe
@@ -68,35 +138,43 @@ func (h *RPCHandler) SetAggregationCallback(fn func(*GradientMessage)) {
 // NewRPCHandler creates a handler for child tier gradient streams without a
 // committee election. It preserves the previous unelected aggregation path.
 func NewRPCHandler(config TierConfig, listenAddr string) (*RPCHandler, error) {
-	return newRPCHandler(config, listenAddr, nil, nil, 0, nil)
+	return newRPCHandler(config, listenAddr, nil, nil, nil, 0, nil)
 }
 
 // NewRPCHandlerWithCommittee creates a handler whose aggregation path is
-// fail-closed on a verifiable committee election. candidates must return the
-// candidate proofs for an epoch; epochFunc supplies the current epoch. A nil
-// election, candidate source, epoch source, or non-positive target size is
-// rejected. The election is fetched and verified on every flush; failures skip
-// the round rather than aggregating an unelected set.
+// fail-closed on a verifiable committee election. identity must pin the
+// signing key of every node that may submit; without it the constructor
+// fails closed because a SourceNodeID would be an unauthenticated claim.
+// candidates must return the candidate proofs for an epoch; epochFunc supplies
+// the current epoch. A nil election, identity, candidate source, epoch source,
+// or non-positive target size is rejected. The election is fetched and
+// verified on every flush; failures skip the round rather than aggregating an
+// unelected set.
 func NewRPCHandlerWithCommittee(
 	config TierConfig,
 	listenAddr string,
 	election *CommitteeElection,
+	identity *NodeKeyRegistry,
 	candidates func(context.Context, uint64) ([]hbft.CandidateProof, error),
 	targetSize int,
 	epochFunc func() uint64,
 ) (*RPCHandler, error) {
-	return newRPCHandler(config, listenAddr, election, candidates, targetSize, epochFunc)
+	return newRPCHandler(config, listenAddr, election, identity, candidates, targetSize, epochFunc)
 }
 
 func newRPCHandler(
 	config TierConfig,
 	listenAddr string,
 	election *CommitteeElection,
+	identity *NodeKeyRegistry,
 	candidates func(context.Context, uint64) ([]hbft.CandidateProof, error),
 	targetSize int,
 	epochFunc func() uint64,
 ) (*RPCHandler, error) {
 	if election != nil {
+		if identity == nil {
+			return nil, errors.New("committee-bounded aggregation requires a per-node identity registry (NodeKeyRegistry); refusing to aggregate unauthenticated gradients")
+		}
 		if candidates == nil {
 			return nil, fmt.Errorf("committee election requires a candidate source")
 		}
@@ -122,6 +200,8 @@ func newRPCHandler(
 		committeeCandidates: candidates,
 		committeeTargetSize: targetSize,
 		committeeEpoch:      epochFunc,
+		identity:            identity,
+		committeeSkips:      make(map[string]int64),
 	}
 
 	// Initialize child health tracking
@@ -466,27 +546,62 @@ func (h *RPCHandler) flushPendingAggregations(ctx context.Context) {
 		var aggregated *GradientMessage
 		var method string
 		if h.committeeElection != nil {
-			filtered, err := h.committeeGradients(ctx, round, gradients)
+			kept, ev, err := h.committeeGradients(ctx, round, gradients)
 			if err != nil {
-				// Fail closed: keep the buffered round and retry on the next tick.
-				log.Printf("WARN: [%s rpc-handler] committee election skipped round %s: %v", h.config.TierID, round, err)
+				// Fail closed and skip the round: never aggregate an
+				// unelected, unauthenticated, or under-quorum set, and never
+				// retry forever (which would stall the tier). The skip is
+				// evidenced with the committee root and exclusions.
+				reason := "election_failed"
+				var skipErr *committeeSkipError
+				if errors.As(err, &skipErr) {
+					reason = skipErr.Reason()
+				}
+				ev.Skipped = true
+				ev.SkipReason = reason
+				h.emitCommitteeEvidence(ev, true, reason)
+				log.Printf("ERROR: [%s rpc-handler] skipping round %s (committee-bounded, no fallback): %v", h.config.TierID, round, err)
+				delete(h.childBuffers, round)
 				continue
 			}
-			if len(filtered) < h.config.MinQuorumSize {
+			required := h.committeeQuorum()
+			if len(kept) < required {
+				ev.Skipped = true
+				ev.SkipReason = "under_quorum"
+				ev.Participating = nodeIDs(kept)
+				ev.Quorum = required
+				h.emitCommitteeEvidence(ev, true, ev.SkipReason)
+				log.Printf("ERROR: [%s rpc-handler] skipping round %s: only %d authenticated committee gradients, quorum %d", h.config.TierID, round, len(kept), required)
+				delete(h.childBuffers, round)
 				continue
 			}
-			aggregated, method = h.aggregate(filtered)
-			if aggregated == nil {
-				log.Printf("ERROR: [%s rpc-handler] round %s rejected (non-finite/overflow); not publishing", h.config.TierID, round)
+			var localF int
+			aggregated, method, localF, err = h.aggregateCommittee(kept)
+			if err != nil {
+				ev.Method = "rejected"
+				ev.LocalF = localF
+				ev.Participating = nodeIDs(kept)
+				ev.Quorum = required
+				ev.Skipped = true
+				ev.SkipReason = "aggregation_rejected"
+				h.emitCommitteeEvidence(ev, true, ev.SkipReason)
+				log.Printf("ERROR: [%s rpc-handler] skipping round %s: local aggregation rejected: %v", h.config.TierID, round, err)
+				delete(h.childBuffers, round)
 				continue
 			}
+			ev.Method = method
+			ev.LocalF = localF
+			ev.Participating = nodeIDs(kept)
+			ev.Quorum = required
+			h.emitCommitteeEvidence(ev, false, "")
 			log.Printf(
-				"[%s rpc-handler] aggregated %d/%d committee gradients (round=%s) method=%s norm=%.4f",
+				"[%s rpc-handler] aggregated %d/%d committee gradients (round=%s) method=%s local_f=%d norm=%.4f",
 				h.config.TierID,
-				len(filtered),
+				len(kept),
 				len(gradients),
 				round,
 				method,
+				localF,
 				aggregated.Norm,
 			)
 		} else {
@@ -518,43 +633,156 @@ func (h *RPCHandler) flushPendingAggregations(ctx context.Context) {
 	}
 }
 
-// committeeGradients elects the committee for the current epoch and returns
-// only gradients from elected nodes. Any election, candidate-source, or quorum
-// failure is returned to the caller so the caller can skip the round without
-// falling back to an unelected set.
-func (h *RPCHandler) committeeGradients(ctx context.Context, round string, gradients []*GradientMessage) ([]*GradientMessage, error) {
-	if h.committeeElection == nil || h.committeeCandidates == nil || h.committeeEpoch == nil {
-		return nil, fmt.Errorf("committee election is not configured")
+// committeeSkipError carries the structured skip reason for a failed
+// committee-bounded round so the caller can distinguish an election failure
+// from an identity/quorum rejection and report it in evidence.
+type committeeSkipError struct {
+	reason string
+	cause  error
+}
+
+func (e *committeeSkipError) Error() string  { return e.reason + ": " + e.cause.Error() }
+func (e *committeeSkipError) Unwrap() error  { return e.cause }
+func (e *committeeSkipError) Reason() string { return e.reason }
+
+// committeeQuorum returns the minimum number of authenticated gradients a
+// committee-bounded round must carry: the elected committee size, raised to
+// the tier's configured minimum quorum.
+func (h *RPCHandler) committeeQuorum() int {
+	quorum := h.committeeTargetSize
+	if h.config.MinQuorumSize > quorum {
+		quorum = h.config.MinQuorumSize
+	}
+	return quorum
+}
+
+func nodeIDs(gradients []*GradientMessage) []string {
+	ids := make([]string, 0, len(gradients))
+	for _, g := range gradients {
+		if g != nil {
+			ids = append(ids, g.SourceNodeID)
+		}
+	}
+	sort.Strings(ids)
+	return ids
+}
+
+// aggregateCommittee runs the local Multi-Krum step with the configured
+// Byzantine tolerance, or rejects the round. The tolerance is capped only by
+// MultiKrum's n > 2f+2 precondition; if the configured tolerance cannot be
+// satisfied for this round the round is rejected rather than aggregated with a
+// weaker or unfiltered guard. There is no mean fallback on this path.
+func (h *RPCHandler) aggregateCommittee(gradients []*GradientMessage) (*GradientMessage, string, int, error) {
+	n := len(gradients)
+	configuredF := int(h.config.ByzantineToleranceFrac * float64(n))
+	f := configuredF
+	for f > 0 && n <= 2*f+2 {
+		f--
+	}
+	if f != configuredF {
+		return nil, "rejected", f, fmt.Errorf("local multi-krum guard unavailable: configured f=%d cannot satisfy n > 2f+2 with n=%d; refusing to publish an aggregate with a weaker or unfiltered guard", configuredF, n)
+	}
+	aggregated, err := h.multiKrumAggregateF(gradients, f)
+	if err != nil {
+		return nil, "rejected", f, err
+	}
+	return aggregated, "multi-krum", f, nil
+}
+
+// multiKrumAggregateF runs Multi-Krum with an explicit f and enforces the
+// n > 2f+2 precondition before ranking. A precondition violation is an error,
+// never a fallback to a plain mean.
+func (h *RPCHandler) multiKrumAggregateF(gradients []*GradientMessage, f int) (*GradientMessage, error) {
+	if f < 0 {
+		return nil, fmt.Errorf("multi-krum requires non-negative f (got %d)", f)
+	}
+	if len(gradients) <= 2*f+2 {
+		return nil, fmt.Errorf("multi-krum requires n > 2f+2 (n=%d f=%d)", len(gradients), f)
+	}
+	updates := make([][]float64, len(gradients))
+	for i, g := range gradients {
+		updates[i] = g.GradientData
+	}
+	mean, selected, _, err := internal.MultiKrumAggregate(updates, f, 0)
+	if err != nil {
+		return nil, err
+	}
+	result := &GradientMessage{
+		GradientID:     fmt.Sprintf("agg-%d", atomic.LoadInt64(&h.gradientsAggregated)),
+		Timestamp:      time.Now(),
+		DimensionCount: len(mean),
+		GradientData:   mean,
+	}
+	for _, v := range mean {
+		result.Norm += v * v
+	}
+	log.Printf("[%s rpc-handler] multi-krum selected %d/%d children (f=%d)", h.config.TierID, len(selected), len(gradients), f)
+	return result, nil
+}
+
+// committeeGradients elects the committee for the current epoch, authenticates
+// every buffered gradient against the pinned node keys, and returns only the
+// gradients from elected NodeIDs (one per NodeID, deterministic order). Any
+// election, candidate-source, identity, or quorum failure is returned as a
+// committeeSkipError so the caller skips the round without falling back to an
+// unelected or unauthenticated set. The evidence records the committee root,
+// beacon hash, selected set, exclusions and participation.
+func (h *RPCHandler) committeeGradients(ctx context.Context, round string, gradients []*GradientMessage) ([]*GradientMessage, CommitteeEvidence, error) {
+	ev := CommitteeEvidence{
+		TierID:     h.config.TierID,
+		Round:      round,
+		InputCount: len(gradients),
+		Quorum:     h.committeeQuorum(),
+	}
+	fail := func(reason string, cause error) ([]*GradientMessage, CommitteeEvidence, error) {
+		return nil, ev, &committeeSkipError{reason: reason, cause: cause}
+	}
+	if h.committeeElection == nil || h.committeeCandidates == nil || h.committeeEpoch == nil || h.identity == nil {
+		return fail("election_not_configured", errors.New("committee election, candidate source, epoch source, or identity binding is not configured"))
 	}
 	epoch := h.committeeEpoch()
 	if epoch == 0 {
-		return nil, fmt.Errorf("committee epoch source returned 0")
+		return fail("election_failed", errors.New("committee epoch source returned 0"))
 	}
+	ev.Epoch = epoch
 	candidates, err := h.committeeCandidates(ctx, epoch)
 	if err != nil {
-		return nil, fmt.Errorf("candidate source failed for epoch %d: %w", epoch, err)
+		return fail("election_failed", fmt.Errorf("candidate source failed for epoch %d: %w", epoch, err))
 	}
 	if candidates == nil {
-		return nil, fmt.Errorf("candidate source returned nil for epoch %d", epoch)
+		return fail("election_failed", fmt.Errorf("candidate source returned nil for epoch %d", epoch))
 	}
 	result, err := h.committeeElection.Elect(ctx, epoch, candidates, h.committeeTargetSize)
 	if err != nil {
-		return nil, fmt.Errorf("elect committee for epoch %d (round %s): %w", epoch, round, err)
+		return fail("election_failed", fmt.Errorf("elect committee for epoch %d (round %s): %w", epoch, round, err))
 	}
+	ev.BeaconHash = result.BeaconHash
+	ev.CommitteeRoot = result.CommitteeRootHash
+	ev.Selected = append([]string(nil), result.SelectedNodeIDs...)
+	ev.VerifiedCount = result.VerifiedCount
+
+	resolution, err := h.identity.ResolveRound(gradients)
+	if err != nil {
+		return fail("identity_binding_failed", fmt.Errorf("resolve round %s: %w", round, err))
+	}
+	ev.Excluded = resolution.Excluded
+	ev.DuplicateCount = resolution.DuplicateCount
+
 	selected := make(map[string]struct{}, len(result.SelectedNodeIDs))
 	for _, nodeID := range result.SelectedNodeIDs {
 		selected[nodeID] = struct{}{}
 	}
-	filtered := make([]*GradientMessage, 0, len(gradients))
-	for _, gradient := range gradients {
+	kept := make([]*GradientMessage, 0, len(resolution.Participating))
+	for _, gradient := range resolution.Participating {
 		if _, ok := selected[gradient.SourceNodeID]; ok {
-			filtered = append(filtered, gradient)
+			kept = append(kept, gradient)
 		}
 	}
-	if len(filtered) < h.committeeTargetSize {
-		return nil, fmt.Errorf("only %d gradients from elected committee of %d", len(filtered), h.committeeTargetSize)
+	ev.Participating = nodeIDs(kept)
+	if len(kept) < h.committeeTargetSize {
+		return fail("under_quorum", fmt.Errorf("only %d authenticated gradients from elected committee of %d (excluded=%v)", len(kept), h.committeeTargetSize, resolution.Excluded))
 	}
-	return filtered, nil
+	return kept, ev, nil
 }
 
 // flushAsync implements asynchronous consensus: instead of requiring a full
@@ -597,13 +825,72 @@ func (h *RPCHandler) flushAsync(ctx context.Context) {
 		return
 	}
 	if h.committeeElection != nil {
-		filtered, err := h.committeeGradients(ctx, "async", collected)
+		kept, ev, err := h.committeeGradients(ctx, "async", collected)
 		if err != nil {
-			log.Printf("WARN: [%s rpc-handler] committee election skipped async aggregate: %v", h.config.TierID, err)
+			reason := "election_failed"
+			var skipErr *committeeSkipError
+			if errors.As(err, &skipErr) {
+				reason = skipErr.Reason()
+			}
+			ev.Skipped = true
+			ev.SkipReason = reason
+			h.emitCommitteeEvidence(ev, true, reason)
+			log.Printf("ERROR: [%s rpc-handler] skipping async aggregate (committee-bounded, no fallback): %v", h.config.TierID, err)
 			return
 		}
-		collected = filtered
-	} else if len(collected) < h.config.MinQuorumSize {
+		required := h.committeeQuorum()
+		if len(kept) < required {
+			ev.Skipped = true
+			ev.SkipReason = "under_quorum"
+			ev.Participating = nodeIDs(kept)
+			ev.Quorum = required
+			h.emitCommitteeEvidence(ev, true, ev.SkipReason)
+			log.Printf("ERROR: [%s rpc-handler] skipping async aggregate: only %d authenticated committee gradients, quorum %d", h.config.TierID, len(kept), required)
+			return
+		}
+		aggregated, method, localF, err := h.aggregateCommittee(kept)
+		if err != nil {
+			ev.Method = "rejected"
+			ev.LocalF = localF
+			ev.Participating = nodeIDs(kept)
+			ev.Quorum = required
+			ev.Skipped = true
+			ev.SkipReason = "aggregation_rejected"
+			h.emitCommitteeEvidence(ev, true, ev.SkipReason)
+			log.Printf("ERROR: [%s rpc-handler] skipping async aggregate: local aggregation rejected: %v", h.config.TierID, err)
+			return
+		}
+		ev.Method = method
+		ev.LocalF = localF
+		ev.Participating = nodeIDs(kept)
+		ev.Quorum = required
+		h.emitCommitteeEvidence(ev, false, "")
+		log.Printf(
+			"[%s rpc-handler] async aggregated %d gradients (window=%d latest=%d) method=%s local_f=%d norm=%.4f",
+			h.config.TierID,
+			len(kept),
+			h.stalenessWindow,
+			latest,
+			method,
+			localF,
+			aggregated.Norm,
+		)
+		atomic.AddInt64(&h.gradientsAggregated, 1)
+		if h.aggregationCallback != nil {
+			h.aggregationCallback(aggregated)
+		}
+
+		// Clear flushed rounds within the window.
+		for round := range h.childBuffers {
+			var r uint64
+			fmt.Sscanf(round, "round-%d", &r)
+			if latest == 0 || r == 0 || latest-r <= uint64(h.stalenessWindow) {
+				delete(h.childBuffers, round)
+			}
+		}
+		return
+	}
+	if len(collected) < h.config.MinQuorumSize {
 		return
 	}
 
@@ -637,64 +924,43 @@ func (h *RPCHandler) flushAsync(ctx context.Context) {
 }
 
 // aggregate combines child gradients using Byzantine-robust Multi-Krum
-// selection when there are enough participants; it falls back to a plain
-// mean when there are too few updates for Multi-Krum's n > 2f+2 requirement
-// (e.g. small test topologies or a tier with very few children).
+// selection when there are enough participants. This is the explicit
+// unelected/legacy path: it has no committee, so when Multi-Krum's precondition
+// cannot be met it degrades to a plain mean. Committee-bounded tiers never
+// call this function; they use aggregateCommittee, which rejects instead of
+// degrading.
 func (h *RPCHandler) aggregate(gradients []*GradientMessage) (result *GradientMessage, method string) {
 	aggregated, err := h.multiKrumAggregate(gradients)
 	if err != nil {
 		// Non-finite data or non-representable magnitudes must not be silently
 		// replaced by a plain mean: the fallback reintroduces the contaminated
-		// or Inf/NaN result Multi-Krum rejected. Return a rejection so the
-		// round is not published; only genuine small-n/quorum errors fall back.
+		// or Inf/NaN result Multi-Krum rejected. Only genuine small-n/quorum
+		// errors fall back, and only on this explicit unelected path.
 		if internal.IsNonFiniteAggregationError(err) {
-			log.Printf("ERROR: [%s rpc-handler] multi-krum rejected non-finite/overflow input (%v); refusing mean fallback",
-				h.config.TierID, err)
+			log.Printf("ERROR: [%s rpc-handler] multi-krum rejected non-finite/overflow input (%v); refusing mean fallback", h.config.TierID, err)
 			return nil, "rejected"
 		}
-		log.Printf("WARN: [%s rpc-handler] multi-krum unavailable (%v), falling back to mean aggregation",
-			h.config.TierID, err)
+		log.Printf("WARN: [%s rpc-handler] multi-krum unavailable (%v), falling back to mean aggregation on the explicit UNELECTED path (not Byzantine-robust)", h.config.TierID, err)
 		return h.simpleAggregate(gradients), "mean-fallback"
 	}
 	return aggregated, "multi-krum"
 }
 
 // multiKrumAggregate runs Byzantine-robust Multi-Krum selection over the
-// buffered child gradients (internal.MultiKrumAggregate) and returns the
-// mean of the selected, presumed-honest subset.
+// buffered child gradients (internal.MultiKrumAggregate) and returns the mean
+// of the selected, presumed-honest subset. It enforces n > 2f+2 with the
+// largest tolerance that satisfies it and returns an error otherwise; callers
+// on the committee path treat any error as a skipped round.
 func (h *RPCHandler) multiKrumAggregate(gradients []*GradientMessage) (*GradientMessage, error) {
 	n := len(gradients)
-	updates := make([][]float64, n)
-	for i, g := range gradients {
-		updates[i] = g.GradientData
-	}
-
 	f := int(h.config.ByzantineToleranceFrac * float64(n))
 	for f > 0 && n <= 2*f+2 {
 		f--
 	}
 	if n <= 2*f+2 {
-		return nil, fmt.Errorf("not enough updates (n=%d) for multi-krum at byzantine tolerance %.2f",
-			n, h.config.ByzantineToleranceFrac)
+		return nil, fmt.Errorf("not enough updates (n=%d) for multi-krum at byzantine tolerance %.2f", n, h.config.ByzantineToleranceFrac)
 	}
-
-	mean, selected, _, err := internal.MultiKrumAggregate(updates, f, 0)
-	if err != nil {
-		return nil, err
-	}
-
-	result := &GradientMessage{
-		GradientID:     fmt.Sprintf("agg-%d", atomic.LoadInt64(&h.gradientsAggregated)),
-		Timestamp:      time.Now(),
-		DimensionCount: len(mean),
-		GradientData:   mean,
-	}
-	for _, v := range mean {
-		result.Norm += v * v
-	}
-
-	log.Printf("[%s rpc-handler] multi-krum selected %d/%d children (f=%d)", h.config.TierID, len(selected), n, f)
-	return result, nil
+	return h.multiKrumAggregateF(gradients, f)
 }
 
 // simpleAggregate computes mean of child gradients (fallback when there
@@ -745,7 +1011,7 @@ func (h *RPCHandler) Stats() map[string]interface{} {
 	}
 	h.bufferMu.Unlock()
 
-	return map[string]interface{}{
+	result := map[string]interface{}{
 		"tier":                 h.config.TierID,
 		"gradients_received":   atomic.LoadInt64(&h.gradientsReceived),
 		"gradients_aggregated": atomic.LoadInt64(&h.gradientsAggregated),
@@ -753,6 +1019,26 @@ func (h *RPCHandler) Stats() map[string]interface{} {
 		"child_nodes":          len(h.config.ChildNodeIDs),
 		"min_quorum":           h.config.MinQuorumSize,
 	}
+
+	// Committee-bounded round evidence: the last election/aggregation record
+	// and the skip counter by reason. Absent (nil) when the handler is not
+	// committee-bounded.
+	h.evidenceMu.Lock()
+	skips := make(map[string]int64, len(h.committeeSkips))
+	for reason, count := range h.committeeSkips {
+		skips[reason] = count
+	}
+	last := h.lastCommitteeEvidence
+	h.evidenceMu.Unlock()
+	if h.committeeElection != nil {
+		result["committee_skips"] = skips
+		result["committee_last_skip_reason"] = last.SkipReason
+		result["committee_last_epoch"] = last.Epoch
+		result["committee_last_root"] = last.CommitteeRoot
+		result["committee_last_participating"] = last.Participating
+		result["committee_last_skipped"] = last.Skipped
+	}
+	return result
 }
 
 // Close gracefully shuts down RPC handler

@@ -8,11 +8,19 @@
 //
 // A single-gradient payload is the encoded GradientMessage. A batch payload is
 // [4 byte uint32 count][per-gradient: 4 byte uint32 len][encoded GradientMessage]...
+//
+// Gradient payload layout (versioned so unsigned producers keep working on the
+// unelected path):
+//   [1 byte version][GradientMessage fields ...][if version == 2: 4 byte len][NodeSignature]
+// version 1 = legacy unsigned gradient, version 2 = gradient with NodeSignature.
+// Committee-bounded tiers only accept version 2 and verify the signature
+// against the pinned node key registry.
 
 package federation
 
 import (
 	"bytes"
+	"crypto/ed25519"
 	"encoding/binary"
 	"fmt"
 	"io"
@@ -22,6 +30,14 @@ import (
 )
 
 const (
+	// gradientWireVersionLegacy is the pre-signature gradient payload: the
+	// original field order with no trailing signature. Unelected (legacy)
+	// tiers still produce and accept it.
+	gradientWireVersionLegacy byte = 1
+	// gradientWireVersionSigned appends the 4-byte-length-prefixed Ed25519
+	// node signature. Committee-bounded tiers accept only this version.
+	gradientWireVersionSigned byte = 2
+
 	msgTypeGradient    byte = 0
 	msgTypeBatch       byte = 1
 	msgTypeHealthCheck byte = 2
@@ -131,7 +147,8 @@ func readBoundedBytes(r io.Reader, max uint32) ([]byte, error) {
 // buffer can be allocated once. Every field is length-prefixed, so the total is
 // a simple sum.
 func gradientEncodedSize(g *GradientMessage) int {
-	size := 4 + len(g.GradientID) // GradientID
+	size := 1                     // payload version
+	size += 4 + len(g.GradientID) // GradientID
 	size += 4 + len(g.SourceNodeID)
 	size += 4 + len(g.SourceTierNodeID)
 	size += 8                       // AggregationRound
@@ -144,6 +161,9 @@ func gradientEncodedSize(g *GradientMessage) int {
 		size += 4 + len(hop)
 	}
 	size += 4 + len(g.Proof)
+	if g.NodeSignature != nil {
+		size += 4 + len(g.NodeSignature)
+	}
 	return size
 }
 
@@ -155,7 +175,13 @@ func gradientEncodedSize(g *GradientMessage) int {
 // as it doubled. Output is byte-identical (see wire_encode_test.go); only the
 // buffering changes.
 func encodeGradient(g *GradientMessage) []byte {
+	signed := g.NodeSignature != nil
 	buf := bytes.NewBuffer(make([]byte, 0, gradientEncodedSize(g)))
+	if signed {
+		buf.WriteByte(gradientWireVersionSigned)
+	} else {
+		buf.WriteByte(gradientWireVersionLegacy)
+	}
 	writeString(buf, g.GradientID)
 	writeString(buf, g.SourceNodeID)
 	writeString(buf, g.SourceTierNodeID)
@@ -173,6 +199,10 @@ func encodeGradient(g *GradientMessage) []byte {
 	}
 
 	writeByteSlice(buf, g.Proof)
+
+	if signed {
+		writeByteSlice(buf, g.NodeSignature)
+	}
 
 	return buf.Bytes()
 }
@@ -193,7 +223,17 @@ func writeFloat64Slice(buf *bytes.Buffer, values []float64) {
 // logical message boundary on a shared stream.
 func decodeGradient(r io.Reader) (*GradientMessage, error) {
 	g := &GradientMessage{}
-	var err error
+	version, err := readByte(r)
+	if err != nil {
+		return nil, fmt.Errorf("gradient wire version: %w", err)
+	}
+	switch version {
+	case gradientWireVersionLegacy:
+		// Unsigned legacy payload; NodeSignature stays nil.
+	case gradientWireVersionSigned:
+	default:
+		return nil, fmt.Errorf("gradient wire version %d is not supported (want %d legacy unsigned or %d signed)", version, gradientWireVersionLegacy, gradientWireVersionSigned)
+	}
 
 	if g.GradientID, err = readBoundedString(r); err != nil {
 		return nil, fmt.Errorf("gradient id: %w", err)
@@ -260,7 +300,22 @@ func decodeGradient(r io.Reader) (*GradientMessage, error) {
 		return nil, fmt.Errorf("proof: %w", err)
 	}
 
+	if version == gradientWireVersionSigned {
+		if g.NodeSignature, err = readBoundedBytes(r, ed25519.SignatureSize); err != nil {
+			return nil, fmt.Errorf("node signature: %w", err)
+		}
+	}
+
 	return g, nil
+}
+
+// readByte reads a single byte, used for the gradient wire version prefix.
+func readByte(r io.Reader) (byte, error) {
+	var b [1]byte
+	if _, err := io.ReadFull(r, b[:]); err != nil {
+		return 0, err
+	}
+	return b[0], nil
 }
 
 // writeFrame writes a length-prefixed frame: [type][len][payload].
