@@ -10,105 +10,117 @@ package main
 
 import (
 	"errors"
+	"math/big"
 	"testing"
 
 	internalpkg "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
 )
 
-func TestExtractCommitment(t *testing.T) {
-	if got, err := extractCommitment(map[string]any{}); err != nil || got != nil {
-		t.Fatalf("expected (nil, nil) when commitment key is absent, got (%v, %v)", got, err)
-	}
-	if got, err := extractCommitment(map[string]any{"commitment": 12345}); err != nil || got != nil {
-		t.Fatalf("expected a non-string commitment value to be treated as absent, got (%v, %v)", got, err)
-	}
-	if got, err := extractCommitment(map[string]any{"commitment": "0xabc"}); err != nil || got == nil || got.Text(16) != "abc" {
-		t.Fatalf("expected 0xabc to parse, got (%v, %v)", got, err)
-	}
-	if _, err := extractCommitment(map[string]any{"commitment": "!!!"}); err == nil {
-		t.Fatalf("expected an error for a malformed commitment field")
-	}
-}
+func uint64Ptr(v uint64) *uint64 { return &v }
 
 func TestVerifyProofPayload_CommitmentBound_ValidProof(t *testing.T) {
 	preimage := internalpkg.DataCommitmentDigest([]byte("gradient-round-42"))
-	proofBytes, commitment, err := internalpkg.ProveDataCommitment(preimage)
+	proofBytes, commitment, err := internalpkg.ProveDataCommitmentContext(preimage, big.NewInt(42), big.NewInt(1))
 	if err != nil {
-		t.Fatalf("ProveDataCommitment: %v", err)
+		t.Fatalf("ProveDataCommitmentContext: %v", err)
 	}
 
-	valid, err := verifyProofPayload(proofBytes, commitment)
+	valid, err := verifyProofPayload(proofBytes, commitment, uint64Ptr(42), uint64Ptr(1))
 	if err != nil {
 		t.Fatalf("verifyProofPayload: %v", err)
 	}
 	if !valid {
-		t.Fatalf("expected a genuine commitment-bound proof to verify true")
+		t.Fatalf("expected a genuine context-bound proof to verify true")
 	}
 }
 
 func TestVerifyProofPayload_CommitmentBound_MismatchedCommitment(t *testing.T) {
 	preimage := internalpkg.DataCommitmentDigest([]byte("gradient-round-42"))
-	proofBytes, _, err := internalpkg.ProveDataCommitment(preimage)
+	proofBytes, _, err := internalpkg.ProveDataCommitmentContext(preimage, big.NewInt(42), big.NewInt(1))
 	if err != nil {
-		t.Fatalf("ProveDataCommitment: %v", err)
+		t.Fatalf("ProveDataCommitmentContext: %v", err)
 	}
 
 	wrongPreimage := internalpkg.DataCommitmentDigest([]byte("a-completely-different-payload"))
-	_, wrongCommitment, err := internalpkg.ProveDataCommitment(wrongPreimage)
+	_, wrongCommitment, err := internalpkg.ProveDataCommitmentContext(wrongPreimage, big.NewInt(43), big.NewInt(1))
 	if err != nil {
-		t.Fatalf("ProveDataCommitment (wrong): %v", err)
+		t.Fatalf("ProveDataCommitmentContext (wrong): %v", err)
 	}
 
-	valid, err := verifyProofPayload(proofBytes, wrongCommitment)
+	valid, err := verifyProofPayload(proofBytes, wrongCommitment, uint64Ptr(42), uint64Ptr(1))
+	if err != nil {
+		t.Fatalf("verifyProofPayload: %v", err)
+	}
 	if valid {
-		t.Fatalf("expected a proof/commitment mismatch to fail verification, got valid=true (err=%v)", err)
+		t.Fatalf("expected a proof/commitment mismatch to fail verification, got valid=true")
 	}
 }
 
-func TestVerifyProofPayload_CommitmentAbsent_RejectedByDefault(t *testing.T) {
+func TestVerifyProofPayload_WrongContext_Rejected(t *testing.T) {
+	preimage := internalpkg.DataCommitmentDigest([]byte("gradient-round-42"))
+	proofBytes, commitment, err := internalpkg.ProveDataCommitmentContext(preimage, big.NewInt(42), big.NewInt(1))
+	if err != nil {
+		t.Fatalf("ProveDataCommitmentContext: %v", err)
+	}
+
+	valid, err := verifyProofPayload(proofBytes, commitment, uint64Ptr(43), uint64Ptr(1))
+	if err != nil {
+		t.Fatalf("verifyProofPayload: %v", err)
+	}
+	if valid {
+		t.Fatalf("expected a proof verified in the wrong round to be rejected, got valid=true")
+	}
+}
+
+func TestVerifyProofPayload_CommitmentAbsent_Required(t *testing.T) {
 	// Regression: with no commitment, the payload must NOT fall back to the
-	// retired content-free genesis identity. The old test asserted the opposite
-	// (legacy path succeeds); the default is now denial so that a caller which
-	// forgets the commitment cannot get a vacuous "valid" verdict.
-	valid, err := verifyProofPayload(internalpkg.GenesisProofBytes(), nil)
+	// retired content-free genesis identity. It must fail closed with an
+	// explicit commitment-required error.
+	valid, err := verifyProofPayload(internalpkg.GenesisProofBytes(), nil, uint64Ptr(1), uint64Ptr(1))
 	if valid {
-		t.Fatal("verifyProofPayload accepted the retired genesis placeholder without a commitment")
+		t.Fatal("verifyProofPayload accepted a genesis proof without a commitment")
 	}
-	if err == nil {
-		t.Fatal("expected a typed error for the rejected placeholder path, got nil")
-	}
-	if !errors.Is(err, internalpkg.ErrGenesisPlaceholderRejected) {
-		t.Fatalf("expected ErrGenesisPlaceholderRejected, got %v", err)
+	if !errors.Is(err, internalpkg.ErrProofCommitmentRequired) {
+		t.Fatalf("expected ErrProofCommitmentRequired, got %v", err)
 	}
 }
 
-func TestVerifyProofPayload_CommitmentAbsent_DevHatchStillRejectsCircuitProof(t *testing.T) {
-	// The hatch restores the retired identity only; it must not make a
-	// statement-bound circuit proof pass through it.
-	t.Setenv(internalpkg.EnvAllowGenesisPlaceholder, "1")
-	preimage := internalpkg.DataCommitmentDigest([]byte("routing-test"))
-	proofBytes, _, err := internalpkg.ProveDataCommitment(preimage)
+func TestVerifyProofPayload_MissingContext_Required(t *testing.T) {
+	preimage := internalpkg.DataCommitmentDigest([]byte("gradient-round-42"))
+	proofBytes, commitment, err := internalpkg.ProveDataCommitmentContext(preimage, big.NewInt(42), big.NewInt(1))
 	if err != nil {
-		t.Fatalf("ProveDataCommitment: %v", err)
+		t.Fatalf("ProveDataCommitmentContext: %v", err)
 	}
-	valid, err := verifyProofPayload(proofBytes, nil)
-	if err == nil && valid {
-		t.Fatal("a commitment-circuit proof was accepted by the retired genesis path")
+
+	if valid, err := verifyProofPayload(proofBytes, commitment, nil, uint64Ptr(1)); valid || !errors.Is(err, internalpkg.ErrProofContextRequired) {
+		t.Fatalf("expected rejection with ErrProofContextRequired for missing round, got valid=%v err=%v", valid, err)
+	}
+	if valid, err := verifyProofPayload(proofBytes, commitment, uint64Ptr(42), nil); valid || !errors.Is(err, internalpkg.ErrProofContextRequired) {
+		t.Fatalf("expected rejection with ErrProofContextRequired for missing tier, got valid=%v err=%v", valid, err)
 	}
 }
 
-func TestVerifyProofPayload_CommitmentCircuitProofRejectedByLegacyPath(t *testing.T) {
-	// A commitment-circuit proof is not a valid genesis-VK proof — passing
-	// nil commitment (the legacy path) for one must not accidentally
-	// succeed, or the two verification paths would be silently conflatable.
-	preimage := internalpkg.DataCommitmentDigest([]byte("routing-test"))
-	proofBytes, _, err := internalpkg.ProveDataCommitment(preimage)
+func TestVerifyProofPayload_TamperedProof_Rejected(t *testing.T) {
+	preimage := internalpkg.DataCommitmentDigest([]byte("gradient-round-42"))
+	proofBytes, commitment, err := internalpkg.ProveDataCommitmentContext(preimage, big.NewInt(42), big.NewInt(1))
 	if err != nil {
-		t.Fatalf("ProveDataCommitment: %v", err)
+		t.Fatalf("ProveDataCommitmentContext: %v", err)
 	}
-
-	valid, err := verifyProofPayload(proofBytes, nil)
+	tampered := append([]byte(nil), proofBytes...)
+	if len(tampered) > 0 {
+		tampered[len(tampered)/2] ^= 0xFF
+	}
+	valid, err := verifyProofPayload(tampered, commitment, uint64Ptr(42), uint64Ptr(1))
 	if err == nil && valid {
-		t.Fatalf("expected a commitment-circuit proof to fail against the unrelated legacy genesis path, got valid=true")
+		t.Fatal("expected a tampered proof to be rejected")
+	}
+}
+
+func TestVerifyProofPayload_MissingAttestation_Rejected(t *testing.T) {
+	// Empty proof with a valid-looking commitment/context must not verify.
+	commitment := new(big.Int).SetBytes([]byte("not-a-real-commitment"))
+	valid, err := verifyProofPayload(nil, commitment, uint64Ptr(1), uint64Ptr(1))
+	if err == nil && valid {
+		t.Fatal("expected an empty proof to be rejected")
 	}
 }
