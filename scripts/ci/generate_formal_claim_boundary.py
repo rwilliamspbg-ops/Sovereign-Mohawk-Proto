@@ -234,6 +234,14 @@ def classify(rows: list[dict]) -> dict[str, list[dict]]:
 
         tags: list[str] = []
         for label, pattern in ASSUMPTION_RULES:
+            # Row 33 mentions `SchnorrDLHard` only to record that it is
+            # unsatisfiable and NOT a hypothesis. Do not tag a negated
+            # reference as a standing assumption; otherwise the generated
+            # boundary would contradict the matrix row.
+            if label == "SchnorrDLHard" and re.search(
+                r"not a hypothesis", row["text"], re.IGNORECASE
+            ):
+                continue
             if re.search(pattern, row["text"], re.IGNORECASE) and label not in tags:
                 tags.append(label)
 
@@ -325,6 +333,12 @@ def render(
             r["id"]
             for r in rows
             if re.search(dict(STANDING_ASSUMPTIONS)[name], r["text"], re.IGNORECASE)
+            # Do not attribute a negated reference (row 33: SchnorrDLHard is
+            # unsatisfiable and not a hypothesis) to the assumption list.
+            and not (
+                name == "SchnorrDLHard"
+                and re.search(r"not a hypothesis", r["text"], re.IGNORECASE)
+            )
         ]
         lines.append(f"- `{name}` — matrix row(s) {', '.join(str(i) for i in consuming)}")
     lines.append("")

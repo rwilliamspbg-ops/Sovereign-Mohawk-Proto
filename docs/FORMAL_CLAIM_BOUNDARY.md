@@ -35,7 +35,7 @@ Reading order: this boundary → [traceability matrix](../proofs/FORMAL_TRACEABI
 - Row 30 — SGD convergence: the descent lemma telescoped into a real rate — `g² ≤ D/(T·η) + η·L·σ²/2`, wit… — `model_verified expectation-shaped rational model; the one-step descent…`
 - Row 31 — Schnorr identification in the **random-oracle model**: a quantitative forking reduction — succe… — `fully_formalized (second-moment / Cauchy–Schwarz over a finite challeng…`
 - Row 32 — Schnorr signature **UF-CMA** in the simplified random-oracle model: a **signing oracle** plus a… — `fully_formalized (UF-CMA game with an honest signing oracle, in the uni…`
-- Row 33 — **Crypto capstone**: Ed25519 UF-CMA in the exponent abstraction — the four proved pieces compos… — `fully_formalized (capstone composition; the group laws remain an explic…`
+- Row 33 — **Crypto capstone (bounded-hardness form)**: Ed25519 UF-CMA in the exponent abstraction — the f… — `bridge_partial (capstone composition; vacuous at affineBase because Ed2…`
 - Row 34 — **Measure-theoretic Rényi divergence** and the **Gaussian completed-square integral**, both pro… — `gaussian_rdp_derived α·Δ²/(2σ²), derived — no residual hypothesis`
 - Row 35 — **Rényi divergence over a product measure**: the divergence of product densities w.r.t. a produ… — `fully_formalized (independent / product-measure composition); adaptive…`
 - Row 36 — **Bounded-query programmed random oracle**: the rewind (fork) probability is at least the **squ… — `fully_formalized (fixed-schedule / non-adaptive queries); adaptive quer…`
@@ -58,7 +58,7 @@ Reading order: this boundary → [traceability matrix](../proofs/FORMAL_TRACEABI
 
 - `FloatOrderLaws` — matrix row(s) 12
 - `Fact (Nat.Prime q)` — matrix row(s) 23, 25, 38
-- `SchnorrDLHard` — matrix row(s) 25, 31, 32, 33
+- `SchnorrDLHard` — matrix row(s) 25, 31, 32
 - `Ed25519GroupLaws` — matrix row(s) 22, 26, 33, 45
 
 Rows with an assumed or conditional guarantee:
@@ -85,7 +85,7 @@ Rows with an assumed or conditional guarantee:
 - Row 30 — SGD convergence: the descent lemma telescoped into a real rate — `g² ≤ D/(T·η) + η·L·σ²/2`, wit… — assumed; explicit hypothesis; descent lemma hypothesis
 - Row 31 — Schnorr identification in the **random-oracle model**: a quantitative forking reduction — succe… — SchnorrDLHard; uniform-challenge RO
 - Row 32 — Schnorr signature **UF-CMA** in the simplified random-oracle model: a **signing oracle** plus a… — SchnorrDLHard; uniform-challenge RO; scope limit (not claimed/formalized/refined/recovered)
-- Row 33 — **Crypto capstone**: Ed25519 UF-CMA in the exponent abstraction — the four proved pieces compos… — SchnorrDLHard; Ed25519GroupLaws; assumed; explicit hypothesis; uniform-challenge RO; not proved…
+- Row 33 — **Crypto capstone (bounded-hardness form)**: Ed25519 UF-CMA in the exponent abstraction — the f… — Ed25519GroupLaws; assumed; explicit hypothesis; uniform-challenge RO; not proved / not uncondit…
 - Row 38 — **Ed25519 field-arithmetic bridge**: the `Nat`-valued field operations `fadd`/`fsub`/`fmul` use… — Fact (Nat.Prime ...); assumed; explicit hypothesis
 - Row 39 — **Gaussian mechanism `(ε,δ)`-DP conversion**: the RDP-to-`(ε,δ)` conversion applied to the Gaus… — scope limit (not claimed/formalized/refined/recovered)
 - Row 40 — **Ed25519 affine addition law, first increment**: `affineAdd` is **commutative** on reduced rep… — assumed; assumption; not proved / not unconditional

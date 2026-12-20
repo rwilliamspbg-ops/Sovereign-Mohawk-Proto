@@ -378,10 +378,13 @@ disclosed at each use site:
   concrete violator (see the module docstring's consumer table).
 
 So the full set of standing assumptions is `FloatOrderLaws`,
-`Fact (Nat.Prime dlL)`, `SchnorrDLHard`, `Ed25519GroupLaws` and
-`Groth16KnowledgeSound`. None is an
+`Fact (Nat.Prime dlL)`, `SchnorrDLHard` (Schnorr rows 25/31/32 only),
+`Ed25519GroupLaws` and `Groth16KnowledgeSound`. None is an
 `axiom`; the first two are number/IEEE facts, the latter two are cryptographic
-and algebraic assumptions of the security statements. <!-- standing-assumptions: 5 -->
+and algebraic assumptions of the security statements. For the Ed25519 capstone
+(row 33) the consumed hardness hypothesis is the per-key bound
+`DLPHardBoundAt dlL t ε` with `ε < 1`; `SchnorrDLHard` is unsatisfiable and
+is not a hypothesis there. <!-- standing-assumptions: 5 -->
 
 Other honest limitations:
 - The MPC trusted setup is simulated in-process (N=3 contributors chained in

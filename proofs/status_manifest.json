@@ -161,8 +161,8 @@
   },
   {
     "row": 33,
-    "status": "fully_formalized",
-    "basis": "LeanFormalization/Ed25519UF_CMASecurity.lean: matrix Status cell begins 'fully_formalized (capstone composition; the group laws remain an explicit hypothesis)'"
+    "status": "bridge_partial",
+    "basis": "LeanFormalization/Ed25519UF_CMASecurity.lean: matrix Status cell begins 'bridge_partial (capstone composition; vacuous at affineBase because Ed25519GroupLaws affineBase is refuted; the group laws remain an explicit hypothesis)'"
   },
   {
     "row": 34,

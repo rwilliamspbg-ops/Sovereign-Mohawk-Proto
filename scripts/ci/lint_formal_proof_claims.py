@@ -63,18 +63,32 @@ def lint_proof_docs(paths: list[Path]) -> list[str]:
     return findings
 
 
-def lint_claims_file(path: Path) -> list[str]:
+def load_valid_statuses(root: Path) -> set[str]:
+    """Read the canonical status ids from proofs/status_taxonomy.json.
+
+    The linter's vocabulary must be the taxonomy, not a second hardcoded list:
+    a superseded label must fail, not silently pass.
+    """
+    path = root / "proofs" / "status_taxonomy.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if isinstance(data, dict):
+        entries = list(data.values())
+        if not (entries and all(isinstance(e, dict) and "id" in e for e in entries)):
+            entries = [
+                {"id": key, **value} if isinstance(value, dict) else {"id": key}
+                for key, value in data.items()
+            ]
+    else:
+        entries = data
+    ids = {e["id"] for e in entries if isinstance(e, dict) and isinstance(e.get("id"), str)}
+    if not ids:
+        raise SystemExit(f"lint_formal_proof_claims: {path} contains no status ids")
+    return ids
+
+
+def lint_claims_file(path: Path, valid_statuses: set[str]) -> list[str]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     findings: list[str] = []
-    valid_statuses = {
-        "fully_formalized",
-        "model_verified",
-        "surrogate_verified",
-        "surrogate_verified_gaussian_witness",
-        "gaussian_rdp_derived",
-        "surrogate_verified_with_cast_bridge",
-        "runtime_validated_only",
-    }
     for claim in payload.get("claims", []):
         claim_id = claim.get("id", "<missing-id>")
         status = claim.get("status")
@@ -95,6 +109,7 @@ def main() -> int:
     args = parser.parse_args()
 
     root = Path(args.repo_root).resolve()
+    valid_statuses = load_valid_statuses(root)
     claims_file = root / "proofs" / "theorem_claims.json"
     lean_files = list((root / "proofs" / "LeanFormalization").glob("*.lean"))
     lean_files += list((root / "proofs" / "Specification").glob("*.lean"))
@@ -112,7 +127,7 @@ def main() -> int:
 
     findings: list[str] = []
     if claims_file.exists():
-        findings.extend(lint_claims_file(claims_file))
+        findings.extend(lint_claims_file(claims_file, valid_statuses))
     for path in lean_files:
         findings.extend(lint_lean_file(path))
     findings.extend(lint_proof_docs([p for p in protected_docs if p.exists()]))

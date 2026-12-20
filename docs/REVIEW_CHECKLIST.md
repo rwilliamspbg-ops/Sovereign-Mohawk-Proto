@@ -11,7 +11,7 @@
 
 ## 0. How to use this checklist
 
-1. Read `docs/REVIEW_BRIEF.md` §3–§5 first (claim boundary, how to read the 50-row matrix, known residuals).
+1. Read `docs/REVIEW_BRIEF.md` §3–§5 first (claim boundary, how to read the 51-row matrix, known residuals).
 2. Run `bash scripts/review_repro.sh` (or `--skip-build` for a fast smoke) and copy the step table into §7. The script exits 4 if the tracked tree is dirty (commit/stash first); pre-existing untracked files are allowed.
 3. Do the negative-control mutants in a **scratch clone or throwaway worktree**. Never edit the matrix, manifest, taxonomy, boundary, transitions log, or generated files in the working tree to make a gate pass.
 4. Fill the findings log (§8) for every result, including passes with the exact command and output tail.
@@ -48,9 +48,9 @@ Notes / row list:
   python3 scripts/ci/generate_formal_claim_boundary.py --check
   # expected: "formal claim boundary check passed"; rc=0
   ```
-- [ ] I confirmed the boundary is generated from the 50-row matrix and `proofs/theorem_claims.json` (7 records), and that I did not hand-edit it.
-- [ ] I checked the taxonomy in `proofs/status_taxonomy.json`: 19 ids, tiers 1–5, and that the ids I use exist.
-- [ ] I reproduced the derived counts independently (or ran the generator's classifier) and recorded them: **41 proved / 34 assumed / 8 only-tested**, union 50, proved∩assumed 29, assumed∩tested 4, proved∩tested ∅, row 48 assumed-only.
+- [ ] I confirmed the boundary is generated from the 51-row matrix and `proofs/theorem_claims.json` (7 records), and that I did not hand-edit it.
+- [ ] I checked the taxonomy in `proofs/status_taxonomy.json`: 20 ids, tiers 1–5, and that the ids I use exist.
+- [ ] I reproduced the derived counts independently (or ran the generator's classifier) and recorded them: **41 proved / 35 assumed / 9 only-tested**, union 51, proved∩assumed 29, assumed∩tested 5, proved∩tested ∅, row 48 assumed-only.
   ```bash
   # reference check (read-only; prints counts, writes nothing)
   python3 - <<'PY'
@@ -63,8 +63,8 @@ Notes / row list:
   print(len(b["proved"]), len(b["assumed"]), len(b["only_tested"]))
   PY
   ```
-- [ ] I checked that the buckets are not a score: I did not sum, average, or rank rows, and I did not present 41/50 as a pass rate.
-- [ ] I checked the overlap explanation: 41 + 8 = 49 disjoint proved/tested rows; 34 rows carry assumption tags (29 also proved, 4 also tested, 1 assumed-only); 83 labels across 50 rows.
+- [ ] I checked that the buckets are not a score: I did not sum, average, or rank rows, and I did not present 41/51 as a pass rate.
+- [ ] I checked the overlap explanation: 41 + 9 = 50 disjoint proved/tested rows; 35 rows carry assumption tags (29 also proved, 5 also tested, 1 assumed-only); 85 labels across 51 rows.
 - [ ] I checked row 48: Status `arithmetic_bias_bounds_proved; ...` is not in the generator's proved-marker alternation, so it is counted only under "assumed". I recorded whether I consider that the right classification.
 - [ ] I checked row 16's Notes cell for unescaped `|` characters and read the row by row number rather than by naive column split.
 - [ ] I checked the residual rows in §5 of the brief against their Lean files:
@@ -109,7 +109,7 @@ Discrepancies found (row, expected, observed, evidence):
   - `proofs/LeanFormalization/EdwardsWeierstrassBridge.lean`
 - [ ] I reviewed the #592 gate set and its scope:
   - [ ] `check_compile_coverage.py`: every `.lean` under the covered roots is reachable from an entry module or listed in `proofs/quarantined/manifest.json` with a non-empty reason and kind. At #592: 93 files, 92 reachable, 4 quarantined, 1 runner.
-  - [ ] `check_status_trust.py`: 50-row manifest checked against the taxonomy and matrix Status cells; strict mode requires probe-required symbols to resolve with foundation-only axioms. At #592: 27/27 probe-required rows OK.
+  - [ ] `check_status_trust.py`: 51-row manifest checked against the taxonomy and matrix Status cells; strict mode requires probe-required symbols to resolve with foundation-only axioms. At #592: 27/27 probe-required rows OK (26/26 after row 33 was demoted to bridge_partial).
   - [ ] `check_doc_provenance.py`: audited document carries a full 40-hex `Tree audited:` sha that exists and is an ancestor of HEAD, with a `Committed:` marker; the 2026-04-19 completion report carries a `SUPERSEDED` banner.
   - [ ] `check_native_decide_trust.py`: `native_decide` trust policy unchanged, with `--json` emitter.
   - [ ] I recorded that these were **not run** by the read-only script because they need the regenerated `results/proofs/axiom_probe.json` (or full history for provenance) and/or a clean tree; they belong to `make audit-ready-check`/CI.
