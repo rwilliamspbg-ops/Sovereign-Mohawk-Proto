@@ -2,6 +2,9 @@
 
 Generated 2026-11-05. Status: real = verified content; scaffold = placeholder; thin = minimal.
 
+> Generated snapshot, not refreshed since 2026-11-05. Treat as historical; use `docs/INDEX.md` for current status.
+
+
 | Path | Status |
 |---|---|
 | docs/ACADEMIC_PAPER.md | real |
