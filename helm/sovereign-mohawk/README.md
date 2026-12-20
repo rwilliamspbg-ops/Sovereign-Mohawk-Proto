@@ -1,29 +1,41 @@
 # Sovereign Mohawk Helm Chart
 
-Production-grade Helm chart for deploying Sovereign Mohawk to Kubernetes.
+Helm chart for deploying the Sovereign Mohawk **orchestrator** to Kubernetes.
+
+> Scope: this chart renders the orchestrator Deployment, Service, persistent
+> volume claim, optional PodDisruptionBudget, NetworkPolicy, and ServiceAccount/
+> RBAC. Node-agent, IPFS, Prometheus, Grafana, and AlertManager values are
+> declared in `values.yaml` but their templates are not shipped yet — see
+> [Not rendered by this chart](#not-rendered-by-this-chart).
 
 ## Prerequisites
 
 - Kubernetes 1.24+
 - Helm 3.0+
-- PersistentVolume provisioner (StorageClass: standard or custom)
-- Optional: Prometheus Operator for monitoring integration
+- A PersistentVolume provisioner (StorageClass: `standard` or custom)
+- A secret named `<fullname>-orchestrator-secrets` containing:
+  - `ca.pem` — TPM/CA certificate
+  - `orchestrator.pem` — orchestrator certificate
+  - `orchestrator-key.pem` — orchestrator private key
+  - `api-token` — admin/API token (mounted at `/run/secrets/api-token`)
+- The orchestrator image must be pullable from the configured registry.
 
 ## Quick Start
 
 ### Install
 
 ```bash
-# Add Sovereign Mohawk Helm repository (when available)
-helm repo add sovereign-mohawk https://charts.sovereign-mohawk.local
-helm repo update
+# Create the namespace and the orchestrator secrets first
+kubectl create namespace sovereign-mohawk
 
-# Install with default values
-helm install sovereign-mohawk sovereign-mohawk/sovereign-mohawk \
-  --namespace sovereign-mohawk \
-  --create-namespace
+kubectl create secret generic sovereign-mohawk-orchestrator-secrets \
+  -n sovereign-mohawk \
+  --from-file=ca.pem=/path/to/ca.pem \
+  --from-file=orchestrator.pem=/path/to/orchestrator.pem \
+  --from-file=orchestrator-key.pem=/path/to/orchestrator-key.pem \
+  --from-file=api-token=/path/to/api-token
 
-# Or install from local chart directory
+# Install from the local chart directory
 helm install sovereign-mohawk ./helm/sovereign-mohawk \
   --namespace sovereign-mohawk \
   --create-namespace
@@ -32,17 +44,10 @@ helm install sovereign-mohawk ./helm/sovereign-mohawk \
 ### Verify Installation
 
 ```bash
-# Check pod status
 kubectl get pods -n sovereign-mohawk
-
-# Check services
 kubectl get svc -n sovereign-mohawk
-
-# Check persistent volumes
 kubectl get pvc -n sovereign-mohawk
-
-# View logs
-kubectl logs -n sovereign-mohawk -f deployment/sovereign-mohawk-orchestrator
+kubectl logs -n sovereign-mohawk -f deploy/sovereign-mohawk-orchestrator
 ```
 
 ### Upgrade
@@ -50,7 +55,7 @@ kubectl logs -n sovereign-mohawk -f deployment/sovereign-mohawk-orchestrator
 ```bash
 helm upgrade sovereign-mohawk ./helm/sovereign-mohawk \
   --namespace sovereign-mohawk \
-  -f values-prod.yaml
+  --reuse-values
 ```
 
 ### Uninstall
@@ -59,285 +64,116 @@ helm upgrade sovereign-mohawk ./helm/sovereign-mohawk \
 helm uninstall sovereign-mohawk --namespace sovereign-mohawk
 ```
 
+This leaves the PVC and the orchestrator-secrets secret in place; delete them
+explicitly if they should be removed.
+
 ## Configuration
 
-### Key Parameters
+### Key Parameters (rendered by this chart)
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `orchestrator.replicaCount` | 3 | Number of orchestrator replicas |
 | `orchestrator.persistence.size` | 100Gi | Ledger storage size |
-| `orchestrator.resources.limits.memory` | 2Gi | Memory limit per orchestrator pod |
-| `nodeAgent.replicaCount` | 3 | Number of node-agent replicas |
-| `nodeAgent.strategy` | Deployment | Deployment or DaemonSet |
-| `prometheus.retention` | 30d | Prometheus metrics retention period |
-| `networkPolicy.enabled` | true | Enable network policies |
+| `orchestrator.persistence.storageClass` | (cluster default) | StorageClass for the ledger PVC |
+| `orchestrator.persistence.mountPath` | `/var/lib/mohawk` | Mount path for ledger state/audit |
+| `orchestrator.service.type` | ClusterIP | Kubernetes service type |
+| `orchestrator.service.port` | 80 | Service port for the API |
+| `orchestrator.resources` | (values.yaml) | CPU/memory requests and limits |
+| `orchestrator.podDisruptionBudget.enabled` | false | Render a PDB for the orchestrator |
+| `rbac.create` | true | Create ServiceAccount, ClusterRole/Binding, and namespaced Role/Binding |
+| `global.namespace` | `sovereign-mohawk` | Release namespace |
 
 ### Common Configurations
 
-#### Production Deployment
+#### Production deployment
 
 ```bash
-helm install sovereign-mohawk ./helm/sovereign-mohawk \
-  --namespace sovereign-mohawk \
-  --create-namespace \
-  -f values-prod.yaml \
+helm upgrade --install sovereign-mohawk ./helm/sovereign-mohawk \
+  --namespace sovereign-mohawk --create-namespace \
   --set orchestrator.replicaCount=5 \
   --set orchestrator.persistence.size=500Gi \
   --set orchestrator.resources.limits.memory=4Gi
 ```
 
-#### Development Deployment
+#### Development deployment
 
 ```bash
-helm install sovereign-mohawk ./helm/sovereign-mohawk \
-  --namespace sovereign-mohawk-dev \
-  --create-namespace \
-  -f values-dev.yaml \
+helm upgrade --install sovereign-mohawk ./helm/sovereign-mohawk \
+  --namespace sovereign-mohawk-dev --create-namespace \
   --set orchestrator.replicaCount=1 \
-  --set nodeAgent.replicaCount=2
+  --set orchestrator.persistence.size=20Gi
 ```
 
-#### With Custom Storage Class
+> There are no shipped `values-prod.yaml` / `values-dev.yaml` files; use
+> `--set` (or add your own values file) as shown above.
+
+## Persistence and Backup
+
+Orchestrator ledger data is persisted to the PVC mounted at
+`orchestrator.persistence.mountPath` (default `/var/lib/mohawk`), containing
+`state.json` and `audit.jsonl`.
+
+### Backup
+
+The orchestrator runs as a Deployment, so pod names are not stable. Use the
+Deployment target and copy the PVC contents through a running pod:
 
 ```bash
-helm install sovereign-mohawk ./helm/sovereign-mohawk \
-  --namespace sovereign-mohawk \
-  --create-namespace \
-  --set orchestrator.persistence.storageClass=fast-ssd \
-  --set ipfs.storageClass=fast-ssd
-```
-
-#### With TLS Ingress
-
-```bash
-helm install sovereign-mohawk ./helm/sovereign-mohawk \
-  --namespace sovereign-mohawk \
-  --create-namespace \
-  --set orchestrator.ingress.enabled=true \
-  --set orchestrator.ingress.hosts[0].host=orchestrator.example.com \
-  --set orchestrator.ingress.tls[0].secretName=orchestrator-tls
-```
-
-## Architecture
-
-### Components
-
-- **Orchestrator**: Central coordination server (Deployment, 3 replicas default)
-- **Node Agents**: Worker nodes (Deployment, 3 replicas default)
-- **IPFS**: Distributed storage backend
-- **Prometheus**: Metrics collection
-- **Grafana**: Observability dashboards
-- **AlertManager**: Alert routing and aggregation
-
-### Storage
-
-- **Orchestrator Ledger**: 100Gi PVC (default), contains state and audit logs
-- **Prometheus**: 50Gi PVC, metrics retention
-- **Grafana**: 10Gi PVC, dashboard configurations
-- **IPFS**: 100Gi PVC, distributed storage
-- **AlertManager**: 5Gi PVC, alerting state
-
-### Networking
-
-- **Network Policies**: Enabled by default
-  - Orchestrator can receive from node-agents and Prometheus
-  - Node-agents can communicate with orchestrator and each other
-  - DNS and external HTTPS allowed by default
-- **Service Discovery**: ClusterIP services within namespace
-- **Ingress**: Optional, disabled by default
-
-### Security
-
-- **Pod Security Context**:
-  - Non-root user (UID: 65534)
-  - Read-only root filesystem
-  - Dropped all Linux capabilities
-  - Enabled SELinux (if available)
-
-- **RBAC**:
-  - Dedicated service account per deployment
-  - Minimal permissions (read pods, services, events)
-  - Namespace-scoped roles
-
-- **Network Policies**:
-  - Segmented by component
-  - Deny-by-default with explicit allow rules
-  - Metrics access restricted to monitoring namespace
-
-## Persistence
-
-### Ledger Data
-
-Orchestrator ledger data is persisted to a PVC mounted at `/var/lib/mohawk`.
-
-```yaml
-# To use a specific storage class
-orchestrator:
-  persistence:
-    storageClass: "fast-ssd"
-    size: 500Gi
-```
-
-### Backup and Restore
-
-```bash
-# Backup ledger data
 kubectl exec -n sovereign-mohawk \
-  statefulset/sovereign-mohawk-orchestrator \
-  -- tar czf - /var/lib/mohawk | tar xzf - -C ./backups/
-
-# Restore from backup
-kubectl cp ./backups/var/lib/mohawk \
-  sovereign-mohawk/sovereign-mohawk-orchestrator-0:/var/lib/
+  deploy/sovereign-mohawk-orchestrator -- \
+  tar czf - /var/lib/mohawk > backup.tar.gz
 ```
+
+### Restore
+
+1. Scale the deployment down: `kubectl scale deploy/sovereign-mohawk-orchestrator -n sovereign-mohawk --replicas=0`
+2. Copy the archive into a pod and extract it over `/var/lib/mohawk`:
+   ```bash
+   kubectl cp backup.tar.gz <pod>:/tmp/backup.tar.gz -n sovereign-mohawk
+   kubectl exec -n sovereign-mohawk <pod> -- tar xzf /tmp/backup.tar.gz -C /
+   ```
+3. Scale the deployment back up and verify ledger/audit integrity.
+
+## Scaling
+
+```bash
+helm upgrade sovereign-mohawk ./helm/sovereign-mohawk \
+  --namespace sovereign-mohawk \
+  --set orchestrator.replicaCount=10
+```
+
+If `orchestrator.podDisruptionBudget.enabled=true`, the PDB constrains
+voluntary disruptions during scaling/upgrade.
+
+## Security
+
+- **Pod Security Context** (from `orchestrator.securityContext`): non-root user,
+  read-only root filesystem where configured, dropped Linux capabilities.
+- **RBAC**: a ServiceAccount plus a ClusterRole granting cluster-wide reads of
+  pods/pods/log, services/endpoints, configmaps, and secrets (get), and
+  create/patch on events; a namespaced Role grants configmap read/write and
+  lease access. The ClusterRole is cluster-scoped — for namespace-only least
+  privilege, scope it in `templates/rbac.yaml`.
+- **NetworkPolicies**: enabled by default (`networkPolicy.enabled`), segmenting
+  the orchestrator from other components.
 
 ## Monitoring
 
-### Prometheus Integration
+This chart does **not** deploy Prometheus or Grafana. Scrape the orchestrator
+Service's metrics port (`9091`, `/metrics`) and import dashboards from
+`monitoring/grafana/dashboards/v2/` (see `monitoring/grafana/README.md`).
 
-Metrics are automatically scraped from:
-- Orchestrator: `:9091/metrics`
-- Node-agents: `:9091/metrics`
-- IPFS: `:5001/debug/metrics`
+## Not rendered by this chart
 
-### Grafana Dashboards
-
-Pre-configured dashboards are available:
-- Sovereign Mohawk | Operations Overview
-- Sovereign Mohawk | Node Agents
-- Byzantine Detection
-- Tokenomics Flow
-
-To import dashboards:
-
-```bash
-# Forward Grafana port
-kubectl port-forward -n sovereign-mohawk svc/sovereign-mohawk-grafana 3000:80
-
-# Access at http://localhost:3000
-# Admin password: changeme (change in production!)
-```
-
-### Custom Alerts
-
-Create PrometheusRule for custom alerts:
-
-```yaml
-apiVersion: monitoring.coreos.com/v1
-kind: PrometheusRule
-metadata:
-  name: sovereign-mohawk-alerts
-spec:
-  groups:
-  - name: sovereign-mohawk
-    interval: 30s
-    rules:
-    - alert: OrchestratorDown
-      expr: up{job="orchestrator"} == 0
-      for: 5m
-```
-
-## Troubleshooting
-
-### Pods Not Starting
-
-```bash
-# Check pod status
-kubectl describe pod -n sovereign-mohawk <pod-name>
-
-# Check logs
-kubectl logs -n sovereign-mohawk <pod-name>
-
-# Check events
-kubectl get events -n sovereign-mohawk --sort-by='.lastTimestamp'
-```
-
-### Storage Issues
-
-```bash
-# Check PVC status
-kubectl get pvc -n sovereign-mohawk
-
-# Describe PVC for events
-kubectl describe pvc -n sovereign-mohawk <pvc-name>
-
-# Check available storage
-kubectl get nodes -o custom-columns=NAME:.metadata.name,DISK:.status.allocatable.ephemeralStorage
-```
-
-### Network Connectivity
-
-```bash
-# Test connectivity between pods
-kubectl run -it --rm debug --image=nicolaka/netcat --restart=Never -- \
-  nc -zv sovereign-mohawk-orchestrator.sovereign-mohawk 8080
-
-# Check network policies
-kubectl get networkpolicy -n sovereign-mohawk
-kubectl describe networkpolicy -n sovereign-mohawk sovereign-mohawk-orchestrator
-```
-
-## Performance Tuning
-
-### Increase Orchestrator Capacity
-
-```bash
-helm upgrade sovereign-mohawk ./helm/sovereign-mohawk \
-  --set orchestrator.replicaCount=10 \
-  --set orchestrator.resources.limits.memory=4Gi \
-  --set orchestrator.resources.limits.cpu="4" \
-  --set orchestrator.persistence.size=500Gi
-```
-
-### Scale Node Agents
-
-```bash
-# As Deployment
-helm upgrade sovereign-mohawk ./helm/sovereign-mohawk \
-  --set nodeAgent.strategy=Deployment \
-  --set nodeAgent.replicaCount=100
-
-# As DaemonSet (one per node)
-helm upgrade sovereign-mohawk ./helm/sovereign-mohawk \
-  --set nodeAgent.strategy=DaemonSet
-```
-
-### Adjust Resource Requests
-
-```bash
-helm upgrade sovereign-mohawk ./helm/sovereign-mohawk \
-  --set orchestrator.resources.requests.memory=2Gi \
-  --set orchestrator.resources.requests.cpu="1" \
-  --set nodeAgent.resources.requests.memory=1Gi \
-  --set nodeAgent.resources.requests.cpu="500m"
-```
-
-## Values Files
-
-### values-prod.yaml
-
-Production configuration with:
-- 5 orchestrator replicas
-- 500Gi ledger storage
-- 4Gi memory limits
-- Network policies enabled
-- Pod disruption budgets
-- Affinity rules for HA
-
-### values-dev.yaml
-
-Development configuration with:
-- 1 orchestrator replica
-- 20Gi ledger storage
-- 1Gi memory limits
-- Network policies disabled (for easier debugging)
-- No pod disruption budgets
-- No affinity requirements
+The following `values.yaml` keys are reserved for future templates and are
+**not** deployed by this chart: `nodeAgent.*`, `prometheus.*`, `grafana.*`,
+`alertmanager.*`, `ipfs.*`, and any ingress values. There are no ingress,
+node-agent, IPFS, or monitoring templates in `templates/`.
 
 ## Related Documentation
 
 - [Main README](../../README.md)
-- [Deployment Guide](../../docs/archive/root-cleanup-2026-07/DEPLOYMENT_GUIDE_GENESIS_TO_PRODUCTION.md)
+- [Deployment Guide](../../docs/DEPLOYMENT.md)
 - [Operations Runbook](../../docs/OPERATIONS_RUNBOOK.md)
 - [Security Policy](../../SECURITY.md)

@@ -1,6 +1,6 @@
 # Sovereign-Mohawk Documentation Index
 
-**Last Updated:** May 9, 2026  
+**Last Updated:** 2026-12-20
 **Status:** See [Documentation Status](#documentation-status) below for what's real vs. placeholder.
 
 This documentation describes a federated-learning runtime with **modeled** Byzantine resilience, a documented negative result (deterministic hierarchical Multi-Krum composition is false, machine-checked), a probabilistic repair under a stated i.i.d. sampling model, and a lint + claim-transition-log claim-hygiene workflow. The "10M-node" figure is a Lean theorem parameter, not a deployment: see [Scale, honestly stated](../README.md#scale-honestly-stated) and the [traceability matrix](../proofs/FORMAL_TRACEABILITY_MATRIX.md).
@@ -232,16 +232,12 @@ The "Complete ✅" checklist previously here overstated what exists. A
 documentation audit found two separate problems, both now corrected in this
 file:
 
-1. Most files this index links to under `docs/architecture/`, `guides/`,
+1. Files this index links to under `docs/architecture/`, `guides/`,
    `api/`, `security/`, `performance/`, `formal-verification/`, and
-   `examples/` do exist, but are 5-line placeholder scaffolds ("Scaffold
-   document created to preserve canonical documentation links... See
-   docs/INDEX.md") rather than real content -- each is marked in the trees
-   above unless tagged `(real)`.
-2. A meaningful minority of the files this index previously listed in those
-   same trees don't exist at all -- those have been removed from the trees
-   above and called out under a "Not created" line per section instead of
-   being silently dropped.
+   `examples/` are real content, not placeholder scaffolds.
+2. A minority of entries this index previously listed no longer exist and
+   were removed from the trees above, called out under a "Not created" line
+   per section instead of being silently dropped.
 
 What's actually real and worth trusting:
 - Formal proofs and specifications: real, see [proofs/FORMAL_TRACEABILITY_MATRIX.md](../proofs/FORMAL_TRACEABILITY_MATRIX.md) for the honest per-theorem scope.
@@ -324,6 +320,6 @@ this index referenced one that was never created.)
 
 ---
 
-**Last Updated:** May 9, 2026  
+**Last Updated:** 2026-12-20
 **Maintainer:** Sovereign-Mohawk Core Team  
 **License:** Apache 2.0

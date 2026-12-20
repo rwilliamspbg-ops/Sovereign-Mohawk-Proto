@@ -201,4 +201,4 @@ The Go test benchmarks also expose `BenchmarkGnarkSeededProve` and
 2. Production-grade independent-party setup ceremony or an approved alternative.
 3. Separate DP mechanism analysis and end-to-end accounting validation — **in progress (this PR)**: analysis, mechanism, prototype, and tests are implemented; remaining: production wiring, independent audit, and multi-host evidence.
 4. Multi-host/WAN deployment evidence and replay/nonce-lifecycle operational policy.
-5. Re-transcription of the Lean seeded relation for the domain-separated, secret-last derivation, so the formal evidence covers the shipped construction.
+5. ~~Re-transcription of the Lean seeded relation for the domain-separated, secret-last derivation~~ Closed 2026-12-03 (`f93a340cf`); matrix row 49 covers the shipped construction.

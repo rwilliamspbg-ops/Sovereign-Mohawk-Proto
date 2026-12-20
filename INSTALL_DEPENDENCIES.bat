@@ -100,7 +100,7 @@ powershell -NoProfile -Command ^
   "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; " ^
   "$ProgressPreference = 'SilentlyContinue'; " ^
   "Write-Host 'Downloading Go 1.27.4...'; " ^
-  "Invoke-WebRequest -Uri 'https://go.dev/dl/go1.27.4.windows-amd64.msi' -OutFile 'go_installer.msi'; " ^
+  "Invoke-WebRequest -Uri 'https://go.dev/dl/go1.27.5.windows-amd64.msi' -OutFile 'go_installer.msi'; " ^
   "Write-Host 'Download complete. Running installer...'; " ^
   "Start-Process 'go_installer.msi' -Wait -ArgumentList '/quiet'; " ^
   "Write-Host 'Go installation complete'"
@@ -113,7 +113,7 @@ if !errorlevel! equ 0 (
     echo ✓ Go 1.27.4 installed successfully
 ) else (
     echo ✗ Go installation may have failed
-    echo   Try manual install: https://go.dev/dl/go1.27.4.windows-amd64.msi
+    echo   Try manual install: https://go.dev/dl/go1.27.5.windows-amd64.msi
 )
 
 echo.
@@ -155,7 +155,7 @@ echo ═════════════════════════
 echo.
 echo Go 1.27.4 (REQUIRED):
 echo   1. Visit: https://go.dev/dl/
-echo   2. Download: go1.27.4.windows-amd64.msi
+echo   2. Download: go1.27.5.windows-amd64.msi
 echo   3. Run installer, use default options
 echo   4. Restart terminal
 echo.

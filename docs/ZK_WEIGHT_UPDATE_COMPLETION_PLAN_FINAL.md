@@ -134,11 +134,11 @@ derivation, so an observer of the public proof envelope could reproduce the
 private seed. The seeded proof envelope version byte was bumped 1 -> 2 and
 version-1 seeded proofs are **rejected**.
 
-The Lean relation transcribed in `proofs/LeanFormalization/SeededWeightUpdate.lean`
-still describes the **pre-change** derivation. Re-transcribing it for the tagged
-chains is a separate, parallel workstream; until it lands, matrix row 49's Lean
-evidence describes the previous generation and must not be read as covering the
-domain-separated construction. Nothing here is a machine-checked security proof
+The Lean relation in `proofs/LeanFormalization/SeededWeightUpdate.lean` was
+re-transcribed for the domain-separated, secret-last chains in commit
+`f93a340cf` (2026-12-03); matrix row 49 records "Lean re-transcribed
+(2026-12-03)" and covers the shipped construction. This document's earlier
+"pre-change" wording is superseded. Nothing here is a machine-checked security proof
 of the new derivation. See `docs/ZK_SEEDED_PRIVACY_ADVISORY.md`.
 
 ### Scope discipline (retained from plan)

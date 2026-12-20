@@ -19,7 +19,7 @@ go version >nul 2>&1
 if !errorlevel! neq 0 (
     echo ERROR: Go not found in PATH
     echo.
-    echo Install Go 1.27.4+ from: https://go.dev/dl/
+    echo Install Go 1.27.5+ from: https://go.dev/dl/
     echo After installation, restart this terminal
     echo.
     pause
@@ -31,7 +31,7 @@ if not exist "go.mod" (
     echo ERROR: go.mod not found
     echo.
     echo Make sure you run this from:
-    echo   C:\Users\rwill\Sovereign-Mohawk-Proto
+    echo   %CD%
     echo.
     pause
     exit /b 1
@@ -75,7 +75,7 @@ echo Expected: 15-18 minutes total
 echo Pass Rate Target: ≥90%% (205/228)
 echo ════════════════════════════════════════════════════════════
 echo.
-go test ./internal -v -run "TestPhase" -timeout 600s
+go test ./internal -v -run "TestPh" -timeout 600s
 goto results
 
 :phase1
@@ -88,7 +88,7 @@ echo Expected: 2-3 minutes
 echo Pass Rate Target: 90.8%% (59/65)
 echo ════════════════════════════════════════════════════════════
 echo.
-go test ./internal -v -run "TestPhase1" -timeout 120s
+go test ./internal -v -run "TestPh1" -timeout 120s
 goto results
 
 :phase2
@@ -101,7 +101,7 @@ echo Expected: 3-5 minutes
 echo Pass Rate Target: 90.0%% (54/60)
 echo ════════════════════════════════════════════════════════════
 echo.
-go test ./internal -v -run "TestPhase2" -timeout 180s
+go test ./internal -v -run "TestPh2" -timeout 180s
 goto results
 
 :phase3
@@ -114,7 +114,7 @@ echo Expected: 2-4 minutes
 echo Pass Rate Target: 89.6%% (43/48)
 echo ════════════════════════════════════════════════════════════
 echo.
-go test ./internal -v -run "TestPhase3" -timeout 180s
+go test ./internal -v -run "TestPh3" -timeout 180s
 goto results
 
 :phase4
@@ -127,7 +127,7 @@ echo Expected: 3-5 minutes
 echo Pass Rate Target: 89.1%% (49/55)
 echo ════════════════════════════════════════════════════════════
 echo.
-go test ./internal -v -run "TestPhase4" -timeout 180s
+go test ./internal -v -run "TestPh4" -timeout 180s
 goto results
 
 :check
@@ -147,7 +147,7 @@ echo ═════════════════════════
 echo.
 echo Next Steps:
 echo   1. Review test output above
-echo   2. For detailed analysis, see DETAILED_TEST_EXECUTION_REPORT.md
+echo   2. For detailed analysis, see docs/TESTING_AND_PERFORMANCE_VALIDATION_COMPLETE.md
 echo   3. To run other tests, press any key to continue
 echo.
 pause
@@ -156,6 +156,6 @@ goto menu
 :end
 echo.
 echo Goodbye!
-echo For more info, see: ENVIRONMENT_SETUP_GUIDE.md
+echo For more info, see: docs/GETTING_STARTED.md
 echo.
 exit /b 0

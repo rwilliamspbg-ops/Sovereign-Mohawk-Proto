@@ -2,7 +2,7 @@
 
 **Project:** Sovereign-Mohawk-Proto
 **Date:** 2026-11-01
-**Status:** Audit-grade evidence baseline
+**Status:** Historical audit-grade evidence baseline (2026-11-01), superseded by current evidence (`results/zk/weight-proof-latest.json`, `docs/AUDIT_ASSURANCE_STATUS.md`); gap 1 was closed by `zkprover.ProduceWeightProof` (2026-11-20).
 
 ## 1. Test Posture
 
@@ -48,7 +48,7 @@
 
 ## 5. Known Gaps / Action Items
 
-1. Theorem 5 verification returns false on all node agents (mock proof correctly rejected by real Groth16 verifier; production path needs real proof generation).
+1. Theorem 5 verification returns false on all node agents when no proof is supplied (mock proof correctly rejected by real Groth16 verifier); production proof generation now exists via `zkprover.ProduceWeightProof` (2026-11-20).
 2. Grafana API token invalid/expired — rotate and set via env.
 3. Simulator → live orchestrator gradient submission requires libp2p client integration (not yet wired).
 4. Stress-race informational until flake baseline established.
@@ -56,11 +56,8 @@
 
 ## 6. Artifacts
 
-- artifacts/sim-5000.json
 - artifacts/byz-hetero.json
-- artifacts/load-run.log
 - artifacts/scale-fp16.json, scale-fp32.json
-- artifacts/pytest-training.log
 
 ---
 *Generated from verified command output. No fabricated metrics.*
