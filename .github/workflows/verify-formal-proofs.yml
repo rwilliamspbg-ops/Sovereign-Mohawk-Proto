@@ -179,6 +179,23 @@ jobs:
         working-directory: proofs
         run: lake env lean --run LeanFormalization/Ed25519Test.lean
 
+  float-order-assumption-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - name: Check FloatOrderLaws assumption boundary
+        run: python3 scripts/ci/check_float_order_assumptions.py --repo-root .
+
+      - name: Install pytest
+        run: python3 -m pip install pytest
+
+      - name: Test FloatOrderLaws assumption checker
+        run: python3 -m pytest -q tests/scripts/ci/test_check_float_order_assumptions.py
+
   # deleted, not repaired. Neither asserted anything about proof content, so
   # neither could ever fail on bad proofs: `proof-quality-checks` counted
   # `^theorem|^lemma|^def` lines and only *warned* below 40 (its "file

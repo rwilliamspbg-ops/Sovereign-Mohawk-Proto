@@ -341,6 +341,8 @@ verify-formal-proofs:
 	@cd proofs && lake build LeanFormalization Specification Refinement
 	@cd proofs && lake env lean --run LeanFormalization/Ed25519Test.lean
 	@python3 scripts/ci/check_theorem_claims.py --repo-root .
+	@python3 scripts/ci/check_float_order_assumptions.py --repo-root .
+	@python3 -m pytest -q tests/scripts/ci/test_check_float_order_assumptions.py
 	@python3 scripts/ci/lint_formal_proof_claims.py --repo-root .
 	@mkdir -p results/proofs
 	@python3 scripts/ci/check_compile_coverage.py
@@ -357,6 +359,8 @@ audit-ready-check:
 	@cd proofs && lake build LeanFormalization Specification Refinement
 	@cd proofs && lake env lean --run LeanFormalization/Ed25519Test.lean
 	@python3 scripts/ci/check_theorem_claims.py --repo-root .
+	@python3 scripts/ci/check_float_order_assumptions.py --repo-root .
+	@python3 -m pytest -q tests/scripts/ci/test_check_float_order_assumptions.py
 	@python3 scripts/check_refinement.py --lean proofs/Specification/System.lean --go internal/
 	@python3 scripts/ci/lint_formal_proof_claims.py --repo-root .
 	@mkdir -p results/proofs
