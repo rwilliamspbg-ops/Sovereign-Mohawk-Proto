@@ -114,6 +114,12 @@ orchestrator:
     MOHAWK_API_AUTH_MODE: "file-only"
     MOHAWK_API_ENFORCE_ROLES: "true"
     MOHAWK_UTILITY_ENFORCE_ROLES: "true"
+    # Fail-closed defaults: Multi-Krum aggregation must be enabled with f > 0.
+    # MOHAWK_ORCH_STATE_DIR lives on the orchestrator PVC so replay state
+    # survives pod restarts.
+    MOHAWK_LIVE_MULTIKRUM_F: "3"
+    MOHAWK_LIVE_MULTIKRUM_M: "0"
+    MOHAWK_ORCH_STATE_DIR: "{{ .Values.orchestrator.persistence.mountPath }}/replay"
   
   # Secrets (mounted as environment variables)
   secrets:

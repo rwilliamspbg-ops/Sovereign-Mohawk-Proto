@@ -153,6 +153,12 @@ separately for A- and B-hosted agents.
   nodes are dropped simply for being outside the batch. Synthetic gradients
   validate the live decision path, not model accuracy under attack.
 
+The shipped compose/helm defaults set `MOHAWK_LIVE_MULTIKRUM_F=3` (M=0, i.e.
+n-f-2) and point `MOHAWK_ORCH_STATE_DIR` at a persisted volume so replay state
+survives restarts. With `MOHAWK_LIVE_MULTIKRUM_F<=0` the orchestrator rejects
+submissions (`accepted=false`) instead of acking unaggregated gradients, so
+these measurements require f>0 to be set explicitly.
+
 ## Evidence publication
 
 Write `results/go-live/evidence/lan_multihost_<YYYY-MM-DD>.md` plus raw JSONL

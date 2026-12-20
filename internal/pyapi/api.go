@@ -128,23 +128,36 @@ type utilityRateLimiter struct {
 	counters    map[string]rateWindowCounter
 }
 
-func loadAPIAuthMode() string {
-	raw := strings.TrimSpace(strings.ToLower(os.Getenv("MOHAWK_API_AUTH_MODE")))
-	switch raw {
-	case "", apiAuthModeOptional:
-		return apiAuthModeOptional
-	case apiAuthModeRequired:
-		return apiAuthModeRequired
+// parseAPIAuthMode validates MOHAWK_API_AUTH_MODE. The default is required:
+// with no configuration the API must deny traffic rather than serve it
+// unauthenticated. The historical "optional" mode is intentionally rejected
+// so a disabled security path cannot be reintroduced by omitting or mistyping
+// the setting; misconfiguration is a startup error, not a silent downgrade.
+func parseAPIAuthMode(raw string) (string, error) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "", apiAuthModeRequired:
+		return apiAuthModeRequired, nil
 	case apiAuthModeFileOnly:
-		return apiAuthModeFileOnly
+		return apiAuthModeFileOnly, nil
+	case apiAuthModeOptional:
+		return "", fmt.Errorf("MOHAWK_API_AUTH_MODE=%q is disabled (fail closed); use %q or %q", apiAuthModeOptional, apiAuthModeRequired, apiAuthModeFileOnly)
 	default:
-		log.Printf("invalid MOHAWK_API_AUTH_MODE=%q; defaulting to %s", raw, apiAuthModeOptional)
-		return apiAuthModeOptional
+		return "", fmt.Errorf("invalid MOHAWK_API_AUTH_MODE=%q; use %q or %q", raw, apiAuthModeRequired, apiAuthModeFileOnly)
 	}
 }
 
+func loadAPIAuthMode() string {
+	mode, err := parseAPIAuthMode(os.Getenv("MOHAWK_API_AUTH_MODE"))
+	if err != nil {
+		log.Fatalf("pyapi startup: %v", err)
+	}
+	return mode
+}
+
 func loadAPIRolePolicy() apiRolePolicyConfig {
-	enabled := parseBoolEnv("MOHAWK_API_ENFORCE_ROLES", false)
+	// Fail closed: role enforcement is on unless an operator explicitly
+	// disables it. A token without a bound/requested role is then denied.
+	enabled := parseBoolEnv("MOHAWK_API_ENFORCE_ROLES", true)
 	hybridRoles := parseRoleSet(os.Getenv("MOHAWK_API_HYBRID_ALLOWED_ROLES"), "verifier,operator,admin,protocol")
 
 	return apiRolePolicyConfig{
@@ -159,7 +172,9 @@ func loadAPIRolePolicy() apiRolePolicyConfig {
 }
 
 func loadUtilityRolePolicy() utilityRolePolicyConfig {
-	enabled := parseBoolEnv("MOHAWK_UTILITY_ENFORCE_ROLES", false)
+	// Fail closed: role enforcement is on unless an operator explicitly
+	// disables it.
+	enabled := parseBoolEnv("MOHAWK_UTILITY_ENFORCE_ROLES", true)
 	mintRoles := parseRoleSet(os.Getenv("MOHAWK_UTILITY_MINT_ALLOWED_ROLES"), "minter,admin,protocol")
 	burnRoles := parseRoleSet(os.Getenv("MOHAWK_UTILITY_BURN_ALLOWED_ROLES"), "operator,admin,protocol")
 	transferRoles := parseRoleSet(os.Getenv("MOHAWK_UTILITY_TRANSFER_ALLOWED_ROLES"), "user,operator,admin,protocol")
@@ -183,6 +198,34 @@ func loadUtilityRolePolicy() utilityRolePolicyConfig {
 			"restore":  true,
 		},
 	}
+}
+
+// validateAPISecurityStartup rejects configurations that cannot serve
+// authenticated traffic or that would fail open. It is called from
+// InitializeNode so a missing token or an empty role policy is a startup error
+// instead of an implicit allow.
+func validateAPISecurityStartup() error {
+	if apiAuthMode != apiAuthModeRequired && apiAuthMode != apiAuthModeFileOnly {
+		return fmt.Errorf("MOHAWK_API_AUTH_MODE=%q is not supported (fail closed requires required or file-only)", apiAuthMode)
+	}
+	if apiAuthToken == "" {
+		return fmt.Errorf("MOHAWK_API_AUTH_MODE=%q requires MOHAWK_API_TOKEN or MOHAWK_API_TOKEN_FILE to be configured", apiAuthMode)
+	}
+	if apiRolePolicy.enabled {
+		for op := range apiRolePolicy.allowedByOp {
+			if len(apiRolePolicy.allowedByOp[op]) == 0 {
+				return fmt.Errorf("MOHAWK_API_ENFORCE_ROLES=true but no allowed roles configured for %q", op)
+			}
+		}
+	}
+	if utilityRolePolicy.enabled {
+		for op := range utilityRolePolicy.allowedByOp {
+			if len(utilityRolePolicy.allowedByOp[op]) == 0 {
+				return fmt.Errorf("MOHAWK_UTILITY_ENFORCE_ROLES=true but no allowed roles configured for %q", op)
+			}
+		}
+	}
+	return nil
 }
 
 func loadUtilityRateLimiter() *utilityRateLimiter {
@@ -452,6 +495,10 @@ func InitializeNode(configJSON *C.char) *C.char {
 
 	if err := json.Unmarshal([]byte(configStr), &config); err != nil {
 		return marshalResult(false, fmt.Sprintf("Failed to parse config: %v", err), "")
+	}
+	if err := validateAPISecurityStartup(); err != nil {
+		log.Printf("FATAL: pyapi security configuration invalid: %v", err)
+		return marshalResult(false, fmt.Sprintf("security configuration invalid: %v", err), "")
 	}
 
 	state.mu.Lock()
