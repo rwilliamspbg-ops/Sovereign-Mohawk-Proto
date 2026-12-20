@@ -855,3 +855,43 @@ The earlier runtime-election blocker note is superseded by the implemented VRF e
 Records the runtime side of the measured claim: under-quorum rounds skip instead of falling back to an unelected set, and aggregation uses only elected nodes. The status id is unchanged; the parenthetical makes the fail-closed/no-silent-fallback behavior explicit while keeping the row at empirical integration. This is not a Lean theorem, not a VRF-to-Go refinement, and not evidence for adaptive-corruption/grinding/Byzantine-orchestrator resistance or sybil resistance without identity binding. Residuals are recorded in the row Notes and in the measured-claim boundary document.
 
 - **PR:** #663
+
+### 2026-12-20 -- Row 1 (hierarchical BFT): #664 runtime skip evidence recorded
+
+`fully_formalized (single-tier arithmetic guard and machine-checked disproof); model_verified (Chernoff tail bound proved only under an idealized i.i.d. Bernoulli committee model, not a deployment guarantee); runtime assignment is a VRF sortition approximation, not a Lean instantiation (see rows 48/51); no hypergeometric Chernoff bound is proved (row 48)` -> `fully_formalized (single-tier arithmetic guard and machine-checked disproof); model_verified (Chernoff tail bound proved only under an idealized i.i.d. Bernoulli committee model, not a deployment guarantee); runtime assignment is a VRF sortition approximation, not a Lean instantiation (see rows 48/51); no hypergeometric Chernoff bound is proved (row 48); runtime #664 (empirical, not Lean) adds a committee-bounded aggregation path that skips when the local Multi-Krum guard is unsatisfiable (see row 51); this adds no Lean theorem and does not change the deterministic disproof`
+
+Records the merged runtime #664 behavior for the row-1 guard: the committee-bounded path skips when its local Multi-Krum guard is unsatisfiable (`TestCommitteePathSkipsWhenLocalGuardUnavailable`, reason `aggregation_rejected`) and rejects non-finite/dimension-mismatched gradients. This is runtime evidence only; it adds no Lean theorem, does not change the deterministic disproof, and does not turn the Chernoff model result into a deployment or global Byzantine-fraction guarantee. Residuals are unchanged (adaptive corruption, grinding, Byzantine orchestrator, beacon hardness, full selection safety without clustering, sybil resistance without identity binding, VRF-to-Go gap, and no hypergeometric Chernoff bound).
+
+- **PR:** #665
+
+### 2026-12-20 -- Row 17 (hierarchical Multi-Krum guard): #664 precondition enforcement recorded
+
+`fully_formalized` (deterministic counting) and `model_verified` (probabilistic bound on the runtime's `n > 2f+2` precondition under an idealized i.i.d. Bernoulli assignment; runtime assignment is a VRF sortition approximation, not a Lean instantiation; see rows 48/51) -> `fully_formalized` (deterministic counting) and `model_verified` (probabilistic bound on the runtime's `n > 2f+2` precondition under an idealized i.i.d. Bernoulli assignment; runtime assignment is a VRF sortition approximation, not a Lean instantiation; see rows 48/51); runtime #664 enforces the same precondition by skipping when n <= 2f+2 instead of weakening f (empirical, not Lean)`
+
+Records that `aggregateCommittee` keeps the configured f only when n > 2f+2 and otherwise skips with `aggregation_rejected`, and that `committeeQuorum` is max(committee size, tier quorum). The deterministic `fractionSafe` composition and the model bound are unchanged; the row still does not connect the bound to a runtime randomness source, does not make the runtime compute `fractionSafe`, and leaves the credited-weight accounting unlinked to `HTree.fractionSafe`.
+
+- **PR:** #665
+
+### 2026-12-20 -- Row 19 (Multi-Krum selection safety): #664 runtime scope recorded
+
+`fully_formalized` under the stated model; not unconditional (the runtime election supplies committee assignment only as an empirical VRF approximation, rows 48/51, so this selection result is not about the deployed assignment) -> `fully_formalized` under the stated model; not unconditional (the runtime election supplies committee assignment only as an empirical VRF approximation, rows 48/51, so this selection result is not about the deployed assignment); runtime #664 adds identity-bound committee aggregation and fail-closed skips, which neither instantiate nor strengthen this selection-safety result (empirical, not Lean)`
+
+Records that #664's committee-bounded aggregation uses the same Multi-Krum selection path but only over an elected, identity-bound committee, and skips when the local guard is unsatisfiable. This does not instantiate the clustering/separation model, does not establish selection safety for the deployed assignment, and does not close the VRF-to-Go refinement gap. No unconditional selection safety or adversarial-cluster-placement proof is claimed.
+
+- **PR:** #665
+
+### 2026-12-20 -- Row 48 (committee-selection bias model): #664 transport-level identity binding recorded
+
+`arithmetic_bias_bounds_proved; hypergeometric_sampler_model_proved; the runtime assignment is a VRF sortition approximation, not a Lean instantiation of this model (row 51); adaptive corruption, grinding, and a Byzantine orchestrator remain unformalized` -> `arithmetic_bias_bounds_proved; hypergeometric_sampler_model_proved; the runtime assignment is a VRF sortition approximation, not a Lean instantiation of this model (row 51); adaptive corruption, grinding, and a Byzantine orchestrator remain unformalized; runtime #664's NodeKeyRegistry/signed wire is transport-level identity binding, not a PMF-level model (empirical, not Lean)`
+
+Records that `NodeKeyRegistry` and the signed v2 wire add transport-level identity binding (one key per NodeID, equivocation/duplicate exclusion) but no PMF-level adversary-versus-sampler model. No Chernoff/Hoeffding bound on the hypergeometric tail is added and `tail` remains a supplied input; adaptive corruption, grinding, a Byzantine orchestrator, beacon hardness, full selection safety without clustering, sybil resistance without identity binding, and the VRF-to-Go gap remain residuals.
+
+- **PR:** #665
+
+### 2026-12-20 -- Row 51 (committee election runtime replacement): #664 identity-bound aggregation and fail-closed skips recorded
+
+`empirically_verified_integration` (fail-closed election and no silent fallback; empirical only, not a Lean instantiation or VRF-to-Go refinement) -> `empirically_verified_integration` (fail-closed election and no silent fallback; empirical only, not a Lean instantiation or VRF-to-Go refinement); #664 adds identity-bound committee aggregation (quorum max(committee, tier), skip when n <= 2f+2 with reason aggregation_rejected, structured evidence/stats) to the empirical runtime path (no Lean change)`
+
+Records the merged #664 runtime surface on the empirical row-51 path: `internal/federation/committee_identity.go` (NodeKeyRegistry, signed v2 wire, equivocation/duplicate exclusion), `internal/federation/rpc_handler.go` (`aggregateCommittee` skip when n <= 2f+2, quorum max(committee, tier), structured evidence/stats), `wire.go` v2/v1 handling, and 20 passing committee-path tests plus negative controls; constructors fail closed without a registry. The status id is unchanged; the parenthetical extends the recorded runtime scope. This remains empirical integration, not a Lean theorem or VRF-to-Go refinement, and is not evidence for adaptive corruption, grinding, Byzantine-orchestrator resistance, or sybil resistance without identity binding. Residuals unchanged: beacon hardness, adaptive corruption, grinding, Byzantine orchestrator, full selection safety without clustering, sybil resistance without identity binding, and the VRF-to-Go refinement gap.
+
+- **PR:** #665
