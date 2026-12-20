@@ -128,3 +128,5 @@ require (
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261104224025-d1e00e9f33ab // indirect
 	lukechampine.com/blake3 v1.4.1 // indirect
 )
+
+// temp: Snyk root manifest comment control (not for merge).
