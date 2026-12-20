@@ -19,6 +19,11 @@ env:
 jobs:
   flower-smoke:
     runs-on: ubuntu-latest
+    # The pyapi default is fail-closed (requires a token); the SDK smoke tests
+    # supply a test token. Production deployments configure their own.
+    env:
+      MOHAWK_API_AUTH_MODE: "required"
+      MOHAWK_API_TOKEN: "test-token"
     steps:
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
