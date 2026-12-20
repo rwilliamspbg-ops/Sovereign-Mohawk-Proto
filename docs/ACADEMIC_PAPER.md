@@ -281,8 +281,10 @@ without `make` (`python3 scripts/ci/...`) and in CI through
 - **Document provenance** (`scripts/ci/check_doc_provenance.py`): the audited
   document must carry a full 40-hex `Tree audited:` sha that exists and is
   an ancestor of HEAD, must not self-describe as uncommitted (or carry a
-  `Committed:` marker), and the 2026-04-19 completion report must carry a
-  `SUPERSEDED` banner so it cannot be cited as current.
+  `Committed:` marker), accepts an older audited commit only when the document
+  declares itself historical (otherwise the gate fails; `--require-head` is
+  strict), and the 2026-04-19 completion report must carry a `SUPERSEDED`
+  banner so it cannot be cited as current.
 - **Placeholder scan** (`scripts/ci/check_no_unsafe_placeholders.py`): no
   `sorry`, no `admit`, no un-allowlisted `axiom`. The Float order laws are
   structure fields, not axioms (§11.3).
