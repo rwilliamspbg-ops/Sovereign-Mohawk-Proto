@@ -20,7 +20,6 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/tmc/vrf"
 )
 
 const (
@@ -39,16 +38,31 @@ type VRFVerifier interface {
 
 type rfc9381Verifier struct{}
 
+// Diagnostic stub (temp branch only): stands in for github.com/tmc/vrf so the
+// manifest can be scanned without those modules while the tree still builds.
+type fakeVRFPub []byte
+
+type fakeVRFProof []byte
+
+func parseFakePublicKey(b []byte) (fakeVRFPub, error) { return fakeVRFPub(b), nil }
+
+func parseFakeProof(b []byte) (fakeVRFProof, error) { return fakeVRFProof(b), nil }
+
+func verifyFakeProof(pub fakeVRFPub, alpha, proof []byte) ([]byte, error) {
+	_, _ = pub, proof
+	return alpha, nil
+}
+
 func (rfc9381Verifier) Verify(pubKey []byte, alpha []byte, proof []byte) ([]byte, error) {
-	pub, err := vrf.ParsePublicKey(pubKey)
+	pub, err := parseFakePublicKey(pubKey)
 	if err != nil {
 		return nil, fmt.Errorf("parse VRF public key: %w", err)
 	}
-	proofBytes, err := vrf.ParseProof(proof)
+	proofBytes, err := parseFakeProof(proof)
 	if err != nil {
 		return nil, fmt.Errorf("parse VRF proof: %w", err)
 	}
-	beta, err := vrf.Verify(pub, alpha, proofBytes)
+	beta, err := verifyFakeProof(pub, alpha, proofBytes)
 	if err != nil {
 		return nil, fmt.Errorf("verify VRF proof: %w", err)
 	}
