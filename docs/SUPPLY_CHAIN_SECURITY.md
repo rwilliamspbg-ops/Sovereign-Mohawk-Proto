@@ -32,7 +32,7 @@ node-agent-*.cosign.sig      # Individual signatures for each binary
 #### Container Image Signing:
 ```bash
 # Image is automatically signed during build
-cosign verify --certificate-identity-regexp '.*' \
+cosign verify --certificate-identity-regexp '^https://github\.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/\.github/workflows/security-supply-chain\.yml@refs/tags/[^/]+$' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \
   ghcr.io/rwilliamspbg-ops/Sovereign-Mohawk-Proto:v2.0.2
 ```
@@ -41,7 +41,7 @@ cosign verify --certificate-identity-regexp '.*' \
 ```bash
 # Verify binary checksums
 cosign verify-blob --signature SHA256SUMS.cosign.sig \
-  --certificate-identity-regexp '.*' \
+  --certificate-identity-regexp '^https://github\.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/\.github/workflows/security-supply-chain\.yml@refs/tags/[^/]+$' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \
   SHA256SUMS
 ```
@@ -106,9 +106,11 @@ this has been fixed.)
   checking anything not already checked pre-merge. See
   [proofs/FORMAL_TRACEABILITY_MATRIX.md](../proofs/FORMAL_TRACEABILITY_MATRIX.md)
   for the honest per-theorem scope of what's actually proven.
-- **"Zero-knowledge proof validation"** — there is no ZK-SNARK verifier in
-  this repo; `internal/proofs/verifier.go` does real signature/hash
-  verification, not zero-knowledge proof verification. See
+- **"Zero-knowledge proof validation"** — ZK proof validation exists for
+  the weight-update and data-commitment circuits (`internal/zksnark_verifier.go`,
+  `internal/zksnark_circuit_verifier.go`, `internal/zkweight_circuit.go`,
+  `internal/zkprover`), but it is not part of the release-attestation gate;
+  `internal/proofs/verifier.go` does signature/hash verification for attestations. See
   [proofs/FORMAL_TRACEABILITY_MATRIX.md](../proofs/FORMAL_TRACEABILITY_MATRIX.md).
 
 ## Verification Instructions
@@ -121,7 +123,7 @@ curl -sSL https://github.com/sigstore/cosign/releases/download/v2.2.0/cosign-lin
   -o /usr/local/bin/cosign && chmod +x /usr/local/bin/cosign
 
 # Verify image signature
-cosign verify --certificate-identity-regexp '.*' \
+cosign verify --certificate-identity-regexp '^https://github\.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/\.github/workflows/security-supply-chain\.yml@refs/tags/[^/]+$' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \
   ghcr.io/rwilliamspbg-ops/Sovereign-Mohawk-Proto:v2.0.2
 ```
@@ -137,13 +139,13 @@ sha256sum -c SHA256SUMS
 
 # Verify checksum signature
 cosign verify-blob --signature SHA256SUMS.cosign.sig \
-  --certificate-identity-regexp '.*' \
+  --certificate-identity-regexp '^https://github\.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/\.github/workflows/security-supply-chain\.yml@refs/tags/[^/]+$' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \
   SHA256SUMS
 
 # Verify individual binary signatures
 cosign verify-blob --signature node-agent-linux-amd64.cosign.sig \
-  --certificate-identity-regexp '.*' \
+  --certificate-identity-regexp '^https://github\.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/\.github/workflows/security-supply-chain\.yml@refs/tags/[^/]+$' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \
   node-agent-linux-amd64
 ```

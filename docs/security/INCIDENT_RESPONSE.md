@@ -182,3 +182,12 @@ failure; `check_theorem_runtime_consistency.py` reports a missing pattern.
 - External audit scope: `docs/EXTERNAL_AUDIT_SCOPE.md`
 - Auditor quick reference: `docs/AUDITOR_QUICK_REFERENCE.md`
 - Root security policy: `SECURITY.md`
+
+## 9. Recovery drills and cadence
+
+- Run `scripts/chaos_readiness_drill.sh` on a schedule (quarterly minimum) and after
+  any change to fail-closed verifier boot, attestation gating, or replay guards.
+- Record the drill under `results/security-audit/` and link it from the post-incident
+  template (§6) and QMS recovery-drill records.
+- Drill scope: detect → contain → recover → verify, with the same evidence preservation
+  rules as §5.

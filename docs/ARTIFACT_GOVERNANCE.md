@@ -24,26 +24,23 @@ This document defines how generated evidence artifacts are retained, summarized,
 
 ## Retention Standard
 
-- Keep latest `ARTIFACT_KEEP` validation runs per profile (`fast`, `deep`) in active storage.
+- Keep the latest 3 validation runs per profile (`fast`, `deep`) in active storage.
 - Archive older validation runs to `results/archive/full-validation/` as compressed tarballs.
-- Default project setting: `ARTIFACT_KEEP=3` in [Makefile](../Makefile).
+- Default retention: 3 runs per profile, via `scripts/manage_artifacts.sh --keep 3`.
 
 ## Automation
 
-Use `scripts/manage_artifacts.sh` directly or via Make targets:
+Use `scripts/manage_artifacts.sh` directly (the Makefile has no retention targets):
 
 ```bash
-# Preview what would be archived
-make artifact-retention-dryrun
-
 # Archive old runs and remove them from active test-results
-make artifact-retention-apply
+scripts/manage_artifacts.sh --keep 3 --archive --apply
 
 # Regenerate canonical summary + manifest
 make artifact-summary
 
 # Optional override
-make artifact-summary ARTIFACT_KEEP=2
+scripts/manage_artifacts.sh --keep 2 --archive --apply
 ```
 
 Generated summary outputs:

@@ -35,7 +35,7 @@ Goal B adds an **opt-in** sampling-based consistency check on top of the default
 
 ### 2.2 Concrete design
 
-- **Opt-in flag**: `MOHAWK_GOAL_B=1` on the node. When unset, the node does not emit a Goal-B certificate and the production path proceeds exactly as before.
+- **Goal-B certificate**: the node can emit a Goal-B certificate through `cmd/sampledcheck` (`Make`/`Verify`/`NewRandom`, `DefaultSamples=4`). No node-side environment gate is wired yet — `MOHAWK_GOAL_B=1` is documented intent only and is not read by the runtime.
 - **Wire format**:
   ```
   certificate = magic(4) || version(1) || numSamples(2) || commitment(32) ||

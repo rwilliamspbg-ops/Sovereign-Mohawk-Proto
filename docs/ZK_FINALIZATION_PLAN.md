@@ -247,7 +247,7 @@ the binding is collision-resistant by construction, not by assertion.
 - [x] **Deprecate `genesisVK`/`VerifyProof` (2026-12-19):** default-deny is
       live — `ErrGenesisPlaceholderRejected` unless
       `MOHAWK_ALLOW_GENESIS_PLACEHOLDER=1` (development hatch, default off),
-      with production mode always winning. No removal date is set; the hatch is
+      with production mode always winning. Removal is scheduled for 2027-01-15 (see SECURITY.md and proofs/cryptography.md); the hatch is
             documented in README/CONTRIBUTING.
 - [ ] Delete or implement `zkprover.MockProver` / `CLIProver` (no placeholders
       in the proof path).

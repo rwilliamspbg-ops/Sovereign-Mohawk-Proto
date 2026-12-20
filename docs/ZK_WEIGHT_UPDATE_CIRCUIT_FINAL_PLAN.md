@@ -41,7 +41,7 @@ the tracked artifact still holds the older pre-change sample:
 ### 1.2 What is open
 | # | Item | Category | Status |
 |---|---|---|---|
-| 1 | **Finish Lean formalization** (module compiles clean, import wiring, traceability/claims files) | Formal verification | Draft written; compile + wiring + tooling pending |
+| 1 | **Finish Lean formalization** (module compiles clean, import wiring, traceability/claims files) | Formal verification | Done — module compiles, imports wired, 26+ theorems, 0 sorry/axiom; all five formal gates passing (`a98c73d26`, 2026-12-03) |
 | 2 | DP separation + end-to-end accounting validation (blocker 3) | Privacy | In progress — mechanism PR: analysis, mechanism, prototype, and tests implemented; production wiring and independent audit remaining |
 | 3 | Production-grade trusted setup ceremony or approved alternative (blocker 2) | Trust | Blocked on stakeholder decision |
 | 4 | Multi-host/WAN evidence + nonce-lifecycle policy (blocker 4) | Operations | Not started |

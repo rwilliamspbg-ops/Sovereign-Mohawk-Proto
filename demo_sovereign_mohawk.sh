@@ -89,4 +89,4 @@ echo "The Sovereign Mohawk Protocol is now running at scale."
 echo "You can view the 'Operations Overview' in Grafana to see live BFT metrics."
 echo ""
 read -p "Press [Enter] to tear down the testnet or [Ctrl+C] to keep it running..."
-make full-stack-3-nodes-down
+make sandbox-down

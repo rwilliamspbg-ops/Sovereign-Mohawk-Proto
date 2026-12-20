@@ -66,59 +66,50 @@ Returns the server-authoritative role (`viewer` or `operator`) used for A2UI
 surfaces and intents. Clients cannot override it; mutating intents require the
 server to be configured with `OPS_ASSISTANT_ROLE=operator`.
 
-### Query Prometheus
+### Range Query (Prometheus)
 ```
-POST /api/prometheus/query
+POST /api/query
 Content-Type: application/json
 
 {
   "query": "rate(mohawk:gradient_submit:total[1m])",
-  "rangeMinutes": 30              // Optional: for range queries
+  "timeRange": "1h",   // Optional: 15m, 1h, 6h, 24h, 7d (default 1h)
+  "step": "1m"         // Optional: query resolution (default 1m)
 }
 ```
 
-### Generate Incident Summary
+### Instant Query (Prometheus)
 ```
-POST /api/incident-summary
-Content-Type: application/json
-
-{
-  "startTime": "30m ago",         // Optional: default "30m ago"
-  "endTime": "now"                // Optional: default "now"
-}
+GET /api/query/instant?query=up
 ```
 
-### Explain Dashboard
+### Grafana Dashboard
 ```
-POST /api/dashboard/explain
-Content-Type: application/json
+GET /api/grafana/dashboards/:uid
+```
+Returns a Grafana dashboard by UID (for example `v2-10-ops-overview`).
 
-{
-  "dashboardName": "v2-10-ops-overview"
-}
+### Operations Summary
 ```
+GET /api/ops/summary
+```
+Returns a consolidated operational summary (health, round status, and alerts).
 
 ## CopilotKit Actions
 
-### queryPrometheus
-Query Prometheus for metrics data.
+Registered actions include:
 
-```typescript
-{
-  query: "rate(mohawk:gradient_submit:total[1m])",
-  rangeMinutes: 30  // optional
-}
-```
+- `queryMetric` — run a PromQL range query
+- `explainDashboard` — explain a Grafana dashboard's purpose and key metrics
+- `identifyAnomaly` — detect anomalies in a metric series
+- `compareMetrics` — compare metric series
+- `predictTrend` — trend prediction
+- `searchEvents` — search agent/ops events
+- `getNetworkTopology` — network topology
+- `alertOnCondition` — raise an alert on a condition
+- `analyzePerformance` — performance analysis
 
-### generateIncidentSummary
-Analyze metrics and generate incident summary with anomalies and recommendations.
-
-```typescript
-{
-  startTime: "30m ago",  // optional
-  endTime: "now"         // optional
-}
-```
+Call them through the server's `/api/actions` endpoint; the client dispatches by action name.
 
 ### explainDashboard
 Get explanation of a Grafana dashboard's purpose and key metrics.
@@ -183,16 +174,32 @@ If you expose the API from a different browser origin, set `CORS_ORIGIN` to a co
 ├── server/                      # Express backend
 │   ├── index.ts                # Server entry point
 │   ├── prometheus-client.ts     # Prometheus API wrapper
-│   └── actions.ts              # API handlers
+│   ├── actions.ts              # CopilotKit action handlers
+│   ├── auth-manager.ts         # Session/role auth
+│   ├── authz.ts                # Authorization rules
+│   ├── agent-surfaces.ts       # A2UI surface definitions
+│   ├── agent-event-log.ts      # Agent event log
+│   ├── federated-intelligence.ts
+│   ├── grafana-client.ts       # Grafana API wrapper
+│   ├── prometheus-client.ts    # Prometheus API wrapper
+│   ├── semantic-observability.ts
+│   ├── websocket-manager.ts
+│   ├── mock-federation.ts
+│   └── protocol/               # Schemas + TypeScript types
 ├── client/                      # React frontend
 │   ├── main.tsx                # Entry point
 │   ├── App.tsx                 # Root component with CopilotKit
 │   ├── components/
-│   │   ├── ChatInterface.tsx    # Chat UI
-│   │   └── HealthStatus.tsx     # System status
+│   │   ├── ChatInterface.tsx        # Chat UI
+│   │   ├── HealthStatus.tsx         # System status
+│   │   ├── A2UIRenderer.tsx         # A2UI surface renderer
+│   │   ├── AgentWorkflowSurface.tsx # Agent workflow view
+│   │   ├── GrafanaDashboardView.tsx # Grafana dashboard view
+│   │   ├── MetricsView.tsx          # Metrics view
+│   │   └── ReplayPanel.tsx          # Replay panel
+│   ├── hooks/ lib/ styles/ types/ __tests__/
 │   └── index.css               # Styles
-├── public/
-│   └── index.html              # Static HTML
+├── index.html                  # Vite entry HTML
 ├── package.json                # Dependencies
 ├── tsconfig.json               # TypeScript config
 ├── vite.config.ts              # Vite config

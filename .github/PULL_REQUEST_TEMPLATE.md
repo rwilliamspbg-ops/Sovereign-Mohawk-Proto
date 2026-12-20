@@ -2,7 +2,7 @@
 <!-- Provide a clear and concise description of your changes -->
 
 ### Formal Proof Context (required for proof/validation PRs)
-- Related PR(s): #48
+- Related PR(s): #<number, if part of a series>
 - Traceability updates included:
   - [ ] `proofs/FORMAL_TRACEABILITY_MATRIX.md` updated
   - [ ] Lean-to-Go refinement mapping explained in description
@@ -75,7 +75,7 @@
 
 ## ✅ Performance Gate Compliance
 
-### Critical Thresholds (from sdk_optimization_report.json)
+### Critical Thresholds (performance gate)
 Your changes must not violate these limits:
 
 - [ ] `verify_proof(batch=100)`: P99 < 6ms, throughput > 140 ops/s
@@ -96,8 +96,8 @@ Your changes must not violate these limits:
 
 ### Integration Tests
 - [ ] `make test` passes
-- [ ] `./test_all.sh` passes
-- [ ] Python SDK tests pass (`make test-python-sdk`)
+- [ ] `go test ./...` passes
+- [ ] Python SDK tests pass (`cd sdk/python && pytest -q`)
 
 ### Manual Testing
 <!-- Describe manual testing performed -->
@@ -116,7 +116,7 @@ Closes #
 - [ ] Scope is clear: code changes only, evidence changes only, or mixed by design
 - [ ] Canonical summary updated: `captured_artifacts/artifact_evidence_summary.md`
 - [ ] Canonical manifest updated: `captured_artifacts/artifact_manifest_latest.json`
-- [ ] Retention policy applied (`make artifact-retention-apply`)
+- [ ] Retention policy applied (`scripts/manage_artifacts.sh --keep 3 --apply --archive`)
 - [ ] If evidence files are included, PR description links canonical files first
 
 ## Checklist Before Requesting Review
@@ -133,4 +133,4 @@ Closes #
 
 ---
 
-**⚠️  FIX-4 Reminder:** Per REC-05 in sdk_optimization_report.json, any PR introducing >30% FL round latency increase or >20% throughput decrease must be blocked pending investigation.
+**⚠️  FIX-4 Reminder:** Per REC-05 in the project performance policy, any PR introducing >30% FL round latency increase or >20% throughput decrease must be blocked pending investigation.

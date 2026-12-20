@@ -1,6 +1,6 @@
 # ZK Differential-Privacy Mechanism Analysis
 
-> **Status:** the mechanism layer is implemented and validated locally in this change. Production wiring, independent audit, and multi-host evidence are not complete. This document is a mechanism analysis, not a formal security proof and not an empirical privacy audit.
+> **Status:** the mechanism layer is implemented and validated locally; production wiring shipped 2026-12-04 (PR #503). Independent audit and multi-host evidence remain open. This document is a mechanism analysis, not a formal security proof and not an empirical privacy audit.
 >
 > **Last updated:** 2026-12-03
 >
@@ -267,7 +267,7 @@ Included in this change:
 
 Remaining before the mechanism can be called production DP:
 
-1. Wire the mechanism into the actual training/aggregation loop with the true per-client clipping, averaging, and sampling model; add an end-to-end integration test with a real training loop.
+1. Wire the mechanism into the actual training/aggregation loop with the true per-client clipping, averaging, and sampling model; add an end-to-end integration test with a real training loop. (The fl-aggregator `POST /fl/dp/release` endpoint shipped 2026-12-04 via PR #503; this item now covers real training-loop integration, independent audit, and multi-host evidence.)
 2. Calibrate production noise and document the released statistic, the sensitivity, the sampling model, and the per-round/global budget in a DP policy.
 3. Independent audit of the mechanism, the accountant integration, and the production wiring.
 4. Multi-host/WAN evidence and a deployment-specific calibration.

@@ -8,7 +8,7 @@
 [![Integrity Guard - Linter](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/lint.yml/badge.svg)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/lint.yml)
 [![Performance Gate](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/performance-gate.yml/badge.svg)](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/performance-gate.yml)
 
-![SDK Version](https://img.shields.io/badge/SDK-2.0.1.Alpha-blue?logo=python)
+![SDK Version](https://img.shields.io/badge/SDK-2.2.0-blue?logo=python)
 ![Python Support](https://img.shields.io/badge/Python-3.8%2B-blue?logo=python)
 ![Compression Mean](https://img.shields.io/badge/Compression-0.996ms-informational)
 ![Async Client](https://img.shields.io/badge/SDK-Async%20Supported-6f42c1)
@@ -67,7 +67,7 @@ pip install -e .[flower]
 
 ```python
 import mohawk
-print(mohawk.__version__)  # Should print: 2.0.1.Alpha
+print(mohawk.__version__)  # Should print: 2.2.0
 ```
 
 ## GitHub Release Publishing
@@ -82,8 +82,8 @@ python -m pip install --upgrade build twine
 python -m build --sdist
 python -m twine check dist/*
 
-git tag sdk-v2.0.1.Alpha
-git push origin sdk-v2.0.1.Alpha
+git tag sdk-v2.2.0
+git push origin sdk-v2.2.0
 ```
 
 Pushing an `sdk-v*` tag triggers `.github/workflows/publish-python-sdk.yml`, which validates that the tag matches `mohawk.__version__`, builds the source package, and uploads it to a GitHub Release.
@@ -255,25 +255,6 @@ transferred = node.transfer_utility_coin(
     nonce=2,
 )
 print(transferred)
-```
-minted = node.mint_utility_coin(
-    to="edge-alice",
-    amount=100.0,
-    actor="protocol",
-    idempotency_key="mint-001",
-    nonce=1,
-)
-print(minted)
-
-payment = node.transfer_utility_coin(
-    from_account="edge-alice",
-    to_account="edge-bob",
-    amount=25.0,
-    idempotency_key="tx-001",
-    nonce=2,
-)
-print(payment)
-
 print(node.utility_coin_balance("edge-bob"))
 print(node.utility_coin_ledger())
 ```
@@ -282,11 +263,11 @@ print(node.utility_coin_ledger())
 
 ```python
 # 1) Load by filesystem path
-result = node.load_wasm("wasm-modules/fl_task/target/wasm32-wasi/release/fl_task.wasm")
+result = node.load_wasm("wasm-modules/fl_task/target/wasm32-unknown-unknown/release/fl_task.wasm")
 print(result["module_hash"])
 
 # 2) Hot-reload inline bytes
-with open("wasm-modules/fl_task/target/wasm32-wasi/release/fl_task.wasm", "rb") as f:
+with open("wasm-modules/fl_task/target/wasm32-unknown-unknown/release/fl_task.wasm", "rb") as f:
     wasm_bytes = f.read()
 
 # Sign sha256(wasm_bytes) with your approved signing workflow and pass
@@ -420,19 +401,17 @@ Utility coin hardening runtime controls:
 
 ### Strict Auth Smoke Validation
 
-Use reproducible smoke targets to validate positive and negative auth/role behavior:
+Run the strict-auth smoke script to validate positive and negative auth/role behavior:
 
 ```bash
-# Host execution
-make strict-auth-smoke-host
-
-# Container execution (recommended for deployment parity)
-make strict-auth-smoke-container
+python scripts/strict_auth_smoke.py
 ```
+
+Optional flags: `--lib-path` (path to the libmohawk shared library) and `--token-file` (API token file).
 
 ### Container Troubleshooting (Alpine + ctypes)
 
-If `ctypes.CDLL("libmohawk.so")` fails in an Alpine/musl runtime with a TLS relocation error (for example `initial-exec TLS resolves to dynamic definition`), run strict smoke validation from a glibc-based container path instead (`make strict-auth-smoke-container`).
+If `ctypes.CDLL("libmohawk.so")` fails in an Alpine/musl runtime with a TLS relocation error (for example `initial-exec TLS resolves to dynamic definition`), run strict smoke validation from a glibc-based container path instead (`python scripts/strict_auth_smoke.py`).
 
 ### Accelerator APIs
 

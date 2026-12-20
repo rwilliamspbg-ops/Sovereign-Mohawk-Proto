@@ -23,13 +23,13 @@ Evidence model:
 
 | Article | Requirement Summary | Technical Implementation | Test and Evidence Links |
 | --- | --- | --- | --- |
-| 8 | Risk management system | QMS and risk governance controls, release gates, and CAPA process | QMS_SYSTEM_MANUAL.md, TECHNICAL_DOCUMENTATION_FILE.md, RELEASE_CHECKLIST_v1.0.0_RC.md |
-| 9 | Ongoing risk management process | Runtime liveness/Byzantine/privacy controls and incident escalation workflow | internal/aggregator.go, internal/rdp_accountant.go, OPERATIONS_RUNBOOK.md, test/tpm_test.go, test/rdp_accountant_test.go |
-| 10 | Data and data governance | Privacy-by-design FL model updates, DP accounting, and bounded policy controls | internal/dp_config.go, internal/rdp_accountant.go, COMPLIANCE_MAPPING.md, test/rdp_accountant_test.go |
-| 11 | Technical documentation | Structured TDF sections and conformity evidence index maintained in-repo | TECHNICAL_DOCUMENTATION_FILE.md, docs/tdf/TECHNICAL_FILE_TEMPLATE.md |
-| 12 | Record-keeping / logging | Append-only tamper-evident utility ledger audit chain and exportable chained event bundles with explicit retention and minimum event fields for deployers | internal/token/ledger.go, scripts/export_tamper_evident_events.py, scripts/ci/check_tamper_evident_bundle.py, tests/scripts/ci/test_tamper_evident_bundle_e2e.py, POST_MARKET_MONITORING_AND_INCIDENT_REPORTING.md |
-| 13 | Transparency and information to deployers | Deployment guides, runbook procedures, and policy defaults documented for operators | README.md, DEPLOYMENT_GUIDE_GENESIS_TO_PRODUCTION.md, OPERATIONS_RUNBOOK.md |
-| 14 | Human oversight | Explicit operator approvals, escalation paths, recovery drills, and runbooked interventions with oversight alert hooks | OPERATIONS_RUNBOOK.md, monitoring/prometheus/alerting-rules.yml, POST_MARKET_MONITORING_AND_INCIDENT_REPORTING.md, scripts/chaos_readiness_drill.sh |
+| 8 | Risk management system | QMS and risk governance controls, release gates, and CAPA process | docs/QMS_SYSTEM_MANUAL.md, docs/tdf/TECHNICAL_FILE_TEMPLATE.md, docs/VERIFY_RELEASE.md |
+| 9 | Ongoing risk management process | Runtime liveness/Byzantine/privacy controls and incident escalation workflow | internal/aggregator.go, internal/rdp_accountant.go, docs/OPERATIONS_RUNBOOK.md, test/tpm_test.go, test/rdp_accountant_test.go |
+| 10 | Data and data governance | Privacy-by-design FL model updates, DP accounting, and bounded policy controls | internal/dp_config.go, internal/rdp_accountant.go, docs/COMPLIANCE_MAPPING.md, test/rdp_accountant_test.go |
+| 11 | Technical documentation | Structured TDF sections and conformity evidence index maintained in-repo | docs/tdf/TECHNICAL_FILE_TEMPLATE.md, docs/ARTIFACT_GOVERNANCE.md |
+| 12 | Record-keeping / logging | Append-only tamper-evident utility ledger audit chain and exportable chained event bundles with explicit retention and minimum event fields for deployers | internal/token/ledger.go, scripts/export_tamper_evident_events.py, scripts/ci/check_tamper_evident_bundle.py, tests/scripts/ci/test_tamper_evident_bundle_e2e.py, docs/POST_MARKET_MONITORING_AND_INCIDENT_REPORTING.md |
+| 13 | Transparency and information to deployers | Deployment guides, runbook procedures, and policy defaults documented for operators | README.md, docs/DEPLOYMENT.md, docs/OPERATIONS_RUNBOOK.md |
+| 14 | Human oversight | Explicit operator approvals, escalation paths, recovery drills, and runbooked interventions with oversight alert hooks | docs/OPERATIONS_RUNBOOK.md, monitoring/prometheus/alerting-rules.yml, docs/POST_MARKET_MONITORING_AND_INCIDENT_REPORTING.md, scripts/chaos_readiness_drill.sh |
 | 15 | Accuracy, robustness, cybersecurity | Byzantine filtering, proof verification, secure transport policy, and supply-chain/security CI gates | internal/multikrum.go, internal/zksnark_verifier.go, internal/metrics/metrics.go, .github/workflows/security-supply-chain.yml, test/zksnark_verifier_test.go, test/accelerator_test.go |
 
 ## Required Event Auditability (Deployer-Facing)
