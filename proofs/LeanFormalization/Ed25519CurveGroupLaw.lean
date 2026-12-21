@@ -1140,4 +1140,41 @@ theorem affineAdd_neg_add (P R : AffinePoint)
       subst ri
       rfl
 
+/-- The `IsNegation P Q = true` exceptional case of associativity: if `Q` is the
+    concrete negation of `P` (i.e. `Q = ((p - P.x) % p, P.y)`), then `affineAdd`
+    is associative at `(P, Q, R)`. The left-hand side collapses through the
+    negation branch and the identity law; the right-hand side is the concrete
+    negation-addition law `affineAdd_neg_add`. -/
+theorem affineAdd_assoc_negation (P Q R : AffinePoint)
+    (hcP : IsCanonical P) (hcR : IsCanonical R)
+    (hP : ¬ P.inf) (hQ : ¬ Q.inf) (hR : ¬ R.inf)
+    (hEP : edwardsEq (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P))
+    (hER : edwardsEq (ed25519D : ZMod ed25519P) (R.x : ZMod ed25519P) (R.y : ZMod ed25519P))
+    (hxP : (P.x : ZMod ed25519P) ≠ 0) (hxR : (R.x : ZMod ed25519P) ≠ 0)
+    (hneg : IsNegation P Q = true) :
+    affineAdd (affineAdd P Q) R = affineAdd P (affineAdd Q R) := by
+  have hQx : Q.x = (ed25519P - P.x) % ed25519P := by
+    have h := hneg
+    simp only [IsNegation, Bool.and_eq_true, beq_iff_eq] at h
+    exact h.1
+  have hQy : Q.y = P.y := by
+    have h := hneg
+    simp only [IsNegation, Bool.and_eq_true, beq_iff_eq] at h
+    exact h.2
+  have hQinf' : Q.inf = false := by simpa using hQ
+  have hQeq : Q = { x := (ed25519P - P.x) % ed25519P, y := P.y, inf := false } := by
+    rcases Q with ⟨qx, qy, qi⟩
+    simp only at hQx hQy hQinf' ⊢
+    subst hQx
+    subst hQy
+    rw [hQinf']
+  have hcond : ((Q.x == (ed25519P - P.x) % ed25519P) && (Q.y == P.y)) = true := by
+    simpa only [IsNegation] using hneg
+  have hL1 : affineAdd P Q = affineIdentity := by
+    unfold affineAdd
+    rw [if_neg hP, if_neg hQ, if_pos hcond]
+  have hL2 : affineAdd affineIdentity R = R := by rfl
+  rw [hL1, hQeq, affineAdd_neg_add P R hcP hcR hP hR hEP hER hxP hxR]
+  exact hL2
+
 end LeanFormalization
