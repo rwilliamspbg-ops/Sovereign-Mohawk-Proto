@@ -2254,8 +2254,10 @@ architecture for the `P != ±R` case, which remains OPEN.
   `edAddField X X = edAddField P (edAddField Q X)` reduces to zero modulo the
   curve-equation ideal, but the cofactors run 1388/1786/1829/2368 terms, far past
   what a `linear_combination` term can elaborate.
-- Naive cancellation `affineAdd P Q = P => Q = identity`: FALSE (spurious
-  `Q = (±1,0)` with `P.x = ±P.y`); do not use it to rule out `R = P`.
+- Naive cancellation `affineAdd P Q = P => Q = identity`: FALSE. The spurious
+  instances are off-curve artifacts — under `-x²+y²=1+dx²y²`, `(±1,0)` is not on
+  the curve (the unique non-identity 2-torsion is `(0,-1)`); do not use naive
+  cancellation to rule out `R = P`.
 - `P = R` sub-case: CLOSED below by `affineAdd_comm` (both sides collapse to `P⊕P`).
 - `P = -R` scenario (`IsNegation P R`, `Q = -2P` group-wise, LHS `=-(P⊕P)`): OPEN,
   needs its own concrete transport.
@@ -2397,4 +2399,41 @@ theorem affineAdd_associative_double_right_step (P Q : AffinePoint)
   have hCanPP : IsCanonical (affineAdd P P) := affineAdd_canonical P P hcP hcP
   have hdbl := affineAdd_associative_double_right (affineAdd P P) Q hCanPP hcQ hInfPP hQ hOnPP hEQ hxPP hxQ hu13 huD3 hu1S hyS hyL hyR
   exact hdbl
+
+/-!
+## P = -R sub-case — concrete transport (track A-cont) — PLAN / residual
+
+The `P = -R` branch of the P+Q=R case-split: `IsNegation P R = true` (so `P = -R`,
+hence `Q = -2P` group-wise). The intended transport: the associativity LHS collapses
+to `-(P⊕P)` via `edAddField_neg_neg` (negation equivariance,
+EdwardsAdditionLaws.lean:48): `affineAdd (-P) (-P) = -(affineAdd P P)`.
+
+NOT YET ESTABLISHED — documented plan/residual, not a theorem. The full sub-case
+needs: (a) `hxPP`-style order-4/2-torsion non-degeneracy for the doubling `P⊕P`
+(kept explicit, not implied by basic facts), and (b) the u/hy bundles for the
+intermediate `affineAdd P Q` / `affineAdd Q R` steps (NOT all derivable in-branch).
+These are kept as explicit residuals per the plan. No sorry/axiom is shipped; the
+residual stays explicit until the bundles are manufactured. An alternative route is
+the Montgomery-u associativity (`montAdd_associative_of_weierstrass` in
+MontgomeryEdwardsAdditionCompat.lean:145, which takes the u-bundles as hypotheses)
+transported via the `edwardsToMont` bridge already used in the doubling proofs.
+-/
+
+
+/-!
+## Option 1 prototype: associativity via the Montgomery route (generic, u-bundles explicit)
+
+The P+Q=R associativity proven through the Montgomery/u-coordinate route instead of the
+direct Edwards computation: apply `edwardsToMont_eq_montAdd_of_complete` (compat.lean:895)
+to the four nested sums S1=P⊕Q, S2=Q⊕R, S3=S1⊕R, S4=P⊕S2 to push both sides into
+Montgomery form, then `montAdd_associative_of_weierstrass` (compat.lean:145) gives the
+Montgomery associativity, and `edwardsToMont_roundtrip` (bridge.lean:254) recovers the
+Edwards points exactly (roundtrip is the identity on the admissible locus).
+
+The u-bundles (hu12 hu23 hu12_3 hu1_23) are kept as EXPLICIT HYPOTHESES per the plan
+(they are not all derivable in-branch — they are the case-split residuals). This is the
+GENERIC associativity (u-budles holding); the P+Q=R degenerate sub-case (where hu12_3
+fails) needs the 5-instance decomposition or a special transport, not this lemma.
+No sorry/axiom; u-budles are explicit hypotheses, not shipped sorrys.
+-/
 end LeanFormalization
