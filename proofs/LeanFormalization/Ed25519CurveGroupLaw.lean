@@ -1810,4 +1810,25 @@ lemma edAddField_add_neg_add {d x y x3 y3 : K}
   exact edAddField_neg_add_eq (d := d) (x := x3) (y := y3) (x3 := -x) (y3 := y)
     hE3 hEneg hden1 hden2 hden3 hden4
 
+/-- A point with `x ≠ 0` is not the concrete negation of itself: self-negation
+    would force `2·P.x = 0` in `ZMod p`, hence `P.x = 0`. Reusable form of the
+    inline derivation used by the doubling case lemmas. -/
+lemma isNegation_self_false_of_x_ne_zero (hp : Fact (Nat.Prime ed25519P)) (P : AffinePoint)
+    (hcP : IsCanonical P) (hxP : (P.x : ZMod ed25519P) ≠ 0) :
+    IsNegation P P = false := by
+  simp only [IsNegation, beq_self_eq_true, Bool.and_true]
+  rw [beq_eq_false_iff_ne]
+  intro hx1
+  have h1 : ((P.x : ℕ) : ZMod ed25519P) = (((ed25519P - P.x) % ed25519P : ℕ) : ZMod ed25519P) :=
+    congrArg (fun n : ℕ => (n : ZMod ed25519P)) hx1
+  have h2' : (((ed25519P - P.x) % ed25519P : ℕ) : ZMod ed25519P) = -(P.x : ZMod ed25519P) := by
+    have hfs : (ed25519P - P.x) % ed25519P = fsub 0 P.x := by
+      unfold fsub
+      rw [Nat.zero_add, Nat.mod_eq_of_lt hcP.1]
+    rw [hfs, fsub_zmod]
+    simp
+  have hx2 : (P.x : ZMod ed25519P) = -(P.x : ZMod ed25519P) := h1.trans h2'
+  have h2x : (2 : ZMod ed25519P) * (P.x : ZMod ed25519P) = 0 := by linear_combination hx2
+  exact hxP ((mul_eq_zero.mp h2x).resolve_left (ed25519_two_ne_zero hp))
+
 end LeanFormalization
