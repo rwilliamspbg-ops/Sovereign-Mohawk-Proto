@@ -1783,4 +1783,31 @@ theorem affineAdd_identityRep_right (R : AffinePoint) (hcR : IsCanonical R)
   have hRf : ri = false := by simpa using hR
   rw [hRf]
 
+/-- Collision law: if `R = -(P ⊕ Q)` then `Q ⊕ R = -P`. Derived from the
+    negation equivariance `edAddField_neg_neg` and `edAddField_neg_add_eq` with
+    the roles of the first two arguments swapped; no Gröbner certificate is
+    needed. This is the field-level core of the `R = -(P+Q)` sub-case of the
+    u-collision residual group. -/
+lemma edAddField_add_neg_add {d x y x3 y3 : K}
+    (hE : edwardsEq d x y) (hE3 : edwardsEq d x3 y3)
+    (hden1 : 1 - d * x3 * (-x) * y3 * y ≠ 0)
+    (hden2 : 1 + d * x3 * (-x) * y3 * y ≠ 0)
+    (hden3 : 1 + d * x3 * ((y3 * y - x3 * (-x)) / (1 + d * x3 * (-x) * y3 * y)) *
+        y3 * ((y3 * (-x) - x3 * y) / (1 - d * x3 * (-x) * y3 * y)) ≠ 0)
+    (hden4 : 1 - d * x3 * ((y3 * y - x3 * (-x)) / (1 + d * x3 * (-x) * y3 * y)) *
+        y3 * ((y3 * (-x) - x3 * y) / (1 - d * x3 * (-x) * y3 * y)) ≠ 0) :
+    edAddField d x3 y3 (-(edAddField d x y x3 y3).1) (edAddField d x y x3 y3).2 =
+      (-x, y) := by
+  have hEneg : edwardsEq d (-x) y := by
+    unfold edwardsEq at hE ⊢
+    simpa only [neg_sq] using hE
+  have hneg1 : (edAddField d (-x) y (-x3) y3).1 = -(edAddField d x y x3 y3).1 := by
+    rw [edAddField_neg_neg d x y x3 y3]
+  have hneg2 : (edAddField d (-x) y (-x3) y3).2 = (edAddField d x y x3 y3).2 := by
+    rw [edAddField_neg_neg d x y x3 y3]
+  rw [← hneg1, ← hneg2]
+  rw [edAddField_comm d (-x) y (-x3) y3]
+  exact edAddField_neg_add_eq (d := d) (x := x3) (y := y3) (x3 := -x) (y3 := y)
+    hE3 hEneg hden1 hden2 hden3 hden4
+
 end LeanFormalization

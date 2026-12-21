@@ -144,6 +144,22 @@ lemma edwards_one_add_dy_ne_zero {d x y : K} (hE : edwardsEq d x y)
     simpa using this
   exact hd hd0
 
+/-- On-curve points with `y² = 1` have `x = 0`, given `1 + d ≠ 0`. This is the
+    routing fact for the `y = 1` residual groups: the intermediate/final sums
+    with `y = 1` (or `y = -1`) are the identity/2-torsion points, hence `x = 0`
+    and the concrete `affineAdd` branch applies. -/
+lemma edwards_x_eq_zero_of_y_sq_eq_one {d x y : K} (hE : edwardsEq d x y)
+    (hy : y ^ 2 = 1) (hd : 1 + d ≠ 0) : x = 0 := by
+  have hsq : x ^ 2 * (1 + d) = 0 := by
+    unfold edwardsEq at hE
+    rw [hy] at hE
+    linear_combination -hE
+  have hx2 : x ^ 2 = 0 := by
+    rcases mul_eq_zero.mp hsq with h1 | h2
+    · exact h1
+    · exact absurd h2 hd
+  exact sq_eq_zero_iff.mp hx2
+
 /-- **Every Edwards point (with `y ≠ 1`) maps to the Montgomery model.** -/
 theorem edwardsToMont_montgomery {d x y : K} (hE : edwardsEq d x y)
     (hy : 1 - y ≠ 0) (hd : 1 + d ≠ 0) :
