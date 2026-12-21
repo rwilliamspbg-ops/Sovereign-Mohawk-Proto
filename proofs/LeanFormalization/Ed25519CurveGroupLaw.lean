@@ -1413,4 +1413,185 @@ theorem affineAdd_associative_double_of_complete (P R : AffinePoint)
   subst ri
   rfl
 
+/-- The mirrored `IsNegation Q R = true` exceptional case of associativity: if
+    `R` is the concrete negation of `Q` (i.e. `R = ((p - Q.x) % p, Q.y)`), then
+    `affineAdd` is associative at `(P, Q, R)`. Reduces to the `(Q, R)` negation
+    case `affineAdd_assoc_negation` applied to the reversed triple, via
+    commutativity (`affineAdd_comm`) and the negation symmetry
+    (`isNegation_comm`). -/
+theorem affineAdd_assoc_negation_right (P Q R : AffinePoint)
+    (hcP : IsCanonical P) (hcQ : IsCanonical Q) (hcR : IsCanonical R)
+    (hP : ¬ P.inf) (hQ : ¬ Q.inf) (hR : ¬ R.inf)
+    (hEP : edwardsEq (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P))
+    (hER : edwardsEq (ed25519D : ZMod ed25519P) (R.x : ZMod ed25519P) (R.y : ZMod ed25519P))
+    (hxP : (P.x : ZMod ed25519P) ≠ 0) (hxR : (R.x : ZMod ed25519P) ≠ 0)
+    (hnegQR : IsNegation Q R = true) :
+    affineAdd (affineAdd P Q) R = affineAdd P (affineAdd Q R) := by
+  have hPinf : P.inf = false := by simpa using hP
+  have hRinf : R.inf = false := by simpa using hR
+  by_cases hnegPQ : IsNegation P Q = true
+  · -- Q = -P and R = -Q, so R = P; both sides collapse
+    have hQx : Q.x = (ed25519P - P.x) % ed25519P := by
+      have h := hnegPQ
+      simp only [IsNegation, Bool.and_eq_true, beq_iff_eq] at h
+      exact h.1
+    have hQy : Q.y = P.y := by
+      have h := hnegPQ
+      simp only [IsNegation, Bool.and_eq_true, beq_iff_eq] at h
+      exact h.2
+    have hRx : R.x = (ed25519P - Q.x) % ed25519P := by
+      have h := hnegQR
+      simp only [IsNegation, Bool.and_eq_true, beq_iff_eq] at h
+      exact h.1
+    have hRy : R.y = Q.y := by
+      have h := hnegQR
+      simp only [IsNegation, Bool.and_eq_true, beq_iff_eq] at h
+      exact h.2
+    have hRxP : R.x = P.x := by
+      rw [hRx, hQx]
+      by_cases hx0 : P.x = 0
+      · rw [hx0]
+        simp
+      · rw [mod_sub_self_eq P.x hcP.1, if_neg hx0]
+        have h2 : ed25519P - (ed25519P - P.x) = P.x := by
+          have hxle : P.x ≤ ed25519P := Nat.le_of_lt hcP.1
+          omega
+        rw [h2, Nat.mod_eq_of_lt hcP.1]
+    have hRyP : R.y = P.y := by rw [hRy, hQy]
+    have hRP : R = P := by
+      rcases P with ⟨px, py, pi⟩
+      rcases R with ⟨rx, ry, ri⟩
+      simp only at hRxP hRyP hPinf hRinf ⊢
+      subst hRxP
+      subst hRyP
+      rw [hRinf, hPinf]
+    have hcondPQ : ((Q.x == (ed25519P - P.x) % ed25519P) && (Q.y == P.y)) = true := by
+      simpa only [IsNegation] using hnegPQ
+    have hSident : affineAdd P Q = affineIdentity := by
+      unfold affineAdd
+      rw [if_neg hP, if_neg hQ, if_pos hcondPQ]
+    have hQP : IsNegation Q P = true := by
+      rw [← isNegation_comm P Q hcP.1 hcQ.1]
+      exact hnegPQ
+    have hcondQP : ((P.x == (ed25519P - Q.x) % ed25519P) && (P.y == Q.y)) = true := by
+      simpa only [IsNegation] using hQP
+    have hQPident : affineAdd Q P = affineIdentity := by
+      unfold affineAdd
+      rw [if_neg hQ, if_neg hP, if_pos hcondQP]
+    rw [hRP, hSident, hQPident, affineAdd_identity P (Or.inl hPinf)]
+    rfl
+  · -- generic: reverse the triple and apply the (Q, R) negation case
+    have hnegPQ' : IsNegation P Q = false := by
+      cases h' : IsNegation P Q
+      · rfl
+      · exact absurd h' hnegPQ
+    have hSinf : ¬ (affineAdd P Q).inf := by
+      rw [affineAdd_eq_formula P Q hP hQ hnegPQ']
+      exact Bool.false_ne_true
+    have hcS : IsCanonical (affineAdd P Q) := affineAdd_canonical P Q hcP hcQ
+    have hnegRQ : IsNegation R Q = true := by
+      rw [← isNegation_comm Q R hcQ.1 hcR.1]
+      exact hnegQR
+    have hcondRQ : ((Q.x == (ed25519P - R.x) % ed25519P) && (Q.y == R.y)) = true := by
+      simpa only [IsNegation] using hnegRQ
+    have hRQident : affineAdd R Q = affineIdentity := by
+      unfold affineAdd
+      rw [if_neg hR, if_neg hQ, if_pos hcondRQ]
+    have hsym := affineAdd_assoc_negation R Q P hcR hcP hR hQ hP hER hEP hxR hxP hnegRQ
+    have hIdL : affineAdd affineIdentity P = P := rfl
+    have hstep : affineAdd R (affineAdd Q P) = P := by
+      have h := hsym
+      rw [hRQident, hIdL] at h
+      exact h.symm
+    have hcondQR : ((R.x == (ed25519P - Q.x) % ed25519P) && (R.y == Q.y)) = true := by
+      simpa only [IsNegation] using hnegQR
+    have hQRident : affineAdd Q R = affineIdentity := by
+      unfold affineAdd
+      rw [if_neg hQ, if_neg hR, if_pos hcondQR]
+    have hcomm1 : affineAdd (affineAdd P Q) R = affineAdd R (affineAdd P Q) :=
+      affineAdd_comm (affineAdd P Q) R hSinf hR hcS.1 hcR.1
+    have hcomm2 : affineAdd R (affineAdd P Q) = affineAdd R (affineAdd Q P) := by
+      rw [affineAdd_comm P Q hP hQ hcP.1 hcQ.1]
+    rw [hQRident, affineAdd_identity P (Or.inl hPinf)]
+    rw [hcomm1, hcomm2, hstep]
+
+/-- The mirrored doubling case of associativity: for on-curve `P`, `Q` with the
+    field doubling theorem's residual bundle at `(Q, P)`, `affineAdd` is
+    associative at `(P, Q, Q)`. Reduces to
+    `affineAdd_associative_double_of_complete` applied to the reversed triple
+    via commutativity; the `IsNegation P Q` branch is excluded by `hu13`. -/
+theorem affineAdd_associative_double_right (P Q : AffinePoint)
+    (hcP : IsCanonical P) (hcQ : IsCanonical Q)
+    (hP : ¬ P.inf) (hQ : ¬ Q.inf)
+    (hEP : edwardsEq (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P))
+    (hEQ : edwardsEq (ed25519D : ZMod ed25519P) (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P))
+    (hxP : (P.x : ZMod ed25519P) ≠ 0) (hxQ : (Q.x : ZMod ed25519P) ≠ 0)
+    (hu13 : (edwardsToMont (ed25519D : ZMod ed25519P) (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)).1 ≠
+        (edwardsToMont (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).1)
+    (huD3 : (montDouble (ed25519D : ZMod ed25519P)
+        (edwardsToMont (ed25519D : ZMod ed25519P) (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)).1
+        (edwardsToMont (ed25519D : ZMod ed25519P) (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)).2).1 ≠
+        (edwardsToMont (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).1)
+    (hu1S : (edwardsToMont (ed25519D : ZMod ed25519P) (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)).1 ≠
+        (montAdd (ed25519D : ZMod ed25519P)
+          (edwardsToMont (ed25519D : ZMod ed25519P) (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)).1
+          (edwardsToMont (ed25519D : ZMod ed25519P) (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)).2
+          (edwardsToMont (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).1
+          (edwardsToMont (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).2).1)
+    (hyS : 1 - (edAddField (ed25519D : ZMod ed25519P)
+        (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)
+        (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).2 ≠ 0)
+    (hyL : 1 - (edAddField (ed25519D : ZMod ed25519P)
+        (edAddField (ed25519D : ZMod ed25519P)
+          (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)
+          (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)).1
+        (edAddField (ed25519D : ZMod ed25519P)
+          (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)
+          (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)).2
+        (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).2 ≠ 0)
+    (hyR : 1 - (edAddField (ed25519D : ZMod ed25519P)
+        (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)
+        (edAddField (ed25519D : ZMod ed25519P)
+          (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)
+          (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).1
+        (edAddField (ed25519D : ZMod ed25519P)
+          (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)
+          (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).2).2 ≠ 0) :
+    affineAdd (affineAdd P Q) Q = affineAdd P (affineAdd Q Q) := by
+  have hp : Fact (Nat.Prime ed25519P) := ed25519P_prime_fact
+  have h2 : (2 : ZMod ed25519P) ≠ 0 := ed25519_two_ne_zero hp
+  have hnegPQ : IsNegation P Q = false := isNegation_false_of_mont_u_ne hp P Q hu13.symm
+  have hnegQQ : IsNegation Q Q = false := by
+    simp only [IsNegation, beq_self_eq_true, Bool.and_true]
+    rw [beq_eq_false_iff_ne]
+    intro hx1
+    have h1 : ((Q.x : ℕ) : ZMod ed25519P) = (((ed25519P - Q.x) % ed25519P : ℕ) : ZMod ed25519P) :=
+      congrArg (fun n : ℕ => (n : ZMod ed25519P)) hx1
+    have h2' : (((ed25519P - Q.x) % ed25519P : ℕ) : ZMod ed25519P) = -(Q.x : ZMod ed25519P) := by
+      have hfs : (ed25519P - Q.x) % ed25519P = fsub 0 Q.x := by
+        unfold fsub
+        rw [Nat.zero_add, Nat.mod_eq_of_lt hcQ.1]
+      rw [hfs, fsub_zmod]
+      simp
+    have hx2 : (Q.x : ZMod ed25519P) = -(Q.x : ZMod ed25519P) := h1.trans h2'
+    have h2x : (2 : ZMod ed25519P) * (Q.x : ZMod ed25519P) = 0 := by linear_combination hx2
+    exact hxQ ((mul_eq_zero.mp h2x).resolve_left h2)
+  have hSinf : ¬ (affineAdd P Q).inf := by
+    rw [affineAdd_eq_formula P Q hP hQ hnegPQ]
+    exact Bool.false_ne_true
+  have hcS : IsCanonical (affineAdd P Q) := affineAdd_canonical P Q hcP hcQ
+  have hQQinf : ¬ (affineAdd Q Q).inf := by
+    rw [affineAdd_eq_formula Q Q hQ hQ hnegQQ]
+    exact Bool.false_ne_true
+  have hcQQ : IsCanonical (affineAdd Q Q) := affineAdd_canonical Q Q hcQ hcQ
+  have h1c : affineAdd (affineAdd P Q) Q = affineAdd Q (affineAdd P Q) :=
+    affineAdd_comm (affineAdd P Q) Q hSinf hQ hcS.1 hcQ.1
+  have h2c : affineAdd Q (affineAdd P Q) = affineAdd Q (affineAdd Q P) := by
+    rw [affineAdd_comm P Q hP hQ hcP.1 hcQ.1]
+  have h3c : affineAdd P (affineAdd Q Q) = affineAdd (affineAdd Q Q) P :=
+    affineAdd_comm P (affineAdd Q Q) hP hQQinf hcP.1 hcQQ.1
+  have h4c := affineAdd_associative_double_of_complete Q P hcQ hcP hQ hP hEQ hEP hxQ hxP
+    hu13 huD3 hu1S hyS hyL hyR
+  rw [h1c, h2c, h3c, h4c]
+
 end LeanFormalization
