@@ -1594,4 +1594,193 @@ theorem affineAdd_associative_double_right (P Q : AffinePoint)
     hu13 huD3 hu1S hyS hyL hyR
   rw [h1c, h2c, h3c, h4c]
 
+/-- Equal Montgomery `u` coordinates force one of two concrete relations: for
+    canonical non-infinity on-curve `P`, `Q` with `x ≠ 0`, `u(P) = u(Q)` implies
+    `P = Q` or `IsNegation P Q = true`. This is the routing fact for the
+    `hu12`/`hu23` residuals of the associativity case split. -/
+theorem eq_or_isNegation_of_mont_u_eq (P Q : AffinePoint)
+    (hcP : IsCanonical P) (hcQ : IsCanonical Q)
+    (hP : ¬ P.inf) (hQ : ¬ Q.inf)
+    (hEP : edwardsEq (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P))
+    (hEQ : edwardsEq (ed25519D : ZMod ed25519P) (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P))
+    (hxP : (P.x : ZMod ed25519P) ≠ 0) (hxQ : (Q.x : ZMod ed25519P) ≠ 0)
+    (hu : (edwardsToMont (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).1 =
+        (edwardsToMont (ed25519D : ZMod ed25519P) (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)).1) :
+    P = Q ∨ IsNegation P Q = true := by
+  have hp : Fact (Nat.Prime ed25519P) := ed25519P_prime_fact
+  have hsq : IsSquare (-1 : ZMod ed25519P) := ed25519_isSquare_neg_one hp
+  have hnd : ¬ IsSquare (ed25519D : ZMod ed25519P) := ed25519D_not_isSquare
+  let dZ : ZMod ed25519P := (ed25519D : ZMod ed25519P)
+  have hd : 1 + dZ ≠ 0 := by
+    rcases hsq with ⟨i, hi⟩
+    intro h
+    have hdeq : dZ = -1 := by linear_combination h
+    exact hnd ⟨i, hdeq.trans hi⟩
+  have h2 : (2 : ZMod ed25519P) ≠ 0 := ed25519_two_ne_zero hp
+  have hyP : (P.y : ZMod ed25519P) ≠ 1 := edwards_y_ne_one_of_x_ne_zero hEP hd hxP
+  have hyQ : (Q.y : ZMod ed25519P) ≠ 1 := edwards_y_ne_one_of_x_ne_zero hEQ hd hxQ
+  have hyP' : 1 - (P.y : ZMod ed25519P) ≠ 0 := by intro h; apply hyP; linear_combination -h
+  have hyQ' : 1 - (Q.y : ZMod ed25519P) ≠ 0 := by intro h; apply hyQ; linear_combination -h
+  have hdyQ : 1 + dZ * (Q.y : ZMod ed25519P) ^ 2 ≠ 0 := edwards_one_add_dy_ne_zero hEQ hyQ' hd
+  have hPinf : P.inf = false := by simpa using hP
+  have hQinf' : Q.inf = false := by simpa using hQ
+  have hyEq : (P.y : ZMod ed25519P) = (Q.y : ZMod ed25519P) := by
+    have h1 := (edwards_y_recover (d := dZ) (x := (P.x : ZMod ed25519P))
+      (y := (P.y : ZMod ed25519P)) hyP' h2).symm
+    have h2' := (edwards_y_recover (d := dZ) (x := (Q.x : ZMod ed25519P))
+      (y := (Q.y : ZMod ed25519P)) hyQ' h2).symm
+    rw [h1, h2', hu]
+  have hP2 : (P.x : ZMod ed25519P) ^ 2 * (1 + dZ * (P.y : ZMod ed25519P) ^ 2) =
+      (P.y : ZMod ed25519P) ^ 2 - 1 := by
+    unfold edwardsEq at hEP
+    linear_combination -hEP
+  have hQ2 : (Q.x : ZMod ed25519P) ^ 2 * (1 + dZ * (Q.y : ZMod ed25519P) ^ 2) =
+      (Q.y : ZMod ed25519P) ^ 2 - 1 := by
+    unfold edwardsEq at hEQ
+    linear_combination -hEQ
+  have hx2eq : (P.x : ZMod ed25519P) ^ 2 = (Q.x : ZMod ed25519P) ^ 2 := by
+    have h := hP2
+    rw [hyEq] at h
+    exact mul_right_cancel₀ hdyQ (h.trans hQ2.symm)
+  have hfac : ((P.x : ZMod ed25519P) - (Q.x : ZMod ed25519P)) *
+      ((P.x : ZMod ed25519P) + (Q.x : ZMod ed25519P)) = 0 := by
+    linear_combination hx2eq
+  have hyNat : P.y = Q.y := nat_eq_of_zmod_eq hyEq hcP.2 hcQ.2
+  rcases mul_eq_zero.mp hfac with hminus | hplus
+  · left
+    have hxEq : (P.x : ZMod ed25519P) = (Q.x : ZMod ed25519P) := by linear_combination hminus
+    have hxNat : P.x = Q.x := nat_eq_of_zmod_eq hxEq hcP.1 hcQ.1
+    rcases P with ⟨px, py, pi⟩
+    rcases Q with ⟨qx, qy, qi⟩
+    simp only at hxNat hyNat hPinf hQinf' ⊢
+    subst hxNat
+    subst hyNat
+    rw [hQinf', hPinf]
+  · right
+    have hxNeg : (Q.x : ZMod ed25519P) = -(P.x : ZMod ed25519P) := by linear_combination hplus
+    have hQxNat : Q.x = (ed25519P - P.x) % ed25519P := by
+      have hfs : (ed25519P - P.x) % ed25519P = fsub 0 P.x := by
+        unfold fsub
+        rw [Nat.zero_add, Nat.mod_eq_of_lt hcP.1]
+      have hZ : (Q.x : ZMod ed25519P) = ((fsub 0 P.x : ℕ) : ZMod ed25519P) := by
+        rw [hxNeg, fsub_zmod]
+        simp
+      have hlt : fsub 0 P.x < ed25519P := by
+        unfold fsub
+        exact Nat.mod_lt _ ed25519P_pos
+      have hnat := nat_eq_of_zmod_eq hZ hcQ.1 hlt
+      rwa [← hfs] at hnat
+    have hcond : ((Q.x == (ed25519P - P.x) % ed25519P) && (Q.y == P.y)) = true := by
+      rw [Bool.and_eq_true, beq_iff_eq, beq_iff_eq]
+      exact ⟨hQxNat, hyNat.symm⟩
+    exact hcond
+
+/-- The identity element with `inf := false` (the representative the addition
+    formula produces for the identity) is a left fixed point of `affineAdd` on
+    reduced non-infinity points other than itself. -/
+theorem affineAdd_identityRep_left (R : AffinePoint) (hcR : IsCanonical R)
+    (hR : ¬ R.inf) (hne : ¬(R.x = 0 ∧ R.y = 1)) :
+    affineAdd { x := 0, y := 1, inf := false } R = R := by
+  have h1lt : 1 < ed25519P := by norm_num [ed25519P]
+  have hcondF : ¬ (((R.x == (ed25519P - 0) % ed25519P) && (R.y == 1)) = true) := by
+    intro h
+    rw [Bool.and_eq_true, beq_iff_eq, beq_iff_eq] at h
+    have h0 : (ed25519P - 0) % ed25519P = 0 := by simp
+    rw [h0] at h
+    exact hne ⟨h.1, h.2⟩
+  unfold affineAdd
+  rw [if_neg (by simp : ¬ ({ x := 0, y := 1, inf := false } : AffinePoint).inf), if_neg hR,
+    if_neg hcondF]
+  dsimp only
+  have hden : fmul (fmul 0 R.x) (fmul 1 R.y) = 0 := by simp [fmul]
+  have hd1 : fadd 1 (fmul ed25519D (fmul (fmul 0 R.x) (fmul 1 R.y))) = 1 := by
+    rw [hden]
+    simp [fadd, fmul, Nat.mod_eq_of_lt h1lt]
+  have hd2 : fsub 1 (fmul ed25519D (fmul (fmul 0 R.x) (fmul 1 R.y))) = 1 := by
+    rw [hden]
+    have hf0 : fmul ed25519D 0 = 0 := by simp [fmul]
+    rw [hf0]
+    unfold fsub
+    rw [Nat.zero_mod, Nat.sub_zero, Nat.add_comm]
+    simp [Nat.mod_eq_of_lt h1lt]
+  have hinv1 : fInv 1 = 1 := by
+    have hlt : fInv 1 < ed25519P := by
+      unfold fInv
+      rw [fPow_eq_fPowState]
+      exact (fPowState_lt 256 1 (ed25519P - 2)).2
+    have h := fmul_fInv (a := 1) (by norm_num [ed25519P])
+    simp only [fmul] at h
+    rw [Nat.mul_one, Nat.mod_eq_of_lt hlt] at h
+    exact h
+  have hx : fmul (fadd (fmul 0 R.y) (fmul 1 R.x))
+      (fInv (fadd 1 (fmul ed25519D (fmul (fmul 0 R.x) (fmul 1 R.y))))) = R.x := by
+    rw [hd1, hinv1]
+    simp [fmul, fadd, Nat.mod_eq_of_lt hcR.1]
+  have hy : fmul (fadd (fmul 1 R.y) (fmul 0 R.x))
+      (fInv (fsub 1 (fmul ed25519D (fmul (fmul 0 R.x) (fmul 1 R.y))))) = R.y := by
+    rw [hd2, hinv1]
+    simp [fmul, fadd, Nat.mod_eq_of_lt hcR.2]
+  rw [hx, hy]
+  rcases R with ⟨rx, ry, ri⟩
+  simp only at hR ⊢
+  have hRf : ri = false := by simpa using hR
+  rw [hRf]
+
+/-- The identity element with `inf := false` is a right fixed point of
+    `affineAdd` on reduced non-infinity points other than itself. -/
+theorem affineAdd_identityRep_right (R : AffinePoint) (hcR : IsCanonical R)
+    (hR : ¬ R.inf) (hne : ¬(R.x = 0 ∧ R.y = 1)) :
+    affineAdd R { x := 0, y := 1, inf := false } = R := by
+  have h1lt : 1 < ed25519P := by norm_num [ed25519P]
+  have hcondF : ¬ (((0 == (ed25519P - R.x) % ed25519P) && (1 == R.y)) = true) := by
+    intro h
+    rw [Bool.and_eq_true, beq_iff_eq, beq_iff_eq] at h
+    have hx0 : R.x = 0 := by
+      by_contra hxne
+      have h1 : (ed25519P - R.x) % ed25519P = ed25519P - R.x := by
+        rw [mod_sub_self_eq R.x hcR.1, if_neg hxne]
+      rw [h1] at h
+      have hpos : 0 < ed25519P - R.x := by
+        have hxle : R.x < ed25519P := hcR.1
+        omega
+      omega
+    exact hne ⟨hx0, h.2.symm⟩
+  unfold affineAdd
+  rw [if_neg hR, if_neg (by simp : ¬ ({ x := 0, y := 1, inf := false } : AffinePoint).inf),
+    if_neg hcondF]
+  dsimp only
+  have hden : fmul (fmul R.x 0) (fmul R.y 1) = 0 := by simp [fmul]
+  have hd1 : fadd 1 (fmul ed25519D (fmul (fmul R.x 0) (fmul R.y 1))) = 1 := by
+    rw [hden]
+    simp [fadd, fmul, Nat.mod_eq_of_lt h1lt]
+  have hd2 : fsub 1 (fmul ed25519D (fmul (fmul R.x 0) (fmul R.y 1))) = 1 := by
+    rw [hden]
+    have hf0 : fmul ed25519D 0 = 0 := by simp [fmul]
+    rw [hf0]
+    unfold fsub
+    rw [Nat.zero_mod, Nat.sub_zero, Nat.add_comm]
+    simp [Nat.mod_eq_of_lt h1lt]
+  have hinv1 : fInv 1 = 1 := by
+    have hlt : fInv 1 < ed25519P := by
+      unfold fInv
+      rw [fPow_eq_fPowState]
+      exact (fPowState_lt 256 1 (ed25519P - 2)).2
+    have h := fmul_fInv (a := 1) (by norm_num [ed25519P])
+    simp only [fmul] at h
+    rw [Nat.mul_one, Nat.mod_eq_of_lt hlt] at h
+    exact h
+  have hx : fmul (fadd (fmul R.x 1) (fmul R.y 0))
+      (fInv (fadd 1 (fmul ed25519D (fmul (fmul R.x 0) (fmul R.y 1))))) = R.x := by
+    rw [hd1, hinv1]
+    simp [fmul, fadd, Nat.mod_eq_of_lt hcR.1]
+  have hy : fmul (fadd (fmul R.y 1) (fmul R.x 0))
+      (fInv (fsub 1 (fmul ed25519D (fmul (fmul R.x 0) (fmul R.y 1))))) = R.y := by
+    rw [hd2, hinv1]
+    simp [fmul, fadd, Nat.mod_eq_of_lt hcR.2]
+  rw [hx, hy]
+  rcases R with ⟨rx, ry, ri⟩
+  simp only at hR ⊢
+  have hRf : ri = false := by simpa using hR
+  rw [hRf]
+
 end LeanFormalization
