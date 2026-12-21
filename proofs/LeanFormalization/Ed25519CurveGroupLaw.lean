@@ -1831,4 +1831,118 @@ lemma isNegation_self_false_of_x_ne_zero (hp : Fact (Nat.Prime ed25519P)) (P : A
   have h2x : (2 : ZMod ed25519P) * (P.x : ZMod ed25519P) = 0 := by linear_combination hx2
   exact hxP ((mul_eq_zero.mp h2x).resolve_left (ed25519_two_ne_zero hp))
 
+/-- If the addition formula sends `(x,y)` and `(x3,y3)` to the identity `(0,1)`,
+    then the second point is the negation of the first. -/
+lemma edAddField_eq_identity_implies {d x y x3 y3 : K}
+    (hE : edwardsEq d x y) (hE3 : edwardsEq d x3 y3)
+    (hx : x ≠ 0)
+    (hden1 : 1 + d * x * x3 * y * y3 ≠ 0)
+    (hden2 : 1 - d * x * x3 * y * y3 ≠ 0)
+    (h : edAddField d x y x3 y3 = (0, 1)) :
+    (x3, y3) = (-x, y) := by
+  unfold edwardsEq at hE hE3
+  have hA : x * y3 + y * x3 = 0 := by
+    have h1 : (x * y3 + y * x3) / (1 + d * x * x3 * y * y3) = 0 := by
+      simpa only [edAddField] using congrArg Prod.fst h
+    rcases div_eq_zero_iff.mp h1 with h1 | h1
+    · exact h1
+    · exact absurd h1 hden1
+  have hB : y * y3 + x * x3 = 1 - d * x * x3 * y * y3 := by
+    have h1 : (y * y3 + x * x3) / (1 - d * x * x3 * y * y3) = 1 := by
+      simpa only [edAddField] using congrArg Prod.snd h
+    exact (div_eq_one_iff_eq hden2).mp h1
+  have hquad : d * x * y ^ 2 * x3 ^ 2 + (1 + d * x ^ 2 * y ^ 2) * x3 + x = 0 := by
+    linear_combination (-x) * hB + ((1 + d * x * x3) * y) * hA + (-x3) * hE
+  have hfac : (x3 + x) * (d * x * y ^ 2 * x3 + 1) = 0 := by
+    linear_combination hquad
+  rcases mul_eq_zero.mp hfac with hcase1 | hcase2
+  · have hx3 : x3 = -x := by linear_combination hcase1
+    have hy3 : y3 = y := by
+      have h' : x * y3 = x * y := by
+        linear_combination hA - y * hx3
+      exact mul_left_cancel₀ hx h'
+    exact Prod.ext hx3 hy3
+  · exfalso
+    have hC : d * x * y ^ 2 * x3 + 1 = 0 := by linear_combination hcase2
+    have h1 : d * x ^ 2 * y * y3 = 1 := by
+      linear_combination (d * x * y) * hA + (-1) * hC
+    have h1sq : d ^ 2 * x ^ 4 * y ^ 2 * y3 ^ 2 = 1 := by
+      linear_combination (d * x ^ 2 * y * y3 + 1) * h1
+    have h2sq : d ^ 2 * x ^ 2 * y ^ 4 * x3 ^ 2 = 1 := by
+      linear_combination (d * x * y ^ 2 * x3 - 1) * hC
+    have hBC : d ^ 2 * x ^ 2 * y ^ 4 * x3 ^ 2 * (d ^ 2 * x ^ 4 * y ^ 2 * y3 ^ 2) = 1 := by
+      linear_combination (d ^ 2 * x ^ 4 * y ^ 2 * y3 ^ 2) * h2sq + (1) * h1sq
+    have ht3 : (d * x ^ 2 * y ^ 2) ^ 3 - (d * x ^ 2 * y ^ 2) ^ 2 - d * x ^ 2 * y ^ 2 + 1 = 0 := by
+      linear_combination (-(d ^ 3 * x ^ 6 * y ^ 6)) * hE3 + (d * x ^ 2 * y ^ 4) * h1sq
+        + (-(d * x ^ 4 * y ^ 2)) * h2sq + (-1) * hBC + (d * x ^ 2 * y ^ 2) * hE
+    have htfac : ((d * x ^ 2 * y ^ 2) - 1) ^ 2 * (d * x ^ 2 * y ^ 2 + 1) = 0 := by
+      linear_combination ht3
+    have hmul : (d * x * y ^ 2 * x3) * (d * x ^ 2 * y * y3) = (-1) * 1 := by
+      have hC' : d * x * y ^ 2 * x3 = -1 := by linear_combination hC
+      rw [hC', h1]
+    have hkey1 : (d * x ^ 2 * y ^ 2) * (1 + d * x * x3 * y * y3) = d * x ^ 2 * y ^ 2 - 1 := by
+      linear_combination hmul
+    have hkey2 : (d * x ^ 2 * y ^ 2) * (1 - d * x * x3 * y * y3) = d * x ^ 2 * y ^ 2 + 1 := by
+      linear_combination (-1) * hmul
+    have hden1' : d * x ^ 2 * y ^ 2 - 1 ≠ 0 := by
+      intro h1t
+      have ht1 : d * x ^ 2 * y ^ 2 = 1 := by linear_combination h1t
+      apply hden1
+      rw [ht1] at hkey1
+      simpa using hkey1
+    have hden2' : d * x ^ 2 * y ^ 2 + 1 ≠ 0 := by
+      intro h2t
+      have ht2 : d * x ^ 2 * y ^ 2 = -1 := by linear_combination h2t
+      rw [ht2] at hkey2
+      have hfin : 1 - d * x * x3 * y * y3 = 0 := by linear_combination -hkey2
+      exact hden2 hfin
+    rcases mul_eq_zero.mp htfac with h1t | h2t
+    · exact hden1' (sq_eq_zero_iff.mp h1t)
+    · exact hden2' h2t
+
+/-- Concrete `y = 1` routing: if the intermediate sum `affineAdd P Q` (formula
+    branch) has the identity coordinates `(0,1)` in `ZMod p`, then `Q` is the
+    concrete negation of `P`. Composes the ZMod bridge with the field-level
+    routing fact `edAddField_eq_identity_implies`. -/
+theorem isNegation_of_affineAdd_eq_identity (P Q : AffinePoint)
+    (hcP : IsCanonical P) (hcQ : IsCanonical Q)
+    (hP : ¬ P.inf) (hQ : ¬ Q.inf)
+    (hEP : edwardsEq (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P))
+    (hEQ : edwardsEq (ed25519D : ZMod ed25519P) (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P))
+    (hxP : (P.x : ZMod ed25519P) ≠ 0)
+    (hnegPQ : IsNegation P Q = false)
+    (hid : ((affineAdd P Q).x : ZMod ed25519P) = 0 ∧
+      ((affineAdd P Q).y : ZMod ed25519P) = 1) :
+    IsNegation P Q = true := by
+  have hbridge := affineAdd_zmod_eq_edAddField_of_onCurve ed25519P_prime_fact
+    (ed25519_isSquare_neg_one ed25519P_prime_fact) ed25519D_not_isSquare P Q hP hQ hnegPQ hEP hEQ
+  have hfield : edAddField (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+      (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P) = (0, 1) := by
+    rw [← hbridge]
+    exact Prod.ext hid.1 hid.2
+  have hD := edwards_denoms_ne_zero hEP hEQ (ed25519_isSquare_neg_one ed25519P_prime_fact)
+    ed25519D_not_isSquare
+  have hcoord : ((Q.x : ZMod ed25519P), (Q.y : ZMod ed25519P)) =
+      (-(P.x : ZMod ed25519P), (P.y : ZMod ed25519P)) :=
+    edAddField_eq_identity_implies hEP hEQ hxP hD.1 hD.2 hfield
+  have hQxZ : (Q.x : ZMod ed25519P) = -(P.x : ZMod ed25519P) := congrArg Prod.fst hcoord
+  have hQyZ : (Q.y : ZMod ed25519P) = (P.y : ZMod ed25519P) := congrArg Prod.snd hcoord
+  have hQx : Q.x = (ed25519P - P.x) % ed25519P := by
+    have hfs : (ed25519P - P.x) % ed25519P = fsub 0 P.x := by
+      unfold fsub
+      rw [Nat.zero_add, Nat.mod_eq_of_lt hcP.1]
+    have hZ : (Q.x : ZMod ed25519P) = ((fsub 0 P.x : ℕ) : ZMod ed25519P) := by
+      rw [hQxZ, fsub_zmod]
+      simp
+    have hlt : fsub 0 P.x < ed25519P := by
+      unfold fsub
+      exact Nat.mod_lt _ ed25519P_pos
+    have hnat := nat_eq_of_zmod_eq hZ hcQ.1 hlt
+    rwa [← hfs] at hnat
+  have hQy : Q.y = P.y := nat_eq_of_zmod_eq hQyZ hcQ.2 hcP.2
+  have hcond : ((Q.x == (ed25519P - P.x) % ed25519P) && (Q.y == P.y)) = true := by
+    rw [Bool.and_eq_true, beq_iff_eq, beq_iff_eq]
+    exact ⟨hQx, hQy⟩
+  simpa only [IsNegation] using hcond
+
 end LeanFormalization
