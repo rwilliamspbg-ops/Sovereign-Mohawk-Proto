@@ -825,4 +825,78 @@ lemma ed25519D_zmod (hp : Fact (Nat.Prime ed25519P)) :
     exact hpown
   exact congrArg (fun z : ZMod ed25519P => -(121665 : ZMod ed25519P) * z) hinvfac
 
+variable {K : Type*} [Field K]
+
+/-- Field-level negation-addition law: adding the negation of an on-curve
+    point P to another on-curve point R returns R. This is the algebraic core
+    of the `IsNegation P Q = true` exceptional case of associativity; the
+    `affineAdd` bridge is then applied to both sums. The four denominators are
+    the inner `1 ∓ d*x*x3*y*y3` and the outer `1 ± d*x*S.x*y*S.y` of the
+    two `edAddField` applications. -/
+lemma edAddField_neg_add_eq {d x y x3 y3 : K}
+    (hE : edwardsEq d x y) (hE3 : edwardsEq d x3 y3)
+    (hden1 : 1 - d * x * x3 * y * y3 ≠ 0)
+    (hden2 : 1 + d * x * x3 * y * y3 ≠ 0)
+    (hden3 : 1 + d * x * ((y * y3 - x * x3) / (1 + d * x * x3 * y * y3)) *
+        y * ((y * x3 - x * y3) / (1 - d * x * x3 * y * y3)) ≠ 0)
+    (hden4 : 1 - d * x * ((y * y3 - x * x3) / (1 + d * x * x3 * y * y3)) *
+        y * ((y * x3 - x * y3) / (1 - d * x * x3 * y * y3)) ≠ 0) :
+    edAddField d x y (edAddField d (-x) y x3 y3).1 (edAddField d (-x) y x3 y3).2 = (x3, y3) := by
+  have hP : y ^ 2 - x ^ 2 = 1 + d * x ^ 2 * y ^ 2 := by
+    unfold edwardsEq at hE; linear_combination hE
+  have hR : y3 ^ 2 - x3 ^ 2 = 1 + d * x3 ^ 2 * y3 ^ 2 := by
+    unfold edwardsEq at hE3; linear_combination hE3
+  have hden1' : 1 - x * y * y3 * x3 * d ≠ 0 := by
+    convert hden1 using 1; ring
+  have hden2' : 1 + x * y * y3 * x3 * d ≠ 0 := by
+    convert hden2 using 1; ring
+  have hden1'' : 1 - y * y3 * x * x3 * d ≠ 0 := by
+    convert hden1 using 1; ring
+  have hden2'' : 1 + y * y3 * x * x3 * d ≠ 0 := by
+    convert hden2 using 1; ring
+  have hS1 : (edAddField d (-x) y x3 y3).1 =
+      (y * x3 - x * y3) / (1 - d * x * x3 * y * y3) := by
+    simp [edAddField]
+    congr 1 <;> ring
+  have hS2 : (edAddField d (-x) y x3 y3).2 =
+      (y * y3 - x * x3) / (1 + d * x * x3 * y * y3) := by
+    simp [edAddField]
+    congr 1; ring
+  ext
+  · rw [hS1, hS2]
+    simp only [edAddField]
+    have hE0 : x3 * ((1 - d * x * x3 * y * y3) * (1 + d * x * x3 * y * y3) +
+          d * x * y * (y * x3 - x * y3) * (y * y3 - x * x3)) -
+        (x * (y * y3 - x * x3) * (1 - d * x * x3 * y * y3) +
+          y * (y * x3 - x * y3) * (1 + d * x * x3 * y * y3)) = 0 := by
+      linear_combination
+        (-d ^ 2 * x3 ^ 3 * y3 ^ 4 - d * x3 ^ 3 * y3 ^ 2 + d * x3 * y3 ^ 4 -
+            d * x3 * y3 ^ 2 - x3) * hP +
+        (d ^ 2 * x ^ 2 * x3 * y ^ 2 * y3 ^ 2 + d * x ^ 2 * x3 * y ^ 2 +
+            d * x ^ 2 * x3 * y3 ^ 2 - d * x3 * y ^ 2 * y3 ^ 2 +
+            d * x3 * y3 ^ 2) * hR
+    have hO : 1 + d * x * ((y * x3 - x * y3) / (1 - d * x * x3 * y * y3)) *
+        y * ((y * y3 - x * x3) / (1 + d * x * x3 * y * y3)) ≠ 0 := by
+      simpa only [mul_comm, mul_left_comm, mul_assoc] using hden3
+    rw [div_eq_iff hO]
+    field_simp [hden1', hden2']
+    linear_combination -hE0
+  · rw [hS1, hS2]
+    simp only [edAddField]
+    have hE0 : y3 * ((1 - d * x * x3 * y * y3) * (1 + d * x * x3 * y * y3) -
+          d * x * y * (y * x3 - x * y3) * (y * y3 - x * x3)) -
+        (y * (y * y3 - x * x3) * (1 - d * x * x3 * y * y3) +
+          x * (y * x3 - x * y3) * (1 + d * x * x3 * y * y3)) = 0 := by
+      linear_combination
+        (-d ^ 2 * x3 ^ 2 * y3 ^ 5 - d * x3 ^ 2 * y3 ^ 3 + d * y3 ^ 5 -
+            d * y3 ^ 3 - y3) * hP +
+        (d ^ 2 * x ^ 2 * y ^ 2 * y3 ^ 3 + d * x ^ 2 * y ^ 2 * y3 +
+            d * x ^ 2 * y3 ^ 3 - d * y ^ 2 * y3 ^ 3 + d * y3 ^ 3) * hR
+    have hO : 1 - d * x * ((y * x3 - x * y3) / (1 - d * x * x3 * y * y3)) *
+        y * ((y * y3 - x * x3) / (1 + d * x * x3 * y * y3)) ≠ 0 := by
+      simpa only [mul_comm, mul_left_comm, mul_assoc] using hden4
+    rw [div_eq_iff hO]
+    field_simp [hden1'', hden2'']
+    linear_combination -hE0
+
 end LeanFormalization
