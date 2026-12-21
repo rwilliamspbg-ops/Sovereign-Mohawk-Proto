@@ -2106,4 +2106,113 @@ theorem affineAdd_assoc_collision_neg (P Q R : AffinePoint)
       rw [if_neg hP, if_neg (by simp [affineAddFormula]), if_pos hcond2]
     rw [hL, hRHS]
 
+/-- If the addition formula's first coordinate vanishes and the first input has
+    `x = 0`, then the second input's `x` vanishes too. -/
+lemma edAddField_fst_eq_zero_of_x_zero {d x y x3 y3 : K}
+    (hE : edwardsEq d x y) (hx : x = 0)
+    (h : (edAddField d x y x3 y3).1 = 0) : x3 = 0 := by
+  have hy2 : y ^ 2 = 1 := by
+    unfold edwardsEq at hE
+    rw [hx] at hE
+    linear_combination hE
+  have hy : y ≠ 0 := by
+    intro hy0
+    rw [hy0] at hy2
+    norm_num at hy2
+  have h1 : (x * y3 + y * x3) / (1 + d * x * x3 * y * y3) = 0 := by
+    simpa only [edAddField] using h
+  rcases div_eq_zero_iff.mp h1 with h1 | h1
+  · rw [hx] at h1
+    simp only [zero_mul, zero_add] at h1
+    exact (mul_eq_zero.mp h1).resolve_left hy
+  · rw [hx] at h1
+    simp at h1
+
+/-- Outer-sum routing for the final-`y = 1` groups: if the outer sum
+    `affineAdd (affineAdd P Q) R` (formula branch) has the identity coordinates
+    `(0,1)` in `ZMod p`, then `R` is the concrete negation of the intermediate
+    sum `P ⊕ Q`. The `(P ⊕ Q).x = 0` sub-case is closed by
+    `edAddField_fst_eq_zero_of_x_zero` against `R.x ≠ 0`; the nonzero case is
+    `isNegation_of_affineAdd_eq_identity`. -/
+theorem isNegation_of_outer_sum_eq_identity (P Q R : AffinePoint)
+    (hcP : IsCanonical P) (hcQ : IsCanonical Q) (hcR : IsCanonical R)
+    (hP : ¬ P.inf) (hQ : ¬ Q.inf) (hR : ¬ R.inf)
+    (hEP : edwardsEq (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P))
+    (hEQ : edwardsEq (ed25519D : ZMod ed25519P) (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P))
+    (hER : edwardsEq (ed25519D : ZMod ed25519P) (R.x : ZMod ed25519P) (R.y : ZMod ed25519P))
+    (hxP : (P.x : ZMod ed25519P) ≠ 0) (hxQ : (Q.x : ZMod ed25519P) ≠ 0)
+    (hxR : (R.x : ZMod ed25519P) ≠ 0)
+    (hnegPQ : IsNegation P Q = false)
+    (hnegSR : IsNegation (affineAdd P Q) R = false)
+    (hid : (((affineAdd (affineAdd P Q) R).x : ZMod ed25519P) = 0 ∧
+      ((affineAdd (affineAdd P Q) R).y : ZMod ed25519P) = 1)) :
+    IsNegation (affineAdd P Q) R = true := by
+  have hp : Fact (Nat.Prime ed25519P) := ed25519P_prime_fact
+  have hsq : IsSquare (-1 : ZMod ed25519P) := ed25519_isSquare_neg_one hp
+  have hnd : ¬ IsSquare (ed25519D : ZMod ed25519P) := ed25519D_not_isSquare
+  have hd : 1 + (ed25519D : ZMod ed25519P) ≠ 0 := by
+    rcases hsq with ⟨i, hi⟩
+    intro h
+    have hdeq : (ed25519D : ZMod ed25519P) = -1 := by linear_combination h
+    exact hnd ⟨i, hdeq.trans hi⟩
+  have hyP' : 1 - (P.y : ZMod ed25519P) ≠ 0 := by
+    intro h
+    exact edwards_y_ne_one_of_x_ne_zero hEP hd hxP (by linear_combination -h)
+  have hyQ' : 1 - (Q.y : ZMod ed25519P) ≠ 0 := by
+    intro h
+    exact edwards_y_ne_one_of_x_ne_zero hEQ hd hxQ (by linear_combination -h)
+  have hDyP := edwards_one_add_dy_ne_zero hEP hyP' hd
+  have hDyQ := edwards_one_add_dy_ne_zero hEQ hyQ' hd
+  have hD12 := edwards_denoms_ne_zero hEP hEQ hsq hnd
+  have hD12p : 1 + (ed25519D : ZMod ed25519P) * (P.x : ZMod ed25519P) * (P.y : ZMod ed25519P) *
+      (Q.x : ZMod ed25519P) * (Q.y : ZMod ed25519P) ≠ 0 := by
+    simpa [mul_assoc, mul_left_comm, mul_comm] using hD12.1
+  have hD12m : 1 - (ed25519D : ZMod ed25519P) * (P.x : ZMod ed25519P) * (P.y : ZMod ed25519P) *
+      (Q.x : ZMod ed25519P) * (Q.y : ZMod ed25519P) ≠ 0 := by
+    simpa [mul_assoc, mul_left_comm, mul_comm] using hD12.2
+  have hE12 : edwardsEq (ed25519D : ZMod ed25519P)
+      (edAddField (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+        (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)).1
+      (edAddField (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+        (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)).2 :=
+    edAddClosure_aux hEP hEQ hDyP hDyQ hD12p hD12m
+  have hnegPQ' := hnegPQ
+  unfold IsNegation at hnegPQ'
+  have hSinf : ¬ (affineAdd P Q).inf := by
+    have hf : (affineAdd P Q).inf = false := by
+      unfold affineAdd
+      rw [if_neg hP, if_neg hQ, hnegPQ']
+      rfl
+    rw [hf]
+    simp
+  have hbridgeS := affineAdd_zmod_eq_edAddField_of_onCurve hp hsq hnd P Q hP hQ hnegPQ hEP hEQ
+  have hESx : ((affineAdd P Q).x : ZMod ed25519P) =
+      (edAddField (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+        (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)).1 := congrArg Prod.fst hbridgeS
+  have hESy : ((affineAdd P Q).y : ZMod ed25519P) =
+      (edAddField (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+        (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)).2 := congrArg Prod.snd hbridgeS
+  have hES : edwardsEq (ed25519D : ZMod ed25519P)
+      ((affineAdd P Q).x : ZMod ed25519P) ((affineAdd P Q).y : ZMod ed25519P) := by
+    rw [hESx, hESy]
+    exact hE12
+  have hbridgeL := affineAdd_zmod_eq_edAddField_of_onCurve hp hsq hnd (affineAdd P Q) R
+    hSinf hR hnegSR hES hER
+  have hfield : edAddField (ed25519D : ZMod ed25519P) ((affineAdd P Q).x : ZMod ed25519P)
+      ((affineAdd P Q).y : ZMod ed25519P) (R.x : ZMod ed25519P) (R.y : ZMod ed25519P) =
+      (0, 1) := by
+    rw [← hbridgeL]
+    exact Prod.ext hid.1 hid.2
+  by_cases hSx0 : ((affineAdd P Q).x : ZMod ed25519P) = 0
+  · exfalso
+    have hfst : (edAddField (ed25519D : ZMod ed25519P) ((affineAdd P Q).x : ZMod ed25519P)
+        ((affineAdd P Q).y : ZMod ed25519P) (R.x : ZMod ed25519P) (R.y : ZMod ed25519P)).1 = 0 := by
+      rw [hfield]
+    have hRx0Z : (R.x : ZMod ed25519P) = 0 :=
+      edAddField_fst_eq_zero_of_x_zero hES hSx0 hfst
+    have hRx0 : R.x = 0 := nat_eq_of_zmod_eq hRx0Z hcR.1 ed25519P_pos
+    exact hxR (by rw [hRx0]; simp)
+  · exact isNegation_of_affineAdd_eq_identity (affineAdd P Q) R (affineAdd_canonical P Q hcP hcQ)
+      hcR hSinf hR hES hER hSx0 hnegSR hid
+
 end LeanFormalization
