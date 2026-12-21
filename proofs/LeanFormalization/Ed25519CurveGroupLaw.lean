@@ -2240,4 +2240,161 @@ theorem edAddField_comm_of_bridge
     _ = edAddField (ed25519D : ZMod ed25519P) (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)
         (P.x : ZMod ed25519P) (P.y : ZMod ed25519P) := h2
 
+
+/-!
+## P+Q=R doubling branch — tractable sub-case and decomposition architecture
+
+The `P+Q=R` sub-case of the associativity case-split (`hu12_3`/`hu1_23` failing,
+i.e. the outer sum equals `R`) is the last residual group. This block records the
+tractable `P = R` sub-case (which closes by commutativity) and the decomposition
+architecture for the `P != ±R` case, which remains OPEN.
+
+### Status of the branch
+- Monolithic `linear_combination` certificate: DEAD — the cleared identity
+  `edAddField X X = edAddField P (edAddField Q X)` reduces to zero modulo the
+  curve-equation ideal, but the cofactors run 1388/1786/1829/2368 terms, far past
+  what a `linear_combination` term can elaborate.
+- Naive cancellation `affineAdd P Q = P => Q = identity`: FALSE (spurious
+  `Q = (±1,0)` with `P.x = ±P.y`); do not use it to rule out `R = P`.
+- `P = R` sub-case: CLOSED below by `affineAdd_comm` (both sides collapse to `P⊕P`).
+- `P = -R` scenario (`IsNegation P R`, `Q = -2P` group-wise, LHS `=-(P⊕P)`): OPEN,
+  needs its own concrete transport.
+- `P != ±R` case: needs the decomposition to `(P⊕P)⊕(Q⊕Q)` via 5 triple-assoc
+  instances `((P⊕Q),P,Q)`, `(P,P,Q)`, `(P,Q,Q)`, `((P⊕P),Q,Q)`, `(P,P,Q⊕Q)`,
+  whose u-bundles are not all available in this branch. The `double_right(P+P,Q)`
+  instance (`affineAdd_associative_double_right_step`, below) is provided with
+  `hxPP` kept explicit (the order-4/2-torsion non-degeneracy the plan requires as
+  an explicit residual). The other four instances' u-bundles and the `P=-R`
+  transport remain open.
+
+The branch needs either a decomposed certificate (staged small sub-identities) or
+new cancellation lemmas to manufacture the missing u-facts. Do not ship a tracked
+`sorry`; the residual stays explicit until the decomposition closes.
+-/
+
+/-- The `P = R` sub-case of the P+Q=R doubling branch: given the branch condition
+    `affineAdd P Q = R` and `P = R`, associativity closes by commutativity —
+    both sides collapse to `P ⊕ P`. This is the tractable branch of the `P = ±R`
+    split; the `P = -R` scenario and the `P ≠ ±R` decomposition remain open. -/
+theorem affineAdd_assoc_of_p_eq_r (P Q R : AffinePoint)
+    (hcP : IsCanonical P) (hcQ : IsCanonical Q)
+    (hP : ¬ P.inf) (hQ : ¬ Q.inf)
+    (hQR : affineAdd P Q = R) (hPR : P = R) :
+    affineAdd (affineAdd P Q) R = affineAdd P (affineAdd Q R) := by
+  have hRP : R = P := hPR.symm
+  have hPQP : affineAdd P Q = P := by rw [hQR, hRP]
+  have hLHS : affineAdd (affineAdd P Q) R = affineAdd P P := by rw [hQR, hRP]
+  have hRHS : affineAdd P (affineAdd Q R) = affineAdd P P := by
+    rw [hRP]
+    rw [affineAdd_comm Q P hQ hP hcQ.1 hcP.1]
+    rw [hPQP]
+  rw [hLHS, hRHS]
+
+/-- RHS step 4 of the `+R` decomposition, FULLY SELF-CONTAINED:
+    `double_right(P+P,Q)`: `((P+P)+Q)+Q = (P+P)+(Q+Q)`.
+    All P+P validity facts (`hCanPP/hInfPP/hOnPP`) are DERIVED from the basic
+    point facts (`hcP/hEP/hP/hxP`), not assumed. `hxPP` (the doubling does not
+    land on the y-axis, i.e. order-4/2-torsion non-degeneracy) is kept as an
+    EXPLICIT RESIDUAL — it is not implied by the basic point facts (P could be
+    order 4), per the plan. This is a general building block for the `P != ±R`
+    decomposition; it needs the doubling u-bundle (`hu13/huD3/hu1S/hyS/hyL/hyR`)
+    in addition to the branch's triple bundle. -/
+theorem affineAdd_associative_double_right_step (P Q : AffinePoint)
+    (hcP : IsCanonical P) (hcQ : IsCanonical Q)
+    (hP : ¬ P.inf) (hQ : ¬ Q.inf)
+    (hEP : edwardsEq (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P))
+    (hEQ : edwardsEq (ed25519D : ZMod ed25519P) (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P))
+    (hxP : (P.x : ZMod ed25519P) ≠ 0) (hxQ : (Q.x : ZMod ed25519P) ≠ 0)
+    (hxPP : ((affineAdd P P).x : ZMod ed25519P) ≠ 0)
+    (hu13 : (edwardsToMont (ed25519D : ZMod ed25519P) (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)).1 ≠
+        (edwardsToMont (ed25519D : ZMod ed25519P)
+            ((affineAdd P P).x : ZMod ed25519P) ((affineAdd P P).y : ZMod ed25519P)).1)
+    (huD3 : (montDouble (ed25519D : ZMod ed25519P)
+            (edwardsToMont (ed25519D : ZMod ed25519P) (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)).1
+            (edwardsToMont (ed25519D : ZMod ed25519P) (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)).2).1 ≠
+        (edwardsToMont (ed25519D : ZMod ed25519P)
+            ((affineAdd P P).x : ZMod ed25519P) ((affineAdd P P).y : ZMod ed25519P)).1)
+    (hu1S : (edwardsToMont (ed25519D : ZMod ed25519P) (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)).1 ≠
+        (montAdd (ed25519D : ZMod ed25519P)
+            (edwardsToMont (ed25519D : ZMod ed25519P) (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)).1
+            (edwardsToMont (ed25519D : ZMod ed25519P) (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)).2
+            (edwardsToMont (ed25519D : ZMod ed25519P)
+                ((affineAdd P P).x : ZMod ed25519P) ((affineAdd P P).y : ZMod ed25519P)).1
+            (edwardsToMont (ed25519D : ZMod ed25519P)
+                ((affineAdd P P).x : ZMod ed25519P) ((affineAdd P P).y : ZMod ed25519P)).2).1)
+    (hyS : 1 - (edAddField (ed25519D : ZMod ed25519P)
+            (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)
+            ((affineAdd P P).x : ZMod ed25519P) ((affineAdd P P).y : ZMod ed25519P)).2 ≠ 0)
+    (hyL : 1 - (edAddField (ed25519D : ZMod ed25519P)
+            (edAddField (ed25519D : ZMod ed25519P) (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)
+                (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)).1
+            (edAddField (ed25519D : ZMod ed25519P) (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)
+                (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)).2
+            ((affineAdd P P).x : ZMod ed25519P) ((affineAdd P P).y : ZMod ed25519P)).2 ≠ 0)
+    (hyR : 1 - ((edAddField (ed25519D : ZMod ed25519P)
+            (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)
+            (edAddField (ed25519D : ZMod ed25519P) (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)
+                ((affineAdd P P).x : ZMod ed25519P) ((affineAdd P P).y : ZMod ed25519P)).1
+            (edAddField (ed25519D : ZMod ed25519P) (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)
+                ((affineAdd P P).x : ZMod ed25519P) ((affineAdd P P).y : ZMod ed25519P)).2).2) ≠ 0) :
+    affineAdd (affineAdd (affineAdd P P) Q) Q = affineAdd (affineAdd P P) (affineAdd Q Q) := by
+  have hp : Fact (Nat.Prime ed25519P) := inferInstance
+  have hsq : IsSquare (-1 : ZMod ed25519P) := ed25519_isSquare_neg_one hp
+  have hnd : ¬ IsSquare (ed25519D : ZMod ed25519P) := ed25519D_not_isSquare
+  let dZ : ZMod ed25519P := (ed25519D : ZMod ed25519P)
+  have hd : 1 + dZ ≠ 0 := by
+    rcases hsq with ⟨i, hi⟩
+    intro h
+    have hdeq : dZ = -1 := by linear_combination h
+    exact hnd ⟨i, hdeq.trans hi⟩
+  have h2 : (2 : ZMod ed25519P) ≠ 0 := ed25519_two_ne_zero hp
+  have hyP : (P.y : ZMod ed25519P) ≠ 1 := edwards_y_ne_one_of_x_ne_zero hEP hd hxP
+  have hyP' : 1 - (P.y : ZMod ed25519P) ≠ 0 := by intro h; apply hyP; linear_combination -h
+  have hnegPP : IsNegation P P = false := by
+    simp only [IsNegation, beq_self_eq_true, Bool.and_true]
+    rw [beq_eq_false_iff_ne]
+    intro hx1
+    have hx2 : (P.x : ZMod ed25519P) = -(P.x : ZMod ed25519P) := by
+      have h1 : ((P.x : ℕ) : ZMod ed25519P) = (((ed25519P - P.x) % ed25519P : ℕ) : ZMod ed25519P) :=
+        congrArg (fun n : ℕ => (n : ZMod ed25519P)) hx1
+      have h2' : (((ed25519P - P.x) % ed25519P : ℕ) : ZMod ed25519P) = -(P.x : ZMod ed25519P) := by
+        have hfs : (ed25519P - P.x) % ed25519P = fsub 0 P.x := by
+          unfold fsub
+          rw [Nat.zero_add, Nat.mod_eq_of_lt hcP.1]
+        rw [hfs, fsub_zmod]
+        simp
+      exact h1.trans h2'
+    have h2x : (2 : ZMod ed25519P) * (P.x : ZMod ed25519P) = 0 := by linear_combination hx2
+    exact hxP ((mul_eq_zero.mp h2x).resolve_left h2)
+  have hD1 := affineAdd_zmod_eq_edAddField_of_onCurve hp hsq hnd P P hP hP hnegPP hEP hEP
+  have hDx : ((affineAdd P P).x : ZMod ed25519P) =
+      (edAddField dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+        (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).1 := by
+    simpa [dZ] using congrArg Prod.fst hD1
+  have hDy : ((affineAdd P P).y : ZMod ed25519P) =
+      (edAddField dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+        (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).2 := by
+    simpa [dZ] using congrArg Prod.snd hD1
+  have hDyP := edwards_one_add_dy_ne_zero hEP hyP' hd
+  have hD12 := edwards_denoms_ne_zero hEP hEP hsq hnd
+  have hDp : 1 + dZ * (P.x : ZMod ed25519P) * (P.y : ZMod ed25519P) *
+      (P.x : ZMod ed25519P) * (P.y : ZMod ed25519P) ≠ 0 := by
+    simpa [dZ, mul_assoc, mul_left_comm, mul_comm] using hD12.1
+  have hDm : 1 - dZ * (P.x : ZMod ed25519P) * (P.y : ZMod ed25519P) *
+      (P.x : ZMod ed25519P) * (P.y : ZMod ed25519P) ≠ 0 := by
+    simpa [dZ, mul_assoc, mul_left_comm, mul_comm] using hD12.2
+  have hED : edwardsEq dZ (edAddField dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+      (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).1
+      (edAddField dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+      (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).2 :=
+    edAddClosure_aux hEP hEP hDyP hDyP hDp hDm
+  have hOnPP : edwardsEq (ed25519D : ZMod ed25519P) ((affineAdd P P).x : ZMod ed25519P)
+      ((affineAdd P P).y : ZMod ed25519P) := by
+    rw [hDx, hDy]; exact hED
+  have hInfPP : ¬ (affineAdd P P).inf := by
+    rw [affineAdd_eq_formula P P hP hP hnegPP]
+    exact Bool.false_ne_true
+  have hCanPP : IsCanonical (affineAdd P P) := affineAdd_canonical P P hcP hcP
+  have hdbl := affineAdd_associative_double_right (affineAdd P P) Q hCanPP hcQ hInfPP hQ hOnPP hEQ hxPP hxQ hu13 huD3 hu1S hyS hyL hyR
+  exact hdbl
 end LeanFormalization
