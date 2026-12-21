@@ -1177,4 +1177,240 @@ theorem affineAdd_assoc_negation (P Q R : AffinePoint)
   rw [hL1, hQeq, affineAdd_neg_add P R hcP hcR hP hR hEP hER hxP hxR]
   exact hL2
 
+/-- Concrete doubling case of associativity: for on-curve `P`, `R` with the
+    field doubling theorem's residual bundle (`hu13`/`huD3`/`hu1S`/`hyS`/`hyL`/`hyR`),
+    `affineAdd` is associative at `(P, P, R)`. Transports
+    `edAddField_associative_double_of_complete` through the ZMod bridges. -/
+theorem affineAdd_associative_double_of_complete (P R : AffinePoint)
+    (hcP : IsCanonical P) (hcR : IsCanonical R)
+    (hP : ¬ P.inf) (hR : ¬ R.inf)
+    (hEP : edwardsEq (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P))
+    (hER : edwardsEq (ed25519D : ZMod ed25519P) (R.x : ZMod ed25519P) (R.y : ZMod ed25519P))
+    (hxP : (P.x : ZMod ed25519P) ≠ 0) (hxR : (R.x : ZMod ed25519P) ≠ 0)
+    (hu13 : (edwardsToMont (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).1 ≠
+        (edwardsToMont (ed25519D : ZMod ed25519P) (R.x : ZMod ed25519P) (R.y : ZMod ed25519P)).1)
+    (huD3 : (montDouble (ed25519D : ZMod ed25519P)
+        (edwardsToMont (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).1
+        (edwardsToMont (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).2).1 ≠
+        (edwardsToMont (ed25519D : ZMod ed25519P) (R.x : ZMod ed25519P) (R.y : ZMod ed25519P)).1)
+    (hu1S : (edwardsToMont (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).1 ≠
+        (montAdd (ed25519D : ZMod ed25519P)
+          (edwardsToMont (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).1
+          (edwardsToMont (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).2
+          (edwardsToMont (ed25519D : ZMod ed25519P) (R.x : ZMod ed25519P) (R.y : ZMod ed25519P)).1
+          (edwardsToMont (ed25519D : ZMod ed25519P) (R.x : ZMod ed25519P) (R.y : ZMod ed25519P)).2).1)
+    (hyS : 1 - (edAddField (ed25519D : ZMod ed25519P)
+        (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+        (R.x : ZMod ed25519P) (R.y : ZMod ed25519P)).2 ≠ 0)
+    (hyL : 1 - (edAddField (ed25519D : ZMod ed25519P)
+        (edAddField (ed25519D : ZMod ed25519P)
+          (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+          (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).1
+        (edAddField (ed25519D : ZMod ed25519P)
+          (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+          (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).2
+        (R.x : ZMod ed25519P) (R.y : ZMod ed25519P)).2 ≠ 0)
+    (hyR : 1 - (edAddField (ed25519D : ZMod ed25519P)
+        (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+        (edAddField (ed25519D : ZMod ed25519P)
+          (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+          (R.x : ZMod ed25519P) (R.y : ZMod ed25519P)).1
+        (edAddField (ed25519D : ZMod ed25519P)
+          (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+          (R.x : ZMod ed25519P) (R.y : ZMod ed25519P)).2).2 ≠ 0) :
+    affineAdd (affineAdd P P) R = affineAdd P (affineAdd P R) := by
+  have hp : Fact (Nat.Prime ed25519P) := ed25519P_prime_fact
+  have hsq : IsSquare (-1 : ZMod ed25519P) := ed25519_isSquare_neg_one hp
+  have hnd : ¬ IsSquare (ed25519D : ZMod ed25519P) := ed25519D_not_isSquare
+  let dZ : ZMod ed25519P := (ed25519D : ZMod ed25519P)
+  have hd : 1 + dZ ≠ 0 := by
+    rcases hsq with ⟨i, hi⟩
+    intro h
+    have hdeq : dZ = -1 := by linear_combination h
+    exact hnd ⟨i, hdeq.trans hi⟩
+  have h2 : (2 : ZMod ed25519P) ≠ 0 := ed25519_two_ne_zero hp
+  have hyP : (P.y : ZMod ed25519P) ≠ 1 := edwards_y_ne_one_of_x_ne_zero hEP hd hxP
+  have hyR1 : (R.y : ZMod ed25519P) ≠ 1 := edwards_y_ne_one_of_x_ne_zero hER hd hxR
+  have hyP' : 1 - (P.y : ZMod ed25519P) ≠ 0 := by intro h; apply hyP; linear_combination -h
+  have hyR' : 1 - (R.y : ZMod ed25519P) ≠ 0 := by intro h; apply hyR1; linear_combination -h
+  have hnegPP : IsNegation P P = false := by
+    simp only [IsNegation, beq_self_eq_true, Bool.and_true]
+    rw [beq_eq_false_iff_ne]
+    intro hx1
+    have hx2 : (P.x : ZMod ed25519P) = -(P.x : ZMod ed25519P) := by
+      have h1 : ((P.x : ℕ) : ZMod ed25519P) = (((ed25519P - P.x) % ed25519P : ℕ) : ZMod ed25519P) :=
+        congrArg (fun n : ℕ => (n : ZMod ed25519P)) hx1
+      have h2' : (((ed25519P - P.x) % ed25519P : ℕ) : ZMod ed25519P) = -(P.x : ZMod ed25519P) := by
+        have hfs : (ed25519P - P.x) % ed25519P = fsub 0 P.x := by
+          unfold fsub
+          rw [Nat.zero_add, Nat.mod_eq_of_lt hcP.1]
+        rw [hfs, fsub_zmod]
+        simp
+      exact h1.trans h2'
+    have h2x : (2 : ZMod ed25519P) * (P.x : ZMod ed25519P) = 0 := by linear_combination hx2
+    exact hxP ((mul_eq_zero.mp h2x).resolve_left h2)
+  have hnegPR : IsNegation P R = false := isNegation_false_of_mont_u_ne hp P R hu13
+  have hD1 := affineAdd_zmod_eq_edAddField_of_onCurve hp hsq hnd P P hP hP hnegPP hEP hEP
+  have hT1 := affineAdd_zmod_eq_edAddField_of_onCurve hp hsq hnd P R hP hR hnegPR hEP hER
+  have hDyP := edwards_one_add_dy_ne_zero hEP hyP' hd
+  have hDyR := edwards_one_add_dy_ne_zero hER hyR' hd
+  have hD12 := edwards_denoms_ne_zero hEP hEP hsq hnd
+  have hDp : 1 + dZ * (P.x : ZMod ed25519P) * (P.y : ZMod ed25519P) *
+      (P.x : ZMod ed25519P) * (P.y : ZMod ed25519P) ≠ 0 := by
+    simpa [dZ, mul_assoc, mul_left_comm, mul_comm] using hD12.1
+  have hDm : 1 - dZ * (P.x : ZMod ed25519P) * (P.y : ZMod ed25519P) *
+      (P.x : ZMod ed25519P) * (P.y : ZMod ed25519P) ≠ 0 := by
+    simpa [dZ, mul_assoc, mul_left_comm, mul_comm] using hD12.2
+  have hDx : ((affineAdd P P).x : ZMod ed25519P) =
+      (edAddField dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+        (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).1 := by
+    simpa [dZ] using congrArg Prod.fst hD1
+  have hDy : ((affineAdd P P).y : ZMod ed25519P) =
+      (edAddField dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+        (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).2 := by
+    simpa [dZ] using congrArg Prod.snd hD1
+  have hTx : ((affineAdd P R).x : ZMod ed25519P) =
+      (edAddField dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+        (R.x : ZMod ed25519P) (R.y : ZMod ed25519P)).1 := by
+    simpa [dZ] using congrArg Prod.fst hT1
+  have hTy : ((affineAdd P R).y : ZMod ed25519P) =
+      (edAddField dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+        (R.x : ZMod ed25519P) (R.y : ZMod ed25519P)).2 := by
+    simpa [dZ] using congrArg Prod.snd hT1
+  have hED : edwardsEq dZ (edAddField dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+      (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).1
+      (edAddField dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+      (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).2 :=
+    edAddClosure_aux hEP hEP hDyP hDyP hDp hDm
+  have hPR12 := edwards_denoms_ne_zero hEP hER hsq hnd
+  have hPRp : 1 + dZ * (P.x : ZMod ed25519P) * (P.y : ZMod ed25519P) *
+      (R.x : ZMod ed25519P) * (R.y : ZMod ed25519P) ≠ 0 := by
+    simpa [dZ, mul_assoc, mul_left_comm, mul_comm] using hPR12.1
+  have hPRm : 1 - dZ * (P.x : ZMod ed25519P) * (P.y : ZMod ed25519P) *
+      (R.x : ZMod ed25519P) * (R.y : ZMod ed25519P) ≠ 0 := by
+    simpa [dZ, mul_assoc, mul_left_comm, mul_comm] using hPR12.2
+  have hET0 : edwardsEq dZ (edAddField dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+      (R.x : ZMod ed25519P) (R.y : ZMod ed25519P)).1
+      (edAddField dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+      (R.x : ZMod ed25519P) (R.y : ZMod ed25519P)).2 :=
+    edAddClosure_aux hEP hER hDyP hDyR hPRp hPRm
+  have hDfull := edwardsToMont_eq_montDouble hEP hyP' hxP hd h2 hDp hDm
+  have hSfull := edwardsToMont_eq_montAdd_of_complete hsq hnd h2 hEP hER hyP' hyR' hu13 hyS
+  have hnegSR : IsNegation (affineAdd P P) R = false := by
+    by_contra hb
+    have ht : IsNegation (affineAdd P P) R = true := by
+      cases h' : IsNegation (affineAdd P P) R
+      · exact False.elim (hb h')
+      · rfl
+    have huEq := negation_has_same_mont_u hp (affineAdd P P) R ht
+    have huD1 : (edwardsToMont dZ ((affineAdd P P).x : ZMod ed25519P)
+        ((affineAdd P P).y : ZMod ed25519P)).1 =
+        (edwardsToMont dZ (edAddField dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+          (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).1
+          (edAddField dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+          (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).2).1 := by
+      rw [edwardsToMont_fst, edwardsToMont_fst, hDy]
+    have hDu : (edwardsToMont dZ (edAddField dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+          (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).1
+          (edAddField dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+          (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).2).1 =
+        (montDouble dZ (edwardsToMont dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).1
+          (edwardsToMont dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).2).1 := by
+      simpa [dZ] using congrArg Prod.fst hDfull
+    apply huD3
+    calc
+      (montDouble dZ (edwardsToMont dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).1
+          (edwardsToMont dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).2).1
+          = (edwardsToMont dZ (edAddField dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+              (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).1
+              (edAddField dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+              (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).2).1 := hDu.symm
+      _ = (edwardsToMont dZ ((affineAdd P P).x : ZMod ed25519P)
+            ((affineAdd P P).y : ZMod ed25519P)).1 := huD1.symm
+      _ = (edwardsToMont dZ (R.x : ZMod ed25519P) (R.y : ZMod ed25519P)).1 := huEq.symm
+  have hnegPT : IsNegation P (affineAdd P R) = false := by
+    by_contra hb
+    have ht : IsNegation P (affineAdd P R) = true := by
+      cases h' : IsNegation P (affineAdd P R)
+      · exact False.elim (hb h')
+      · rfl
+    have huEq := negation_has_same_mont_u hp P (affineAdd P R) ht
+    have huT : (edwardsToMont dZ ((affineAdd P R).x : ZMod ed25519P)
+        ((affineAdd P R).y : ZMod ed25519P)).1 =
+        (edwardsToMont dZ (edAddField dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+          (R.x : ZMod ed25519P) (R.y : ZMod ed25519P)).1
+          (edAddField dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+          (R.x : ZMod ed25519P) (R.y : ZMod ed25519P)).2).1 := by
+      rw [edwardsToMont_fst, edwardsToMont_fst, hTy]
+    have hSu : (edwardsToMont dZ (edAddField dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+          (R.x : ZMod ed25519P) (R.y : ZMod ed25519P)).1
+          (edAddField dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+          (R.x : ZMod ed25519P) (R.y : ZMod ed25519P)).2).1 =
+        (montAdd dZ (edwardsToMont dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).1
+          (edwardsToMont dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).2
+          (edwardsToMont dZ (R.x : ZMod ed25519P) (R.y : ZMod ed25519P)).1
+          (edwardsToMont dZ (R.x : ZMod ed25519P) (R.y : ZMod ed25519P)).2).1 := by
+      simpa [dZ] using congrArg Prod.fst hSfull
+    apply hu1S
+    calc
+      (edwardsToMont dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).1
+          = (edwardsToMont dZ ((affineAdd P R).x : ZMod ed25519P)
+              ((affineAdd P R).y : ZMod ed25519P)).1 := huEq.symm
+      _ = (edwardsToMont dZ (edAddField dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+              (R.x : ZMod ed25519P) (R.y : ZMod ed25519P)).1
+              (edAddField dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+              (R.x : ZMod ed25519P) (R.y : ZMod ed25519P)).2).1 := huT
+      _ = (montAdd dZ (edwardsToMont dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).1
+              (edwardsToMont dZ (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)).2
+              (edwardsToMont dZ (R.x : ZMod ed25519P) (R.y : ZMod ed25519P)).1
+              (edwardsToMont dZ (R.x : ZMod ed25519P) (R.y : ZMod ed25519P)).2).1 := hSu
+  have hSinf : ¬ (affineAdd P P).inf := by
+    rw [affineAdd_eq_formula P P hP hP hnegPP]
+    exact Bool.false_ne_true
+  have hTinf : ¬ (affineAdd P R).inf := by
+    rw [affineAdd_eq_formula P R hP hR hnegPR]
+    exact Bool.false_ne_true
+  have hES : edwardsEq (ed25519D : ZMod ed25519P) ((affineAdd P P).x : ZMod ed25519P)
+      ((affineAdd P P).y : ZMod ed25519P) := by
+    rw [hDx, hDy]
+    exact hED
+  have hET : edwardsEq (ed25519D : ZMod ed25519P) ((affineAdd P R).x : ZMod ed25519P)
+      ((affineAdd P R).y : ZMod ed25519P) := by
+    rw [hTx, hTy]
+    exact hET0
+  have hL1 := affineAdd_zmod_eq_edAddField_of_onCurve hp hsq hnd (affineAdd P P) R hSinf hR hnegSR hES hER
+  have hR1 := affineAdd_zmod_eq_edAddField_of_onCurve hp hsq hnd P (affineAdd P R) hP hTinf hnegPT hEP hET
+  have hfield := edAddField_associative_double_of_complete hsq hnd h2 hEP hER hyP' hyR' hxP hxR hu13 huD3 hu1S hyS hyL hyR
+  have hzEq : (((affineAdd (affineAdd P P) R).x : ZMod ed25519P),
+        ((affineAdd (affineAdd P P) R).y : ZMod ed25519P)) =
+      (((affineAdd P (affineAdd P R)).x : ZMod ed25519P),
+        ((affineAdd P (affineAdd P R)).y : ZMod ed25519P)) := by
+    rw [hL1, hDx, hDy, hR1, hTx, hTy]
+    exact hfield
+  have hcL : IsCanonical (affineAdd (affineAdd P P) R) :=
+    affineAdd_canonical (affineAdd P P) R (affineAdd_canonical P P hcP hcP) hcR
+  have hcRt : IsCanonical (affineAdd P (affineAdd P R)) :=
+    affineAdd_canonical P (affineAdd P R) hcP (affineAdd_canonical P R hcP hcR)
+  have hxEq : (affineAdd (affineAdd P P) R).x = (affineAdd P (affineAdd P R)).x :=
+    nat_eq_of_zmod_eq (congrArg Prod.fst hzEq) hcL.1 hcRt.1
+  have hyEq : (affineAdd (affineAdd P P) R).y = (affineAdd P (affineAdd P R)).y :=
+    nat_eq_of_zmod_eq (congrArg Prod.snd hzEq) hcL.2 hcRt.2
+  have hiEq : (affineAdd (affineAdd P P) R).inf = (affineAdd P (affineAdd P R)).inf := by
+    have h1 : (affineAdd (affineAdd P P) R).inf = false := by
+      rw [affineAdd_eq_formula (affineAdd P P) R hSinf hR hnegSR]
+      rfl
+    have h2' : (affineAdd P (affineAdd P R)).inf = false := by
+      rw [affineAdd_eq_formula P (affineAdd P R) hP hTinf hnegPT]
+      rfl
+    rw [h1, h2']
+  rcases hleft : affineAdd (affineAdd P P) R with ⟨lx, ly, li⟩
+  rcases hright : affineAdd P (affineAdd P R) with ⟨rx, ry, ri⟩
+  rw [hleft] at hxEq hyEq hiEq
+  rw [hright] at hxEq hyEq hiEq
+  simp only at hxEq hyEq hiEq
+  subst rx
+  subst ry
+  subst ri
+  rfl
+
 end LeanFormalization
