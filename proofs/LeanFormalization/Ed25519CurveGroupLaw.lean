@@ -2215,4 +2215,29 @@ theorem isNegation_of_outer_sum_eq_identity (P Q R : AffinePoint)
   · exact isNegation_of_affineAdd_eq_identity (affineAdd P Q) R (affineAdd_canonical P Q hcP hcQ)
       hcR hSinf hR hES hER hSx0 hnegSR hid
 
+-- Field commutativity, derived from the concrete affineAdd_comm (213) + the on-curve bridge.
+-- This is the commutativity piece needed by the P+Q=R doubling reassociation.
+theorem edAddField_comm_of_bridge
+    (hp : Fact (Nat.Prime ed25519P))
+    (hsq : IsSquare (-1 : ZMod ed25519P)) (hnd : ¬ IsSquare (ed25519D : ZMod ed25519P))
+    (P Q : AffinePoint) (hP : ¬ P.inf) (hQ : ¬ Q.inf)
+    (hxP : P.x < ed25519P) (hxQ : Q.x < ed25519P)
+    (hnegPQ : IsNegation P Q = false) (hnegQP : IsNegation Q P = false)
+    (hEP : edwardsEq (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P))
+    (hEQ : edwardsEq (ed25519D : ZMod ed25519P) (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)) :
+    edAddField (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+        (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P) =
+      edAddField (ed25519D : ZMod ed25519P) (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)
+        (P.x : ZMod ed25519P) (P.y : ZMod ed25519P) := by
+  have h1 := affineAdd_zmod_eq_edAddField_of_onCurve hp hsq hnd P Q hP hQ hnegPQ hEP hEQ
+  have h2 := affineAdd_zmod_eq_edAddField_of_onCurve hp hsq hnd Q P hQ hP hnegQP hEQ hEP
+  have hcommNat : affineAdd P Q = affineAdd Q P := affineAdd_comm P Q hP hQ hxP hxQ
+  calc
+    edAddField (ed25519D : ZMod ed25519P) (P.x : ZMod ed25519P) (P.y : ZMod ed25519P)
+        (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)
+        = (((affineAdd P Q).x : ZMod ed25519P), ((affineAdd P Q).y : ZMod ed25519P)) := h1.symm
+    _ = (((affineAdd Q P).x : ZMod ed25519P), ((affineAdd Q P).y : ZMod ed25519P)) := by rw [hcommNat]
+    _ = edAddField (ed25519D : ZMod ed25519P) (Q.x : ZMod ed25519P) (Q.y : ZMod ed25519P)
+        (P.x : ZMod ed25519P) (P.y : ZMod ed25519P) := h2
+
 end LeanFormalization
