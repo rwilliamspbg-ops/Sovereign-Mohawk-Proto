@@ -2,14 +2,13 @@
   "claim_status": {
     "claim_count": 7,
     "status_counts": {
+      "bridge_partial": 1,
       "fully_formalized": 2,
       "gaussian_rdp_derived": 1,
-      "model_verified": 2,
-      "surrogate_verified": 1,
-      "surrogate_verified_with_cast_bridge": 1
+      "model_verified": 3
     }
   },
-  "input_merkle_root": "f604d7e386f4fc53fed97ba050b682ed88862a93c16521842405a7e4084b4ab2",
+  "input_merkle_root": "4e94492fed09f4c2e9ecb34705b301a4d6c3330949060731d900d14059596f8a",
   "inputs": [
     {
       "path": "capabilities.json",
@@ -17,15 +16,15 @@
     },
     {
       "path": "go.mod",
-      "sha256": "2241d2f42a403788db5f70b1fcabb7f5137730e1013b264d65a59d4abf7f0995"
+      "sha256": "3b09fa1a743d2b5d12d34467930edaa00e71af9d2040e9e66a0707f280b5e18f"
     },
     {
       "path": "proofs/FORMAL_TRACEABILITY_MATRIX.md",
-      "sha256": "e71b8ed9229b25f60dad6db8454a72e756e32998fb11642c802f2c0fca71a873"
+      "sha256": "5ec5f5fa57a9f32b6a4800f7b9cd3ce5152bca2220839f18ebdd0c9feed2398a"
     },
     {
       "path": "proofs/LeanFormalization.lean",
-      "sha256": "2c068f0c484cddfda345617eef42b05a4abcc82d8297a509e6f58ee091b2f073"
+      "sha256": "aeb83c7997f6bbc3cdfabcb32bc7353405e58c2b5c894e7a506209ad429add75"
     },
     {
       "path": "proofs/LeanFormalization/BiasedConvergenceRadius.lean",
@@ -81,11 +80,15 @@
     },
     {
       "path": "proofs/LeanFormalization/Ed25519CurveGroupLaw.lean",
-      "sha256": "7c60cb2fdf662270ca30ab74ddd3bfc855efc15262eebd0a240d1b5e82b40392"
+      "sha256": "8f111b176112d53c53d339e8f0a009d0b396440e6e7f9dda43317487a3ac558d"
     },
     {
       "path": "proofs/LeanFormalization/Ed25519FieldBridge.lean",
       "sha256": "624db5b06d8ed7d091dfa79462fc6b805ec6bdb04d9fe193f914f4ca101eea0e"
+    },
+    {
+      "path": "proofs/LeanFormalization/Ed25519GroupLawsBoundary.lean",
+      "sha256": "b5e46bbc9504831ea1f1950a91799c544e70890aab13a73282cccf5abedced71"
     },
     {
       "path": "proofs/LeanFormalization/Ed25519PrimeCert.lean",
@@ -101,19 +104,19 @@
     },
     {
       "path": "proofs/LeanFormalization/Ed25519UF_CMASecurity.lean",
-      "sha256": "15357fbaf1f4cd66f4f25e7747688e73339a7e1d286eabc6edfd3efdf6f66ae7"
+      "sha256": "6ae978e7722c9100da96cb3090561c7602c56ee7563f80a7b536832750542604"
     },
     {
       "path": "proofs/LeanFormalization/Ed25519VerificationEquation.lean",
-      "sha256": "115309b03a368fb459e7743cbf790c434aa75686601348dc407446e6f09403d1"
+      "sha256": "753378bad045ec38b082713b15b135a5b95531c3e9ec7aa0e2841e32356073df"
     },
     {
       "path": "proofs/LeanFormalization/EdwardsAdditionLaws.lean",
-      "sha256": "ec93b5b418c310b76dc05f84bb27b58de926b89c3ec27dcc591da634d8ab6c13"
+      "sha256": "4c1f506b14458b336bf077846ba32e88deef6149eb192f85a4700cb78503815d"
     },
     {
       "path": "proofs/LeanFormalization/EdwardsWeierstrassBridge.lean",
-      "sha256": "091775c3f2513ceb4926df75b010fa39cc6f1bb120281954ef1243ce49634819"
+      "sha256": "082906c49c381017490309a1635c75ec72ff5249b685bd06ac8337c47bfd7e4b"
     },
     {
       "path": "proofs/LeanFormalization/ExpectationBridgeUI.lean",
@@ -381,7 +384,7 @@
     },
     {
       "path": "proofs/theorem_claims.json",
-      "sha256": "57a30a4cc9c4383396408434847ea052abbbb474f6e64728ffc6c4bdbf7effcb"
+      "sha256": "c7db323cb16b24adb94020aeb6241b3b93895ea2d8fdd74ec40fdcccd20cf4da"
     }
   ],
   "lean_modules": [
@@ -625,7 +628,7 @@
     {
       "file": "proofs/LeanFormalization/Ed25519CurveGroupLaw.lean",
       "module": "LeanFormalization.Ed25519CurveGroupLaw",
-      "symbol_count": 33,
+      "symbol_count": 52,
       "symbols": [
         "IsCanonical",
         "IsConsistent",
@@ -634,15 +637,25 @@
         "affineAddFormula",
         "affineAddFormula_comm",
         "affineAddFormula_zmod_eq_edAddField",
+        "affineAdd_assoc_collision_neg",
         "affineAdd_assoc_identity_left",
         "affineAdd_assoc_identity_right",
+        "affineAdd_assoc_negation",
+        "affineAdd_assoc_negation_right",
+        "affineAdd_assoc_of_p_eq_r",
+        "affineAdd_associative_double_of_complete",
+        "affineAdd_associative_double_right",
+        "affineAdd_associative_double_right_step",
         "affineAdd_associative_of_complete",
         "affineAdd_canonical",
         "affineAdd_comm",
         "affineAdd_eq_formula",
         "affineAdd_identity",
+        "affineAdd_identityRep_left",
+        "affineAdd_identityRep_right",
         "affineAdd_identity_false_infinity",
         "affineAdd_identity_left",
+        "affineAdd_neg_add",
         "affineAdd_zmod_eq_edAddField",
         "affineAdd_zmod_eq_edAddField_of_onCurve",
         "beq_mod_sub_symm",
@@ -652,12 +665,21 @@
         "ed25519_isSquare_neg_one",
         "ed25519_mod_four_eq_one",
         "ed25519_two_ne_zero",
+        "edAddField_add_neg_add",
+        "edAddField_comm_of_bridge",
+        "edAddField_eq_identity_implies",
+        "edAddField_fst_eq_zero_of_x_zero",
+        "edAddField_neg_add_eq",
         "edAddField_snd_eq_one_zmod11",
         "edAddField_snd_ne_one_of_fst_ne_zero",
         "edwardsEq_of_nat_curve_eq",
+        "eq_or_isNegation_of_mont_u_eq",
         "isNegation_comm",
         "isNegation_false_of_mont_u_ne",
         "isNegation_noncanonical_counterexample",
+        "isNegation_of_affineAdd_eq_identity",
+        "isNegation_of_outer_sum_eq_identity",
+        "isNegation_self_false_of_x_ne_zero",
         "mod_sub_self_eq",
         "negation_has_same_mont_u"
       ]
@@ -705,6 +727,18 @@
         "nat_eq_of_zmod_eq",
         "units_val_pow",
         "zmod_pow_sub_one"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/Ed25519GroupLawsBoundary.lean",
+      "module": "LeanFormalization.Ed25519GroupLawsBoundary",
+      "symbol_count": 5,
+      "symbols": [
+        "congMul_canonical",
+        "ed25519GroupLaws_unrestricted_false",
+        "residual_of_unrestricted",
+        "smul_two_pow_255_add_self_isFinite",
+        "smul_two_pow_256_isInfinity"
       ]
     },
     {
@@ -817,11 +851,12 @@
     {
       "file": "proofs/LeanFormalization/EdwardsAdditionLaws.lean",
       "module": "LeanFormalization.EdwardsAdditionLaws",
-      "symbol_count": 6,
+      "symbol_count": 7,
       "symbols": [
         "edAddField_comm",
         "edAddField_identity_left",
         "edAddField_identity_right",
+        "edAddField_neg_neg",
         "edAddField_neg_self_eq_identity",
         "edAddField_neg_self_eq_identity_right",
         "edAddField_neg_self_requires_hden"
@@ -830,7 +865,7 @@
     {
       "file": "proofs/LeanFormalization/EdwardsWeierstrassBridge.lean",
       "module": "LeanFormalization.EdwardsWeierstrassBridge",
-      "symbol_count": 25,
+      "symbol_count": 26,
       "symbols": [
         "edwardsEq",
         "edwardsToMont",
@@ -840,6 +875,7 @@
         "edwardsToMont_roundtrip",
         "edwardsToMont_snd",
         "edwards_one_add_dy_ne_zero",
+        "edwards_x_eq_zero_of_y_sq_eq_one",
         "edwards_x_recover",
         "edwards_y_ne_one_of_x_ne_zero",
         "edwards_y_ne_one_of_x_ne_zero_requires_hd",
@@ -2448,9 +2484,9 @@
   ],
   "schema_version": "formal_validation_report.v1",
   "summary": {
-    "input_file_count": 93,
-    "module_count": 86,
-    "theorem_symbol_count": 1458
+    "input_file_count": 94,
+    "module_count": 87,
+    "theorem_symbol_count": 1484
   },
   "toolchain_lock": {
     "go_version": "1.27.5",
@@ -2461,7 +2497,7 @@
   "traceability": {
     "claims_path": "proofs/theorem_claims.json",
     "matrix_path": "proofs/FORMAL_TRACEABILITY_MATRIX.md",
-    "runtime_reference_count": 77,
+    "runtime_reference_count": 81,
     "runtime_references": [
       "internal/aggregator_multikrum_test.go::TestProcessGradientBatchWithMultiKrum",
       "internal/chernoff_lean_correspondence_test.go::TestChernoffLeanCorrespondence",
@@ -2474,6 +2510,8 @@
       "internal/hbft/simulator_test.go::TestSimulator_RunRound_CallsRealMultiKrumSelect",
       "internal/hbft/statcheck_test.go::TestRunStatCheck_EmpiricalRateRoughlyMatchesTheory",
       "internal/multikrum.go::MultiKrumAggregate",
+      "internal/multikrum_adversarial_test.go::TestKrumAdversarialSeparationNegativeControl",
+      "internal/multikrum_aggregate_test.go::TestMultiKrumAggregate_MeanOfSelectedSet",
       "internal/multikrum_lean_correspondence_test.go::TestMultiKrumLeanCorrespondence",
       "internal/multikrum_lean_correspondence_test.go::TestMultiKrumLeanCorrespondence_GeneralM",
       "internal/multikrum_lean_differential_test.go::TestMultiKrumDifferential_F1ExactScoreDifferenceAgrees",
@@ -2489,6 +2527,8 @@
       "internal/multikrum_nonfinite_test.go::TestMultiKrumSelect_NonFiniteGradientRejected",
       "internal/multikrum_nonfinite_test.go::TestMultiKrumSelect_OverflowRejected",
       "internal/multikrum_nonfinite_test.go::TestSquaredL2_DoesNotClamp",
+      "internal/multikrum_nonfinite_vectors_test.go::TestMultiKrumNonFiniteVectors",
+      "internal/multikrum_nonfinite_vectors_test.go::TestMultiKrumNonFiniteVectors_Coverage",
       "internal/multikrum_property_test.go::TestMultiKrumSelect_Property_AboveEnvelopeSatisfiesPostconditions",
       "internal/multikrum_property_test.go::TestMultiKrumSelect_Property_BelowEnvelopeAlwaysErrors",
       "internal/multikrum_property_test.go::TestMultiKrumSelect_Property_Deterministic",
@@ -2537,7 +2577,7 @@
       "test/zksnark_circuit_verifier_test.go::TestDataCommitmentProof_TamperedProofRejected",
       "test/zksnark_circuit_verifier_test.go::TestDataCommitmentProof_Valid",
       "test/zksnark_circuit_verifier_test.go::TestDataCommitmentProof_WrongCommitmentRejected",
-      "test/zksnark_verifier_test.go::TestVerifyProof_Valid",
+      "test/zksnark_verifier_test.go::TestVerifyProof_RetiredGenesisRejectedByDefault",
       "test/zkweight_circuit_test.go::TestWeightProof_OverBoundRejected",
       "test/zkweight_circuit_test.go::TestWeightProof_TamperedStatementRejected"
     ]
