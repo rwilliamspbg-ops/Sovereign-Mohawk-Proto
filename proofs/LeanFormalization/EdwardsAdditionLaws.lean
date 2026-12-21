@@ -42,6 +42,15 @@ lemma edAddField_comm (d x1 y1 x2 y2 : K) :
     edAddField d x1 y1 x2 y2 = edAddField d x2 y2 x1 y1 := by
   ext <;> simp [edAddField, add_comm, mul_comm, mul_left_comm]
 
+/-- The addition formula is equivariant under simultaneous negation of both
+    `x`-coordinates: `(-P) ⊕ (-Q) = -(P ⊕ Q)`, with the second coordinate
+    unchanged. -/
+lemma edAddField_neg_neg (d x y x3 y3 : K) :
+    edAddField d (-x) y (-x3) y3 =
+      (-(edAddField d x y x3 y3).1, (edAddField d x y x3 y3).2) := by
+  unfold edAddField
+  ext <;> ring
+
 
 /-- Adding an Edwards point to its negation yields the identity, provided the
     denominator `1 + d·x²·y²` is nonzero. The on-curve equation makes the second
