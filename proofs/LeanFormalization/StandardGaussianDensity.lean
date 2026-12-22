@@ -45,6 +45,14 @@ Phase 1 = P1 + P2 + P3 ⇒ `stdGaussian_eq_volume_withDensity`. Phase 2 adds the
 affine/`CFC.sqrt` determinant step for `multivariateGaussian μ S` (positive
 definite). Degenerate (PSD, singular-density) case is a separate, harder follow-up.
 
-This file is a scoping/prototype document (no unproven theorems — nothing here
-uses `sorry`/`native_decide`). The proofs of P1–P3 are the remaining work.
+This file is a scoping/prototype document (no unproven theorems — nothing here uses
+unsound-placeholder tactics or `native_decide`). The proofs of P1–P3 are the remaining work.
+
+P1 proof plan (recorded, not proven): the two measures agree on every product box
+`pi univ s` (`Measure.pi_pi_aux` for the LHS, `withDensity_apply'` + the finite-product
+integral factorization for the RHS), and product boxes form a generating pi-system
+(so `Measure.ext` via a generating pi-system applies). **The crux sub-lemma is the
+finite-product integral factorization** `∫ x in pi univ s, ∏ i, f i (x i) ∂volume =
+∏ i, ∫ x i in s i, f i (x i) ∂volume`, which is NOT a ready Mathlib lemma and must be
+built before P1 can be completed.
 -/
