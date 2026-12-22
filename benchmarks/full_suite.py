@@ -206,6 +206,25 @@ def test_wire_scale_10k(args) -> Dict[str, Any]:
         return {"area": "I_real_wire_scale_10k", "status": "gap", "reason": str(e)}
 
 
+def test_live_aggregator(args) -> Dict[str, Any]:
+    """J: live /aggregate formal-check service via benchmarks/live_aggregator_driver.py
+    (starts cmd/aggregator per (n,f), drives mixed batches, measures http_status /
+    formal_check_pass / latency / rps). Validates the live resilience gate.
+    NOTE: /aggregate returns only the formal-check result (not the aggregate value
+    or convergence); the value-level robust/convergence results are in fedsim (F)."""
+    try:
+        r = subprocess.run([sys.executable, str(REPO / "benchmarks" / "live_aggregator_driver.py")],
+                          capture_output=True, text=True, timeout=600, check=False, cwd=str(REPO))
+        if r.returncode != 0:
+            return {"area": "J_live_aggregator", "status": "gap", "reason": r.stderr[-500:]}
+        d = json.loads(r.stdout)
+        return {"area": "J_live_aggregator", "status": "ok",
+                "configs": d.get("configs"), "all_match_threshold": d.get("all_match_threshold"),
+                "note": "live /aggregate formal-check gate + latency/throughput; /aggregate returns only the check result (not the aggregate value), so value-level robust/convergence is in fedsim (F). Live threshold ~0.44n (not classic 3f+1)."}
+    except Exception as e:  # noqa: BLE001
+        return {"area": "J_live_aggregator", "status": "gap", "reason": str(e)}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Full federated/BFT performance + robustness test suite")
     ap.add_argument("--virtual", type=int, default=2500)
@@ -223,6 +242,7 @@ def main() -> int:
         "E_wire_fault_loopback": test_wire_fault_loopback,
         "F_fedsim_gaps": test_fedsim,
         "I_real_wire_scale_10k": test_wire_scale_10k,
+        "J_live_aggregator": test_live_aggregator,
     }
     only = set(x for x in args.only.split(",") if x)
     selected = {k: v for k, v in runners.items() if not only or k in only}
@@ -233,7 +253,7 @@ def main() -> int:
     # so they MUST run sequentially; C/D/E are independent (run in parallel).
     order = [a for a in ("A_netem_sweep", "B_compression_bw") if a in selected]
     parallel = [a for a in ("C_signing_bench", "D_bft_threshold", "E_wire_fault_loopback",
-                            "F_fedsim_gaps", "I_real_wire_scale_10k") if a in selected]
+                            "F_fedsim_gaps", "I_real_wire_scale_10k", "J_live_aggregator") if a in selected]
     for area in order:
         try:
             results["matrix"][area] = selected[area](args)
