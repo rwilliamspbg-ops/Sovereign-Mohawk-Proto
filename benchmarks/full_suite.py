@@ -298,6 +298,39 @@ def test_zk_circuit_rigor(args) -> Dict[str, Any]:
         return {"area": "M_zk_circuit_rigor", "status": "gap", "reason": str(e)}
 
 
+def test_zk_network(args) -> Dict[str, Any]:
+    """N: ZK prove/verify round-trip over TCP loopback under LAN (no delay) and WAN (emulated RTT) with fail-closed soundness/tamper/malformed; multi-seed n=7."""
+    try:
+        results = {}
+        all_ok = True
+        for net, rtt in (("lan", 0), ("wan", 80)):
+            out = ART / "zk_net"
+            cmd = ["go", "run", "./cmd/zknetbench", "-net", net, "-n", "7", "-out", str(out)]
+            if net == "wan":
+                cmd += ["-rtt-ms", str(rtt)]
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=600, check=False, cwd=str(REPO))
+            if r.returncode != 0:
+                results[net] = {"status": "gap", "reason": (r.stderr[-500:] or r.stdout[-500:])}
+                all_ok = False
+                continue
+            artifact = out / f"zk-net-{net}-latest.json"
+            data = json.loads(artifact.read_text()) if artifact.exists() else {}
+            results[net] = {"status": "ok",
+                "accept_mean_ms": data.get("accept_timing", {}).get("mean_ms"),
+                "accept_ci95_ms": data.get("accept_timing", {}).get("ci95_ms"),
+                "checks_passed": f"{sum(1 for c in data.get('checks', []) if c.get('passed'))}/{len(data.get('checks', []))}",
+                "all_passed": data.get("all_passed")}
+            if not data.get("all_passed"):
+                all_ok = False
+        return {"area": "N_zk_network", "status": "ok" if all_ok else "gap",
+                "note": "ZK prove/verify round-trip over TCP loopback: LAN (no delay) vs WAN (emulated RTT); completeness + false-statement/tamper/malformed fail-closed; multi-seed n=7; software-emulated WAN latency (not tc-netem/physical); verifier binds the true statement independently",
+                "modes": results}
+    except Exception as e:  # noqa: BLE001
+        return {"area": "N_zk_network", "status": "gap", "reason": str(e)}
+
+
+GAP_TESTS: Dict[str, str] = {}  # all four former gaps now covered by fedsim/bftnetbench
+
 GAP_TESTS: Dict[str, str] = {}  # all four former gaps now covered by fedsim/bftnetbench
 
 
@@ -439,6 +472,7 @@ def main() -> int:
                 "K_multi_seed_ablation": test_multiseed_ablation,
                         "L_fault_injected_consensus": test_fault_injected_consensus,
                                 "M_zk_circuit_rigor": test_zk_circuit_rigor,
+        "N_zk_network": test_zk_network,
                             }
     only = set(x for x in args.only.split(",") if x)
     selected = {k: v for k, v in runners.items() if not only or k in only}
@@ -452,7 +486,8 @@ def main() -> int:
                             "F_fedsim_gaps", "I_real_wire_scale_10k", "J_live_aggregator",
                             "K_multi_seed_ablation",
                                                     "L_fault_injected_consensus",
-                                                    "M_zk_circuit_rigor") if a in selected]
+                                                    "M_zk_circuit_rigor",
+                                                    "N_zk_network") if a in selected]
     for area in order:
         try:
             results["matrix"][area] = selected[area](args)
