@@ -292,6 +292,21 @@ func gaussationTests() gaussation {
 	return g
 }
 
+// writeArtifact marshals and writes the JSON artifact, returning any error.
+func writeArtifact(outDir, name string, v any) error {
+	if err := os.MkdirAll(outDir, 0o755); err != nil {
+		return fmt.Errorf("create artifact dir: %w", err)
+	}
+	b, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return fmt.Errorf("marshal artifact: %w", err)
+	}
+	if err := os.WriteFile(filepath.Join(outDir, name), b, 0o644); err != nil {
+		return fmt.Errorf("write artifact: %w", err)
+	}
+	return nil
+}
+
 func main() {
 	outDir := flag.String("out", "results/zk", "directory for the JSON artifact")
 	flag.Parse()
@@ -358,10 +373,11 @@ func main() {
 	}
 	res.AllPassed = allPassed
 
-	if err := os.MkdirAll(*outDir, 0o755); err == nil {
-		if b, err := json.MarshalIndent(res, "", "  "); err == nil {
-			_ = os.WriteFile(filepath.Join(*outDir, "zk-circuit-rigor-latest.json"), b, 0o644)
-		}
+	// Artifact write failure is fatal (nonzero exit): exiting 0 without a
+	// fresh artifact lets full_suite read a stale artifact and call it ok.
+	if err := writeArtifact(*outDir, "zk-circuit-rigor-latest.json", res); err != nil {
+		fmt.Fprintf(os.Stderr, "zkcircuitrigor: %v\n", err)
+		os.Exit(1)
 	}
 
 	fmt.Println("=== ZK circuit + gaussation scientific-rigor test ===")

@@ -96,3 +96,29 @@ func TestRunRejectsInvalidInputs(t *testing.T) {
 		}
 	}
 }
+
+func TestWriteArtifactFailureIsError(t *testing.T) {
+	// Regression (#706 review): artifact-write failures were swallowed and
+	// run() exited 0, so full_suite could assess a stale artifact as ok.
+	// outDir as an existing file makes MkdirAll fail deterministically.
+	dir := t.TempDir()
+	blocker := dir + "/blocker"
+	if err := writeArtifact(dir, "blocker", map[string]bool{"ok": true}); err != nil {
+		t.Fatalf("seed write: %v", err)
+	}
+	if err := writeArtifact(blocker, "zk-net-lan-latest.json", map[string]bool{"ok": true}); err == nil {
+		t.Fatal("writeArtifact under a file path returned nil error, want failure")
+	}
+	if err := writeArtifact(dir, "bad.json", math.NaN()); err == nil {
+		t.Fatal("writeArtifact with NaN returned nil error, want marshal failure")
+	}
+}
+
+func TestRunRejectsNonFiniteRTT(t *testing.T) {
+	// NaN/+Inf passed validation, then marshal failed silently (#706 review).
+	for _, rtt := range []float64{math.NaN(), math.Inf(1)} {
+		if _, err := run("wan", rtt, 1, t.TempDir()); err == nil {
+			t.Fatalf("run(wan, %v) returned nil error, want invalid -rtt-ms", rtt)
+		}
+	}
+}
