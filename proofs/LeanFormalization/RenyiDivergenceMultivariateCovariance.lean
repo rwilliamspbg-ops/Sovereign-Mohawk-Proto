@@ -1165,6 +1165,59 @@ theorem dotProduct_mulVec_transpose (S : Matrix ι ι ℝ) (x mu : ι → ℝ) :
   rw [Matrix.transpose_apply]
   ring
 
+section RayleighMechanismWrapper
+open scoped MatrixOrder
+
+/-- **Rayleigh-quotient bound for the Mahalanobis form (Gap 1b).** If `S` is positive
+    definite and `S ⪰ λ·1` in the quadratic-form sense `λ‖v‖² ≤ vᵀSv`, then the Mahalanobis
+    form is bounded by `‖μ‖²/λ`:  `μ ⬝ᵥ (S⁻¹ *ᵥ μ) ≤ (μ ⬝ᵥ μ)/λ`.
+
+    Proof via the CFC square root `C := √S` (`C * C = S`, `C` Hermitian, invertible): with
+    `v := C⁻¹ *ᵥ μ` we have `μ = C *ᵥ v`, `S⁻¹ *ᵥ μ = C⁻¹ *ᵥ v`, hence `μᵀS⁻¹μ = vᵀv` and
+    `μᵀμ = vᵀSv ≥ λ·(vᵀv)`. This is the matrix analogue of the Rayleigh quotient. -/
+theorem dotProduct_inv_mulVec_le_of_quadraticForm (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S)
+    (lam : ℝ) (hlam : 0 < lam)
+    (hbound : ∀ v : ι → ℝ, lam * (v ⬝ᵥ v) ≤ v ⬝ᵥ (S *ᵥ v)) (mu : ι → ℝ) :
+    mu ⬝ᵥ (S⁻¹ *ᵥ mu) ≤ (mu ⬝ᵥ mu) / lam := by
+  set C := CFC.sqrt S with hCdef
+  have hCdet : C.det ≠ 0 := posDef_sqrt_det_ne_zero S hS
+  have hCunit : IsUnit C.det := isUnit_iff_ne_zero.mpr hCdet
+  have hCherm : C.IsHermitian := posDef_sqrt_isHermitian S
+  have hCC : C * C = S := posDef_sqrt_mul_self S hS
+  have hCT : Cᵀ = C := by
+    rw [← Matrix.conjTranspose_eq_transpose_of_trivial C]; exact hCherm.eq
+  have hCinvT : (C⁻¹)ᵀ = C⁻¹ := by rw [Matrix.transpose_nonsing_inv, hCT]
+  set v := C⁻¹ *ᵥ mu with hvdef
+  have hCv : C *ᵥ v = mu := by
+    rw [hvdef, Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv (A := C) hCunit, Matrix.one_mulVec]
+  have hSinv : S⁻¹ *ᵥ mu = C⁻¹ *ᵥ v := by
+    rw [← hCC, Matrix.mul_inv_rev, ← Matrix.mulVec_mulVec, ← hvdef]
+  have hkey : mu ⬝ᵥ (S⁻¹ *ᵥ mu) = v ⬝ᵥ v := by
+    rw [hSinv, ← hCv, dotProduct_mulVec_transpose, hCinvT, Matrix.mulVec_mulVec,
+      Matrix.nonsing_inv_mul (A := C) hCunit, Matrix.one_mulVec]
+  have hkey2 : mu ⬝ᵥ mu = v ⬝ᵥ (S *ᵥ v) := by
+    rw [← hCv, dotProduct_mulVec_transpose, hCT, Matrix.mulVec_mulVec, hCC]
+  rw [hkey, hkey2]
+  exact (le_div_iff₀ hlam).mpr (by rw [mul_comm (v ⬝ᵥ v) lam]; exact hbound v)
+
+/-- **Gap 1(b): the Gaussian-mechanism wrapper.** For the multivariate Gaussian mechanism
+    with positive-definite covariance `S ⪰ λ·1`, the Rényi divergence between `N(μ, S)` and
+    `N(0, S)` is bounded by `(α/2)·‖μ‖²/λ` — the matrix-sensitivity form, obtained from the
+    proved Mahalanobis divergence `gaussianRDPMeasure_correlated_of_posDef` and the
+    Rayleigh-quotient bound above. -/
+theorem gaussianRDPMeasure_mechanism_le (S : Matrix ι ι ℝ) (hS : Matrix.PosDef S) (mu : ι → ℝ)
+    (alpha : ℝ) (halpha : alpha ≠ 1) (halpha0 : 0 ≤ alpha)
+    (lam : ℝ) (hlam : 0 < lam)
+    (hbound : ∀ v : ι → ℝ, lam * (v ⬝ᵥ v) ≤ v ⬝ᵥ (S *ᵥ v)) :
+    RenyiDivergenceMeasure (mvGaussianDensityWithMean S hS 0)
+        (mvGaussianDensityWithMean S hS mu) alpha (volume : Measure (ι → ℝ))
+      ≤ alpha / 2 * ((mu ⬝ᵥ mu) / lam) := by
+  rw [gaussianRDPMeasure_correlated_of_posDef S hS mu alpha halpha]
+  exact mul_le_mul_of_nonneg_left
+    (dotProduct_inv_mulVec_le_of_quadraticForm S hS lam hlam hbound mu) (by linarith)
+
+end RayleighMechanismWrapper
+
 /-- Pointwise log-ratio of the shifted-versus-centred Gaussian densities:
 `log (N(0,S)(x) / N(mu,S)(x)) = ½(-(xᵀS⁻¹mu) - (muᵀS⁻¹x) + (muᵀS⁻¹mu))`.
 

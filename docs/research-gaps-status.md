@@ -72,15 +72,22 @@ no arbitrary covariance. SampCert — discrete. No machine-checked general diffe
 **Verdict:** The core formula **closes in-repo**. Remaining, in priority:
 - (a) **Translation lemma** — repo integrates densities against Lebesgue volume, not Mathlib's
   `multivariateGaussian` measure (Mathlib has only 1-D `rnDeriv_gaussianReal`). Framework bridge.
-- (b) **Vector/matrix-valued mechanism wrapper** — short Rayleigh-quotient corollary from the
-  proved Mahalanobis divergence (matrix sensitivity → flatten → `λ_min` bound).
+- (b) **Vector/matrix-valued mechanism wrapper — DONE** (this work):
+  `gaussianRDPMeasure_mechanism_le` bounds `D_α(N(μ,S)‖N(0,S)) ≤ (α/2)·‖μ‖²/λ` for a
+  positive-definite `S` with `S ⪰ λ·1` (quadratic-form form `λ‖v‖² ≤ vᵀSv`), derived from
+  `gaussianRDPMeasure_correlated_of_posDef` and the Rayleigh-quotient lemma
+  `dotProduct_inv_mulVec_le_of_quadraticForm` (`μᵀS⁻¹μ ≤ ‖μ‖²/λ`, proved via the CFC square root).
+  The `λ_min(S)` form is stated as the equivalent quadratic-form hypothesis `S ⪰ λ·1` rather than
+  via eigenvalues (Mathlib has no smallest-eigenvalue API at this pin). **Isotropic
+  specialization (`S = σ²·1`) not added.**
 - (c) **Exact (ε,δ) conversion** — repo has a two-sided rational bracket at α=10, not exact;
   own proof (Balle-Wang/Sommer exact Gaussian, or Hölder + change-of-measure).
 - (d) **α=1 cleanup** — definitional artifact; repo has the KL wrapper but hasn't integrated it.
 - (e) **General different-covariance RDP** (Σ₀≠Σ₁) — not in repo or outside; own proof.
 
-**Next:** (a)+(b) are the high-value short additions. Then exact conversion, α=1 integration,
-different-covariance as separate items. Update stale docstrings.
+**Next:** (b) is done. Remaining: (a) translation lemma (Mathlib `multivariateGaussian` bridge);
+isotropic specialization of (b); then exact conversion, α=1 integration, different-covariance as
+separate items. Update stale docstrings.
 
 ---
 
@@ -244,9 +251,10 @@ theorems), then `committee_budget_shift` for the probabilistic layer.
 Highest-value, most tractable items first. Each is implemented as a new/updated Lean file and built
 with `lake build`; results recorded here.
 
-1. **Gap 1 — vector/matrix mechanism wrapper + translation lemma** (short; reuses the proved
-   Mahalanobis divergence). Target: a corollary bounding `D_α(N(f x,S)||N(f x',S))` by
-   `α/2·Δ²/λ_min(S)` for `‖f x − f x'‖₂ ≤ Δ`, plus the isotropic specialization.
+1. **Gap 1 — vector/matrix mechanism wrapper — DONE** (`gaussianRDPMeasure_mechanism_le` +
+   `dotProduct_inv_mulVec_le_of_quadraticForm`: `D_α(N(μ,S)‖N(0,S)) ≤ (α/2)·‖μ‖²/λ` for `S ⪰ λ·1`).
+   **Remaining:** the (a) translation lemma (Mathlib `multivariateGaussian` bridge) and the
+   isotropic specialization `S = σ²·1`.
 2. **Gap 4 — MGF dominance + hypergeometric Chernoff + union bound — DONE**
    (`hypergeometricMGF_le`, `hypergeometricTail_le_chernoff`: `hypergeometricTail N K c k ≤
    (1−p+pz)^c/z^k` for z≥1; `hypergeometric_biased_union_bound` instantiates `biased_union_bound`
