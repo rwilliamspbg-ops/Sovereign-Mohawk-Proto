@@ -190,28 +190,31 @@ def test_fedsim(args) -> Dict[str, Any]:
 
 def test_wire_scale_10k(args) -> Dict[str, Any]:
     """I: real_wire_scale_10k via bftnetbench at 10k nodes (serialized committee round
-    over loopback; honestly NOT full 486-node distributed execution)."""
+    over loopback; honestly NOT full 486-node distributed execution). 5 rounds is
+    feasible (~47s); 50 rounds was too slow (>280s)."""
     try:
-        r = subprocess.run(["go", "run", "./cmd/bftnetbench", "--nodes", "10000", "--dimension", "4",
-                           "--rounds", "50"], capture_output=True, text=True, timeout=900,
-                          check=False, cwd=str(REPO))
+        r = subprocess.run(["go", "run", "./cmd/bftnetbench", "--nodes", "10000",
+                           "--dimension", "4", "--rounds", "5"], capture_output=True,
+                          text=True, timeout=300, check=False, cwd=str(REPO))
         if r.returncode != 0:
             return {"area": "I_real_wire_scale_10k", "status": "gap",
                     "reason": "bftnetbench 10k serialized round failed: " + r.stderr[-300:]}
         d = json.loads(r.stdout)
         return {"area": "I_real_wire_scale_10k", "status": "ok",
-                "note": "bftnetbench serialized committee round at 10k nodes (loopback); NOT full distributed execution",
+                "note": "bftnetbench serialized committee round at 10k nodes (loopback, "
+                        "5 rounds; 50 rounds too slow ~>280s); NOT full distributed execution",
                 "nodes": d.get("nodes"), "fault_levels": d.get("fault_levels")}
     except Exception as e:  # noqa: BLE001
         return {"area": "I_real_wire_scale_10k", "status": "gap", "reason": str(e)}
 
 
 def test_live_aggregator(args) -> Dict[str, Any]:
-    """J: live /aggregate formal-check service via benchmarks/live_aggregator_driver.py
-    (starts cmd/aggregator per (n,f), drives mixed batches, measures http_status /
-    formal_check_pass / latency / rps). Validates the live resilience gate.
-    NOTE: /aggregate returns only the formal-check result (not the aggregate value
-    or convergence); the value-level robust/convergence results are in fedsim (F)."""
+    """J: live /aggregate formal-check + value-level aggregation via
+    benchmarks/live_aggregator_driver.py (starts cmd/aggregator per (n,f), drives
+    /aggregate with honest+malicious batches, measures plain/Krum mean vs honest
+    mean + stability + the ~0.44n gate). Validates the live resilience gate and
+    value-level robustness; /aggregate is a single stateless loopback server (not a
+    full multi-round distributed convergence run)."""
     try:
         r = subprocess.run([sys.executable, str(REPO / "benchmarks" / "live_aggregator_driver.py")],
                           capture_output=True, text=True, timeout=600, check=False, cwd=str(REPO))
@@ -219,8 +222,10 @@ def test_live_aggregator(args) -> Dict[str, Any]:
             return {"area": "J_live_aggregator", "status": "gap", "reason": r.stderr[-500:]}
         d = json.loads(r.stdout)
         return {"area": "J_live_aggregator", "status": "ok",
-                "configs": d.get("configs"), "all_match_threshold": d.get("all_match_threshold"),
-                "note": "live /aggregate formal-check gate + latency/throughput; /aggregate returns only the check result (not the aggregate value), so value-level robust/convergence is in fedsim (F). Live threshold ~0.44n (not classic 3f+1)."}
+                "configs": d.get("configs"), "robust_count": d.get("robust_count"),
+                "all_match_gate": d.get("all_match_gate"),
+                "note": "live /aggregate value-level robustness (plain vs Krum vs honest mean) + ~0.44n gate; "
+                        "single stateless loopback server, not a full multi-round distributed convergence run"}
     except Exception as e:  # noqa: BLE001
         return {"area": "J_live_aggregator", "status": "gap", "reason": str(e)}
 

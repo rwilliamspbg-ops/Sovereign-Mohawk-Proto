@@ -6,17 +6,17 @@
   ],
   "classification": "clean",
   "combined_throughput_nodes_per_second": {
-    "max": 2102.8527721556206,
-    "median": 1980.001875467447,
-    "min": 1934.9551164080458,
+    "max": 2047.1487844088192,
+    "median": 1960.8034860170674,
+    "min": 1920.248790482973,
     "n": 3,
-    "p90": 2102.8527721556206
+    "p90": 2047.1487844088192
   },
   "host_label": "windows+deskmini",
   "n_failed": 0,
   "n_ok": 3,
   "n_reps": 3,
-  "recorded_utc": "2026-12-22T00:57:59.671058+00:00",
+  "recorded_utc": "2026-12-22T01:14:59.818442+00:00",
   "workload": {
     "compress_format": "fp16",
     "is_real_public_wan": false,

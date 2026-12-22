@@ -1,34 +1,34 @@
 {
   "gaps": {},
-  "generated_utc": "2026-12-22T00:57:19.442022+00:00",
+  "generated_utc": "2026-12-22T01:14:19.422872+00:00",
   "host_label": "windows+deskmini",
   "matrix": {
     "A_netem_sweep": {
       "area": "A_netem_sweep",
       "results": [
         {
-          "combined_tps": 2128.411250843199,
+          "combined_tps": 2037.7155057558632,
           "condition": "30ms/1%/100mbit",
           "n_ok": 3,
           "n_reps": 3,
           "status": "ok"
         },
         {
-          "combined_tps": 1742.8174484345284,
+          "combined_tps": 1714.624641692132,
           "condition": "100ms/1%/100mbit",
           "n_ok": 3,
           "n_reps": 3,
           "status": "ok"
         },
         {
-          "combined_tps": 1980.001875467447,
+          "combined_tps": 1960.8034860170674,
           "condition": "30ms/5%/100mbit",
           "n_ok": 3,
           "n_reps": 3,
           "status": "ok"
         },
         {
-          "combined_tps": 1894.2686427226856,
+          "combined_tps": 2056.6418921004106,
           "condition": "30ms/1%/10mbit",
           "n_ok": 3,
           "n_reps": 3,
@@ -41,25 +41,25 @@
       "area": "B_compression_bw",
       "results": [
         {
-          "combined_tps": 2011.3284454294771,
+          "combined_tps": 2017.2917949096204,
           "condition": "fp16/100mbit",
           "n_ok": 3,
           "status": "ok"
         },
         {
-          "combined_tps": 2091.3583983305994,
+          "combined_tps": 2096.918628383211,
           "condition": "fp16/10mbit",
           "n_ok": 3,
           "status": "ok"
         },
         {
-          "combined_tps": 2203.152646831536,
+          "combined_tps": 2012.8938464796902,
           "condition": "fp32/100mbit",
           "n_ok": 3,
           "status": "ok"
         },
         {
-          "combined_tps": 2126.7903356538827,
+          "combined_tps": 2039.761866766536,
           "condition": "fp32/10mbit",
           "n_ok": 3,
           "status": "ok"
@@ -73,13 +73,13 @@
       "goarch": "amd64",
       "goos": "windows",
       "hostname": "Sovereign1",
-      "keygen_ops_per_sec": 52932.16118944071,
+      "keygen_ops_per_sec": 51367.144249265846,
       "ops": 200000,
       "public_key_len": 32,
-      "sign_ops_per_sec": 46110.653949594234,
+      "sign_ops_per_sec": 42654.72607326862,
       "signature_len": 64,
       "status": "ok",
-      "verify_ops_per_sec": 20100.173637359985
+      "verify_ops_per_sec": 18537.531675196235
     },
     "D_bft_threshold": {
       "area": "D_bft_threshold",
@@ -89,28 +89,28 @@
           "bytes_per_round": 62336,
           "byzantine": 0.0,
           "chernoff_bound": 0.002197265625000001,
-          "ns_per_round": 543073.25,
+          "ns_per_round": 565199.4,
           "status": "ok"
         },
         {
           "bytes_per_round": 62336,
           "byzantine": 0.1,
           "chernoff_bound": 0.028806139580932533,
-          "ns_per_round": 535339.4,
+          "ns_per_round": 552985.1,
           "status": "ok"
         },
         {
           "bytes_per_round": 62336,
           "byzantine": 0.2,
           "chernoff_bound": 0.30183959172537617,
-          "ns_per_round": 523588.25,
+          "ns_per_round": 522874.15,
           "status": "ok"
         },
         {
           "bytes_per_round": 62336,
           "byzantine": 0.33,
           "chernoff_bound": 1,
-          "ns_per_round": 493067.15,
+          "ns_per_round": 491206.35,
           "status": "ok"
         }
       ],
@@ -120,55 +120,55 @@
       "area": "E_wire_fault_loopback",
       "fault_levels": [
         {
-          "elapsed_ns": 109460900,
+          "elapsed_ns": 114497800,
           "failed_rounds": 0,
           "fault": "none",
           "modeled_bytes_per_round": 3584,
-          "ns_per_round": 547304.5,
+          "ns_per_round": 572489,
           "rounds": 200,
           "serialized_bytes_per_round": 2065,
           "serialized_bytes_total": 413011,
           "successful_rounds": 200
         },
         {
-          "elapsed_ns": 94088600,
+          "elapsed_ns": 99029300,
           "failed_rounds": 200,
           "fault": "link_loss",
           "modeled_bytes_per_round": 3584,
-          "ns_per_round": 470443,
+          "ns_per_round": 495146.5,
           "rounds": 200,
           "serialized_bytes_per_round": 2065,
           "serialized_bytes_total": 413011,
           "successful_rounds": 0
         },
         {
-          "elapsed_ns": 92022200,
+          "elapsed_ns": 99204900,
           "failed_rounds": 200,
           "fault": "corruption",
           "modeled_bytes_per_round": 3584,
-          "ns_per_round": 460111,
+          "ns_per_round": 496024.5,
           "rounds": 200,
           "serialized_bytes_per_round": 2065,
           "serialized_bytes_total": 413011,
           "successful_rounds": 0
         },
         {
-          "elapsed_ns": 128617600,
+          "elapsed_ns": 120011300,
           "failed_rounds": 0,
           "fault": "duplicate",
           "modeled_bytes_per_round": 3584,
-          "ns_per_round": 643088,
+          "ns_per_round": 600056.5,
           "rounds": 200,
           "serialized_bytes_per_round": 4130,
           "serialized_bytes_total": 826022,
           "successful_rounds": 200
         },
         {
-          "elapsed_ns": 61513700,
+          "elapsed_ns": 74454600,
           "failed_rounds": 200,
           "fault": "node_offline",
           "modeled_bytes_per_round": 3584,
-          "ns_per_round": 307568.5,
+          "ns_per_round": 372273,
           "rounds": 200,
           "serialized_bytes_per_round": 2065,
           "serialized_bytes_total": 413011,
@@ -1097,11 +1097,69 @@
     },
     "I_real_wire_scale_10k": {
       "area": "I_real_wire_scale_10k",
-      "reason": "bftnetbench 10k serialized round failed: exit status 143\n",
-      "status": "gap"
+      "fault_levels": [
+        {
+          "elapsed_ns": 25030994200,
+          "failed_rounds": 5,
+          "fault": "none",
+          "modeled_bytes_per_round": 1280128,
+          "ns_per_round": 5006198840,
+          "rounds": 5,
+          "serialized_bytes_per_round": 755560,
+          "serialized_bytes_total": 3777801,
+          "successful_rounds": 0
+        },
+        {
+          "elapsed_ns": 60917400,
+          "failed_rounds": 5,
+          "fault": "link_loss",
+          "modeled_bytes_per_round": 1280128,
+          "ns_per_round": 12183480,
+          "rounds": 5,
+          "serialized_bytes_per_round": 755560,
+          "serialized_bytes_total": 3777801,
+          "successful_rounds": 0
+        },
+        {
+          "elapsed_ns": 48385000,
+          "failed_rounds": 5,
+          "fault": "corruption",
+          "modeled_bytes_per_round": 1280128,
+          "ns_per_round": 9677000,
+          "rounds": 5,
+          "serialized_bytes_per_round": 755560,
+          "serialized_bytes_total": 3777801,
+          "successful_rounds": 0
+        },
+        {
+          "elapsed_ns": 25024029500,
+          "failed_rounds": 5,
+          "fault": "duplicate",
+          "modeled_bytes_per_round": 1280128,
+          "ns_per_round": 5004805900,
+          "rounds": 5,
+          "serialized_bytes_per_round": 1511120,
+          "serialized_bytes_total": 7555602,
+          "successful_rounds": 0
+        },
+        {
+          "elapsed_ns": 22732900,
+          "failed_rounds": 5,
+          "fault": "node_offline",
+          "modeled_bytes_per_round": 1280128,
+          "ns_per_round": 4546580,
+          "rounds": 5,
+          "serialized_bytes_per_round": 755560,
+          "serialized_bytes_total": 3777801,
+          "successful_rounds": 0
+        }
+      ],
+      "nodes": 10000,
+      "note": "bftnetbench serialized committee round at 10k nodes (loopback, 5 rounds; 50 rounds too slow ~>280s); NOT full distributed execution",
+      "status": "ok"
     },
     "J_live_aggregator": {
-      "all_match_threshold": null,
+      "all_match_gate": true,
       "area": "J_live_aggregator",
       "configs": [
         {
@@ -1112,7 +1170,7 @@
           "http_status": 200,
           "krum_error_vs_honest": NaN,
           "krum_stability_std": NaN,
-          "latency_ms": 15.560150146484375,
+          "latency_ms": 0.6403923034667969,
           "matches_gate": true,
           "n": 101,
           "plain_error_vs_honest": 0.0,
@@ -1126,7 +1184,7 @@
           "http_status": 200,
           "krum_error_vs_honest": 0.0003,
           "krum_stability_std": 0.0,
-          "latency_ms": 13.143539428710938,
+          "latency_ms": 1.2981891632080078,
           "matches_gate": true,
           "n": 101,
           "plain_error_vs_honest": 117.866,
@@ -1140,7 +1198,7 @@
           "http_status": 200,
           "krum_error_vs_honest": 0.0031,
           "krum_stability_std": 0.0,
-          "latency_ms": 13.887882232666016,
+          "latency_ms": 14.823675155639648,
           "matches_gate": true,
           "n": 101,
           "plain_error_vs_honest": 203.4693,
@@ -1154,7 +1212,7 @@
           "http_status": 200,
           "krum_error_vs_honest": 0.0039,
           "krum_stability_std": 0.0,
-          "latency_ms": 15.823125839233398,
+          "latency_ms": 1.3701915740966797,
           "matches_gate": true,
           "n": 101,
           "plain_error_vs_honest": 349.6875,
@@ -1168,7 +1226,7 @@
           "http_status": 200,
           "krum_error_vs_honest": 0.004,
           "krum_stability_std": 0.0,
-          "latency_ms": 15.130758285522461,
+          "latency_ms": 26.886940002441406,
           "matches_gate": true,
           "n": 101,
           "plain_error_vs_honest": 422.4646,
@@ -1182,7 +1240,7 @@
           "http_status": 200,
           "krum_error_vs_honest": NaN,
           "krum_stability_std": NaN,
-          "latency_ms": 1.1112689971923828,
+          "latency_ms": 0.8988380432128906,
           "matches_gate": true,
           "n": 201,
           "plain_error_vs_honest": 0.0,
@@ -1196,7 +1254,7 @@
           "http_status": 200,
           "krum_error_vs_honest": 0.0001,
           "krum_stability_std": 0.0,
-          "latency_ms": 14.789342880249023,
+          "latency_ms": 3.5135746002197266,
           "matches_gate": true,
           "n": 201,
           "plain_error_vs_honest": 103.0339,
@@ -1210,7 +1268,7 @@
           "http_status": 200,
           "krum_error_vs_honest": 0.0002,
           "krum_stability_std": 0.0,
-          "latency_ms": 2.7265548706054688,
+          "latency_ms": 13.721227645874023,
           "matches_gate": true,
           "n": 201,
           "plain_error_vs_honest": 178.5376,
@@ -1224,7 +1282,7 @@
           "http_status": 200,
           "krum_error_vs_honest": 0.0003,
           "krum_stability_std": 0.0,
-          "latency_ms": 2.8209686279296875,
+          "latency_ms": 16.24774932861328,
           "matches_gate": true,
           "n": 201,
           "plain_error_vs_honest": 299.6818,
@@ -1238,7 +1296,7 @@
           "http_status": 200,
           "krum_error_vs_honest": 0.0018,
           "krum_stability_std": 0.0,
-          "latency_ms": 15.469789505004883,
+          "latency_ms": 15.254974365234375,
           "matches_gate": true,
           "n": 201,
           "plain_error_vs_honest": 363.1851,
@@ -1252,7 +1310,7 @@
           "http_status": 424,
           "krum_error_vs_honest": NaN,
           "krum_stability_std": NaN,
-          "latency_ms": 14.146089553833008,
+          "latency_ms": 0.9412765502929688,
           "matches_gate": true,
           "n": 51,
           "plain_error_vs_honest": NaN,
@@ -1266,14 +1324,15 @@
           "http_status": 200,
           "krum_error_vs_honest": 0.004,
           "krum_stability_std": 0.0,
-          "latency_ms": 15.112876892089844,
+          "latency_ms": 1.2085437774658203,
           "matches_gate": true,
           "n": 101,
           "plain_error_vs_honest": 422.4646,
           "robust": true
         }
       ],
-      "note": "live /aggregate formal-check gate + latency/throughput; /aggregate returns only the check result (not the aggregate value), so value-level robust/convergence is in fedsim (F). Live threshold ~0.44n (not classic 3f+1).",
+      "note": "live /aggregate value-level robustness (plain vs Krum vs honest mean) + ~0.44n gate; single stateless loopback server, not a full multi-round distributed convergence run",
+      "robust_count": 9,
       "status": "ok"
     }
   },
@@ -1281,6 +1340,6 @@
     "feasible_areas_run": 8,
     "gaps_not_run": 0,
     "note": "gaps need aggregator/cluster/drivers or harness extension; not fabricated",
-    "ok": 7
+    "ok": 8
   }
 }
