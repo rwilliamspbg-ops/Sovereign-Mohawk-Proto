@@ -15,29 +15,30 @@ import (
 
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/cluster"
+	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/hva"
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/tpm"
 )
 
 type robustRes struct {
-	N                int     `json:"n"`
-	F                int     `json:"f"`
-	PlainError       float64 `json:"plain_error_vs_honest_mean"`
-	KrumError        float64 `json:"krum_error_vs_honest_mean"`
-	KrumSelectedByz  int     `json:"krum_selected_malicious"`
-	Robust           bool   `json:"robust"`
+	N               int     `json:"n"`
+	F               int     `json:"f"`
+	PlainError      float64 `json:"plain_error_vs_honest_mean"`
+	KrumError       float64 `json:"krum_error_vs_honest_mean"`
+	KrumSelectedByz int     `json:"krum_selected_malicious"`
+	Robust          bool    `json:"robust"`
 }
 
 type resilienceRes struct {
-	N          int  `json:"n"`
-	F          int  `json:"f"`
-	Resilient  bool `json:"resilient"`
+	N         int  `json:"n"`
+	F         int  `json:"f"`
+	Resilient bool `json:"resilient"`
 }
 
 type convRes struct {
-	Clients    int     `json:"clients"`
-	Rounds     int     `json:"rounds"`
-	ZetaSq     float64 `json:"zeta_sq"`
-	Envelope   float64 `json:"envelope_bound"`
+	Clients            int     `json:"clients"`
+	Rounds             int     `json:"rounds"`
+	ZetaSq             float64 `json:"zeta_sq"`
+	Envelope           float64 `json:"envelope_bound"`
 	EffectiveThreshold float64 `json:"effective_threshold"`
 }
 
@@ -48,10 +49,10 @@ type topoRes struct {
 }
 
 type out struct {
-	RobustAggregation     []robustRes    `json:"robust_aggregation"`
+	RobustAggregation     []robustRes     `json:"robust_aggregation"`
 	ByzantineResilience   []resilienceRes `json:"byzantine_resilience_threshold"`
-	ConvergenceEnvelope   []convRes      `json:"convergence_envelope"`
-	HeterogeneityTopology map[string]any `json:"heterogeneity_topology"`
+	ConvergenceEnvelope   []convRes       `json:"convergence_envelope"`
+	HeterogeneityTopology map[string]any  `json:"heterogeneity_topology"`
 }
 
 func main() {
@@ -98,7 +99,7 @@ func main() {
 	// --- Robust aggregation (GAP_robust_aggregation_live): MultiKrum vs plain mean ---
 	robust := []robustRes{}
 	for _, n := range []int{51, 101, 201} {
-		maxF := (n - 1) / 3 // Byzantine resilience n >= 3f+1
+		maxF := hva.MaximumByzantineNodes(n) // Theorem 1: <=4/9 Byzantine (~44%), 5/9 honest (NOT 3f+1)
 		for _, f := range []int{0, n / 20, n / 10, n / 5, maxF} {
 			if f < 0 || f > maxF || n <= 2*f+2 {
 				continue
@@ -146,7 +147,7 @@ func main() {
 	// --- Byzantine-resilience threshold + convergence envelope (GAP_federated_convergence) ---
 	resil := []resilienceRes{}
 	for _, n := range []int{51, 101, 201} {
-		for f := 0; f <= (n-1)/3; f++ {
+		for f := 0; f <= hva.MaximumByzantineNodes(n); f++ {
 			ok, err := tpm.VerifyByzantineResilience(n, f)
 			if err != nil {
 				ok = false
@@ -160,7 +161,7 @@ func main() {
 			for _, z := range []float64{0, 0.1, 1.0} {
 				mon := internal.NewConvergenceMonitor(0.5, z)
 				conv = append(conv, convRes{Clients: clients, Rounds: rounds, ZetaSq: z,
-					Envelope: mon.EnvelopeBound(clients, rounds),
+					Envelope:           mon.EnvelopeBound(clients, rounds),
 					EffectiveThreshold: mon.EffectiveThreshold()})
 			}
 		}
@@ -187,7 +188,7 @@ func main() {
 		"nodes_registered":       30,
 		"byzantine_reputation":   byz,
 		"has_aggregator_mapping": hasAgg,
-		"note":                    "topology: 3-way aggregator redundancy + Byzantine reputation scoring; " +
+		"note": "topology: 3-way aggregator redundancy + Byzantine reputation scoring; " +
 			"heterogeneity effect measured via convergence envelope zeta^2 floor above",
 	}
 
