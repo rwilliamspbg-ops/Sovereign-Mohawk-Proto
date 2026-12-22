@@ -105,7 +105,7 @@ func (a *aggregator) aggregateRound(stream federationpb.FederationService_Receiv
 	if f <= 0 {
 		f = hva.MaximumByzantineNodes(len(all))
 	}
-	selected, _, err := internal.MultiKrumSelect(all, f, 0)
+	selected, _, err := internal.MultiKrumSelectExactF(all, f)
 	if err != nil {
 		_ = stream.Send(&federationpb.AggregationStreamResponse{
 			AggregationStatus: "failed",
