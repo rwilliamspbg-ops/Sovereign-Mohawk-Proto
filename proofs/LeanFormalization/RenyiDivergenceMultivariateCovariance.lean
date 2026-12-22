@@ -1745,4 +1745,68 @@ theorem gaussianRDPMeasureKL_of_posDef_shift
   rw [if_pos rfl]
   exact integral_mul_log_mul_div_shifted S hS mu
 
+
+/-- Inner product self-positivity (real): `star v ⬝ᵥ v > 0` when `v ≠ 0`. -/
+theorem star_dotProduct_self_pos {ι : Type*} [Fintype ι] (v : ι → ℝ) (hv : v ≠ 0) :
+    0 < star v ⬝ᵥ v := by
+  rw [dotProduct]
+  change 0 < ∑ i, v i * v i
+  rw [show (∑ i, v i * v i) = ∑ i, (v i) ^ 2 from by
+    apply Finset.sum_congr rfl; intro j _; rw [pow_two]]
+  obtain ⟨i, hi⟩ : ∃ i, v i ≠ 0 := by
+    by_contra h
+    apply hv
+    funext i
+    by_contra hi'
+    exact h ⟨i, hi'⟩
+  exact lt_of_lt_of_le (sq_pos_of_ne_zero hi)
+    (Finset.single_le_sum (fun j _ => sq_nonneg (v j)) (Finset.mem_univ i))
+
+/-- The identity matrix is positive definite. -/
+theorem posDef_one {ι : Type*} [Fintype ι] [DecidableEq ι] :
+    Matrix.PosDef (1 : Matrix ι ι ℝ) := by
+  refine Matrix.PosDef.of_dotProduct_mulVec_pos Matrix.isHermitian_one ?_
+  intro v hv
+  simpa [Matrix.one_mulVec] using star_dotProduct_self_pos v hv
+
+/-- `σ² • 1` is positive definite for `σ ≠ 0`. -/
+theorem posDef_smul_one {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (σ : ℝ) (hσ : σ ≠ 0) : Matrix.PosDef (σ ^ 2 • (1 : Matrix ι ι ℝ)) :=
+  Matrix.PosDef.smul (posDef_one) (by positivity : 0 < σ ^ 2)
+
+/-- **Isotropic specialization of the correlated Gaussian RDP** (Gap 1).
+
+From `gaussianRDPMeasure_correlated_of_posDef` with `S = σ² • 1`,
+`D_α(N(μ, σ²I) ‖ N(0, σ²I)) = α/2 · μᵀ(σ²I)⁻¹μ = α‖μ‖₂² / (2σ²)` — the
+multivariate isotropic case of Bun–Steinke (TCC 2016) Lemma 17, and the base case
+for the vector/matrix-valued mechanism wrapper (where `λ_min(σ²I) = σ²`).
+-/
+theorem gaussianRDPMeasure_isotropic
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (σ : ℝ) (hσ : σ ≠ 0) (mu : ι → ℝ) (alpha : ℝ) (halpha : alpha ≠ 1) :
+    RenyiDivergenceMeasure
+      (mvGaussianDensityWithMean (σ ^ 2 • (1 : Matrix ι ι ℝ)) (posDef_smul_one σ hσ) 0)
+      (mvGaussianDensityWithMean (σ ^ 2 • (1 : Matrix ι ι ℝ)) (posDef_smul_one σ hσ) mu)
+      alpha (volume : Measure (ι → ℝ))
+    = alpha * (∑ i, mu i ^ 2) / (2 * σ ^ 2) := by
+  have hmain := gaussianRDPMeasure_correlated_of_posDef
+      (σ ^ 2 • (1 : Matrix ι ι ℝ)) (posDef_smul_one σ hσ) mu alpha halpha
+  haveI hinvK : Invertible (σ ^ 2) := ⟨(σ ^ 2)⁻¹, by field_simp [pow_ne_zero 2 hσ], by field_simp [pow_ne_zero 2 hσ]⟩
+  have hunit : IsUnit (1 : Matrix ι ι ℝ).det := by simp [Matrix.det_one]
+  have hinv : (σ ^ 2 • (1 : Matrix ι ι ℝ))⁻¹ = (σ ^ 2)⁻¹ • (1 : Matrix ι ι ℝ) := by
+    rw [Matrix.inv_smul (A := (1 : Matrix ι ι ℝ)) (σ ^ 2) hunit]
+    simp
+  rw [hinv] at hmain
+  have hquad : mu ⬝ᵥ ((σ ^ 2)⁻¹ • (1 : Matrix ι ι ℝ)) *ᵥ mu = (σ ^ 2)⁻¹ * (mu ⬝ᵥ mu) := by
+    simp [Matrix.smul_mulVec, Matrix.one_mulVec, dotProduct, Finset.mul_sum,
+      mul_assoc, mul_comm, mul_left_comm]
+  rw [hquad] at hmain
+  have hmu : mu ⬝ᵥ mu = ∑ i, mu i ^ 2 := by
+    simp [dotProduct, pow_two]
+  rw [hmu] at hmain
+  have hσ2inv : (σ ^ 2)⁻¹ = 1 / σ ^ 2 := by rw [one_div]
+  rw [hσ2inv] at hmain
+  rw [hmain]
+  field_simp [hσ]
+
 end LeanFormalization

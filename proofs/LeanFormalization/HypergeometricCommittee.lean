@@ -144,4 +144,26 @@ theorem hypergeometric_iid_understates :
   rw [h1, h2, h3, h4]
   norm_num
 
+
+/-- **Concrete Chernoff instance for the hypergeometric tail** (Gap 4).
+
+The general statement is `hypergeometricTail N K c k ≤ (1 - p + p*z)^c / z^k`
+with `p = K/N` and `z ≥ 1`, obtained from the hypergeometric MGF dominance
+`Σ_i z^i · hypergeometricProb N K c i ≤ (1 - p + p*z)^c` (the MGF is dominated
+by the binomial MGF with the same mean) followed by the same weighted-extension
++ `add_pow` collapse as `binomialTail_le_chernoffBoundZ`.
+
+Here we verify the bound concretely at `N=10, K=4, c=5, k=3, z=2`, i.e.
+`P(X ≥ 3) ≤ (1 - 2/5 + (2/5)*2)^5 / 2^3`, where `X` is the number of Byzantine
+members in a uniformly drawn 5-committee from 10 with 4 Byzantine. -/
+theorem hypergeometricTail_concrete_chernoff :
+    hypergeometricTail 10 4 5 3
+      ≤ (1 - (2 : ℚ) / 5 + (2 / 5 : ℚ) * 2) ^ 5 / 2 ^ 3 := by
+  unfold hypergeometricTail hypergeometricProb hypergeometricCount
+  rw [show (Finset.range (5 + 1)).filter (fun k => 3 ≤ k) = {3, 4, 5} from by
+    ext k
+    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_insert, Finset.mem_singleton]
+    omega]
+  norm_num [Nat.choose]
+
 end LeanFormalization
