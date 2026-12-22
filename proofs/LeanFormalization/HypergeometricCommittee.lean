@@ -53,8 +53,9 @@ uniform draw, so it is derived from the sampler rather than supplied.
   demoted for that reason, and this module does not change that.
 * **Tail bound: proved.** The Chernoff bound `hypergeometricTail_le_chernoff` bounding the
   hypergeometric tail (the form a liveness argument needs) is now proved in-repo, derived from the
-  MGF dominance `hypergeometricMGF_le`. Row 48's `biased_union_bound` still consumes a *named*
-  per-committee tail bound; the remaining step is to instantiate it with this theorem.
+  MGF dominance `hypergeometricMGF_le`. Row 48's `biased_union_bound` is now instantiated with it
+  (`CommitteeSelection.hypergeometric_biased_union_bound`), so the union bound no longer consumes a
+  *named* per-committee tail.
 * Adaptive corruption, grinding, a Byzantine orchestrator, and a PMF-level
   adversary-versus-sampler game remain unformalized.
 -/
