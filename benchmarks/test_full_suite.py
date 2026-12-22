@@ -183,14 +183,97 @@ class TestAssessZkNetworkMode(unittest.TestCase):
             full_suite.assess_zk_network_mode(data, "wan", 80), "partial")
 
 
+def zk_rigor_artifact(**over):
+    data = {"all_passed": True,
+            "soundness": [{"name": n, "passed": True}
+                          for n in sorted(full_suite.ZK_RIGOR_EXPECTED_CHECKS)],
+            "prove": {"n": 7, "mean_ms": 30.0},
+            "verify": {"n": 7, "mean_ms": 0.5}}
+    data.update(over)
+    return data
+
+
 class TestAssessZkRigor(unittest.TestCase):
     def test_ok_only_when_assertions_pass(self):
-        good = {"all_passed": True, "soundness": [{"passed": True}],
-                "prove": {"mean_ms": 1.0}, "verify": {"mean_ms": 0.5}}
-        self.assertEqual(full_suite.assess_zk_rigor(good), "ok")
+        self.assertEqual(full_suite.assess_zk_rigor(zk_rigor_artifact()), "ok")
         self.assertEqual(full_suite.assess_zk_rigor({}), "gap")
-        bad = dict(good, all_passed=False)
-        self.assertEqual(full_suite.assess_zk_rigor(bad), "partial")
+        self.assertEqual(full_suite.assess_zk_rigor(None), "gap")
+        self.assertEqual(
+            full_suite.assess_zk_rigor(zk_rigor_artifact(all_passed=False)),
+            "partial")
+
+    def test_dropped_check_is_partial_despite_all_passed(self):
+        # Regression (#706 review): any non-empty all-passed list was ok;
+        # a dropped soundness check hid behind all_passed=true.
+        data = zk_rigor_artifact()
+        data["soundness"] = [c for c in data["soundness"]
+                             if c["name"] != "fail_closed_empty"]
+        self.assertEqual(full_suite.assess_zk_rigor(data), "partial")
+        self.assertEqual(
+            full_suite.assess_zk_rigor(
+                zk_rigor_artifact(soundness=[{"passed": True}])),
+            "partial")
+
+    def test_wrong_repetition_count_is_partial(self):
+        data = zk_rigor_artifact()
+        data["prove"]["n"] = 1
+        self.assertEqual(full_suite.assess_zk_rigor(data), "partial")
+
+
+class TestMalformedArtifacts(unittest.TestCase):
+    """Assessors must return partial/gap on malformed shapes, never raise
+    (outer except would lose both modes with an opaque reason)."""
+
+    def test_zk_network_malformed_shapes(self):
+        for mutate in (
+                lambda d: d.update(checks=["not-a-dict"]),
+                lambda d: d.update(checks=[None]),
+                lambda d: d.update(accept_timing=[1, 2]),
+                lambda d: d.update(prove_timing="fast"),
+                lambda d: d.update(end_to_end_timing=None),
+                lambda d: d.update(accept_timing=None),
+        ):
+            data = zk_net_artifact()
+            mutate(data)
+            self.assertEqual(
+                full_suite.assess_zk_network_mode(data, "wan", 80), "partial")
+        self.assertEqual(
+            full_suite.assess_zk_network_mode([], "wan", 80), "gap")
+        self.assertEqual(
+            full_suite.assess_zk_network_mode("junk", "wan", 80), "gap")
+
+    def test_zk_rigor_malformed_shapes(self):
+        for mutate in (
+                lambda d: d.update(soundness=[42]),
+                lambda d: d.update(prove=[30.0]),
+                lambda d: d.update(verify=None),
+        ):
+            data = zk_rigor_artifact()
+            mutate(data)
+            self.assertEqual(full_suite.assess_zk_rigor(data), "partial")
+
+    def test_timing_n_checked_on_all_timings(self):
+        data = zk_net_artifact()
+        data["prove_timing"]["n"] = 3
+        self.assertEqual(
+            full_suite.assess_zk_network_mode(data, "wan", 80), "partial")
+        data = zk_net_artifact()
+        data["end_to_end_timing"]["mean_ms"] = -1.0
+        self.assertEqual(
+            full_suite.assess_zk_network_mode(data, "wan", 80), "partial")
+
+
+class TestFreshArtifact(unittest.TestCase):
+    def test_stale_artifact_deleted_pre_run(self):
+        # Regression (#706 review): bench exits 0 without writing -> stale
+        # artifact assessed ok. Deleting pre-run makes missing = gap.
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            artifact = Path(td) / "zk-net-wan-latest.json"
+            artifact.write_text(json.dumps(zk_net_artifact()))
+            full_suite._fresh_artifact(artifact)
+            self.assertFalse(artifact.exists())
+            full_suite._fresh_artifact(artifact)  # missing is fine
 
 
 if __name__ == "__main__":

@@ -159,43 +159,83 @@ ZK_NET_EXPECTED_CHECKS = {
 }
 
 
+def _as_dict(x: Any) -> Dict[str, Any]:
+    return x if isinstance(x, dict) else {}
+
+
+def _checks_ok(checks: Any, expected: set) -> bool:
+    """All expected checks present by name and every entry a passed dict.
+    Malformed entries (non-dict, missing name) fail, never raise."""
+    if not isinstance(checks, list) or not checks:
+        return False
+    if not all(isinstance(c, dict) for c in checks):
+        return False
+    names = {c.get("name") for c in checks}
+    return expected <= names and all(c.get("passed") is True for c in checks)
+
+
+def _timing_ok(t: Any, expected_n: int) -> bool:
+    t = _as_dict(t)
+    return (t.get("n") == expected_n and _finite(t.get("mean_ms"))
+            and t["mean_ms"] >= 0)
+
+
 def assess_zk_network_mode(data: Any, net: str, rtt_ms: float,
                            expected_n: int = 7) -> str:
     """N per-mode: ok only if the artifact matches the requested mode and
     every inner assertion passed. Exit code 0 alone is never ok (#696:
-    a missing artifact / all_passed=false / 0/0 checks still showed ok)."""
+    a missing artifact / all_passed=false / 0/0 checks still showed ok).
+    Malformed shapes are partial/gap, never an exception."""
     if not isinstance(data, dict) or not data:
         return "gap"
-    checks = data.get("checks")
-    timing = data.get("accept_timing") or {}
-    names = {c.get("name") for c in checks} if isinstance(checks, list) else set()
     if (data.get("net") == net
             and data.get("rtt_ms") == rtt_ms
             and data.get("all_passed") is True
-            and isinstance(checks, list) and checks
-            and ZK_NET_EXPECTED_CHECKS <= names
-            and all(c.get("passed") is True for c in checks)
-            and timing.get("n") == expected_n
-            and _finite(timing.get("mean_ms")) and timing["mean_ms"] >= 0
-            and _finite((data.get("prove_timing") or {}).get("mean_ms"))
-            and _finite((data.get("end_to_end_timing") or {}).get("mean_ms"))
+            and _checks_ok(data.get("checks"), ZK_NET_EXPECTED_CHECKS)
+            and _timing_ok(data.get("accept_timing"), expected_n)
+            and _timing_ok(data.get("prove_timing"), expected_n)
+            and _timing_ok(data.get("end_to_end_timing"), expected_n)
             and bool(data.get("timing_scope"))):
         return "ok"
     return "partial"
 
 
-def assess_zk_rigor(data: Any) -> str:
-    """M: same assertion-driven rule as N (was ok on exit code alone)."""
+ZK_RIGOR_EXPECTED_CHECKS = {
+    "completeness_valid_proof_true_statement",
+    "soundness_false_statement_ModelHashAfter",
+    "soundness_false_statement_GradNormBound",
+    "soundness_false_statement_DPEpsilon",
+    "soundness_tampered_proof",
+    "fail_closed_truncated_proof",
+    "fail_closed_wrong_magic",
+    "fail_closed_wrong_version",
+    "fail_closed_empty",
+}
+
+
+def assess_zk_rigor(data: Any, expected_n: int = 7) -> str:
+    """M: same assertion-driven rule as N — every expected soundness check
+    present and passed (a dropped check cannot hide behind all_passed),
+    prove/verify timings at the expected repetition count. Malformed
+    shapes are partial/gap, never an exception."""
     if not isinstance(data, dict) or not data:
         return "gap"
-    sound = data.get("soundness")
     if (data.get("all_passed") is True
-            and isinstance(sound, list) and sound
-            and all(c.get("passed") is True for c in sound)
-            and _finite((data.get("prove") or {}).get("mean_ms"))
-            and _finite((data.get("verify") or {}).get("mean_ms"))):
+            and _checks_ok(data.get("soundness"), ZK_RIGOR_EXPECTED_CHECKS)
+            and _timing_ok(data.get("prove"), expected_n)
+            and _timing_ok(data.get("verify"), expected_n)):
         return "ok"
     return "partial"
+
+
+def _fresh_artifact(path: Path) -> None:
+    """Delete any pre-existing artifact before running its bench, so a
+    run that exits 0 without writing (or fails to write) can never be
+    assessed against a stale file (stale-artifact hole left by #706)."""
+    try:
+        path.unlink()
+    except FileNotFoundError:
+        pass
 
 
 def _run_harness(virtual: int, rounds: int, reps: int, fmt: str, out: Path,
@@ -328,20 +368,23 @@ def test_zk_circuit_rigor(args) -> Dict[str, Any]:
     """M: ZK circuit soundness/fail-closed + gaussation (DP Gaussian) mechanism rigor test (in-process Groth16 seeded, multi-seed n=7)."""
     try:
         out = ART / "zk_rigor"
+        artifact = out / "zk-circuit-rigor-latest.json"
+        _fresh_artifact(artifact)
         r = subprocess.run(["go", "run", "./cmd/zkcircuitrigor", "-out", str(out)],
                            capture_output=True, text=True, timeout=600, check=False, cwd=str(REPO))
         if r.returncode != 0:
             return {"area": "M_zk_circuit_rigor", "status": "gap",
                     "reason": (r.stderr[-500:] or r.stdout[-500:])}
-        artifact = out / "zk-circuit-rigor-latest.json"
         data = json.loads(artifact.read_text()) if artifact.exists() else {}
-        sound = data.get("soundness", [])
-        passed = sum(1 for c in sound if c.get("passed"))
+        if not isinstance(data, dict):
+            data = {}
+        sound = data.get("soundness") if isinstance(data.get("soundness"), list) else []
+        passed = sum(1 for c in sound if isinstance(c, dict) and c.get("passed"))
         return {"area": "M_zk_circuit_rigor", "status": assess_zk_rigor(data),
                 "note": "in-process Groth16 seeded circuit: soundness (false-statement/tamper) + fail-closed (malformed) + gaussation DP mechanism; multi-seed n=7; not a machine-checked security proof (surrogate hash, no hardness assumption)",
                 "soundness_passed": f"{passed}/{len(sound)}",
-                "prove_mean_ms": data.get("prove", {}).get("mean_ms"),
-                "verify_mean_ms": data.get("verify", {}).get("mean_ms"),
+                "prove_mean_ms": _as_dict(data.get("prove")).get("mean_ms"),
+                "verify_mean_ms": _as_dict(data.get("verify")).get("mean_ms"),
                 "all_passed": data.get("all_passed")}
     except Exception as e:  # noqa: BLE001
         return {"area": "M_zk_circuit_rigor", "status": "gap", "reason": str(e)}
@@ -357,6 +400,8 @@ def test_zk_network(args) -> Dict[str, Any]:
         results = {}
         for net, rtt in (("lan", 0), ("wan", 80)):
             out = ART / "zk_net"
+            artifact = out / f"zk-net-{net}-latest.json"
+            _fresh_artifact(artifact)
             cmd = ["go", "run", "./cmd/zknetbench", "-net", net, "-n", "7", "-out", str(out)]
             if net == "wan":
                 cmd += ["-rtt-ms", str(rtt)]
@@ -364,15 +409,17 @@ def test_zk_network(args) -> Dict[str, Any]:
             if r.returncode != 0:
                 results[net] = {"status": "gap", "reason": (r.stderr[-500:] or r.stdout[-500:])}
                 continue
-            artifact = out / f"zk-net-{net}-latest.json"
             data = json.loads(artifact.read_text()) if artifact.exists() else {}
+            if not isinstance(data, dict):
+                data = {}
+            checks = data.get("checks") if isinstance(data.get("checks"), list) else []
             results[net] = {"status": assess_zk_network_mode(data, net, rtt),
-                "transport_verify_mean_ms": data.get("accept_timing", {}).get("mean_ms"),
-                "transport_verify_ci95_ms": data.get("accept_timing", {}).get("ci95_ms"),
-                "prove_mean_ms": data.get("prove_timing", {}).get("mean_ms"),
-                "end_to_end_mean_ms": data.get("end_to_end_timing", {}).get("mean_ms"),
+                "transport_verify_mean_ms": _as_dict(data.get("accept_timing")).get("mean_ms"),
+                "transport_verify_ci95_ms": _as_dict(data.get("accept_timing")).get("ci95_ms"),
+                "prove_mean_ms": _as_dict(data.get("prove_timing")).get("mean_ms"),
+                "end_to_end_mean_ms": _as_dict(data.get("end_to_end_timing")).get("mean_ms"),
                 "timing_scope": data.get("timing_scope"),
-                "checks_passed": f"{sum(1 for c in data.get('checks', []) if c.get('passed'))}/{len(data.get('checks', []))}",
+                "checks_passed": f"{sum(1 for c in checks if isinstance(c, dict) and c.get('passed'))}/{len(checks)}",
                 "all_passed": data.get("all_passed")}
         statuses = [m["status"] for m in results.values()]
         area = "ok" if all(x == "ok" for x in statuses) else (

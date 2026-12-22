@@ -357,7 +357,7 @@ func run(netMode string, rttMs float64, n int, outDir string) (*result, error) {
 	if n < 1 {
 		return nil, fmt.Errorf("invalid -n %d (want >= 1)", n)
 	}
-	if rttMs < 0 || (netMode == "wan" && rttMs == 0) {
+	if math.IsNaN(rttMs) || math.IsInf(rttMs, 0) || rttMs < 0 || (netMode == "wan" && rttMs == 0) {
 		return nil, fmt.Errorf("invalid -rtt-ms %.3f for net=%s", rttMs, netMode)
 	}
 	effectiveRTTMs := rttMs
@@ -480,12 +480,29 @@ func run(netMode string, rttMs float64, n int, outDir string) (*result, error) {
 			res.Violations = append(res.Violations, fmt.Sprintf("%s: expect %s got %s", c.Name, c.Expect, c.Got))
 		}
 	}
-	if err := os.MkdirAll(outDir, 0o755); err == nil {
-		if b, err := json.MarshalIndent(res, "", "  "); err == nil {
-			_ = os.WriteFile(filepath.Join(outDir, "zk-net-"+netMode+"-latest.json"), b, 0o644)
-		}
+	// Artifact write failure is fatal: exiting 0 without a fresh artifact
+	// lets full_suite read a stale zk-net-*-latest.json and call it ok
+	// (stale-artifact hole left by #706).
+	if err := writeArtifact(outDir, "zk-net-"+netMode+"-latest.json", res); err != nil {
+		return nil, err
 	}
 	return res, nil
+}
+
+// writeArtifact marshals and writes the JSON artifact, returning any error
+// so callers exit nonzero instead of leaving a stale artifact behind.
+func writeArtifact(outDir, name string, v any) error {
+	if err := os.MkdirAll(outDir, 0o755); err != nil {
+		return fmt.Errorf("create artifact dir: %w", err)
+	}
+	b, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return fmt.Errorf("marshal artifact: %w", err)
+	}
+	if err := os.WriteFile(filepath.Join(outDir, name), b, 0o644); err != nil {
+		return fmt.Errorf("write artifact: %w", err)
+	}
+	return nil
 }
 
 // small wrappers so the seed/time closures stay readable
@@ -515,7 +532,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	fmt.Printf("=== ZK prove/verify network test (net=%s, rtt=%.0fms, n=%d) ===\n", *netMode, *rttMs, *n)
+	fmt.Printf("=== ZK prove/verify network test (net=%s, rtt=%gms, n=%d) ===\n", *netMode, res.RTTMs, *n)
 	fmt.Printf("transport+verify (proving excluded): mean=%.2fms CI95=±%.2fms [%.2f, %.2f]\n",
 		res.AcceptTiming.MeanMs, res.AcceptTiming.CI95Ms, res.AcceptTiming.MinMs, res.AcceptTiming.MaxMs)
 	fmt.Printf("proving alone: mean=%.2fms CI95=±%.2fms; end-to-end (prove+transport+verify): mean=%.2fms CI95=±%.2fms\n",
