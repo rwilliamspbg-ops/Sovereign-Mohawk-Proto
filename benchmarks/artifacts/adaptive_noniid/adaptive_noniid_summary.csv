@@ -1,0 +1,13 @@
+defense,attack,final_mean,best_mean,n_seeds
+fedavg,none,0.973,0.976,5
+fedavg,negated,0.016,0.031,5
+fedavg,adaptive,0.781,0.795,5
+trimmed_mean,none,0.971,0.973,5
+trimmed_mean,negated,0.921,0.927,5
+trimmed_mean,adaptive,0.956,0.959,5
+median,none,0.974,0.976,5
+median,negated,0.908,0.921,5
+median,adaptive,0.96,0.966,5
+flat_krum,none,0.97,0.972,5
+flat_krum,negated,0.972,0.976,5
+flat_krum,adaptive,0.972,0.976,5
