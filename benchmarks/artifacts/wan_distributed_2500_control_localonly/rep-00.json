@@ -1,0 +1,22 @@
+{
+  "host_label": "windows+deskmini",
+  "local": {
+    "local_nodes": 7500,
+    "local_seconds": 2.3844398999935947,
+    "local_tps": 3145.3927607989394,
+    "mean_acc": 0.94,
+    "mean_loss": 0.18,
+    "status": "ok"
+  },
+  "remote": {
+    "remote_nodes": 0,
+    "remote_seconds": 0.0,
+    "remote_tps": 0.0,
+    "status": "skipped"
+  },
+  "rep": 0,
+  "rounds": 3,
+  "status": "ok",
+  "virtual_nodes": 2500,
+  "wall_seconds": 2.4744155000080355
+}
