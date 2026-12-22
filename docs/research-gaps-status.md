@@ -48,7 +48,7 @@ compiled (see §6).
 | 1. Multivariate Gaussian | Correlated RDP α/2·μᵀS⁻¹μ for PD S, α≠1; diagonal; α=1 limit + KL wrapper | None for general different-covariance or exact (ε,δ); Sato Isabelle is 1-D only | **Core closes in-repo**; bridge + mechanism wrapper = translation lemmas; exact conversion + α=1 + Σ₀≠Σ₁ = own proofs |
 | 2. Multi-round composition + exact conversion | Product-PMF sequential/adaptive composition; Mironov analytic rdpToApproxDP + rational log sandwich (α=10) | Sato Isabelle (general continuous/adaptive composition, via Giry/sub-probability) | **Partial template (translation lemma)**; optimal profile conv. (Riess), exact Gaussian conv. (Balle-Wang/Sommer), adaptive profile conv. (Chourasia) = **own proofs** |
 | 3. Groth16/q-SDH | Route C: `Groth16KnowledgeSound` Prop+extract as hypothesis (not discharged) + negative control | Bailey-Miller Lean 4 v4.33 (scheme-level, generic QAP); Rothmann Isabelle (AGM+t-SDH+KZG) | **No adoptable proof** (needs v4.33 migration); Route C is the honest state; real theorem = own proof / Path B spike |
-| 4. Hypergeometric tail | Exact mass + monotonicity (Vandermonde, mass=1, anti/zero, iid-understates) **+ general MGF dominance `hypergeometricMGF_le` + Chernoff tail bound `hypergeometricTail_le_chernoff`** (all kernel-checked, no `native_decide`) | cslib-frontier (closest match), vltanh (easiest port), PaperLib (most complete), TauCeti (model) | **Core closed in-repo** — MGF dominance `E[z^X] ≤ (1−p+pz)^c` and `hypergeometricTail ≤ (1−p+pz)^c/z^k` proved; remaining = `biased_union_bound` instantiation |
+| 4. Hypergeometric tail | Exact mass + monotonicity (Vandermonde, mass=1, anti/zero, iid-understates) **+ general MGF dominance `hypergeometricMGF_le` + Chernoff tail bound `hypergeometricTail_le_chernoff` + union-bound instantiation `hypergeometric_biased_union_bound`** (all kernel-checked, no `native_decide`) | cslib-frontier (closest match), vltanh (easiest port), PaperLib (most complete), TauCeti (model) | **Closed in-repo** — MGF dominance `E[z^X] ≤ (1−p+pz)^c`, `hypergeometricTail ≤ (1−p+pz)^c/z^k`, and `biased_union_bound` instantiated; deeper adaptive-corruption model out of scope (§6) |
 | 5. BFT/adaptive corruption | Static-only (5/9, Multi-Krum, n>2f+2, i.i.d. Chernoff) — **no adaptive-corruption theorem** | None adaptive-corruption; lean-quorum/lean-dag/Bythos/Shipwright/Zug are static | **Own proof required** (no formalization exists); route = monotone schedule + final-set/backdating + budget-shift lemmas |
 
 ---
@@ -193,9 +193,12 @@ reference (all now moot for the core inequality). **Not sufficient alone** for t
 adaptive-corruption model (repo excludes adaptive corruption, grinding, a Byzantine orchestrator,
 and a PMF-level adversary-vs-sampler game).
 
-**Next:** instantiate `biased_union_bound` with `hypergeometricTail_le_chernoff` (with negative
-controls, e.g., `iid_understates`). A polynomial Chebyshev bound is easier but **not** the
-exponential Chernoff and likely insufficient for the liveness argument.
+**Next:** none for the core — `biased_union_bound` is now instantiated
+(`CommitteeSelection.hypergeometric_biased_union_bound`), supplying the per-committee tail from the
+without-replacement model (`hypergeometricTail`) and discharging `hb` with
+`hypergeometricTail_le_chernoff`. A polynomial Chebyshev bound is easier but **not** the exponential
+Chernoff and likely insufficient for the liveness argument; the adaptive-corruption model of §6
+remains out of scope.
 
 ---
 
@@ -244,10 +247,10 @@ with `lake build`; results recorded here.
 1. **Gap 1 — vector/matrix mechanism wrapper + translation lemma** (short; reuses the proved
    Mahalanobis divergence). Target: a corollary bounding `D_α(N(f x,S)||N(f x',S))` by
    `α/2·Δ²/λ_min(S)` for `‖f x − f x'‖₂ ≤ Δ`, plus the isotropic specialization.
-2. **Gap 4 — MGF dominance + hypergeometric Chernoff — DONE** (`hypergeometricMGF_le`,
-   `hypergeometricTail_le_chernoff`: `hypergeometricTail N K c k ≤ (1−p+pz)^c/z^k` for z≥1,
-   kernel-checked). **Remaining:** plug into `biased_union_bound` with the `iid_understates`
-   negative control.
+2. **Gap 4 — MGF dominance + hypergeometric Chernoff + union bound — DONE**
+   (`hypergeometricMGF_le`, `hypergeometricTail_le_chernoff`: `hypergeometricTail N K c k ≤
+   (1−p+pz)^c/z^k` for z≥1; `hypergeometric_biased_union_bound` instantiates `biased_union_bound`
+   with the hypergeometric tail). Kernel-checked; the `iid_understates` negative control stands.
 3. **Gap 2 — Mathlib Kernel-level adaptive composition** (port/prove; check α<1 definitional issue
    first) and the exact Gaussian conversion (Balle-Wang) as separate mechanism-specific theorems.
 4. **Gap 3 —** keep Route C; optionally the Path B version-negotiation spike (separate v4.33.0

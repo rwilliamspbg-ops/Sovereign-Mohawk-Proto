@@ -1,6 +1,7 @@
 import Mathlib
 import LeanFormalization.Theorem1BFT
 import LeanFormalization.Theorem4ChernoffBounds
+import LeanFormalization.HypergeometricCommittee
 
 /-! Committee-selection model for the probabilistic Byzantine repair.
 
@@ -13,7 +14,10 @@ import LeanFormalization.Theorem4ChernoffBounds
     below are arithmetic statements about an explicit per-committee tail
     function; `tail` in `biased_union_bound` is a NAMED INPUT, not something
     derived from a deployed sampler. A bias of zero recovers the classical
-    arithmetic bound; a positive bias degrades it.
+    arithmetic bound; a positive bias degrades it. `hypergeometric_biased_union_bound`
+    below supplies that tail from the without-replacement committee model
+    (`hypergeometricTail`, Gap 4) instead of leaving it free — the per-committee
+    bound `hb` is discharged by `hypergeometricTail_le_chernoff`.
 
     No `sorry`, no `axiom`, no `native_decide`. -/
 
@@ -85,5 +89,33 @@ theorem biased_union_bound_requires_tail_bound :
 theorem chernoff_bound_negative_bias_control :
     chernoffBoundZ 2 1 (3 / 5 : ℚ) 2 > chernoffBoundZ 2 1 (1 / 10 : ℚ) 2 := by
   norm_num [chernoffBoundZ]
+
+
+/-- **Instantiation of `biased_union_bound` with the hypergeometric tail** (Gap 4).
+
+Where `biased_union_bound` consumed a *named* per-committee tail, here the tail is the
+hypergeometric tail `hypergeometricTail N K c k` of a uniformly drawn `c`-committee from an
+`N`-population with `K` Byzantine, and the per-committee hypothesis `hb` is *discharged* by
+`hypergeometricTail_le_chernoff` (the general Gap 4 Chernoff bound) at the unbiased rate
+`p = K/N` (`eps = 0`):
+
+  `1 − ∏_{i<T} (1 − hypergeometricTail N K c k) ≤ T · chernoffBoundZ c k (K/N) z`.
+
+`hnn` is `Finset.sum_nonneg` of the (nonnegative) mass function and `hle` is
+`hypergeometricTail_le_one`; `hb` is the derived bound. This removes the free variable from
+matrix row 48's union bound for the without-replacement model. -/
+theorem hypergeometric_biased_union_bound (T N K c k : ℕ) (z : ℚ)
+    (hz : 1 ≤ z) (hK : K ≤ N) (hc : c ≤ N) (hN : 0 < N) :
+    1 - ∏ _ ∈ Finset.range T, (1 - hypergeometricTail N K c k) ≤
+      (T : ℚ) * chernoffBoundZ c k ((K : ℚ) / N) z := by
+  have hnn : ∀ _ : ℕ, 0 ≤ hypergeometricTail N K c k := fun _ => by
+    unfold hypergeometricTail
+    exact Finset.sum_nonneg (fun i _ => div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
+  have hb : ∀ _ : ℕ, hypergeometricTail N K c k ≤ chernoffBoundZ c k (((K : ℚ) / N) + 0) z := fun _ => by
+    rw [add_zero]
+    exact hypergeometricTail_le_chernoff N K c k z hz hK hc hN
+  have h := biased_union_bound T c k ((K : ℚ) / N) 0 z (fun _ => hypergeometricTail N K c k)
+    hnn (fun _ => hypergeometricTail_le_one N K c k hK hc) hb
+  simpa using h
 
 end LeanFormalization
