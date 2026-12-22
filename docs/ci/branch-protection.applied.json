@@ -1,0 +1,33 @@
+{
+  "required_status_checks": {
+    "strict": true,
+    "checks": [
+      {"context": "build-and-test", "app_id": 15368},
+      {"context": "go-test", "app_id": 15368},
+      {"context": "lint", "app_id": 15368},
+      {"context": "markdown-link-check", "app_id": 15368},
+      {"context": "Analyze (CodeQL) (go)", "app_id": 15368},
+      {"context": "Analyze (CodeQL) (python)", "app_id": 15368},
+      {"context": "full-validation-fast", "app_id": 15368},
+      {"context": "pin-check", "app_id": 15368},
+      {"context": "artifact-sync-check", "app_id": 15368},
+      {"context": "validate-sync", "app_id": 15368},
+      {"context": "govulncheck", "app_id": 15368},
+      {"context": "trivy-fs", "app_id": 15368},
+      {"context": "go-vulncheck", "app_id": 15368},
+      {"context": "dependency-review", "app_id": 15368},
+      {"context": "required-gates", "app_id": 15368}
+    ]
+  },
+  "enforce_admins": true,
+  "required_linear_history": false,
+  "allow_force_pushes": false,
+  "allow_deletions": false,
+  "block_creations": false,
+  "required_conversation_resolution": false,
+  "lock_branch": false,
+  "required_signatures": false,
+  "allow_fork_syncing": false,
+  "restrictions": null,
+  "required_pull_request_reviews": null
+}
