@@ -109,6 +109,56 @@ noncomputable def gaussianDensity (mean sigma x : ℝ) : ℝ :=
   (1 / Real.sqrt (2 * Real.pi * sigma ^ 2)) *
     Real.exp (-(x - mean) ^ 2 / (2 * sigma ^ 2))
 
+/-- **Gap 1(a) — 1-D translation lemma (pointwise).** The repo's scalar Gaussian density
+    `gaussianDensity mean sigma` is exactly Mathlib's `gaussianPDFReal` at variance `sigma ^ 2`
+    — the density underlying Mathlib's `gaussianReal` measure. This is the bridge between the
+    repo's density-against-`volume` formulation and Mathlib's measure-theoretic Gaussian. -/
+theorem gaussianDensity_eq_gaussianPDFReal (mean sigma x : ℝ) :
+    gaussianDensity mean sigma x
+      = ProbabilityTheory.gaussianPDFReal mean (Real.toNNReal (sigma ^ 2)) x := by
+  unfold gaussianDensity ProbabilityTheory.gaussianPDFReal
+  rw [Real.coe_toNNReal, inv_eq_one_div]
+  exact sq_nonneg sigma
+
+/-- **Gap 1(a) — 1-D translation lemma (Radon–Nikodym form).** The repo's scalar Gaussian density
+    is (a.e.) the Radon–Nikodym derivative of Mathlib's `gaussianReal` measure with respect to
+    Lebesgue `volume`. This is the actual "translation": the repo integrates densities against
+    `volume`; Mathlib's `gaussianReal` is the corresponding measure, and `rnDeriv_gaussianReal`
+    identifies the two. -/
+theorem gaussianDensity_ae_eq_rnDeriv_gaussianReal (mean sigma : ℝ) :
+    (fun x => gaussianDensity mean sigma x)
+      =ᵐ[volume]
+      (fun x => ENNReal.toReal
+        ((ProbabilityTheory.gaussianReal mean
+          (Real.toNNReal (sigma ^ 2))).rnDeriv volume x)) := by
+  filter_upwards [ProbabilityTheory.rnDeriv_gaussianReal mean
+      (Real.toNNReal (sigma ^ 2))] with x hx
+  rw [hx, ProbabilityTheory.gaussianPDF_def,
+    ENNReal.toReal_ofReal (ProbabilityTheory.gaussianPDFReal_nonneg mean _ x)]
+  exact gaussianDensity_eq_gaussianPDFReal mean sigma x
+
+/-- **Gap 1(a) — translation of the Rényi divergence itself.** The repo's 1-D Rényi divergence,
+    computed by integrating the repo's `gaussianDensity` functions against Lebesgue `volume`,
+    equals the divergence computed with the Radon–Nikodym derivatives of Mathlib's `gaussianReal`
+    measures. I.e. the density-vs-`volume` formulation and Mathlib's measure-theoretic formulation
+    agree — the two are interchangeable. -/
+theorem gaussianRDPMeasure_eq_rnDeriv_gaussianReal (delta sigma alpha : ℝ) :
+    RenyiDivergenceMeasure (fun x => gaussianDensity 0 sigma x)
+        (fun x => gaussianDensity delta sigma x) alpha volume
+      = RenyiDivergenceMeasure
+          (fun x => ENNReal.toReal
+            ((ProbabilityTheory.gaussianReal 0 (Real.toNNReal (sigma ^ 2))).rnDeriv volume x))
+          (fun x => ENNReal.toReal
+            ((ProbabilityTheory.gaussianReal delta (Real.toNNReal (sigma ^ 2))).rnDeriv volume x))
+          alpha volume := by
+  unfold RenyiDivergenceMeasure
+  congr 1
+  congr 1
+  apply integral_congr_ae
+  filter_upwards [gaussianDensity_ae_eq_rnDeriv_gaussianReal 0 sigma,
+    gaussianDensity_ae_eq_rnDeriv_gaussianReal delta sigma] with x h0 hd
+  rw [h0, hd]
+
 /-- **The shifted Gaussian integral.** Translation does not change total mass.
     Mathlib ships `integral_gaussian` for the centred case (`∫ exp(-b·x²) = √(π/b)`);
     this is the change-of-variables step the Gaussian RDP derivation needs, and
