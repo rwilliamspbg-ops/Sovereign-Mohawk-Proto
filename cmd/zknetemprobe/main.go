@@ -39,6 +39,7 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -240,11 +241,11 @@ func runVerifier(keysDir, listen string) error {
 	for {
 		conn, err := ln.Accept()
 		if err != nil {
-			if ne, ok := err.(net.Error); ok && ne.Temporary() {
-				time.Sleep(10 * time.Millisecond)
-				continue
+			if errors.Is(err, net.ErrClosed) {
+				return nil
 			}
-			return err
+			time.Sleep(10 * time.Millisecond)
+			continue
 		}
 		go handleVerdict(conn, st)
 	}
@@ -362,7 +363,6 @@ func runProver(keysDir, addr string, n, timeoutMS int, outDir string) error {
 		{"garbage", garbage},
 	}
 	falseAccepts := 0
-	allRejected := true
 	for _, c := range cases {
 		ok, ms, err := sendRaw(addr, c.data, timeout)
 		rc := rejectCase{Name: c.name, Expect: "reject", MS: ms}
@@ -378,7 +378,6 @@ func runProver(keysDir, addr string, n, timeoutMS int, outDir string) error {
 		case ok:
 			rc.Got = "accept"
 			falseAccepts++
-			allRejected = false
 			rc.Detail = "FALSE ACCEPT"
 		default:
 			rc.Got = "reject"
@@ -390,7 +389,7 @@ func runProver(keysDir, addr string, n, timeoutMS int, outDir string) error {
 	// "all rejected" means every reject case produced a cryptographic reject
 	// verdict. A timeout/no-verdict is NOT a rejection: it is an outage and
 	// must not be reported as fail-closed evidence.
-	allRejected = len(res.RejectCases) == len(cases)
+	allRejected := len(res.RejectCases) == len(cases)
 	for _, rc := range res.RejectCases {
 		if rc.Got != "reject" {
 			allRejected = false
