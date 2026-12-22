@@ -72,8 +72,8 @@
       "go_version": "go1.27.5",
       "goarch": "amd64",
       "goos": "windows",
-      "hostname": "Sovereign1",
       "keygen_ops_per_sec": 52219.05391815749,
+      "note": "38-byte message; 64 is the Ed25519 signature length, not the message",
       "ops": 200000,
       "public_key_len": 32,
       "sign_ops_per_sec": 46030.22560955583,
@@ -1356,7 +1356,7 @@
       ],
       "nodes": 10000,
       "note": "bftnetbench serialized committee round at 10k nodes (loopback, 5 rounds; 50 rounds too slow ~>280s); NOT full distributed execution",
-      "status": "ok"
+      "status": "partial"
     },
     "J_live_aggregator": {
       "all_match_gate": true,
@@ -1368,8 +1368,8 @@
           "formal_check_pass": true,
           "honest_mean": 5.0006,
           "http_status": 200,
-          "krum_error_vs_honest": NaN,
-          "krum_stability_std": NaN,
+          "krum_error_vs_honest": null,
+          "krum_stability_std": null,
           "latency_ms": 1.4469623565673828,
           "matches_gate": true,
           "n": 101,
@@ -1438,8 +1438,8 @@
           "formal_check_pass": true,
           "honest_mean": 4.9986,
           "http_status": 200,
-          "krum_error_vs_honest": NaN,
-          "krum_stability_std": NaN,
+          "krum_error_vs_honest": null,
+          "krum_stability_std": null,
           "latency_ms": 15.251874923706055,
           "matches_gate": true,
           "n": 201,
@@ -1508,12 +1508,12 @@
           "formal_check_pass": false,
           "honest_mean": 4.9958,
           "http_status": 424,
-          "krum_error_vs_honest": NaN,
-          "krum_stability_std": NaN,
+          "krum_error_vs_honest": null,
+          "krum_stability_std": null,
           "latency_ms": 30.49182891845703,
           "matches_gate": true,
           "n": 51,
-          "plain_error_vs_honest": NaN,
+          "plain_error_vs_honest": null,
           "robust": false
         },
         {
@@ -1781,9 +1781,12 @@
     }
   },
   "summary": {
+    "error": 0,
     "feasible_areas_run": 9,
+    "gap": 0,
     "gaps_not_run": 0,
-    "note": "gaps need aggregator/cluster/drivers or harness extension; not fabricated",
-    "ok": 9
+    "note": "CORRECTED reclassification of the #685 artifact: ok = inner assertions passed, not driver exit 0. Area I is partial (fault none: 0/5 successful rounds). Numbers unchanged from the original run; hostname removed, NaN -> null. Historical J robust_count=9 includes a duplicated (101,40) config; the driver now uses (101,50) above-gate instead, so a fresh run's expected robust count is 8.",
+    "ok": 8,
+    "partial": 1
   }
 }

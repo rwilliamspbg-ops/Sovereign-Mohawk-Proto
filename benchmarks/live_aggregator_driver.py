@@ -6,7 +6,7 @@ batches, and measures VALUE-LEVEL robustness (plain vs Krum mean vs the known
 honest mean) and stability across rounds, plus the formal-check gate.
 
 Validates: the live service returns a robust aggregate that resists malicious
-outliers (krum_error < plain_error) up to the ~0.44n formal gate, and blocks
+outliers (krum_error < plain_error) up to the Theorem-1 4/9 formal gate (max f = floor(4n/9); a 55.5%-honest boundary, distinct from classic 3f+1), and blocks
 (fail) configs above it (424, no aggregate). Outputs JSON to stdout.
 
 Honesty: this is a live single-server /aggregate formal-check + aggregation endpoint
@@ -82,7 +82,7 @@ def run_config(n: int, f: int, port: int, token: str = "tok", rounds: int = 30) 
 
     env = {**os.environ, "AGGREGATOR_TOTAL_NODES": str(n),
            "AGGREGATOR_MALICIOUS_NODES": str(f), "AGGREGATOR_AUTH_TOKEN": token,
-           "PORT": str(port)}
+           "PORT": str(port), "AGGREGATOR_EXPOSE_PLAIN_MEAN": "1"}
     p = subprocess.Popen([str(BIN)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         if not wait_port(port):
@@ -98,14 +98,15 @@ def run_config(n: int, f: int, port: int, token: str = "tok", rounds: int = 30) 
                 plain_means.append(j["plain_mean"])
             if j.get("krum_available") and "krum_mean" in j:
                 krum_means.append(j["krum_mean"])
-        plain_err = abs(sum(plain_means) / len(plain_means) - honest_mean) if plain_means else float("nan")
-        krum_err = abs(sum(krum_means) / len(krum_means) - honest_mean) if krum_means else float("nan")
-        krum_std = (sum((x - sum(krum_means) / len(krum_means)) ** 2 for x in krum_means) / len(krum_means)) ** 0.5 if krum_means else float("nan")
+        # Missing aggregate = null, never NaN (strict JSON downstream).
+        plain_err = abs(sum(plain_means) / len(plain_means) - honest_mean) if plain_means else None
+        krum_err = abs(sum(krum_means) / len(krum_means) - honest_mean) if krum_means else None
+        krum_std = (sum((x - sum(krum_means) / len(krum_means)) ** 2 for x in krum_means) / len(krum_means)) ** 0.5 if krum_means else None
         return {
             "n": n, "f": f, "honest_mean": round(honest_mean, 4),
-            "plain_error_vs_honest": round(plain_err, 4),
-            "krum_error_vs_honest": round(krum_err, 4),
-            "krum_stability_std": round(krum_std, 6),
+            "plain_error_vs_honest": round(plain_err, 4) if plain_err is not None else None,
+            "krum_error_vs_honest": round(krum_err, 4) if krum_err is not None else None,
+            "krum_stability_std": round(krum_std, 6) if krum_std is not None else None,
             "robust": bool(krum_means and plain_means and krum_err < plain_err and f > 0),
             **last,
         }
@@ -126,11 +127,11 @@ def main() -> int:
         for frac in (0.0, 0.1, 0.2, 0.3, 0.4):
             f = int(round(frac * n))
             configs.append((n, f))
-    configs += [(51, 30), (101, 40)]  # above the ~0.44n gate -> expect 424
+    configs += [(51, 30), (101, 50)]  # above the Theorem-1 4/9 gate (max f 22 / 44) -> expect 424; (101,40) is within gate and must not be duplicated here
     results = []
     for i, (n, f) in enumerate(configs):
         r = run_config(n, f, 8600 + i)
-        r["expected_blocks_above_gate"] = f > int(round(0.44 * n))
+        r["expected_blocks_above_gate"] = f > (4 * n) // 9  # Theorem-1 bound, formula-derived
         r["matches_gate"] = (r.get("http_status") == 424) == r["expected_blocks_above_gate"]
         results.append(r)
     robust_count = sum(1 for r in results if r.get("robust"))
@@ -140,7 +141,7 @@ def main() -> int:
                      "note": "value-level: Krum robust vs plain when f>0 within gate; "
                              "above-gate configs blocked (424) no aggregate; "
                              "stability = std of krum_mean across rounds (stateless endpoint)"},
-                    indent=2, sort_keys=True))
+                    indent=2, sort_keys=True, allow_nan=False))
     return 0
 
 
