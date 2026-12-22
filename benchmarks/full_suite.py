@@ -250,6 +250,28 @@ def test_multiseed_ablation(args) -> Dict[str, Any]:
         return {"area": "K_multi_seed_ablation", "status": "gap", "reason": str(e)}
 
 
+def test_fault_injected_consensus(args) -> Dict[str, Any]:
+    """L: fault-injected consensus safety via benchmarks/fault_injected_consensus
+    (real internal/hbft simulator + AdversaryStrategy + internal.MultiKrumSelect;
+    sweeps Byzantine rate across the 4/9 bound with COLLUSION and OUTLIER adversaries,
+    measures RootSafe per round). SIMULATION of the real hbft simulator, not a wire
+    deployment; safety is the credited-safe-leaf-weight bookkeeping (documented
+    hierarchical-composition caveat)."""
+    try:
+        r = subprocess.run(["go", "run", "./benchmarks/fault_injected_consensus"],
+                          capture_output=True, text=True, timeout=300, check=False, cwd=str(REPO))
+        if r.returncode != 0:
+            return {"area": "L_fault_injected_consensus", "status": "gap", "reason": r.stderr[-500:]}
+        d = json.loads(r.stdout)
+        return {"area": "L_fault_injected_consensus", "status": "ok",
+                "topology": d.get("topology"), "results": d.get("results"),
+                "empirical_safe_threshold_rate": d.get("empirical_safe_threshold_rate"),
+                "note": "fault-injected safety (RootSafe) vs Byzantine rate, real hbft simulator "
+                        "+ MultiKrumSelect, COLLUSION/OUTLIER adversaries; simulation, not wire"}
+    except Exception as e:  # noqa: BLE001
+        return {"area": "L_fault_injected_consensus", "status": "gap", "reason": str(e)}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Full federated/BFT performance + robustness test suite")
     ap.add_argument("--virtual", type=int, default=2500)
@@ -269,7 +291,8 @@ def main() -> int:
         "I_real_wire_scale_10k": test_wire_scale_10k,
         "J_live_aggregator": test_live_aggregator,
                 "K_multi_seed_ablation": test_multiseed_ablation,
-            }
+                        "L_fault_injected_consensus": test_fault_injected_consensus,
+                    }
     only = set(x for x in args.only.split(",") if x)
     selected = {k: v for k, v in runners.items() if not only or k in only}
 
@@ -280,7 +303,8 @@ def main() -> int:
     order = [a for a in ("A_netem_sweep", "B_compression_bw") if a in selected]
     parallel = [a for a in ("C_signing_bench", "D_bft_threshold", "E_wire_fault_loopback",
                             "F_fedsim_gaps", "I_real_wire_scale_10k", "J_live_aggregator",
-                            "K_multi_seed_ablation") if a in selected]
+                            "K_multi_seed_ablation",
+                            "L_fault_injected_consensus") if a in selected]
     for area in order:
         try:
             results["matrix"][area] = selected[area](args)
