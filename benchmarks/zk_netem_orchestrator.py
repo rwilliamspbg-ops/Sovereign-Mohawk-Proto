@@ -408,6 +408,10 @@ class ProbeServer:
     def __init__(self) -> None:
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        # Bind all interfaces on purpose: the remote zk-netem watchdog probes
+        # this ephemeral listener from another host (accept-and-close, no data).
+        # CodeQL py/bind-socket-all-network-interfaces (alert 92) is dismissed
+        # as an intentional test-harness bind, not a deployed exposure.
         self.sock.bind(("0.0.0.0", 0))
         self.sock.listen(16)
         self.port = self.sock.getsockname()[1]
