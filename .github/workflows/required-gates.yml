@@ -96,6 +96,8 @@ jobs:
       # failure (never a pass), and a skipped/failed gate fails immediately.
       - name: Poll applicable gate check runs
         if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           python3 scripts/ci/poll_required_gates.py \
             --plan "$RUNNER_TEMP/gate-plan.json" \

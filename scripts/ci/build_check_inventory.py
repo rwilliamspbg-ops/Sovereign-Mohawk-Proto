@@ -160,9 +160,7 @@ def main(argv: list[str] | None = None) -> int:
     rows = 0
     with out.open("w", encoding="utf-8", newline="") as fh:
         writer = csv.writer(fh)
-        writer.writerow(
-            ["pr", "state", "check", "conclusion", "classification", "claim"]
-        )
+        writer.writerow(["pr", "state", "check", "conclusion", "classification", "claim"])
         for pr in prs:
             rollup = pr.get("statusCheckRollup") or []
             for check in rollup:

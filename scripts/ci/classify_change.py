@@ -131,9 +131,7 @@ def changed_files(base_sha: str, head_sha: str, repo: str | None = None) -> list
     ]
     proc = subprocess.run(cmd, capture_output=True, text=True)
     if proc.returncode != 0:
-        raise RuntimeError(
-            f"git diff failed ({proc.returncode}): {proc.stderr.strip()}"
-        )
+        raise RuntimeError(f"git diff failed ({proc.returncode}): {proc.stderr.strip()}")
     return [line for line in proc.stdout.splitlines() if line.strip()]
 
 
@@ -184,12 +182,8 @@ def main(argv: list[str] | None = None) -> int:
         help="Base SHA (merge-base resolved by git three-dot diff)",
     )
     parser.add_argument("--head", required=True, help="Head SHA")
-    parser.add_argument(
-        "--repo", default=".", help="Repository working tree (default: .)"
-    )
-    parser.add_argument(
-        "--github-output", help="Append key=value outputs for $GITHUB_OUTPUT"
-    )
+    parser.add_argument("--repo", default=".", help="Repository working tree (default: .)")
+    parser.add_argument("--github-output", help="Append key=value outputs for $GITHUB_OUTPUT")
     parser.add_argument(
         "--json",
         action="store_true",

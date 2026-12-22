@@ -55,9 +55,7 @@ class PollEvaluationTests(unittest.TestCase):
             "go-test-race": {"status": "completed", "conclusion": "success"},
             "fuzz": {"status": "completed", "conclusion": "success"},
         }
-        failed, pending, missing = poll_required_gates.evaluate(
-            ["go-test-race", "fuzz"], runs
-        )
+        failed, pending, missing = poll_required_gates.evaluate(["go-test-race", "fuzz"], runs)
         self.assertEqual((failed, pending, missing), ([], [], []))
 
     def test_skipped_gate_is_failure(self) -> None:
@@ -65,9 +63,7 @@ class PollEvaluationTests(unittest.TestCase):
             "go-test-race": {"status": "completed", "conclusion": "success"},
             "fuzz": {"status": "completed", "conclusion": "skipped"},
         }
-        failed, pending, missing = poll_required_gates.evaluate(
-            ["go-test-race", "fuzz"], runs
-        )
+        failed, pending, missing = poll_required_gates.evaluate(["go-test-race", "fuzz"], runs)
         self.assertEqual(failed, ["fuzz"])
         self.assertEqual((pending, missing), ([], []))
 
@@ -76,17 +72,13 @@ class PollEvaluationTests(unittest.TestCase):
             "go-test-race": {"status": "completed", "conclusion": "success"},
             "fuzz": {"status": "in_progress", "conclusion": ""},
         }
-        failed, pending, missing = poll_required_gates.evaluate(
-            ["go-test-race", "fuzz"], runs
-        )
+        failed, pending, missing = poll_required_gates.evaluate(["go-test-race", "fuzz"], runs)
         self.assertEqual(failed, [])
         self.assertEqual(pending, ["fuzz"])
 
     def test_missing_gate_is_not_a_pass(self) -> None:
         runs = {"go-test-race": {"status": "completed", "conclusion": "success"}}
-        failed, pending, missing = poll_required_gates.evaluate(
-            ["go-test-race", "fuzz"], runs
-        )
+        failed, pending, missing = poll_required_gates.evaluate(["go-test-race", "fuzz"], runs)
         self.assertEqual(missing, ["fuzz"])
         self.assertEqual((failed, pending), ([], []))
 

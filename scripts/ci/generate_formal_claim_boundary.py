@@ -321,8 +321,12 @@ def render(
     lines.append("")
     lines.append("| Change | Required via `required-gates` |")
     lines.append("| --- | --- |")
-    lines.append("| Lean/theorem/claim-boundary (`proofs/**`, matrix/claims JSON, formal checkers) | `full-validation-fast`, `proof-regression-check`, `theorem-dependency-audit`; plus `ed25519-vector-gate` when Ed25519 paths change |")
-    lines.append("| Go runtime/library (`*.go`, `internal/**`, `cmd/**`, `go.mod`/`go.sum`) | `go-test-race` |")
+    lines.append(
+        "| Lean/theorem/claim-boundary (`proofs/**`, matrix/claims JSON, formal checkers) | `full-validation-fast`, `proof-regression-check`, `theorem-dependency-audit`; plus `ed25519-vector-gate` when Ed25519 paths change |"
+    )
+    lines.append(
+        "| Go runtime/library (`*.go`, `internal/**`, `cmd/**`, `go.mod`/`go.sum`) | `go-test-race` |"
+    )
     lines.append("| Runtime/parser/wire (`internal/**`, `test/**`) | `go-test-race`, `fuzz` |")
     lines.append("| Docs-only | `go-test-race` (always applicable) |")
     lines.append("")

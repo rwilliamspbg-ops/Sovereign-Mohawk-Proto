@@ -106,12 +106,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--repo", required=True, help="OWNER/REPO")
     parser.add_argument("--sha", required=True, help="Head SHA to inspect")
-    parser.add_argument(
-        "--interval", type=int, default=30, help="Poll interval in seconds"
-    )
-    parser.add_argument(
-        "--timeout-seconds", type=int, default=7200, help="Overall poll deadline"
-    )
+    parser.add_argument("--interval", type=int, default=30, help="Poll interval in seconds")
+    parser.add_argument("--timeout-seconds", type=int, default=7200, help="Overall poll deadline")
     parser.add_argument(
         "--summary-file",
         help="Append a human-readable summary to this file (e.g. $GITHUB_STEP_SUMMARY)",
@@ -157,9 +153,7 @@ def main(argv: list[str] | None = None) -> int:
         if remaining <= 0:
             print("::error::Timed out waiting for applicable gates.")
             if missing:
-                print(
-                    f"  Missing check runs (workflow did not run?): {', '.join(missing)}"
-                )
+                print(f"  Missing check runs (workflow did not run?): {', '.join(missing)}")
             if pending:
                 print(f"  Still pending: {', '.join(pending)}")
             _summary(args.summary_file, gates, runs, failed, pending, missing)
