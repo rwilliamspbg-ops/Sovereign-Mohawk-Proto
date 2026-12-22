@@ -41,5 +41,8 @@ jobs:
       - name: Harness status-logic unit tests (#697)
         run: python3 -m unittest benchmarks.test_full_suite
 
+      - name: Rerun/flake table (#701 slice two)
+        run: python3 benchmarks/rerun_log.py --report
+
       - name: Committed evidence is generated, strict-JSON and host-clean
         run: python3 scripts/ci/check_benchmark_evidence.py

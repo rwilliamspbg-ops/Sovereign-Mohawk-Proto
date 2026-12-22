@@ -129,6 +129,12 @@ python3 scripts/ci/check_benchmark_evidence.py --fix
 - **Current flake rate:** unknown for the benchmark evidence checks (no multi-run history
   recorded yet); they are advisory until measured.
 
+- **Rerun log.** `benchmarks/rerun_log.py --record --report <report.json>` appends each
+  run to `benchmarks/reruns.jsonl`; `--report` prints per-area flake rate and flags any
+  area above `--threshold` (default 20%) for quarantine. A gate above threshold is not
+  made a required merge gate until measured (#699). The evidence workflow prints the
+  current flake table.
+
 ## Claim Hygiene (benchmark docs / PRs)
 
 - Label the environment: `loopback`, `emulated-WAN (tc/netem)` or `model-based` — never present
