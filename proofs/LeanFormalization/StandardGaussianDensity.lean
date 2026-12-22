@@ -104,3 +104,29 @@ theorem integral_prod_factorization {α β : Type} [MeasurableSpace α] [Measura
           rw [mul_comm]
       _ = (∫ y, f1 y ∂ν) * ∫ x, f0 x ∂μ := integral_const_mul _ _
   rw [houter, mul_comm]
+
+/-! **P1 factorization - Fin n by induction (lemmas pinned, step proof scoped).**
+
+Pinned sub-lemmas (located this session):
+  * `measurePreserving_piFinSuccAbove` (MeasureTheory/Constructions/Pi.lean:815):
+    for `μ : Fin (n+1) → Measure _`, `MeasurePreserving (MeasurableEquiv.piFinSuccAbove α i)
+    (Measure.pi μ) ((μ i).prod (Measure.pi fun j => μ (i.succAbove j)))` — splits the
+    product measure at coordinate `i` (take `i = last n`, constant `μ`).
+  * `snocEquiv` (Data/Fin/Tuple/Basic.lean:706): `α (last n) × (∀ i, α (castSucc i)) ≃ ∀ i, α i`
+    — the `Fin (n+1) → α ≃ (Fin n → α) × α` equivalence (with `Equiv.swap`/reindex for order).
+
+Induction structure (step `n → n+1`, `i = last n`):
+  1. rewrite `Measure.pi (fun _ : Fin (n+1) => μ)` to `μ.prod (Measure.pi (fun _ : Fin n => μ))`
+     via `measurePreserving_piFinSuccAbove` (+ `pi_map_piCongrLeft` for the succAbove reindex);
+  2. move the integral across `MeasurableEquiv.piFinSuccAbove` (integral commutation for a
+     measurable equivalence — exact lemma name to pin: `MeasurePreserving.integral_map`/`integral_map`);
+  3. integrand becomes `f last z.1 * (∏ j : Fin n, f (last.succAbove j) z.2 j)`;
+  4. apply the generalized binary lemma to `μ.prod (Measure.pi (Fin n → μ))` with
+     `f0 = f last` and `f1 = (fun g : Fin n → α => ∏ j, f (last.succAbove j) (g j))`;
+  5. apply the induction hypothesis to the `Fin n` product (with `f' j = f (last.succAbove j)`);
+  6. reindex the `Fin n` products back via `last.succAbove`/`snocEquiv` to `∏ i : Fin (n+1), ...`
+     and `∏ i : Fin n, ...`.
+Base `n = 0`: empty product / singleton (simp).
+
+This is a scoping note; the step proof (steps 2/4/5/6) is the remaining work.
+-/
