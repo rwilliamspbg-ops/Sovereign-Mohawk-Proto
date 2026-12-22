@@ -190,6 +190,7 @@ NON_REFINEMENT_PREFIXES: dict[str, str] = {
     "internal/hbft/serialized_bench.go": "Serialized TCP committee wire benchmark and fault-injection harness; no modelled property.",
     "internal/procstats/": "Peak RSS probes (Linux VmHWM, Windows GetProcessMemoryInfo); host telemetry with no modelled property.",
     "internal/transport/": "gRPC/stream transport plumbing; no modelled property.",
+    "internal/hierarchical_krum.go": "Heuristic two-level Multi-Krum composition (per-tier Krum then root Krum). No Lean refinement and no safety claim: docs/NEGATIVE_RESULT_HIERARCHICAL_KRUM.md records that the compositional guard is false, and this file is an explicit runtime heuristic covered by Go tests (internal/hierarchical_krum_test.go), not a formalized surface.",
 }
 
 ACKNOWLEDGED_OPEN_GAPS: dict[str, str] = {
