@@ -217,14 +217,13 @@ theorem lintegral_fin_nat_prod_eq_prod {n : ℕ} {E : Fin n → Type*}
                 f 0 w.1 * ∏ j : Fin n, f ((0 : Fin (n + 1)).succAbove j) (w.2 j))
               (MeasurableEquiv.piFinSuccAbove (fun i : Fin (n + 1) => E i) 0)
               (measurePreserving_piFinSuccAbove μ 0)]
-          rw [MeasurableEquiv.piFinSuccAway_apply]
+          rw [MeasurableEquiv.piFinSuccAbove_apply]
           congr 1
           funext x
-          have h : (Fin.consEquiv (fun i => E i)).symm x =
-              (x 0, fun j : Fin n => x j.succ) := by
-            ext i <;> simp [Fin.consEquiv_apply, Fin.cons, Fin.snoc, Fin.tail]
-          simp [h, Fin.prod_univ_succ, Fin.succAbove_zero_apply,
-            Fin.consEquiv_apply, Fin.cons, Fin.snoc]
+          have h : (Fin.insertNthEquiv (fun i => E i) 0).symm x = (x 0, Fin.tail x) := by
+            rfl
+          rw [h]
+          simp [Fin.tail, Fin.succAbove_zero_apply, Fin.prod_univ_succ]
         _ = (∫⁻ x, f 0 x ∂μ 0)
               * ∏ j : Fin n, ∫⁻ (x : E ((0 : Fin (n + 1)).succAbove j)), f ((0 : Fin (n + 1)).succAbove j) x ∂(μ ((0 : Fin (n + 1)).succAbove j)) := by
           rw [lintegral_prod_factorization (μ := μ 0)
@@ -237,4 +236,6 @@ theorem lintegral_fin_nat_prod_eq_prod {n : ℕ} {E : Fin n → Type*}
                 (μ := fun j => μ ((0 : Fin (n + 1)).succAbove j))
                 (f := fun j x => f ((0 : Fin (n + 1)).succAbove j) x)
                 (hf := fun j => hf ((0 : Fin (n + 1)).succAbove j))]
-        _ = ∏ i, ∫⁻ x, f i x ∂(μ i) := by simp [Fin.prod_univ_succ]
+        _ = ∏ i, ∫⁻ x, f i x ∂(μ i) := by
+          rw [Fin.prod_univ_succ]
+          congr 1
