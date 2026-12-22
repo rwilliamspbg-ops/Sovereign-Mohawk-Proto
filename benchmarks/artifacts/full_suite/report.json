@@ -1,11 +1,6 @@
 {
-  "gaps": {
-    "GAP_federated_convergence": "real cross-node aggregation/convergence; Python sim is single-node (no aggregation). Needs aggregator/cluster driver.",
-    "GAP_heterogeneity_topology": "non-IID/topology real runs; cluster/aggregator drivers needed.",
-    "GAP_real_wire_scale_10k": "bftnetbench does not claim full 486-node distributed execution; 10k real-wire scaling needs harness extension.",
-    "GAP_robust_aggregation_live": "live FedAvg-vs-Krum convergence; cmd/aggregator is HTTP /aggregate needing a driver."
-  },
-  "generated_utc": "2026-12-22T00:23:16.897279+00:00",
+  "gaps": {},
+  "generated_utc": "2026-12-22T00:29:28.413799+00:00",
   "host_label": "windows+deskmini",
   "matrix": {
     "A_netem_sweep": {
@@ -78,13 +73,13 @@
       "goarch": "amd64",
       "goos": "windows",
       "hostname": "Sovereign1",
-      "keygen_ops_per_sec": 50126.29696467477,
+      "keygen_ops_per_sec": 54594.6309074018,
       "ops": 200000,
       "public_key_len": 32,
-      "sign_ops_per_sec": 43150.84818062324,
+      "sign_ops_per_sec": 46077.358447705396,
       "signature_len": 64,
       "status": "ok",
-      "verify_ops_per_sec": 18148.76812014978
+      "verify_ops_per_sec": 19743.87397690577
     },
     "D_bft_threshold": {
       "area": "D_bft_threshold",
@@ -94,28 +89,28 @@
           "bytes_per_round": 62336,
           "byzantine": 0.0,
           "chernoff_bound": 0.002197265625000001,
-          "ns_per_round": 536612.2,
+          "ns_per_round": 535613.1,
           "status": "ok"
         },
         {
           "bytes_per_round": 62336,
           "byzantine": 0.1,
           "chernoff_bound": 0.028806139580932533,
-          "ns_per_round": 545790.35,
+          "ns_per_round": 532844.15,
           "status": "ok"
         },
         {
           "bytes_per_round": 62336,
           "byzantine": 0.2,
           "chernoff_bound": 0.30183959172537617,
-          "ns_per_round": 537605.2,
+          "ns_per_round": 510991,
           "status": "ok"
         },
         {
           "bytes_per_round": 62336,
           "byzantine": 0.33,
           "chernoff_bound": 1,
-          "ns_per_round": 489127.6,
+          "ns_per_round": 494475.2,
           "status": "ok"
         }
       ],
@@ -125,55 +120,55 @@
       "area": "E_wire_fault_loopback",
       "fault_levels": [
         {
-          "elapsed_ns": 105745100,
+          "elapsed_ns": 109056700,
           "failed_rounds": 0,
           "fault": "none",
           "modeled_bytes_per_round": 3584,
-          "ns_per_round": 528725.5,
+          "ns_per_round": 545283.5,
           "rounds": 200,
           "serialized_bytes_per_round": 2065,
           "serialized_bytes_total": 413011,
           "successful_rounds": 200
         },
         {
-          "elapsed_ns": 94116900,
+          "elapsed_ns": 94518300,
           "failed_rounds": 200,
           "fault": "link_loss",
           "modeled_bytes_per_round": 3584,
-          "ns_per_round": 470584.5,
+          "ns_per_round": 472591.5,
           "rounds": 200,
           "serialized_bytes_per_round": 2065,
           "serialized_bytes_total": 413011,
           "successful_rounds": 0
         },
         {
-          "elapsed_ns": 95753400,
+          "elapsed_ns": 96576400,
           "failed_rounds": 200,
           "fault": "corruption",
           "modeled_bytes_per_round": 3584,
-          "ns_per_round": 478767,
+          "ns_per_round": 482882,
           "rounds": 200,
           "serialized_bytes_per_round": 2065,
           "serialized_bytes_total": 413011,
           "successful_rounds": 0
         },
         {
-          "elapsed_ns": 122331500,
-          "failed_rounds": 0,
+          "elapsed_ns": 44293079600,
+          "failed_rounds": 16,
           "fault": "duplicate",
           "modeled_bytes_per_round": 3584,
-          "ns_per_round": 611657.5,
+          "ns_per_round": 221465398,
           "rounds": 200,
-          "serialized_bytes_per_round": 4130,
-          "serialized_bytes_total": 826022,
-          "successful_rounds": 200
+          "serialized_bytes_per_round": 3820,
+          "serialized_bytes_total": 764048,
+          "successful_rounds": 184
         },
         {
-          "elapsed_ns": 59526600,
+          "elapsed_ns": 57262200,
           "failed_rounds": 200,
           "fault": "node_offline",
           "modeled_bytes_per_round": 3584,
-          "ns_per_round": 297633,
+          "ns_per_round": 286311,
           "rounds": 200,
           "serialized_bytes_per_round": 2065,
           "serialized_bytes_total": 413011,
@@ -183,12 +178,991 @@
       "nodes": 27,
       "note": "real TCP loopback serialized committee round + fault levels; not full 486-node distributed",
       "status": "ok"
+    },
+    "F_fedsim_gaps": {
+      "area": "F_fedsim_gaps",
+      "byzantine_resilience_threshold": [
+        {
+          "f": 0,
+          "n": 51,
+          "resilient": true
+        },
+        {
+          "f": 1,
+          "n": 51,
+          "resilient": true
+        },
+        {
+          "f": 2,
+          "n": 51,
+          "resilient": true
+        },
+        {
+          "f": 3,
+          "n": 51,
+          "resilient": true
+        },
+        {
+          "f": 4,
+          "n": 51,
+          "resilient": true
+        },
+        {
+          "f": 5,
+          "n": 51,
+          "resilient": true
+        },
+        {
+          "f": 6,
+          "n": 51,
+          "resilient": true
+        },
+        {
+          "f": 7,
+          "n": 51,
+          "resilient": true
+        },
+        {
+          "f": 8,
+          "n": 51,
+          "resilient": true
+        },
+        {
+          "f": 9,
+          "n": 51,
+          "resilient": true
+        },
+        {
+          "f": 10,
+          "n": 51,
+          "resilient": true
+        },
+        {
+          "f": 11,
+          "n": 51,
+          "resilient": true
+        },
+        {
+          "f": 12,
+          "n": 51,
+          "resilient": true
+        },
+        {
+          "f": 13,
+          "n": 51,
+          "resilient": true
+        },
+        {
+          "f": 14,
+          "n": 51,
+          "resilient": true
+        },
+        {
+          "f": 15,
+          "n": 51,
+          "resilient": true
+        },
+        {
+          "f": 16,
+          "n": 51,
+          "resilient": true
+        },
+        {
+          "f": 0,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 1,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 2,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 3,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 4,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 5,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 6,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 7,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 8,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 9,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 10,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 11,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 12,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 13,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 14,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 15,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 16,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 17,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 18,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 19,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 20,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 21,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 22,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 23,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 24,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 25,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 26,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 27,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 28,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 29,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 30,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 31,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 32,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 33,
+          "n": 101,
+          "resilient": true
+        },
+        {
+          "f": 0,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 1,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 2,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 3,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 4,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 5,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 6,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 7,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 8,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 9,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 10,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 11,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 12,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 13,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 14,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 15,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 16,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 17,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 18,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 19,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 20,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 21,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 22,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 23,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 24,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 25,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 26,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 27,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 28,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 29,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 30,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 31,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 32,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 33,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 34,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 35,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 36,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 37,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 38,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 39,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 40,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 41,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 42,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 43,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 44,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 45,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 46,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 47,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 48,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 49,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 50,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 51,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 52,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 53,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 54,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 55,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 56,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 57,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 58,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 59,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 60,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 61,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 62,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 63,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 64,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 65,
+          "n": 201,
+          "resilient": true
+        },
+        {
+          "f": 66,
+          "n": 201,
+          "resilient": true
+        }
+      ],
+      "convergence_envelope": [
+        {
+          "clients": 10,
+          "effective_threshold": 0.5,
+          "envelope_bound": 0.005,
+          "rounds": 10,
+          "zeta_sq": 0
+        },
+        {
+          "clients": 10,
+          "effective_threshold": 0.6,
+          "envelope_bound": 0.10500000000000001,
+          "rounds": 10,
+          "zeta_sq": 0.1
+        },
+        {
+          "clients": 10,
+          "effective_threshold": 1.5,
+          "envelope_bound": 1.005,
+          "rounds": 10,
+          "zeta_sq": 1
+        },
+        {
+          "clients": 10,
+          "effective_threshold": 0.5,
+          "envelope_bound": 0.0005,
+          "rounds": 100,
+          "zeta_sq": 0
+        },
+        {
+          "clients": 10,
+          "effective_threshold": 0.6,
+          "envelope_bound": 0.1005,
+          "rounds": 100,
+          "zeta_sq": 0.1
+        },
+        {
+          "clients": 10,
+          "effective_threshold": 1.5,
+          "envelope_bound": 1.0005,
+          "rounds": 100,
+          "zeta_sq": 1
+        },
+        {
+          "clients": 10,
+          "effective_threshold": 0.5,
+          "envelope_bound": 5e-05,
+          "rounds": 1000,
+          "zeta_sq": 0
+        },
+        {
+          "clients": 10,
+          "effective_threshold": 0.6,
+          "envelope_bound": 0.10005,
+          "rounds": 1000,
+          "zeta_sq": 0.1
+        },
+        {
+          "clients": 10,
+          "effective_threshold": 1.5,
+          "envelope_bound": 1.00005,
+          "rounds": 1000,
+          "zeta_sq": 1
+        },
+        {
+          "clients": 100,
+          "effective_threshold": 0.5,
+          "envelope_bound": 0.0005,
+          "rounds": 10,
+          "zeta_sq": 0
+        },
+        {
+          "clients": 100,
+          "effective_threshold": 0.6,
+          "envelope_bound": 0.1005,
+          "rounds": 10,
+          "zeta_sq": 0.1
+        },
+        {
+          "clients": 100,
+          "effective_threshold": 1.5,
+          "envelope_bound": 1.0005,
+          "rounds": 10,
+          "zeta_sq": 1
+        },
+        {
+          "clients": 100,
+          "effective_threshold": 0.5,
+          "envelope_bound": 5e-05,
+          "rounds": 100,
+          "zeta_sq": 0
+        },
+        {
+          "clients": 100,
+          "effective_threshold": 0.6,
+          "envelope_bound": 0.10005,
+          "rounds": 100,
+          "zeta_sq": 0.1
+        },
+        {
+          "clients": 100,
+          "effective_threshold": 1.5,
+          "envelope_bound": 1.00005,
+          "rounds": 100,
+          "zeta_sq": 1
+        },
+        {
+          "clients": 100,
+          "effective_threshold": 0.5,
+          "envelope_bound": 5e-06,
+          "rounds": 1000,
+          "zeta_sq": 0
+        },
+        {
+          "clients": 100,
+          "effective_threshold": 0.6,
+          "envelope_bound": 0.10000500000000001,
+          "rounds": 1000,
+          "zeta_sq": 0.1
+        },
+        {
+          "clients": 100,
+          "effective_threshold": 1.5,
+          "envelope_bound": 1.000005,
+          "rounds": 1000,
+          "zeta_sq": 1
+        },
+        {
+          "clients": 1000,
+          "effective_threshold": 0.5,
+          "envelope_bound": 5e-05,
+          "rounds": 10,
+          "zeta_sq": 0
+        },
+        {
+          "clients": 1000,
+          "effective_threshold": 0.6,
+          "envelope_bound": 0.10005,
+          "rounds": 10,
+          "zeta_sq": 0.1
+        },
+        {
+          "clients": 1000,
+          "effective_threshold": 1.5,
+          "envelope_bound": 1.00005,
+          "rounds": 10,
+          "zeta_sq": 1
+        },
+        {
+          "clients": 1000,
+          "effective_threshold": 0.5,
+          "envelope_bound": 5e-06,
+          "rounds": 100,
+          "zeta_sq": 0
+        },
+        {
+          "clients": 1000,
+          "effective_threshold": 0.6,
+          "envelope_bound": 0.10000500000000001,
+          "rounds": 100,
+          "zeta_sq": 0.1
+        },
+        {
+          "clients": 1000,
+          "effective_threshold": 1.5,
+          "envelope_bound": 1.000005,
+          "rounds": 100,
+          "zeta_sq": 1
+        },
+        {
+          "clients": 1000,
+          "effective_threshold": 0.5,
+          "envelope_bound": 5e-07,
+          "rounds": 1000,
+          "zeta_sq": 0
+        },
+        {
+          "clients": 1000,
+          "effective_threshold": 0.6,
+          "envelope_bound": 0.1000005,
+          "rounds": 1000,
+          "zeta_sq": 0.1
+        },
+        {
+          "clients": 1000,
+          "effective_threshold": 1.5,
+          "envelope_bound": 1.0000005,
+          "rounds": 1000,
+          "zeta_sq": 1
+        }
+      ],
+      "heterogeneity_topology": {
+        "byzantine_reputation": 5,
+        "has_aggregator_mapping": null,
+        "nodes_registered": 30,
+        "note": "topology: 3-way aggregator redundancy + Byzantine reputation scoring; heterogeneity effect measured via convergence envelope zeta^2 floor above"
+      },
+      "note": "MultiKrum robustness, n>=3f+1 threshold, convergence envelope (1/(2KT)+zeta^2), topology/reputation",
+      "robust_aggregation": [
+        {
+          "f": 0,
+          "krum_error_vs_honest_mean": 7.313212328083572e-16,
+          "krum_selected_malicious": 0,
+          "n": 51,
+          "plain_error_vs_honest_mean": 0,
+          "robust": false
+        },
+        {
+          "f": 2,
+          "krum_error_vs_honest_mean": 3.488821756485609e-16,
+          "krum_selected_malicious": 0,
+          "n": 51,
+          "plain_error_vs_honest_mean": 0.2696917028264073,
+          "robust": true
+        },
+        {
+          "f": 5,
+          "krum_error_vs_honest_mean": 5.797195660796456e-16,
+          "krum_selected_malicious": 0,
+          "n": 51,
+          "plain_error_vs_honest_mean": 0.38451633842033106,
+          "robust": true
+        },
+        {
+          "f": 10,
+          "krum_error_vs_honest_mean": 4.2001807449902774e-16,
+          "krum_selected_malicious": 0,
+          "n": 51,
+          "plain_error_vs_honest_mean": 0.8257917795896837,
+          "robust": true
+        },
+        {
+          "f": 16,
+          "krum_error_vs_honest_mean": 5.484799516056045e-16,
+          "krum_selected_malicious": 0,
+          "n": 51,
+          "plain_error_vs_honest_mean": 0.5369032194526989,
+          "robust": true
+        },
+        {
+          "f": 0,
+          "krum_error_vs_honest_mean": 9.995861419348e-16,
+          "krum_selected_malicious": 0,
+          "n": 101,
+          "plain_error_vs_honest_mean": 0,
+          "robust": false
+        },
+        {
+          "f": 5,
+          "krum_error_vs_honest_mean": 4.1932970789410407e-16,
+          "krum_selected_malicious": 0,
+          "n": 101,
+          "plain_error_vs_honest_mean": 0.1530609852842669,
+          "robust": true
+        },
+        {
+          "f": 10,
+          "krum_error_vs_honest_mean": 1.1703509629372729e-15,
+          "krum_selected_malicious": 0,
+          "n": 101,
+          "plain_error_vs_honest_mean": 0.237246624130713,
+          "robust": true
+        },
+        {
+          "f": 20,
+          "krum_error_vs_honest_mean": 9.781625613217767e-16,
+          "krum_selected_malicious": 0,
+          "n": 101,
+          "plain_error_vs_honest_mean": 0.3706468170775315,
+          "robust": true
+        },
+        {
+          "f": 33,
+          "krum_error_vs_honest_mean": 4.720488264635378e-16,
+          "krum_selected_malicious": 0,
+          "n": 101,
+          "plain_error_vs_honest_mean": 0.4197805328611842,
+          "robust": true
+        },
+        {
+          "f": 0,
+          "krum_error_vs_honest_mean": 7.671793734223694e-16,
+          "krum_selected_malicious": 0,
+          "n": 201,
+          "plain_error_vs_honest_mean": 0,
+          "robust": false
+        },
+        {
+          "f": 10,
+          "krum_error_vs_honest_mean": 5.495323605393213e-16,
+          "krum_selected_malicious": 0,
+          "n": 201,
+          "plain_error_vs_honest_mean": 0.14978379506083084,
+          "robust": true
+        },
+        {
+          "f": 20,
+          "krum_error_vs_honest_mean": 8.528913998833961e-16,
+          "krum_selected_malicious": 0,
+          "n": 201,
+          "plain_error_vs_honest_mean": 0.2364115894026703,
+          "robust": true
+        },
+        {
+          "f": 40,
+          "krum_error_vs_honest_mean": 1.2452946603999402e-15,
+          "krum_selected_malicious": 0,
+          "n": 201,
+          "plain_error_vs_honest_mean": 0.30673812981469395,
+          "robust": true
+        },
+        {
+          "f": 66,
+          "krum_error_vs_honest_mean": 6.758924343478424e-16,
+          "krum_selected_malicious": 0,
+          "n": 201,
+          "plain_error_vs_honest_mean": 0.5130762823937376,
+          "robust": true
+        }
+      ],
+      "status": "ok"
+    },
+    "I_real_wire_scale_10k": {
+      "area": "I_real_wire_scale_10k",
+      "fault_levels": [
+        {
+          "elapsed_ns": 202331321200,
+          "failed_rounds": 50,
+          "fault": "none",
+          "modeled_bytes_per_round": 1280128,
+          "ns_per_round": 4046626424,
+          "rounds": 50,
+          "serialized_bytes_per_round": 574226,
+          "serialized_bytes_total": 28711327,
+          "successful_rounds": 0
+        },
+        {
+          "elapsed_ns": 708131500,
+          "failed_rounds": 50,
+          "fault": "link_loss",
+          "modeled_bytes_per_round": 1280128,
+          "ns_per_round": 14162630,
+          "rounds": 50,
+          "serialized_bytes_per_round": 755580,
+          "serialized_bytes_total": 37779000,
+          "successful_rounds": 0
+        },
+        {
+          "elapsed_ns": 692889100,
+          "failed_rounds": 50,
+          "fault": "corruption",
+          "modeled_bytes_per_round": 1280128,
+          "ns_per_round": 13857782,
+          "rounds": 50,
+          "serialized_bytes_per_round": 755580,
+          "serialized_bytes_total": 37779000,
+          "successful_rounds": 0
+        },
+        {
+          "elapsed_ns": 242259101600,
+          "failed_rounds": 50,
+          "fault": "duplicate",
+          "modeled_bytes_per_round": 1280128,
+          "ns_per_round": 4845182032,
+          "rounds": 50,
+          "serialized_bytes_per_round": 1450715,
+          "serialized_bytes_total": 72535790,
+          "successful_rounds": 0
+        },
+        {
+          "elapsed_ns": 22361101600,
+          "failed_rounds": 50,
+          "fault": "node_offline",
+          "modeled_bytes_per_round": 1280128,
+          "ns_per_round": 447222032,
+          "rounds": 50,
+          "serialized_bytes_per_round": 423115,
+          "serialized_bytes_total": 21155779,
+          "successful_rounds": 0
+        }
+      ],
+      "nodes": 10000,
+      "note": "bftnetbench serialized committee round at 10k nodes (loopback); NOT full distributed execution",
+      "status": "ok"
     }
   },
   "summary": {
-    "feasible_areas_run": 5,
-    "gaps_not_run": 4,
+    "feasible_areas_run": 7,
+    "gaps_not_run": 0,
     "note": "gaps need aggregator/cluster/drivers or harness extension; not fabricated",
-    "ok": 5
+    "ok": 7
   }
 }

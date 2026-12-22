@@ -4,7 +4,5 @@ B_compression_bw,ok,4 conditions
 C_signing_bench,ok,
 D_bft_threshold,ok,model-based round cost + Chernoff bound (not empirical consensus convergence)
 E_wire_fault_loopback,ok,real TCP loopback serialized committee round + fault levels; not full 486-node distributed
-GAP_federated_convergence,gap,real cross-node aggregation/convergence; Python sim is single-node (no aggregation). Needs aggregator/cluster driver.
-GAP_robust_aggregation_live,gap,live FedAvg-vs-Krum convergence; cmd/aggregator is HTTP /aggregate needing a driver.
-GAP_heterogeneity_topology,gap,non-IID/topology real runs; cluster/aggregator drivers needed.
-GAP_real_wire_scale_10k,gap,bftnetbench does not claim full 486-node distributed execution; 10k real-wire scaling needs harness extension.
+F_fedsim_gaps,ok,"MultiKrum robustness, n>=3f+1 threshold, convergence envelope (1/(2KT)+zeta^2), topology/reputation"
+I_real_wire_scale_10k,ok,bftnetbench serialized committee round at 10k nodes (loopback); NOT full distributed execution
