@@ -125,5 +125,73 @@ class TestTcGating(unittest.TestCase):
         self.assertTrue(all(r["status"] == "gap" for r in out["results"]))
 
 
+
+def zk_net_artifact(net="wan", rtt=80, **over):
+    data = {"net": net, "rtt_ms": rtt, "all_passed": True,
+            "timing_scope": "accept_timing is transport+verify only",
+            "accept_timing": {"n": 7, "mean_ms": 81.6},
+            "prove_timing": {"n": 7, "mean_ms": 30.0},
+            "end_to_end_timing": {"n": 7, "mean_ms": 111.6},
+            "checks": [{"name": n, "passed": True}
+                       for n in sorted(full_suite.ZK_NET_EXPECTED_CHECKS)]}
+    data.update(over)
+    return data
+
+
+class TestAssessZkNetworkMode(unittest.TestCase):
+    def test_matching_all_passed_artifact_ok(self):
+        self.assertEqual(
+            full_suite.assess_zk_network_mode(zk_net_artifact(), "wan", 80), "ok")
+        self.assertEqual(
+            full_suite.assess_zk_network_mode(
+                zk_net_artifact(net="lan", rtt=0), "lan", 0), "ok")
+
+    def test_missing_artifact_is_gap_not_ok(self):
+        # Regression (#696): exit 0 + missing artifact showed mode "ok", 0/0.
+        self.assertEqual(full_suite.assess_zk_network_mode({}, "wan", 80), "gap")
+        self.assertEqual(full_suite.assess_zk_network_mode(None, "wan", 80), "gap")
+
+    def test_all_passed_false_is_partial(self):
+        self.assertEqual(
+            full_suite.assess_zk_network_mode(
+                zk_net_artifact(all_passed=False), "wan", 80), "partial")
+
+    def test_mode_or_rtt_mismatch_is_partial(self):
+        # A stale LAN artifact must not satisfy a WAN request (and vice versa).
+        self.assertEqual(
+            full_suite.assess_zk_network_mode(
+                zk_net_artifact(net="lan", rtt=0), "wan", 80), "partial")
+        self.assertEqual(
+            full_suite.assess_zk_network_mode(
+                zk_net_artifact(rtt=120), "wan", 80), "partial")
+
+    def test_failed_or_missing_check_is_partial(self):
+        data = zk_net_artifact()
+        data["checks"][0]["passed"] = False
+        self.assertEqual(
+            full_suite.assess_zk_network_mode(data, "wan", 80), "partial")
+        data = zk_net_artifact()
+        data["checks"] = [c for c in data["checks"]
+                          if c["name"] != "fail_closed_oversized_length_prefix"]
+        self.assertEqual(
+            full_suite.assess_zk_network_mode(data, "wan", 80), "partial")
+
+    def test_wrong_repetition_count_is_partial(self):
+        data = zk_net_artifact()
+        data["accept_timing"]["n"] = 1
+        self.assertEqual(
+            full_suite.assess_zk_network_mode(data, "wan", 80), "partial")
+
+
+class TestAssessZkRigor(unittest.TestCase):
+    def test_ok_only_when_assertions_pass(self):
+        good = {"all_passed": True, "soundness": [{"passed": True}],
+                "prove": {"mean_ms": 1.0}, "verify": {"mean_ms": 0.5}}
+        self.assertEqual(full_suite.assess_zk_rigor(good), "ok")
+        self.assertEqual(full_suite.assess_zk_rigor({}), "gap")
+        bad = dict(good, all_passed=False)
+        self.assertEqual(full_suite.assess_zk_rigor(bad), "partial")
+
+
 if __name__ == "__main__":
     unittest.main()
