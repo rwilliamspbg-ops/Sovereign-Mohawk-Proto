@@ -2,6 +2,7 @@ import Mathlib
 
 open MeasureTheory
 open scoped ENNReal
+open scoped BigOperators
 
 /-
 ! Gap 1(a) multivariate — Phase 1 prototype: the standard-Gaussian density.
@@ -174,3 +175,20 @@ theorem lintegral_prod_factorization {α β : Type*} [MeasurableSpace α] [Measu
           rw [mul_comm]
       _ = (∫⁻ y, f1 y ∂ν) * ∫⁻ x, f0 x ∂μ := lintegral_const_mul _ hf0
   rw [houter, mul_comm]
+
+/-! **P1 helper — measurability of a Finset/Fin product of measurable functions.** -/
+
+theorem measurable_finset_prod {n : ℕ} {E : Fin n → Type*} [∀ i, MeasurableSpace (E i)]
+    {f : (i : Fin n) → E i → ℝ≥0∞} (hf : ∀ i, Measurable (f i))
+    (s : Finset (Fin n)) :
+    Measurable (fun (x : (i : Fin n) → E i) => Finset.prod s (fun i => f i (x i))) := by
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert k s hk ih =>
+      simp only [Finset.prod_insert hk]
+      exact Measurable.mul ((hf k).comp (measurable_pi_apply k)) ih
+
+theorem measurable_fin_prod {n : ℕ} {E : Fin n → Type*} [∀ i, MeasurableSpace (E i)]
+    {f : (i : Fin n) → E i → ℝ≥0∞} (hf : ∀ i, Measurable (f i)) :
+    Measurable (fun (x : (i : Fin n) → E i) => Finset.prod Finset.univ (fun i => f i (x i))) :=
+  measurable_finset_prod hf Finset.univ
