@@ -16,8 +16,11 @@ a regenerable artifact.
 
 * **Aggregation under test = the repository's real code.** The security path
   calls `internal.MultiKrumAggregate` (Go) through a small compiled helper
-  (`multikrum_helper/`), not a Python re-implementation of Krum. The baseline /
-  negative control use a plain elementwise mean (standard FedAvg).
+  (`multikrum_helper/`), not a Python re-implementation of Krum. The same helper
+  also exposes `internal.Mean` (FedAvg), `internal.TrimmedMean` and
+  `internal.Median` through its `mode` field, so trimmed mean/median are the real
+  Go implementations too. The baseline / negative control use a plain elementwise
+  mean (standard FedAvg).
 * **Attack.** Every Byzantine client trains honestly, then submits
   `-gamma * (honest model delta)` (coordinated sign-flip + amplification,
   default `gamma = 5`).
@@ -112,6 +115,7 @@ the attack or harness is wrong and the positive results are not evidence.
 | Path | Purpose |
 | --- | --- |
 | `harness.py` | The harness (data, model, federation, attack, DP, aggregation, JSON emit). |
-| `multikrum_helper/main.go` | stdin/stdout JSON bridge to `internal.MultiKrumAggregate`. |
+| `multikrum_helper/main.go` | stdin/stdout JSON bridge to the internal aggregations (`MultiKrumAggregate` by default; `mean`/`trimmed`/`median` via `mode`). |
+| `multikrum_helper/main_test.go` | Dispatches each `mode` to the internal implementation (default = krum). |
 | `bin/multikrum_helper.exe` | Compiled helper (build artifact). |
 | `data/` | CIFAR-10 (gitignored, re-downloadable). |

@@ -1,0 +1,554 @@
+{
+  "description": "Dirichlet-alpha (non-IID severity) sweep on the synthetic adaptive_noniid experiment. Self-contained numpy implementation (no torch, no Go helper); flat Krum = in-process Multi-Krum (m = n - 2f), not experiment.py's Go helper.",
+  "config": {
+    "dim": 64,
+    "classes": 10,
+    "clients": 20,
+    "byz": 6,
+    "byz_frac": 0.3,
+    "rounds": 30,
+    "epochs": 1,
+    "lr": 0.1,
+    "batch_size": 32,
+    "seeds": 3,
+    "gamma": 5.0,
+    "kappa": 2.0,
+    "clip_frac": 2.5,
+    "defenses": [
+      "fedavg",
+      "trimmed_mean",
+      "median",
+      "flat_krum"
+    ],
+    "attacks": [
+      "none",
+      "adaptive"
+    ]
+  },
+  "alpha_semantics": "Dirichlet(alpha) per-class label partition across clients; smaller alpha = more severe non-IID, alpha=1e6 ~ IID.",
+  "rows": [
+    {
+      "alpha": 0.1,
+      "defense": "fedavg",
+      "attack": "none",
+      "final_mean": 0.9616666666666666,
+      "final_std": 0.016499158227686123,
+      "best_mean": 0.9666666666666667,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.94,
+        0.965,
+        0.98
+      ]
+    },
+    {
+      "alpha": 0.1,
+      "defense": "fedavg",
+      "attack": "adaptive",
+      "final_mean": 0.695,
+      "final_std": 0.03082207001484487,
+      "best_mean": 0.6983333333333334,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.69,
+        0.735,
+        0.66
+      ]
+    },
+    {
+      "alpha": 0.1,
+      "defense": "trimmed_mean",
+      "attack": "none",
+      "final_mean": 0.8933333333333334,
+      "final_std": 0.026246692913372727,
+      "best_mean": 0.8933333333333334,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.87,
+        0.88,
+        0.93
+      ]
+    },
+    {
+      "alpha": 0.1,
+      "defense": "trimmed_mean",
+      "attack": "adaptive",
+      "final_mean": 0.7433333333333333,
+      "final_std": 0.026562295750848737,
+      "best_mean": 0.7433333333333333,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.775,
+        0.745,
+        0.71
+      ]
+    },
+    {
+      "alpha": 0.1,
+      "defense": "median",
+      "attack": "none",
+      "final_mean": 0.8850000000000001,
+      "final_std": 0.018708286933869726,
+      "best_mean": 0.8883333333333333,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.865,
+        0.88,
+        0.91
+      ]
+    },
+    {
+      "alpha": 0.1,
+      "defense": "median",
+      "attack": "adaptive",
+      "final_mean": 0.775,
+      "final_std": 0.0177951304200522,
+      "best_mean": 0.7783333333333333,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.8,
+        0.765,
+        0.76
+      ]
+    },
+    {
+      "alpha": 0.1,
+      "defense": "flat_krum",
+      "attack": "none",
+      "final_mean": 0.7633333333333333,
+      "final_std": 0.016499158227686123,
+      "best_mean": 0.765,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.745,
+        0.76,
+        0.785
+      ]
+    },
+    {
+      "alpha": 0.1,
+      "defense": "flat_krum",
+      "attack": "adaptive",
+      "final_mean": 0.775,
+      "final_std": 0.016329931618554536,
+      "best_mean": 0.7933333333333333,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.775,
+        0.755,
+        0.795
+      ]
+    },
+    {
+      "alpha": 0.5,
+      "defense": "fedavg",
+      "attack": "none",
+      "final_mean": 0.9683333333333334,
+      "final_std": 0.02094967514996091,
+      "best_mean": 0.9700000000000001,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.94,
+        0.975,
+        0.99
+      ]
+    },
+    {
+      "alpha": 0.5,
+      "defense": "fedavg",
+      "attack": "adaptive",
+      "final_mean": 0.7999999999999999,
+      "final_std": 0.04708148963941844,
+      "best_mean": 0.8083333333333332,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.735,
+        0.82,
+        0.845
+      ]
+    },
+    {
+      "alpha": 0.5,
+      "defense": "trimmed_mean",
+      "attack": "none",
+      "final_mean": 0.9666666666666667,
+      "final_std": 0.01929306150465039,
+      "best_mean": 0.9683333333333333,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.94,
+        0.975,
+        0.985
+      ]
+    },
+    {
+      "alpha": 0.5,
+      "defense": "trimmed_mean",
+      "attack": "adaptive",
+      "final_mean": 0.9500000000000001,
+      "final_std": 0.024494897427831758,
+      "best_mean": 0.9533333333333333,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.92,
+        0.95,
+        0.98
+      ]
+    },
+    {
+      "alpha": 0.5,
+      "defense": "median",
+      "attack": "none",
+      "final_mean": 0.9700000000000001,
+      "final_std": 0.014142135623730965,
+      "best_mean": 0.9733333333333333,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.95,
+        0.98,
+        0.98
+      ]
+    },
+    {
+      "alpha": 0.5,
+      "defense": "median",
+      "attack": "adaptive",
+      "final_mean": 0.9516666666666667,
+      "final_std": 0.026562295750848692,
+      "best_mean": 0.9583333333333334,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.92,
+        0.95,
+        0.985
+      ]
+    },
+    {
+      "alpha": 0.5,
+      "defense": "flat_krum",
+      "attack": "none",
+      "final_mean": 0.965,
+      "final_std": 0.0177951304200522,
+      "best_mean": 0.9666666666666667,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.94,
+        0.975,
+        0.98
+      ]
+    },
+    {
+      "alpha": 0.5,
+      "defense": "flat_krum",
+      "attack": "adaptive",
+      "final_mean": 0.9699999999999999,
+      "final_std": 0.0177951304200522,
+      "best_mean": 0.9733333333333333,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.945,
+        0.98,
+        0.985
+      ]
+    },
+    {
+      "alpha": 1.0,
+      "defense": "fedavg",
+      "attack": "none",
+      "final_mean": 0.9683333333333334,
+      "final_std": 0.02094967514996091,
+      "best_mean": 0.9700000000000001,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.94,
+        0.975,
+        0.99
+      ]
+    },
+    {
+      "alpha": 1.0,
+      "defense": "fedavg",
+      "attack": "adaptive",
+      "final_mean": 0.8316666666666667,
+      "final_std": 0.022484562605386706,
+      "best_mean": 0.8433333333333334,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.8,
+        0.85,
+        0.845
+      ]
+    },
+    {
+      "alpha": 1.0,
+      "defense": "trimmed_mean",
+      "attack": "none",
+      "final_mean": 0.9683333333333333,
+      "final_std": 0.01433720877840439,
+      "best_mean": 0.9683333333333333,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.95,
+        0.97,
+        0.985
+      ]
+    },
+    {
+      "alpha": 1.0,
+      "defense": "trimmed_mean",
+      "attack": "adaptive",
+      "final_mean": 0.9550000000000001,
+      "final_std": 0.02273030282830973,
+      "best_mean": 0.9550000000000001,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.925,
+        0.96,
+        0.98
+      ]
+    },
+    {
+      "alpha": 1.0,
+      "defense": "median",
+      "attack": "none",
+      "final_mean": 0.965,
+      "final_std": 0.014719601443879758,
+      "best_mean": 0.965,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.945,
+        0.97,
+        0.98
+      ]
+    },
+    {
+      "alpha": 1.0,
+      "defense": "median",
+      "attack": "adaptive",
+      "final_mean": 0.9516666666666667,
+      "final_std": 0.019293061504650343,
+      "best_mean": 0.9533333333333333,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.925,
+        0.96,
+        0.97
+      ]
+    },
+    {
+      "alpha": 1.0,
+      "defense": "flat_krum",
+      "attack": "none",
+      "final_mean": 0.9633333333333333,
+      "final_std": 0.01433720877840439,
+      "best_mean": 0.965,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.945,
+        0.965,
+        0.98
+      ]
+    },
+    {
+      "alpha": 1.0,
+      "defense": "flat_krum",
+      "attack": "adaptive",
+      "final_mean": 0.9566666666666667,
+      "final_std": 0.020548046676563226,
+      "best_mean": 0.9616666666666666,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.93,
+        0.96,
+        0.98
+      ]
+    },
+    {
+      "alpha": 1000000.0,
+      "defense": "fedavg",
+      "attack": "none",
+      "final_mean": 0.9683333333333334,
+      "final_std": 0.02094967514996091,
+      "best_mean": 0.9700000000000001,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.94,
+        0.975,
+        0.99
+      ]
+    },
+    {
+      "alpha": 1000000.0,
+      "defense": "fedavg",
+      "attack": "adaptive",
+      "final_mean": 0.8566666666666666,
+      "final_std": 0.031180478223116204,
+      "best_mean": 0.8766666666666666,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.815,
+        0.865,
+        0.89
+      ]
+    },
+    {
+      "alpha": 1000000.0,
+      "defense": "trimmed_mean",
+      "attack": "none",
+      "final_mean": 0.9633333333333334,
+      "final_std": 0.02094967514996086,
+      "best_mean": 0.9683333333333333,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.935,
+        0.97,
+        0.985
+      ]
+    },
+    {
+      "alpha": 1000000.0,
+      "defense": "trimmed_mean",
+      "attack": "adaptive",
+      "final_mean": 0.9566666666666667,
+      "final_std": 0.020949675149960875,
+      "best_mean": 0.9649999999999999,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.935,
+        0.95,
+        0.985
+      ]
+    },
+    {
+      "alpha": 1000000.0,
+      "defense": "median",
+      "attack": "none",
+      "final_mean": 0.965,
+      "final_std": 0.021602468994692835,
+      "best_mean": 0.9683333333333333,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.935,
+        0.975,
+        0.985
+      ]
+    },
+    {
+      "alpha": 1000000.0,
+      "defense": "median",
+      "attack": "adaptive",
+      "final_mean": 0.9566666666666667,
+      "final_std": 0.022484562605386713,
+      "best_mean": 0.9649999999999999,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.93,
+        0.955,
+        0.985
+      ]
+    },
+    {
+      "alpha": 1000000.0,
+      "defense": "flat_krum",
+      "attack": "none",
+      "final_mean": 0.9666666666666667,
+      "final_std": 0.015456030825826186,
+      "best_mean": 0.9716666666666667,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.945,
+        0.975,
+        0.98
+      ]
+    },
+    {
+      "alpha": 1000000.0,
+      "defense": "flat_krum",
+      "attack": "adaptive",
+      "final_mean": 0.965,
+      "final_std": 0.02273030282830973,
+      "best_mean": 0.9716666666666667,
+      "n_seeds": 3,
+      "final_per_seed": [
+        0.935,
+        0.97,
+        0.99
+      ]
+    }
+  ],
+  "pivot_final_mean": {
+    "0.1": {
+      "fedavg/none": 0.9617,
+      "fedavg/adaptive": 0.695,
+      "trimmed_mean/none": 0.8933,
+      "trimmed_mean/adaptive": 0.7433,
+      "median/none": 0.885,
+      "median/adaptive": 0.775,
+      "flat_krum/none": 0.7633,
+      "flat_krum/adaptive": 0.775
+    },
+    "0.5": {
+      "fedavg/none": 0.9683,
+      "fedavg/adaptive": 0.8,
+      "trimmed_mean/none": 0.9667,
+      "trimmed_mean/adaptive": 0.95,
+      "median/none": 0.97,
+      "median/adaptive": 0.9517,
+      "flat_krum/none": 0.965,
+      "flat_krum/adaptive": 0.97
+    },
+    "1": {
+      "fedavg/none": 0.9683,
+      "fedavg/adaptive": 0.8317,
+      "trimmed_mean/none": 0.9683,
+      "trimmed_mean/adaptive": 0.955,
+      "median/none": 0.965,
+      "median/adaptive": 0.9517,
+      "flat_krum/none": 0.9633,
+      "flat_krum/adaptive": 0.9567
+    },
+    "1e+06": {
+      "fedavg/none": 0.9683,
+      "fedavg/adaptive": 0.8567,
+      "trimmed_mean/none": 0.9633,
+      "trimmed_mean/adaptive": 0.9567,
+      "median/none": 0.965,
+      "median/adaptive": 0.9567,
+      "flat_krum/none": 0.9667,
+      "flat_krum/adaptive": 0.965
+    }
+  },
+  "attack_drop_none_minus_adaptive": {
+    "0.1": {
+      "fedavg": 0.2667,
+      "trimmed_mean": 0.15,
+      "median": 0.11,
+      "flat_krum": -0.0117
+    },
+    "0.5": {
+      "fedavg": 0.1683,
+      "trimmed_mean": 0.0167,
+      "median": 0.0183,
+      "flat_krum": -0.005
+    },
+    "1": {
+      "fedavg": 0.1367,
+      "trimmed_mean": 0.0133,
+      "median": 0.0133,
+      "flat_krum": 0.0067
+    },
+    "1e+06": {
+      "fedavg": 0.1117,
+      "trimmed_mean": 0.0067,
+      "median": 0.0083,
+      "flat_krum": 0.0017
+    }
+  },
+  "limitations": [
+    "Synthetic Gaussian-clusters data + linear-softmax model, single host, numpy only.",
+    "Adaptive attack assumes the attacker can estimate the honest update scale (round median norm).",
+    "flat Krum is a numpy Multi-Krum (m=n-2f) reimplementation, not the Go helper in experiment.py.",
+    "Empirical simulation, not a proof; absolute numbers depend on the synthetic setup."
+  ],
+  "generated_utc": "2026-12-22T05:16:58.341507+00:00"
+}
