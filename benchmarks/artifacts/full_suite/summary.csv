@@ -5,5 +5,5 @@ C_signing_bench,ok,
 D_bft_threshold,ok,model-based round cost + Chernoff bound (not empirical consensus convergence)
 E_wire_fault_loopback,ok,real TCP loopback serialized committee round + fault levels; not full 486-node distributed
 F_fedsim_gaps,ok,"MultiKrum robustness, n>=3f+1 threshold, convergence envelope (1/(2KT)+zeta^2), topology/reputation"
-I_real_wire_scale_10k,ok,bftnetbench serialized committee round at 10k nodes (loopback); NOT full distributed execution
+I_real_wire_scale_10k,gap,
 J_live_aggregator,ok,"live /aggregate formal-check gate + latency/throughput; /aggregate returns only the check result (not the aggregate value), so value-level robust/convergence is in fedsim (F). Live threshold ~0.44n (n"
