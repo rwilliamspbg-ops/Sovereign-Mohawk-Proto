@@ -126,6 +126,32 @@ func (a KrumTargetingAdversary) Craft(_ *rand.Rand, dimension int, honestGradien
 	return out
 }
 
+// ZeroSlackAdversary crafts a TIGHT cluster at a CLEAR FAR bias (near-zero
+// jitter, well separated from the honest cluster). Because the Byzantine are
+// unambiguous outliers, Multi-Krum drops exactly f of them (the n-2f selection
+// keeps the honest plus byz-f Byzantine when byz>f), so the break is EXACTLY at
+// byz = f+1 -- zero slack -- pinning the precise 4/9 boundary (f =
+// MaximumByzantineNodes(n) ~ 4n/9). Distinct from KrumTargeting (tight NEAR the
+// honest centroid, which is deceptive and carries slack) and Collusion (biased
+// with jitter).
+type ZeroSlackAdversary struct {
+	Bias float64
+}
+
+func (a ZeroSlackAdversary) Craft(_ *rand.Rand, dimension int, honestGradients [][]float64, byzantineCount int) [][]float64 {
+	target := centroidOf(honestGradients, dimension)
+	for d := range target {
+		target[d] += a.Bias
+	}
+	out := make([][]float64, byzantineCount)
+	for i := range out {
+		g := make([]float64, dimension)
+		copy(g, target) // near-zero jitter: tight, clearly-separable far outliers
+		out[i] = g
+	}
+	return out
+}
+
 func centroidOf(gradients [][]float64, dimension int) []float64 {
 	c := make([]float64, dimension)
 	for _, g := range gradients {
