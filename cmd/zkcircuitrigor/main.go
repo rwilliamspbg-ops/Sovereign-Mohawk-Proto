@@ -129,17 +129,7 @@ func decodeSeeded(pub zkprover.PublicInputs, priv zkprover.PrivateInputs) (raw [
 	}
 	// trueSt = seeded statement copied into the legacy WeightStatement (same
 	// 9 field names/types; mirrors the unexported weightStatementFromSeeded).
-	trueSt = internal.WeightStatement{
-		ModelHashBefore:   st.ModelHashBefore,
-		ModelHashAfter:    st.ModelHashAfter,
-		DatasetCommitment: st.DatasetCommitment,
-		GradNormBound:     st.GradNormBound,
-		DPEpsilon:         st.DPEpsilon,
-		NoiseNormBound:    st.NoiseNormBound,
-		UpdateHash:        st.UpdateHash,
-		SecretCommit:      st.SecretCommit,
-		RoundNonce:        st.RoundNonce,
-	}
+	trueSt = internal.WeightStatement(st)
 	return raw, trueSt, nil
 }
 
