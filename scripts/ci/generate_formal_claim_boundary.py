@@ -315,7 +315,7 @@ def render(
         "Required merge checks are listed in branch protection. Path-dependent "
         "gates are gated by the single required `required-gates` aggregator "
         "(branch protection cannot express path conditions). See "
-        "[Required CI Gates](../REQUIRED_GATES.md) for the full inventory and "
+        "[Required CI Gates](REQUIRED_GATES.md) for the full inventory and "
         "per-change-type matrix."
     )
     lines.append("")
@@ -331,7 +331,7 @@ def render(
         "run is not a proof, kill-rate, or coverage claim. `enforce_admins` is "
         "currently false; a staged owner-approved proposal would add the "
         "aggregator and then enforce admins (see "
-        "[docs/ci/branch-protection.md](../ci/branch-protection.md)). This "
+        "[docs/ci/branch-protection.md](ci/branch-protection.md)). This "
         "section is generated; update the generator and re-run it rather than "
         "hand-editing."
     )

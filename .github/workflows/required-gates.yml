@@ -72,6 +72,10 @@ jobs:
 
       - name: Build applicable gate plan
         if: github.event_name == 'pull_request'
+        env:
+          FORMAL: ${{ steps.classify.outputs.formal }}
+          ED25519: ${{ steps.classify.outputs.ed25519 }}
+          RUNTIME: ${{ steps.classify.outputs.runtime }}
         run: |
           python3 - <<'PY' > "$RUNNER_TEMP/gate-plan.json"
           import json

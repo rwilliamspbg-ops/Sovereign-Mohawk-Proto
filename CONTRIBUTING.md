@@ -58,7 +58,7 @@ Your PR must include a completed template to be eligible for points:
 `pin-check`, `artifact-sync-check`, `validate-sync`, `govulncheck`,
 `trivy-fs`, `go-vulncheck`, `dependency-review`). Once this PR's aggregator is
 merged and the owner applies the proposed ruleset, one more required check is
-added: `required-gates` (see [Required CI Gates](REQUIRED_GATES.md)).
+added: `required-gates` (see [Required CI Gates](docs/REQUIRED_GATES.md)).
 
 `required-gates` is a single required check because branch protection cannot
 express path conditions. It runs on every PR and fails if a gate relevant to
@@ -87,8 +87,8 @@ Rules:
   a linked fix issue instead of becoming a required gate.
 
 Full inventory for PRs #664–#716 and the complete per-change-type matrix:
-[docs/REQUIRED_GATES.md](REQUIRED_GATES.md) and
-[docs/ci/check-inventory-664-716.csv](ci/check-inventory-664-716.csv).
+[docs/REQUIRED_GATES.md](docs/REQUIRED_GATES.md) and
+[docs/ci/check-inventory-664-716.csv](docs/ci/check-inventory-664-716.csv).
 
 ### Local Run and Test Quickstart
 
