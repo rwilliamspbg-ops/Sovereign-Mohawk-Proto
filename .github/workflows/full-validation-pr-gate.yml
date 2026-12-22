@@ -130,6 +130,35 @@ jobs:
       - name: Check Go <-> Lean correspondence vectors have not drifted
         run: python3 scripts/ci/check_correspondence_vectors.py --check
 
+      # Go <-> Lean differential for the committee-election selection core
+      # (issue #700). The build-tagged Go test pipes the checked-in vectors plus
+      # seeded fuzzed cases to the Lean oracle
+      # (proofs/LeanFormalization/CommitteeElectionOracle.lean) and compares
+      # exact outputs. It fails on (a) corpus drift -- Lean moved without
+      # regenerating proofs/committee_election_vectors.txt -- and on any Go/Lean
+      # disagreement, reporting the seed and a minimized repro. The Lean toolchain
+      # is already installed above by the composite action.
+      - name: Run committee-election Go <-> Lean differential test
+        run: go test -tags lean_diff ./internal/hbft/ -run TestCommitteeSelection_LeanDifferentialFuzz -count=1 -v
+
+      # Axiom/sorry audit for the committee-election oracle: every slice
+      # theorem must depend only on Lean's standard logic axioms. Fails on
+      # sorryAx/native_decide-generated axioms or if the probe does not run.
+      - name: Audit committee-election oracle axioms (no sorry/native_decide)
+        working-directory: proofs
+        run: |
+          set -euo pipefail
+          out="$(lake env lean CommitteeElectionOracleAxioms.lean 2>&1)"
+          echo "$out"
+          if ! grep -q "selectedIDs_length.*depends on axioms" <<<"$out"; then
+            echo "::error::axiom probe did not run"
+            exit 1
+          fi
+          if echo "$out" | grep -E 'sorryAx|native_decide|ax_[0-9]+_'; then
+            echo "::error::unexpected axiom in committee-election oracle"
+            exit 1
+          fi
+
       # docs/FORMAL_CLAIM_BOUNDARY.md is *generated* from the traceability
       # matrix. It drifted from its generator once -- PR #508 hand-edited the
       # generated file (updating the ZK evidence to the post-#496 figures)
