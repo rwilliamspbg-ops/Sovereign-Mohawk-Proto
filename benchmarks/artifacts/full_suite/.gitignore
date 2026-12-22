@@ -1,0 +1,6 @@
+# Per-rep / per-condition host-specific run artifacts are not committed;
+# keep only the curated report.json + summary.csv evidence snapshot.
+*/
+!report.json
+!summary.csv
+!.gitignore

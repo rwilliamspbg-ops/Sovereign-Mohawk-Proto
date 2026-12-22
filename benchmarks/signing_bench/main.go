@@ -17,12 +17,12 @@ type result struct {
 	SignOpsPerSec float64 `json:"sign_ops_per_sec"`
 	VerifyOpsPerSec float64 `json:"verify_ops_per_sec"`
 	KeyGenOpsPerSec float64 `json:"keygen_ops_per_sec"`
+	MessageLen   int   `json:"message_len"`
 	SignatureLen int   `json:"signature_len"`
 	PublicKeyLen int   `json:"public_key_len"`
 	GoVersion    string `json:"go_version"`
 	GOOS         string `json:"goos"`
 	GOARCH       string `json:"goarch"`
-	Hostname     string `json:"hostname"`
 }
 
 func main() {
@@ -60,17 +60,11 @@ func main() {
 	verify := float64(ops) / float64(time.Since(t0).Seconds())
 
 	out := result{Ops: ops, SignOpsPerSec: sign, VerifyOpsPerSec: verify,
-		KeyGenOpsPerSec: keygen, SignatureLen: len(sig), PublicKeyLen: len(pub),
-		GoVersion: runtime.Version(), GOOS: runtime.GOOS, GOARCH: runtime.GOARCH,
-		Hostname: hostname()}
+		KeyGenOpsPerSec: keygen, MessageLen: len(msg), SignatureLen: len(sig),
+		PublicKeyLen: len(pub), GoVersion: runtime.Version(),
+		GOOS: runtime.GOOS, GOARCH: runtime.GOARCH}
 	_ = ok
 	raw, _ := json.MarshalIndent(out, "", "  ")
 	fmt.Println(string(raw))
 }
 
-func hostname() string {
-	if h, err := os.Hostname(); err == nil {
-		return h
-	}
-	return "unknown"
-}

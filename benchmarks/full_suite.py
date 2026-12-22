@@ -16,13 +16,22 @@ Areas:
   GAP robust_aggregation_live live FedAvg-vs-Krum convergence (cmd/aggregator HTTP driver needed)
   GAP heterogeneity_topology  non-IID/topology real runs (cluster/aggregator drivers needed)
   GAP real_wire_scale_10k     bftnetbench does not claim full 486-node distributed execution
+
+Status is assertion-driven, never exit-code-driven: an area is "ok" only when
+its inner assertions pass (e.g. fault level "none" completes every round,
+every A/B condition has all reps ok, J matches the gate with the expected
+robust count). A driver that merely ran is "partial"/"gap", and main() exits
+nonzero unless every selected area is ok (or --allow-partial is passed).
 """
 from __future__ import annotations
 
 import argparse
 import csv
 import json
+import math
 import os
+import re
+import shlex
 import subprocess
 import sys
 import time
@@ -33,26 +42,111 @@ from typing import Any, Dict, List, Optional
 
 REPO = Path(__file__).resolve().parent.parent
 ART = REPO / "benchmarks" / "artifacts" / "full_suite"
-DESKMINI = "deskmini"
-HOST_LABEL = "windows+deskmini"
+# LAN/tc targeting is operator-supplied, never hardcoded: areas A/B refuse to
+# run (status "gap") unless --allow-tc plus host/interface/destination are set
+# via flags or SMP_BENCH_SSH_HOST / SMP_BENCH_TC_INTERFACE / SMP_BENCH_TC_DST.
+_TC_PARAM = re.compile(r"^[0-9]+(ms|%|mbit)$")
 
 
-def _ssh(cmd: str, timeout: int = 60) -> subprocess.CompletedProcess:
-    return subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", DESKMINI, cmd],
+def _ssh(host: str, cmd: str, timeout: int = 60) -> subprocess.CompletedProcess:
+    return subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", host, cmd],
                          capture_output=True, text=True, timeout=timeout, check=False)
 
 
-def _tc_apply(delay: str, loss: str, rate: str) -> bool:
-    r = _ssh(f"sudo -n /usr/sbin/tc qdisc del dev wlp0s20f3 root 2>/dev/null; "
-             f"sudo -n /usr/sbin/tc qdisc add dev wlp0s20f3 root handle 1: prio && "
-             f"sudo -n /usr/sbin/tc qdisc add dev wlp0s20f3 parent 1:1 netem delay {delay} loss {loss} rate {rate} && "
-             f"sudo -n /usr/sbin/tc filter add dev wlp0s20f3 protocol ip parent 1:0 prio 1 u32 match ip dst 10.0.0.87/32 flowid 1:1")
+def _tc_configured(args) -> bool:
+    """sudo tc is opt-in only: explicit --allow-tc plus a named target."""
+    return bool(getattr(args, "allow_tc", False) and args.ssh_host
+                and args.tc_interface and args.tc_dst)
+
+
+def _tc_apply(args, delay: str, loss: str, rate: str) -> bool:
+    if not _tc_configured(args):
+        return False
+    if not all(_TC_PARAM.match(x) for x in (delay, loss, rate)):
+        return False
+    dev, dst = shlex.quote(args.tc_interface), shlex.quote(args.tc_dst)
+    r = _ssh(args.ssh_host,
+             f"sudo -n /usr/sbin/tc qdisc del dev {dev} root 2>/dev/null; "
+             f"sudo -n /usr/sbin/tc qdisc add dev {dev} root handle 1: prio && "
+             f"sudo -n /usr/sbin/tc qdisc add dev {dev} parent 1:1 netem delay {delay} loss {loss} rate {rate} && "
+             f"sudo -n /usr/sbin/tc filter add dev {dev} protocol ip parent 1:0 prio 1 u32 match ip dst {dst} flowid 1:1")
     return r.returncode == 0
 
 
-def _tc_clear() -> bool:
-    r = _ssh("sudo -n /usr/sbin/tc qdisc del dev wlp0s20f3 root 2>/dev/null; true")
+def _tc_clear(args) -> bool:
+    if not _tc_configured(args):
+        return False
+    dev = shlex.quote(args.tc_interface)
+    r = _ssh(args.ssh_host, f"sudo -n /usr/sbin/tc qdisc del dev {dev} root 2>/dev/null; true")
     return r.returncode == 0
+
+
+def sanitize(obj: Any) -> Any:
+    """Strict-JSON-safe copy: NaN/Inf -> None, hostname fields dropped."""
+    if isinstance(obj, dict):
+        return {k: sanitize(v) for k, v in obj.items() if k != "hostname"}
+    if isinstance(obj, list):
+        return [sanitize(v) for v in obj]
+    if isinstance(obj, float) and not math.isfinite(obj):
+        return None
+    return obj
+
+
+def _finite(x: Any) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def assess_conditions(results: List[Dict[str, Any]], expected_reps: int) -> str:
+    """A/B: ok only if every condition is ok with all reps present."""
+    if not results:
+        return "gap"
+    if all(r.get("status") == "ok" and r.get("n_ok") == expected_reps
+           and _finite(r.get("combined_tps")) and r["combined_tps"] > 0
+           for r in results):
+        return "ok"
+    return "partial"
+
+
+def assess_fault_levels(levels: Any) -> str:
+    """E/I: ok only if fault level 'none' completes every round."""
+    if not isinstance(levels, list) or not levels:
+        return "gap"
+    none = [x for x in levels if isinstance(x, dict) and x.get("fault") == "none"]
+    if len(none) != 1:
+        return "gap"
+    x = none[0]
+    rounds, ok_rounds = x.get("rounds"), x.get("successful_rounds")
+    if isinstance(rounds, int) and rounds > 0 and ok_rounds == rounds \
+            and x.get("failed_rounds") == 0:
+        return "ok"
+    return "partial"
+
+
+def assess_robust_rows(rows: Any) -> str:
+    """F/K: every f>0 row robust (f=0 is the negative control)."""
+    if not isinstance(rows, list) or not rows:
+        return "gap"
+    pos = [r for r in rows if isinstance(r, dict) and (r.get("f") or 0) > 0]
+    if pos and all(r.get("robust") is True
+                   and r.get("krum_selected_malicious", 0) == 0 for r in pos):
+        return "ok"
+    return "partial"
+
+
+def assess_live_aggregator(d: Dict[str, Any]) -> str:
+    """J: gate matches everywhere and robust count is exactly the f>0,
+    within-gate configs (no duplicate/inflated count)."""
+    configs = d.get("configs")
+    if not isinstance(configs, list) or not configs:
+        return "gap"
+    expected = [c for c in configs if (c.get("f") or 0) > 0
+                and not c.get("expected_blocks_above_gate")]
+    if (d.get("all_match_gate") is True
+            and d.get("robust_count") == len(expected)
+            and all(c.get("robust") is True for c in expected)
+            and all(c.get("matches_gate") is True for c in configs)):
+        return "ok"
+    return "partial"
 
 
 def _run_harness(virtual: int, rounds: int, reps: int, fmt: str, out: Path,
@@ -80,8 +174,8 @@ def test_netem_sweep(args) -> Dict[str, Any]:
     results = []
     for delay, loss, rate in conditions:
         label = f"{delay}/{loss}/{rate}"
-        if not _tc_apply(delay, loss, rate):
-            results.append({"condition": label, "status": "gap", "reason": "tc apply failed (needs sudo on desk-mini)"})
+        if not _tc_apply(args, delay, loss, rate):
+            results.append({"condition": label, "status": "gap", "reason": "tc not applied: pass --allow-tc with --ssh-host/--tc-interface/--tc-dst (sudo tc is opt-in, never hardcoded)"})
             continue
         try:
             out = ART / f"netem_{delay.replace('ms','')}_{loss.replace('%','')}_{rate.replace('mbit','M')}"
@@ -90,28 +184,36 @@ def test_netem_sweep(args) -> Dict[str, Any]:
             results.append({"condition": label, "status": "ok" if tps else "partial",
                             "combined_tps": tps, "n_ok": rep.get("n_ok"), "n_reps": rep.get("n_reps")})
         finally:
-            _tc_clear()
-    return {"area": "A_netem_sweep", "results": results}
+            _tc_clear(args)
+    return {"area": "A_netem_sweep",
+            "status": assess_conditions(results, min(args.reps, 3)),
+            "results": results}
 
 
 def test_compression_bw(args) -> Dict[str, Any]:
-    """B: compress_format x netem bandwidth."""
-    _tc_apply("30ms", "1%", "100mbit")
+    """B: compress_format x netem bandwidth. Fail-closed: if a tc condition
+    cannot be applied, that condition is a gap and the harness is NOT run,
+    so bandwidth numbers are never reported for conditions never applied."""
     results = []
     try:
         for fmt in ("fp16", "fp32"):
             for rate in ("100mbit", "10mbit"):
                 label = f"{fmt}/{rate}"
-                if rate != "100mbit":
-                    _tc_apply("30ms", "1%", rate)
+                if not _tc_apply(args, "30ms", "1%", rate):
+                    results.append({"condition": label, "status": "gap",
+                                    "reason": "tc not applied: pass --allow-tc with --ssh-host/--tc-interface/--tc-dst"})
+                    continue
                 out = ART / f"comp_{fmt}_{rate.replace('mbit','M')}"
                 rep = _run_harness(args.virtual, args.rounds, min(args.reps, 3), fmt, out)
                 tps = (rep.get("combined_throughput_nodes_per_second") or {}).get("median")
                 results.append({"condition": label, "status": "ok" if tps else "partial",
-                                "combined_tps": tps, "n_ok": rep.get("n_ok")})
+                                "combined_tps": tps, "n_ok": rep.get("n_ok"),
+                                "n_reps": rep.get("n_reps")})
     finally:
-        _tc_clear()
-    return {"area": "B_compression_bw", "results": results}
+        _tc_clear(args)
+    return {"area": "B_compression_bw",
+            "status": assess_conditions(results, min(args.reps, 3)),
+            "results": results}
 
 
 def test_signing_bench(args) -> Dict[str, Any]:
@@ -121,8 +223,13 @@ def test_signing_bench(args) -> Dict[str, Any]:
                           text=True, timeout=300, check=False, cwd=str(REPO))
         if r.returncode != 0:
             return {"area": "C_signing_bench", "status": "gap", "reason": r.stderr[-500:]}
-        data = json.loads(r.stdout)
-        return {"area": "C_signing_bench", "status": "ok", **data}
+        data = sanitize(json.loads(r.stdout))
+        ok = (data.get("message_len") == 38 and data.get("signature_len") == 64
+              and _finite(data.get("sign_ops_per_sec")) and data["sign_ops_per_sec"] > 0
+              and _finite(data.get("verify_ops_per_sec")) and data["verify_ops_per_sec"] > 0)
+        return {"area": "C_signing_bench", "status": "ok" if ok else "partial",
+                "note": "38-byte message; 64 is the Ed25519 signature length, not the message",
+                **data}
     except Exception as e:  # noqa: BLE001
         return {"area": "C_signing_bench", "status": "gap", "reason": str(e)}
 
@@ -145,7 +252,10 @@ def test_bft_threshold(args) -> Dict[str, Any]:
                             "bytes_per_round": d.get("bytes_per_round")})
         except Exception:
             results.append({"byzantine": byz, "status": "gap", "reason": "bad json"})
-    return {"area": "D_bft_threshold", "note": "model-based round cost + Chernoff bound (not empirical consensus convergence)",
+    ok = bool(results) and all(r.get("status") == "ok" and _finite(r.get("ns_per_round"))
+                               and _finite(r.get("chernoff_bound")) for r in results)
+    return {"area": "D_bft_threshold", "status": "ok" if ok else "partial",
+            "note": "model-based round cost + Chernoff bound (not empirical consensus convergence)",
             "results": results}
 
 
@@ -158,7 +268,7 @@ def test_wire_fault_loopback(args) -> Dict[str, Any]:
         if r.returncode != 0:
             return {"area": "E_wire_fault_loopback", "status": "gap", "reason": r.stderr[-500:]}
         data = json.loads(r.stdout)
-        return {"area": "E_wire_fault_loopback", "status": "ok",
+        return {"area": "E_wire_fault_loopback", "status": assess_fault_levels(data.get("fault_levels")),
                 "note": "real TCP loopback serialized committee round + fault levels; not full 486-node distributed",
                 "nodes": data.get("nodes"), "fault_levels": data.get("fault_levels")}
     except Exception as e:  # noqa: BLE001
@@ -178,12 +288,12 @@ def test_fedsim(args) -> Dict[str, Any]:
         if r.returncode != 0:
             return {"area": "F_fedsim_gaps", "status": "gap", "reason": r.stderr[-500:]}
         d = json.loads(r.stdout)
-        return {"area": "F_fedsim_gaps", "status": "ok",
+        return {"area": "F_fedsim_gaps", "status": assess_robust_rows(d.get("robust_aggregation")),
                 "robust_aggregation": d.get("robust_aggregation"),
                 "byzantine_resilience_threshold": d.get("byzantine_resilience_threshold"),
                 "convergence_envelope": d.get("convergence_envelope"),
                 "heterogeneity_topology": d.get("heterogeneity_topology"),
-                "note": "MultiKrum robustness, n>=3f+1 threshold, convergence envelope (1/(2KT)+zeta^2), topology/reputation"}
+                "note": "MultiKrum robustness; resilience threshold is the Theorem-1 4/9 (55.5%-honest) boundary, not classic 3f+1, and maxima beyond the probed f range are formula-derived, not measured; convergence envelope (1/(2KT)+zeta^2), topology/reputation"}
     except Exception as e:  # noqa: BLE001
         return {"area": "F_fedsim_gaps", "status": "gap", "reason": str(e)}
 
@@ -200,7 +310,7 @@ def test_wire_scale_10k(args) -> Dict[str, Any]:
             return {"area": "I_real_wire_scale_10k", "status": "gap",
                     "reason": "bftnetbench 10k serialized round failed: " + r.stderr[-300:]}
         d = json.loads(r.stdout)
-        return {"area": "I_real_wire_scale_10k", "status": "ok",
+        return {"area": "I_real_wire_scale_10k", "status": assess_fault_levels(d.get("fault_levels")),
                 "note": "bftnetbench serialized committee round at 10k nodes (loopback, "
                         "5 rounds; 50 rounds too slow ~>280s); NOT full distributed execution",
                 "nodes": d.get("nodes"), "fault_levels": d.get("fault_levels")}
@@ -221,10 +331,10 @@ def test_live_aggregator(args) -> Dict[str, Any]:
         if r.returncode != 0:
             return {"area": "J_live_aggregator", "status": "gap", "reason": r.stderr[-500:]}
         d = json.loads(r.stdout)
-        return {"area": "J_live_aggregator", "status": "ok",
+        return {"area": "J_live_aggregator", "status": assess_live_aggregator(d),
                 "configs": d.get("configs"), "robust_count": d.get("robust_count"),
                 "all_match_gate": d.get("all_match_gate"),
-                "note": "live /aggregate value-level robustness (plain vs Krum vs honest mean) + ~0.44n gate; "
+                "note": "live /aggregate value-level robustness (plain vs Krum vs honest mean) + Theorem-1 4/9 gate (max f = floor(4n/9), formula-derived boundary vs classic 3f+1); "
                         "single stateless loopback server, not a full multi-round distributed convergence run"}
     except Exception as e:  # noqa: BLE001
         return {"area": "J_live_aggregator", "status": "gap", "reason": str(e)}
@@ -241,7 +351,7 @@ def test_multiseed_ablation(args) -> Dict[str, Any]:
         if r.returncode != 0:
             return {"area": "K_multi_seed_ablation", "status": "gap", "reason": r.stderr[-500:]}
         d = json.loads(r.stdout)
-        return {"area": "K_multi_seed_ablation", "status": "ok", "seeds": d.get("seeds"),
+        return {"area": "K_multi_seed_ablation", "status": assess_robust_rows(d.get("robust_aggregation_ablation")), "seeds": d.get("seeds"),
                 "robust_aggregation_ablation": d.get("robust_aggregation_ablation"),
                 "threshold_3f1_vs_49": d.get("threshold_3f1_vs_49"),
                 "note": "5-seed paired mean-vs-Krum with 95% t-CI + Cohen's d; f=0 negative control; "
@@ -263,7 +373,10 @@ def test_fault_injected_consensus(args) -> Dict[str, Any]:
         if r.returncode != 0:
             return {"area": "L_fault_injected_consensus", "status": "gap", "reason": r.stderr[-500:]}
         d = json.loads(r.stdout)
-        return {"area": "L_fault_injected_consensus", "status": "ok",
+        rows = d.get("results") or []
+        zero = [r for r in rows if isinstance(r, dict) and not r.get("byzantine_rate")]
+        l_ok = bool(zero) and all(r.get("safe_rounds") == r.get("rounds") for r in zero)
+        return {"area": "L_fault_injected_consensus", "status": "ok" if l_ok else "partial",
                 "topology": d.get("topology"), "results": d.get("results"),
                 "empirical_safe_threshold_rate": d.get("empirical_safe_threshold_rate"),
                 "note": "fault-injected safety (RootSafe) vs Byzantine rate, real hbft simulator "
@@ -278,6 +391,16 @@ def main() -> int:
     ap.add_argument("--rounds", type=int, default=3)
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--only", default="", help="comma-separated area ids to run (default: all feasible)")
+    ap.add_argument("--ssh-host", default=os.environ.get("SMP_BENCH_SSH_HOST", ""),
+                    help="ssh host for tc areas A/B (no default; LAN target is operator-supplied)")
+    ap.add_argument("--tc-interface", default=os.environ.get("SMP_BENCH_TC_INTERFACE", ""))
+    ap.add_argument("--tc-dst", default=os.environ.get("SMP_BENCH_TC_DST", ""),
+                    help="destination CIDR the tc filter matches, e.g. 192.0.2.10/32")
+    ap.add_argument("--allow-tc", action="store_true",
+                    help="explicitly allow sudo tc qdisc manipulation on --ssh-host")
+    ap.add_argument("--host-label", default=os.environ.get("SMP_BENCH_HOST_LABEL", "unspecified"))
+    ap.add_argument("--allow-partial", action="store_true",
+                    help="exit 0 even if a selected area is partial/gap (default: nonzero)")
     args = ap.parse_args()
     ART.mkdir(parents=True, exist_ok=True)
 
@@ -296,7 +419,7 @@ def main() -> int:
     only = set(x for x in args.only.split(",") if x)
     selected = {k: v for k, v in runners.items() if not only or k in only}
 
-    results: Dict[str, Any] = {"host_label": HOST_LABEL, "matrix": {},
+    results: Dict[str, Any] = {"host_label": args.host_label, "matrix": {},
                               "gaps": GAP_TESTS, "generated_utc": datetime.now(timezone.utc).isoformat()}
     # A (netem sweep) and B (compression x bw) both manipulate the Desk-Mini tc qdisc,
     # so they MUST run sequentially; C/D/E are independent (run in parallel).
@@ -317,26 +440,38 @@ def main() -> int:
                 results["matrix"][futs[area]] = area.result()
             except Exception as e:  # noqa: BLE001
                 results["matrix"][futs[area]] = {"status": "error", "reason": str(e)}
-    # normalize: runners that returned {"results":...} without a "status" are ok
-    for area, v in results["matrix"].items():
-        if isinstance(v, dict) and "results" in v and "status" not in v:
-            v["status"] = "ok"
-
-    n_ok = sum(1 for v in results["matrix"].values() if isinstance(v, dict) and v.get("status") == "ok")
-    n_gap = len(GAP_TESTS)
-    results["summary"] = {"feasible_areas_run": len(selected), "ok": n_ok,
-                         "gaps_not_run": n_gap,
-                         "note": "gaps need aggregator/cluster/drivers or harness extension; not fabricated"}
-    (ART / "report.json").write_text(json.dumps(results, indent=2, sort_keys=True))
+    # No normalization: a runner without an assertion-derived status is a gap,
+    # never silently "ok" because it produced results / exited 0.
+    for v in results["matrix"].values():
+        if isinstance(v, dict):
+            v.setdefault("status", "gap")
+    results = sanitize(results)
+    counts: Dict[str, int] = {}
+    for v in results["matrix"].values():
+        s = v.get("status", "gap") if isinstance(v, dict) else "gap"
+        counts[s] = counts.get(s, 0) + 1
+    results["summary"] = {"feasible_areas_run": len(selected),
+                          "ok": counts.get("ok", 0),
+                          "partial": counts.get("partial", 0),
+                          "gap": counts.get("gap", 0),
+                          "error": counts.get("error", 0),
+                          "gaps_not_run": len(GAP_TESTS),
+                          "note": "ok = inner assertions passed, not merely driver exit 0; "
+                                  "partial/gap areas are not counted as ok"}
+    (ART / "report.json").write_text(
+        json.dumps(results, indent=2, sort_keys=True, allow_nan=False))
     with (ART / "summary.csv").open("w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["area", "status", "detail"])
         for area, v in results["matrix"].items():
             det = v.get("note") or (v.get("results") and f"{len(v['results'])} conditions") or ""
-            w.writerow([area, v.get("status", "ok"), str(det)[:200]])
+            w.writerow([area, v.get("status", "gap"), str(det)[:200]])
         for g, why in GAP_TESTS.items():
             w.writerow([g, "gap", why[:200]])
-    print(json.dumps({"summary": results["summary"], "out": str(ART)}, indent=2, sort_keys=True))
+    print(json.dumps({"summary": results["summary"], "out": str(ART)},
+                     indent=2, sort_keys=True, allow_nan=False))
+    if counts.get("ok", 0) != len(selected) and not args.allow_partial:
+        return 1
     return 0
 
 
