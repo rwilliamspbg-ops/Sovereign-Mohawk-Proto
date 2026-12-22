@@ -230,6 +230,26 @@ def test_live_aggregator(args) -> Dict[str, Any]:
         return {"area": "J_live_aggregator", "status": "gap", "reason": str(e)}
 
 
+def test_multiseed_ablation(args) -> Dict[str, Any]:
+    """K: multi-seed (5) paired plain-mean-vs-Krum robust-aggregation ablation with
+    95% t-CI + Cohen's d (f=0 negative control; f>0 incl. the Theorem-1 4/9 bound),
+    plus the deterministic 3f+1-vs-4/9 threshold ablation. Real internal packages
+    (MultiKrumAggregate, tpm.VerifyByzantineResilience, hva.MaximumByzantineNodes)."""
+    try:
+        r = subprocess.run(["go", "run", "./benchmarks/multiseed_ablation"],
+                          capture_output=True, text=True, timeout=300, check=False, cwd=str(REPO))
+        if r.returncode != 0:
+            return {"area": "K_multi_seed_ablation", "status": "gap", "reason": r.stderr[-500:]}
+        d = json.loads(r.stdout)
+        return {"area": "K_multi_seed_ablation", "status": "ok", "seeds": d.get("seeds"),
+                "robust_aggregation_ablation": d.get("robust_aggregation_ablation"),
+                "threshold_3f1_vs_49": d.get("threshold_3f1_vs_49"),
+                "note": "5-seed paired mean-vs-Krum with 95% t-CI + Cohen's d; f=0 negative control; "
+                        "threshold deterministic 4/9 vs 3f+1"}
+    except Exception as e:  # noqa: BLE001
+        return {"area": "K_multi_seed_ablation", "status": "gap", "reason": str(e)}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Full federated/BFT performance + robustness test suite")
     ap.add_argument("--virtual", type=int, default=2500)
@@ -248,7 +268,8 @@ def main() -> int:
         "F_fedsim_gaps": test_fedsim,
         "I_real_wire_scale_10k": test_wire_scale_10k,
         "J_live_aggregator": test_live_aggregator,
-    }
+                "K_multi_seed_ablation": test_multiseed_ablation,
+            }
     only = set(x for x in args.only.split(",") if x)
     selected = {k: v for k, v in runners.items() if not only or k in only}
 
@@ -258,7 +279,8 @@ def main() -> int:
     # so they MUST run sequentially; C/D/E are independent (run in parallel).
     order = [a for a in ("A_netem_sweep", "B_compression_bw") if a in selected]
     parallel = [a for a in ("C_signing_bench", "D_bft_threshold", "E_wire_fault_loopback",
-                            "F_fedsim_gaps", "I_real_wire_scale_10k", "J_live_aggregator") if a in selected]
+                            "F_fedsim_gaps", "I_real_wire_scale_10k", "J_live_aggregator",
+                            "K_multi_seed_ablation") if a in selected]
     for area in order:
         try:
             results["matrix"][area] = selected[area](args)

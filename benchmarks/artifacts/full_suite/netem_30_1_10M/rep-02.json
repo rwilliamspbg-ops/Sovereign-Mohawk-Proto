@@ -2,8 +2,8 @@
   "host_label": "windows+deskmini",
   "local": {
     "local_nodes": 3750,
-    "local_seconds": 1.1526660000090487,
-    "local_tps": 3253.3275033449077,
+    "local_seconds": 1.1662191999494098,
+    "local_tps": 3215.519003771052,
     "mean_acc": 0.94,
     "mean_loss": 0.18,
     "status": "ok"
@@ -12,13 +12,13 @@
     "mean_acc": 0.94,
     "mean_loss": 0.18,
     "remote_nodes": 3750,
-    "remote_seconds": 1.436544068999865,
-    "remote_tps": 2610.4315773694184,
+    "remote_seconds": 1.4507390899998427,
+    "remote_tps": 2584.8893338914627,
     "status": "ok"
   },
   "rep": 2,
   "rounds": 3,
   "status": "ok",
   "virtual_nodes": 2500,
-  "wall_seconds": 3.646721399971284
+  "wall_seconds": 3.345892300014384
 }
