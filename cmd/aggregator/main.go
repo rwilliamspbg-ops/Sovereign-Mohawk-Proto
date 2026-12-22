@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/tpm"
 )
 
@@ -66,8 +67,38 @@ func aggregateHandler(w http.ResponseWriter, r *http.Request) {
 
 	fmt.Printf("Aggregating %d updates\n", len(updates))
 
+	// Value-level return: plain mean + MultiKrum robust aggregate (so the live
+	// driver can measure robustness/convergence, not just the formal check).
+	maliciousNodes, hasMalicious, _ := parseOptionalIntEnv("AGGREGATOR_MALICIOUS_NODES")
+	vals := make([][]float64, len(updates))
+	plain := 0.0
+	for i, u := range updates {
+		vals[i] = []float64{u.Value}
+		plain += u.Value
+	}
+	plain /= float64(len(updates))
+	krumMean := 0.0
+	krumSelected := 0
+	haveKrum := false
+	if hasMalicious && maliciousNodes > 0 && len(updates) > 2*maliciousNodes+2 {
+		if m, sel, _, err := internal.MultiKrumAggregate(vals, maliciousNodes, 0); err == nil {
+			krumMean = m[0]
+			krumSelected = len(sel)
+			haveKrum = true
+		}
+	}
 	w.Header().Set("Content-Type", "application/json")
-	if err := json.NewEncoder(w).Encode(map[string]any{"status": "success", "formal_check_pass": true}); err != nil {
+	resp := map[string]any{
+		"status":             "success",
+		"formal_check_pass":  true,
+		"n":                  len(updates),
+		"malicious":          maliciousNodes,
+		"plain_mean":         plain,
+		"krum_mean":          krumMean,
+		"krum_available":     haveKrum,
+		"krum_selected":      krumSelected,
+	}
+	if err := json.NewEncoder(w).Encode(resp); err != nil {
 		log.Printf("failed to encode: %v", err)
 	}
 }
