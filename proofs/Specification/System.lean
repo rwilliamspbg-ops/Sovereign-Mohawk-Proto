@@ -181,3 +181,6 @@ def rdpCompose (steps : List Float) : Float :=
   steps.foldl (fun acc x => acc + x) 0.0
 
 end Specification
+
+-- deliberate syntax error for the #699 negative-blocking demo (throwaway PR)
+this is not valid lean
