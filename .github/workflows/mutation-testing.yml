@@ -1,11 +1,31 @@
-name: Mutation Testing (informational)
+name: Mutation Testing (advisory - not a required gate)
+
+# Informational only. This job is NOT a required merge gate and its result is
+# NOT a mutation-score/kill-rate or coverage claim. See docs/REQUIRED_GATES.md
+# section 7 and issue #699. A green run here does not substantiate a kill-rate
+# threshold; there is no reviewed, stable threshold to enforce yet.
+#
+# Why advisory: gremlins runs the full Go suite on a shared runner and its
+# mutant count depends on the suite and the gremlins version. Requiring it
+# would block on upstream toolchain changes and slow full-suite runs for the
+# wrong reason, i.e. make the gate flaky for the wrong reason. Adoption path:
+# pin a gremlins version, measure a reviewed kill-rate baseline over a
+# sustained clean-run record, then require it only if that baseline is stable.
+
 on:
   workflow_dispatch:
   pull_request:
     paths: ['internal/**', 'test/**']
+
+concurrency:
+  group: mutation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   mutation:
+    name: mutation
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -22,3 +42,22 @@ jobs:
         with:
           name: mutation-report
           path: gremlins-report*
+      - name: Advisory summary (non-blocking, not a kill-rate claim)
+        if: always()
+        run: |
+          {
+            echo "### Mutation testing (advisory)"
+            echo ""
+            echo "This job is informational. It is **not** a required merge gate,"
+            echo "and a green run is **not** a mutation score, kill rate, or"
+            echo "coverage claim."
+            echo ""
+            echo "- Why advisory: no reviewed, stable kill-rate threshold exists;"
+            echo "  gremlins' mutant count depends on the suite and the gremlins"
+            echo "  version, so a required gate would block on upstream/toolchain"
+            echo "  changes and slow full-suite runs for the wrong reason."
+            echo "- Adoption path: pin gremlins, measure a reviewed kill-rate"
+            echo "  baseline over a sustained clean-run record, then require it"
+            echo "  only if that baseline is stable. Tracked in #699."
+            echo "- Non-claim: do not cite this run as coverage or as proof."
+          } >> "$GITHUB_STEP_SUMMARY"

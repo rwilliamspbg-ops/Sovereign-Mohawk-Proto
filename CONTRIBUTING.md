@@ -51,6 +51,45 @@ Your PR must include a completed template to be eligible for points:
 3. **Lint & Test**: Run `black` and `ruff` on any Python changes (`make lint`/`make black` cover `sdk/python/`; run them manually in other Python directories like `scripts/`) to ensure they pass the [CI/CD Workflow](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions).
 4. **Submit PR**: use the [Cryptographic Audit template](./proofs/audit_verification.md) for audit-track PRs (open it as a GitHub issue via the "🛡️ Cryptographic Audit / Theorem Verification" template, which prefixes the title with `[AUDIT]` automatically) -- there is currently no CI workflow that reacts to a `[AUDIT]` tag in a PR title, so tagging alone doesn't trigger anything; the actual formal-proof verification runs automatically on every PR via `.github/workflows/verify-proofs.yml` / `verify-formal-proofs.yml`, or locally via `make verify-formal-proofs`.
 
+### CI gates: what blocks a merge (required vs advisory)
+
+`main` branch protection requires 14 checks (`build-and-test`, `go-test`,
+`lint`, `markdown-link-check`, both CodeQL analyses, `full-validation-fast`,
+`pin-check`, `artifact-sync-check`, `validate-sync`, `govulncheck`,
+`trivy-fs`, `go-vulncheck`, `dependency-review`). Once this PR's aggregator is
+merged and the owner applies the proposed ruleset, one more required check is
+added: `required-gates` (see [Required CI Gates](docs/REQUIRED_GATES.md)).
+
+`required-gates` is a single required check because branch protection cannot
+express path conditions. It runs on every PR and fails if a gate relevant to
+the diff is missing, skipped, or not green:
+
+| Change | Required via `required-gates` |
+| --- | --- |
+| Lean/theorem/claim-boundary (`proofs/**`, matrix/claims JSON, formal checkers) | `full-validation-fast`, `proof-regression-check`, `theorem-dependency-audit`; plus `ed25519-vector-gate` when Ed25519 paths change |
+| Go runtime/library (`*.go`, `internal/**`, `cmd/**`, `go.mod`/`go.sum`) | `go-test-race` |
+| Runtime/parser/wire (`internal/**`, `test/**`) | `go-test-race`, `fuzz` |
+| Docs-only | `go-test-race` (always applicable) |
+
+Rules:
+
+- A red or **missing** formal/race/fuzz gate blocks merge. A missing gate is a
+  failure, not a pass.
+- Advisory green is not a proof, kill-rate, or coverage claim. `mutation` and
+  `Benchmark Evidence Check` are advisory; no mutation kill-rate threshold is
+  enforced yet.
+- `enforce_admins` is currently false, so admins can still bypass required
+  checks. The owner-approved staged proposal in
+  [docs/ci/branch-protection.md](docs/ci/branch-protection.md) would add the
+  aggregator and then enable `enforce_admins`; it is not applied yet.
+- No gate is required while flaky. The rerun/flake log accumulates data and
+  quarantines an area above 20% with at least 2 runs; a quarantined area gets
+  a linked fix issue instead of becoming a required gate.
+
+Full inventory for PRs #664–#716 and the complete per-change-type matrix:
+[docs/REQUIRED_GATES.md](docs/REQUIRED_GATES.md) and
+[docs/ci/check-inventory-664-716.csv](docs/ci/check-inventory-664-716.csv).
+
 ### Local Run and Test Quickstart
 
 Use these commands before opening a PR:

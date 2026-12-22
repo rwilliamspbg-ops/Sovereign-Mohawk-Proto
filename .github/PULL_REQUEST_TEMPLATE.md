@@ -125,6 +125,13 @@ Closes #
 - [ ] Retention policy applied (`scripts/manage_artifacts.sh --keep 3 --apply --archive`)
 - [ ] If evidence files are included, PR description links canonical files first
 
+## Required CI Gates
+
+- [ ] `required-gates` aggregator passed (it runs on every PR)
+- [ ] Proof paths: `full-validation-fast`, `proof-regression-check`, and `theorem-dependency-audit` green; `ed25519-vector-gate` green if Ed25519 paths changed
+- [ ] Go/runtime paths: `go-test-race` green; `fuzz` green if runtime/parser/wire paths changed
+- [ ] A red or missing applicable gate is a blocker; advisory green is not a proof, kill-rate, or coverage claim
+
 ## Checklist Before Requesting Review
 - [ ] Code follows project style guidelines (`make lint`)
 - [ ] No linter errors or warnings

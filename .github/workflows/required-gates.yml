@@ -1,0 +1,112 @@
+name: Required Gates Aggregator
+
+# Single required check for path-dependent gates.
+#
+# Branch protection can only list check names, not "this check for proof
+# paths, that one for Go paths".  This workflow always runs and polls the
+# check runs of the gates that are relevant to the changed files, failing if
+# any applicable gate is missing, skipped, or not green.  See
+# docs/REQUIRED_GATES.md for the inventory and the per-change-type matrix.
+#
+# The workflow deliberately does not re-run the gates itself: re-running them
+# would duplicate Lean/fuzz/race minutes and could disagree with the check the
+# PR actually displayed.  It aggregates the real checks for the same head SHA.
+
+on:
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: required-gates-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  checks: read
+  pull-requests: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  required-gates:
+    name: required-gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      # The three-dot diff needs the merge base, which full-history checkout
+      # normally provides; fetch the base tip explicitly for safety.
+      - name: Fetch base commit
+        if: github.event_name == 'pull_request'
+        run: git fetch --no-tags origin "${{ github.event.pull_request.base.sha }}"
+
+      - name: Classify change set
+        id: classify
+        if: github.event_name == 'pull_request'
+        run: |
+          python3 scripts/ci/classify_change.py \
+            --base "${{ github.event.pull_request.base.sha }}" \
+            --head "${{ github.event.pull_request.head.sha }}" \
+            --github-output "$GITHUB_OUTPUT" \
+            --json
+
+      - name: Write change classification
+        if: github.event_name == 'pull_request'
+        run: |
+          {
+            echo "### Required-gates change classification"
+            echo ""
+            echo "- formal (Lean/claim-boundary): \`${{ steps.classify.outputs.formal }}\`"
+            echo "- Ed25519 paths: \`${{ steps.classify.outputs.ed25519 }}\`"
+            echo "- runtime/parser/wire paths: \`${{ steps.classify.outputs.runtime }}\`"
+            echo "- Go paths: \`${{ steps.classify.outputs.go }}\`"
+            echo "- applicable gates: \`${{ steps.classify.outputs.gates }}\`"
+            echo "- changed files: ${{ steps.classify.outputs.changed_files }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build applicable gate plan
+        if: github.event_name == 'pull_request'
+        env:
+          FORMAL: ${{ steps.classify.outputs.formal }}
+          ED25519: ${{ steps.classify.outputs.ed25519 }}
+          RUNTIME: ${{ steps.classify.outputs.runtime }}
+        run: |
+          python3 - <<'PY' > "$RUNNER_TEMP/gate-plan.json"
+          import json
+          import os
+
+          gates = ["go-test-race"]
+          if os.environ["FORMAL"] == "true":
+              gates += ["full-validation-fast", "proof-regression-check", "theorem-dependency-audit"]
+          if os.environ["ED25519"] == "true":
+              gates.append("ed25519-vector-gate")
+          if os.environ["RUNTIME"] == "true":
+              gates.append("fuzz")
+          print(json.dumps({"gates": gates}))
+          PY
+          cat "$RUNNER_TEMP/gate-plan.json"
+
+      # Polls the real check runs for this head SHA.  A missing gate is a
+      # failure (never a pass), and a skipped/failed gate fails immediately.
+      - name: Poll applicable gate check runs
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/ci/poll_required_gates.py \
+            --plan "$RUNNER_TEMP/gate-plan.json" \
+            --repo "${{ github.repository }}" \
+            --sha "${{ github.event.pull_request.head.sha }}" \
+            --interval 30 \
+            --timeout-seconds 7200 \
+            --summary-file "$GITHUB_STEP_SUMMARY"
+
+      - name: Manual dispatch notice
+        if: github.event_name != 'pull_request'
+        run: echo "No pull_request event; nothing to gate. This workflow is intended for pull_request events."
