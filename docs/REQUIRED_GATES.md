@@ -194,19 +194,30 @@ has the GET/PUT/rollback commands. The current ruleset `main` (id 13115633)
 remains active for deletion/force-push; this proposal edits branch protection,
 not the ruleset.
 
-## 9. Negative-blocking demo
+## 9. Negative-blocking demo (recorded)
 
-A throwaway PR will be opened from a branch containing this workflow with a
-deliberate Lean compile error under `proofs/`. Expected, and to be recorded
-with the actual run: `full-validation-fast` red (Lean build/placeholder gate)
-and `required-gates` red (it polls `full-validation-fast` /
-`proof-regression-check` / `theorem-dependency-audit`), and the merge attempt
-rejected while the required check is red. The PR is closed without merging and
-the branch deleted; the evidence (run URLs, check conclusions, merge-attempt
-response) is linked from this PR. Because branch protection is not changed
-without owner sign-off, the demo proves the gate goes red and would block
-merge under the proposed ruleset; the admin-bypass/merge-block enforcement
-itself is the owner's apply step.
+Throwaway PR #720 (`ci/negative-blocking-demo`, since closed and the branch
+deleted) added a deliberate Lean syntax error to `proofs/Specification/System.lean`.
+Observed results:
+
+- `full-validation-fast`: COMPLETED / **FAILURE** (6m22s) — Lean build failed.
+- `required-gates`: COMPLETED / **FAILURE** (5m20s) — the aggregator polled the
+  formal gates and failed because `full-validation-fast` was red.
+- `gh pr merge 720 --merge`: exit 1 — “Pull request
+  rwilliamspbg-ops/Sovereign-Mohawk-Proto#720 is not mergeable: the base branch
+  policy prohibits the merge.”
+- `gh pr view 720 --json mergeable,mergeStateStatus`: `mergeable: MERGEABLE`,
+  `mergeStateStatus: BLOCKED`.
+
+Evidence: [PR #720](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/pull/720),
+[full-validation-fast run](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/runs/51138850347),
+[required-gates run](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/runs/51138850818).
+
+The block came from the already-required `full-validation-fast`; the proposed
+ruleset would add `required-gates` as the single path-dependent required
+check. The demo proves the gate goes red and that merge is blocked while a
+required formal gate is red; applying the proposed payload (with owner
+sign-off) is the remaining step to make `required-gates` itself mandatory.
 
 ## 10. Cost / runtime
 
