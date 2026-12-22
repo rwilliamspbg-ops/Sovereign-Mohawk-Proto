@@ -1,0 +1,50 @@
+/-
+! Gap 1(a) multivariate — Phase 1 prototype: the standard-Gaussian density.
+
+Goal (Phase 1): for a finite-dimensional real normed space `E`
+(`[NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+ [MeasurableSpace E] [BorelSpace E]`), prove
+
+  `stdGaussian E = (volume : Measure E).withDensity standardGaussianDensity`
+
+where `standardGaussianDensity (y : E) = (2 * Real.pi) ^ (-(finrank ℝ E : ℝ) / 2)
+  * Real.exp (-‖y‖ ^ 2 / 2)`.
+
+This lets the project's density-vs-volume Rényi divergence talk directly to
+Mathlib's `stdGaussian` / `multivariateGaussian` measures (Phase 2 extends to
+`multivariateGaussian μ S` with positive-definite `S` via the affine map
+`x ↦ μ + √S x`).
+
+Verified against this Mathlib pin (mathlib in `proofs/.lake/packages/mathlib`):
+
+  * `stdGaussian E` is DEFINED as
+      `(Measure.pi (fun _ : Fin (finrank ℝ E) => gaussianReal 0 1)).map
+        (fun x => ∑ i, x i • stdOrthonormalBasis ℝ E i)`
+    (Multivariate.lean:66) — i.e. the product of 1-D standard Gaussians pushed
+    forward by the orthonormal-basis linear isometry.
+  * `gaussianReal μ v = volume.withDensity (gaussianPDF μ v)` (Real.lean:204) —
+    the 1-D density is the definition, so the pi-density step has a base case.
+  * Change of variables is available in integral form:
+    `map_withDensity_abs_det_fderiv_eq_addHaar` and
+    `integral_image_eq_integral_abs_det_fderiv_smul` (Jacobian.lean).
+
+First blocker (verified): there is NO existing `Measure.pi`-of-withDensity
+(density-of-a-product) lemma in Mathlib (`volume_pi` covers `volume` only), and no
+direct "push a density under a linear map" lemma — the Jacobian theorems are
+integral forms. So the plan must BUILD, not invoke, the following three pieces:
+
+  (P1) pi-density: `Measure.pi (fun _ => volume.withDensity (gaussianPDF 0 1))
+       = volume.withDensity (fun x => ∏ i, gaussianPDF 0 1 (x i))`.
+  (P2) linear-isometry density transform: for the orthonormal-basis isometry `e`,
+       `map e (volume.withDensity f) = volume.withDensity (f ∘ e.symm)`
+       (`|det| = 1`), derived from the integral CoV (agree on measurable sets).
+  (P3) radial identity: `∏ i, gaussianPDF 0 1 (e.symm y i)
+       = (2π)^(-n/2) · exp(-‖y‖²/2)` (orthonormal sum-of-squares + exp-product).
+
+Phase 1 = P1 + P2 + P3 ⇒ `stdGaussian_eq_volume_withDensity`. Phase 2 adds the
+affine/`CFC.sqrt` determinant step for `multivariateGaussian μ S` (positive
+definite). Degenerate (PSD, singular-density) case is a separate, harder follow-up.
+
+This file is a scoping/prototype document (no unproven theorems — nothing here
+uses `sorry`/`native_decide`). The proofs of P1–P3 are the remaining work.
+-/
