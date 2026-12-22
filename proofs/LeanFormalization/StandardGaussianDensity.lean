@@ -1,6 +1,7 @@
 import Mathlib
 
 open MeasureTheory
+open scoped ENNReal
 
 /-
 ! Gap 1(a) multivariate — Phase 1 prototype: the standard-Gaussian density.
@@ -145,3 +146,31 @@ theorem integral_prod_factorization_fintype {ι : Type*} [Fintype ι] [Decidable
     (∫ z : ι → α, (∏ i, f i (z i)) ∂(Measure.pi (fun _ : ι => μ)))
       = ∏ i, ∫ x, f i x ∂μ :=
   integral_fintype_prod_eq_prod (μ := fun _ : ι => μ) (f := f)
+
+/-! **P1 — ENNReal (ℝ≥0∞) binary lintegral factorization** (Tonelli + const pull-out). -/
+
+theorem lintegral_prod_factorization {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (μ : Measure α) (ν : Measure β) [SigmaFinite μ] [SigmaFinite ν]
+    (f0 : α → ℝ≥0∞) (f1 : β → ℝ≥0∞) (hf0 : Measurable f0) (hf1 : Measurable f1) :
+    (∫⁻ z : α × β, (f0 z.1 * f1 z.2) ∂(μ.prod ν))
+      = (∫⁻ x, f0 x ∂μ) * (∫⁻ y, f1 y ∂ν) := by
+  have hf : AEMeasurable (fun z : α × β => f0 z.1 * f1 z.2) (μ.prod ν) :=
+    (Measurable.mul (hf0.comp measurable_fst) (hf1.comp measurable_snd)).aemeasurable
+  rw [lintegral_prod (fun z : α × β => f0 z.1 * f1 z.2) hf]
+  have hinner : (∫⁻ x, ∫⁻ y, f0 x * f1 y ∂ν ∂μ)
+      = ∫⁻ x, f0 x * (∫⁻ y, f1 y ∂ν) ∂μ := by
+    apply lintegral_congr_ae
+    filter_upwards
+    intro x
+    rw [lintegral_const_mul _ hf1]
+  rw [hinner]
+  have houter : (∫⁻ x, f0 x * (∫⁻ y, f1 y ∂ν) ∂μ)
+      = (∫⁻ y, f1 y ∂ν) * ∫⁻ x, f0 x ∂μ := by
+    calc (∫⁻ x, f0 x * (∫⁻ y, f1 y ∂ν) ∂μ)
+        = ∫⁻ x, (∫⁻ y, f1 y ∂ν) * f0 x ∂μ := by
+          apply lintegral_congr_ae
+          filter_upwards
+          intro x
+          rw [mul_comm]
+      _ = (∫⁻ y, f1 y ∂ν) * ∫⁻ x, f0 x ∂μ := lintegral_const_mul _ hf0
+  rw [houter, mul_comm]
