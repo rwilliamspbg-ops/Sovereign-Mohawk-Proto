@@ -56,3 +56,20 @@ finite-product integral factorization** `∫ x in pi univ s, ∏ i, f i (x i) �
 ∏ i, ∫ x i in s i, f i (x i) ∂volume`, which is NOT a ready Mathlib lemma and must be
 built before P1 can be completed.
 -/
+
+/-!
+**P1 factorization — key finding (this session).**
+
+The binary Fubini lemma is available: `integral_prod` at
+`Mathlib/MeasureTheory/Integral/Prod.lean:494`,
+`∫ z, f z ∂μ.prod ν = ∫ x, ∫ y, f (x, y) ∂ν ∂μ`.
+
+So the finite-product integral factorization
+`∫ x in pi univ s, ∏ i, f i (x i) ∂volume = ∏ i, ∫ x i in s i, f i (x i) ∂volume`
+is provable by induction on the finite index type, splitting off one coordinate at a time
+(`∀ i : ι ∪ {a}, α i ≃ (∀ i : ι, α i) × α a` via `Pi.cons`), using `volume_pi` (volume on
+the product = `Measure.pi volume`) and `Measure.pi_pi_aux` for the box form. The box form
+follows from the general integral form via indicators `∏ i, indicator (s i) (x i)`.
+
+This is a scoping note; the induction proof itself is the remaining work.
+-/
