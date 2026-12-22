@@ -1,3 +1,7 @@
+import Mathlib
+
+open MeasureTheory
+
 /-
 ! Gap 1(a) multivariate — Phase 1 prototype: the standard-Gaussian density.
 
@@ -73,3 +77,29 @@ follows from the general integral form via indicators `∏ i, indicator (s i) (x
 
 This is a scoping note; the induction proof itself is the remaining work.
 -/
+
+/-! **P1 factorization - binary case (Fin 2) via `integral_prod`.** -/
+
+theorem integral_prod_factorization {α : Type} [MeasurableSpace α]
+    (μ : Measure α) [SFinite μ] (f0 f1 : α → ℝ)
+    (hf : Integrable (fun z : α × α => f0 z.1 * f1 z.2) (μ.prod μ)) :
+    (∫ z : α × α, (f0 z.1 * f1 z.2) ∂(μ.prod μ))
+      = (∫ x, f0 x ∂μ) * (∫ y, f1 y ∂μ) := by
+  rw [integral_prod (μ := μ) (ν := μ) (fun z : α × α => f0 z.1 * f1 z.2) hf]
+  have hinner : (∫ x, (∫ y, f0 x * f1 y ∂μ) ∂μ)
+      = ∫ x, f0 x * (∫ y, f1 y ∂μ) ∂μ := by
+    apply integral_congr_ae
+    filter_upwards
+    intro x
+    rw [integral_const_mul]
+  rw [hinner]
+  have houter : (∫ x, f0 x * (∫ y, f1 y ∂μ) ∂μ)
+      = (∫ y, f1 y ∂μ) * ∫ x, f0 x ∂μ := by
+    calc (∫ x, f0 x * (∫ y, f1 y ∂μ) ∂μ)
+        = ∫ x, (∫ y, f1 y ∂μ) * f0 x ∂μ := by
+          apply integral_congr_ae
+          filter_upwards
+          intro x
+          rw [mul_comm]
+      _ = (∫ y, f1 y ∂μ) * ∫ x, f0 x ∂μ := integral_const_mul _ _
+  rw [houter, mul_comm]
