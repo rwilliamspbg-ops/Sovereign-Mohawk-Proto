@@ -6,6 +6,19 @@ One-page reviewer map of what the formalization actually establishes. Every bull
 
 Reading order: this boundary → [traceability matrix](../proofs/FORMAL_TRACEABILITY_MATRIX.md) → [academic paper](ACADEMIC_PAPER.md).
 
+## CI gate status (required vs advisory)
+
+Required merge checks are listed in branch protection. Path-dependent gates are gated by the single required `required-gates` aggregator (branch protection cannot express path conditions). See [Required CI Gates](../REQUIRED_GATES.md) for the full inventory and per-change-type matrix.
+
+| Change | Required via `required-gates` |
+| --- | --- |
+| Lean/theorem/claim-boundary (`proofs/**`, matrix/claims JSON, formal checkers) | `full-validation-fast`, `proof-regression-check`, `theorem-dependency-audit`; plus `ed25519-vector-gate` when Ed25519 paths change |
+| Go runtime/library (`*.go`, `internal/**`, `cmd/**`, `go.mod`/`go.sum`) | `go-test-race` |
+| Runtime/parser/wire (`internal/**`, `test/**`) | `go-test-race`, `fuzz` |
+| Docs-only | `go-test-race` (always applicable) |
+
+`mutation` and `Benchmark Evidence Check` are advisory; a green advisory run is not a proof, kill-rate, or coverage claim. `enforce_admins` is currently false; a staged owner-approved proposal would add the aggregator and then enforce admins (see [docs/ci/branch-protection.md](../ci/branch-protection.md)). This section is generated; update the generator and re-run it rather than hand-editing.
+
 ## What is proved
 
 41 of 51 rows carry a machine-checked core recorded in the matrix Status cell (Lean theorem, proved bound, derived identity, or closed refinement):

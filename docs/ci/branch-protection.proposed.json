@@ -1,0 +1,111 @@
+{
+  "required_status_checks": {
+    "strict": true,
+    "contexts": [
+      "build-and-test",
+      "go-test",
+      "lint",
+      "markdown-link-check",
+      "Analyze (CodeQL) (go)",
+      "Analyze (CodeQL) (python)",
+      "full-validation-fast",
+      "pin-check",
+      "artifact-sync-check",
+      "validate-sync",
+      "govulncheck",
+      "trivy-fs",
+      "go-vulncheck",
+      "dependency-review",
+      "required-gates"
+    ],
+    "checks": [
+      {
+        "context": "build-and-test",
+        "app_id": 15368
+      },
+      {
+        "context": "go-test",
+        "app_id": 15368
+      },
+      {
+        "context": "lint",
+        "app_id": 15368
+      },
+      {
+        "context": "markdown-link-check",
+        "app_id": 15368
+      },
+      {
+        "context": "Analyze (CodeQL) (go)",
+        "app_id": 15368
+      },
+      {
+        "context": "Analyze (CodeQL) (python)",
+        "app_id": 15368
+      },
+      {
+        "context": "full-validation-fast",
+        "app_id": 15368
+      },
+      {
+        "context": "pin-check",
+        "app_id": 15368
+      },
+      {
+        "context": "artifact-sync-check",
+        "app_id": 15368
+      },
+      {
+        "context": "validate-sync",
+        "app_id": 15368
+      },
+      {
+        "context": "govulncheck",
+        "app_id": 15368
+      },
+      {
+        "context": "trivy-fs",
+        "app_id": 15368
+      },
+      {
+        "context": "go-vulncheck",
+        "app_id": 15368
+      },
+      {
+        "context": "dependency-review",
+        "app_id": 15368
+      },
+      {
+        "context": "required-gates",
+        "app_id": 15368
+      }
+    ]
+  },
+  "enforce_admins": {
+    "enabled": true
+  },
+  "required_linear_history": {
+    "enabled": false
+  },
+  "allow_force_pushes": {
+    "enabled": false
+  },
+  "allow_deletions": {
+    "enabled": false
+  },
+  "block_creations": {
+    "enabled": false
+  },
+  "required_conversation_resolution": {
+    "enabled": false
+  },
+  "lock_branch": {
+    "enabled": false
+  },
+  "allow_fork_syncing": {
+    "enabled": false
+  },
+  "required_signatures": {
+    "enabled": false
+  }
+}

@@ -16,6 +16,20 @@ on:
       - 'scripts/ci/**'
       - 'tests/scripts/ci/**'
       - '.github/workflows/verify-formal-proofs.yml'
+      - 'docs/FORMAL_CLAIM_BOUNDARY.md'
+      - 'proofs/FORMAL_TRACEABILITY_MATRIX.md'
+      - 'proofs/CLAIM_TRANSITIONS.md'
+      - 'proofs/theorem_claims.json'
+      - 'proofs/status_manifest.json'
+      - 'proofs/correspondence_vectors.json'
+      - 'proofs/float_order_boundary_vectors.json'
+      - 'scripts/check_refinement.py'
+      - 'scripts/ci/generate_formal_claim_boundary.py'
+      - 'scripts/ci/lint_formal_proof_claims.py'
+      - 'scripts/ci/check_theorem_claims.py'
+      - 'scripts/ci/check_theorem_runtime_consistency.py'
+      - 'scripts/ci/check_correspondence_vectors.py'
+      - 'Makefile'
   pull_request:
     branches: [ main ]
     paths:
@@ -31,6 +45,20 @@ on:
       - 'scripts/ci/**'
       - 'tests/scripts/ci/**'
       - '.github/workflows/verify-formal-proofs.yml'
+      - 'docs/FORMAL_CLAIM_BOUNDARY.md'
+      - 'proofs/FORMAL_TRACEABILITY_MATRIX.md'
+      - 'proofs/CLAIM_TRANSITIONS.md'
+      - 'proofs/theorem_claims.json'
+      - 'proofs/status_manifest.json'
+      - 'proofs/correspondence_vectors.json'
+      - 'proofs/float_order_boundary_vectors.json'
+      - 'scripts/check_refinement.py'
+      - 'scripts/ci/generate_formal_claim_boundary.py'
+      - 'scripts/ci/lint_formal_proof_claims.py'
+      - 'scripts/ci/check_theorem_claims.py'
+      - 'scripts/ci/check_theorem_runtime_consistency.py'
+      - 'scripts/ci/check_correspondence_vectors.py'
+      - 'Makefile'
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
