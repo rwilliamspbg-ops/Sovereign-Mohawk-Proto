@@ -1,0 +1,29 @@
+=== qdisc ===
+qdisc prio 1: root refcnt 2 bands 3 priomap 1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1
+qdisc pfifo 10: parent 1:1 limit 1000p
+qdisc netem 20: parent 1:2 limit 1000 seed 8547482610442579762
+
+=== filters ===
+filter protocol ip pref 1 flower chain 0 
+filter protocol ip pref 1 flower chain 0 handle 0x1 classid 1:1 
+  eth_type ipv4
+  ip_proto tcp
+  src_port 22
+  not_in_hw
+filter protocol ip pref 2 flower chain 0 
+filter protocol ip pref 2 flower chain 0 handle 0x1 classid 1:1 
+  eth_type ipv4
+  ip_proto tcp
+  dst_port 22
+  not_in_hw
+filter protocol ip pref 3 flower chain 0 
+filter protocol ip pref 3 flower chain 0 handle 0x1 classid 1:2 
+  eth_type ipv4
+  ip_proto tcp
+  dst_ip 10.0.0.87
+  dst_port 54321
+  not_in_hw
+filter protocol ip pref 10 flower chain 0 
+filter protocol ip pref 10 flower chain 0 handle 0x1 classid 1:1 
+  eth_type ipv4
+  not_in_hw
