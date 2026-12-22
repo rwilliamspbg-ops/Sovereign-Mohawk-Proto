@@ -1,6 +1,7 @@
 // Command zknetbench tests the ZK weight-update prove/verify round-trip over a
 // network transport (TCP loopback) under LAN and emulated-WAN conditions, with
-// the same rigor as the other benches: multi-seed n>=5, explicit pass/fail,
+// the same rigor as the other benches: n>=5 repetitions of one deterministic
+// statement (no seed/input varies between repetitions), explicit pass/fail,
 // fail-closed, and an honest scope note.
 //
 // Design:
@@ -10,7 +11,8 @@
 //     S_false (must REJECT — false-statement soundness over the wire), or sends
 //     a tampered / malformed proof (must REJECT — fail-closed).
 //   - LAN  = plain loopback TCP (no added latency).
-//   - WAN  = loopback TCP wrapped in a one-way-delay conn (RTT injected); the
+//   - WAN  = loopback TCP wrapped in a one-way-delay conn (one delay of
+//     rtt/2 per direction, one Write per message, so injected delay = rtt); the
 //     dominant WAN factor. (tc-netem / physical loss+partition is a further
 //     dimension, typically run on the Linux desk-mini; see scope note.)
 //
@@ -61,17 +63,26 @@ type timing struct {
 }
 
 type result struct {
-	GeneratedAt  string   `json:"generated_at"`
-	Net          string   `json:"net"`
-	RTTMs        float64  `json:"rtt_ms"`
-	Checks       []check  `json:"checks"`
-	AcceptTiming timing   `json:"accept_timing"`
-	AllPassed    bool     `json:"all_passed"`
-	Violations   []string `json:"violations,omitempty"`
+	GeneratedAt string  `json:"generated_at"`
+	Net         string  `json:"net"`
+	RTTMs       float64 `json:"rtt_ms"`
+	Checks      []check `json:"checks"`
+	// AcceptTiming is transport+verify only: the proof is generated before
+	// the timer starts. ProveTiming and EndToEndTiming (prove+transport+
+	// verify, summed per repetition) are reported separately so the LAN/WAN
+	// numbers are never read as including proving.
+	TimingScope    string   `json:"timing_scope"`
+	AcceptTiming   timing   `json:"accept_timing"`
+	ProveTiming    timing   `json:"prove_timing"`
+	EndToEndTiming timing   `json:"end_to_end_timing"`
+	AllPassed      bool     `json:"all_passed"`
+	Violations     []string `json:"violations,omitempty"`
 }
 
-// delayedConn injects a one-way delay on Write (RTT = 2x delay when applied on
-// both endpoints). Read is not delayed (data arrives after the sender's write).
+// delayedConn injects a one-way delay on Write. Callers must issue exactly
+// one Write per message per direction (sendProof coalesces length+proof; the
+// verdict is a single byte), so with delay=rtt/2 on both endpoints the total
+// injected delay is rtt, not a multiple of it. Read is not delayed.
 type delayedConn struct {
 	net.Conn
 	d time.Duration
@@ -144,21 +155,35 @@ func buildTrueStatement() (internal.WeightStatement, error) {
 		return internal.WeightStatement{}, err
 	}
 	return internal.WeightStatement(st), nil
-	}
+}
 
 // --- transport: length-prefixed proof request / verdict response ---
 
 const msgVerdictAccept byte = 1
 const msgVerdictReject byte = 0
 
+// maxProofBytes caps the wire length prefix: a larger (or zero) prefix is
+// rejected without allocating, so a garbage/huge header fails closed instead
+// of OOMing or hanging the verifier goroutine. Real proofs are far smaller.
+const maxProofBytes = 1 << 20 // 1 MiB
+
+// ioDeadline bounds every connection's reads/writes so a stalled peer cannot
+// hang a goroutine (or the client) indefinitely.
+const ioDeadline = 30 * time.Second
+
 func sendProof(conn net.Conn, proof []byte) error {
-	var lenBuf [4]byte
-	binary.BigEndian.PutUint32(lenBuf[:], uint32(len(proof)))
-	if _, err := conn.Write(lenBuf[:]); err != nil {
+	// Single Write for length+proof: delayedConn sleeps once per Write, so
+	// two Writes would inject 2x the intended one-way delay (the #696 bug:
+	// claimed 80ms RTT actually injected 120ms).
+	buf := make([]byte, 4+len(proof))
+	binary.BigEndian.PutUint32(buf[:4], uint32(len(proof)))
+	copy(buf[4:], proof)
+	n, err := conn.Write(buf)
+	if err != nil {
 		return err
 	}
-	if _, err := conn.Write(proof); err != nil {
-		return err
+	if n != len(buf) {
+		return io.ErrShortWrite
 	}
 	return nil
 }
@@ -185,12 +210,19 @@ func verifierServer(ln net.Listener, trueSt internal.WeightStatement, delay time
 			}
 			go func(c net.Conn) {
 				defer c.Close()
+				_ = c.SetDeadline(time.Now().Add(ioDeadline))
 				// read length-prefixed proof
 				var lenBuf [4]byte
 				if _, err := io.ReadFull(c, lenBuf[:]); err != nil {
 					return
 				}
 				n := binary.BigEndian.Uint32(lenBuf[:])
+				if n == 0 || n > maxProofBytes {
+					// Fail closed with an explicit reject verdict; never
+					// allocate n bytes from an untrusted header.
+					c.Write([]byte{msgVerdictReject})
+					return
+				}
 				proof := make([]byte, n)
 				if _, err := io.ReadFull(c, proof); err != nil {
 					return
@@ -207,28 +239,32 @@ func verifierServer(ln net.Listener, trueSt internal.WeightStatement, delay time
 	return ln
 }
 
-// roundTrip proves pub/priv and sends the proof to the verifier, returning the
-// round-trip latency and the verdict.
-func roundTrip(addr string, pub zkprover.PublicInputs, priv zkprover.PrivateInputs, delay time.Duration) (bool, time.Duration, error) {
+// roundTrip proves pub/priv and sends the proof to the verifier, returning
+// the verdict, the transport+verify latency (timer starts after proving),
+// and the proving duration measured separately.
+func roundTrip(addr string, pub zkprover.PublicInputs, priv zkprover.PrivateInputs, delay time.Duration) (bool, time.Duration, time.Duration, error) {
+	proveStart := time.Now()
 	proof, err := proveSeeded(pub, priv)
+	proveDur := time.Since(proveStart)
 	if err != nil {
-		return false, 0, err
+		return false, 0, proveDur, err
 	}
 	start := time.Now()
 	conn, err := net.Dial("tcp", addr)
 	if err != nil {
-		return false, 0, err
+		return false, 0, proveDur, err
 	}
 	defer conn.Close()
+	_ = conn.SetDeadline(time.Now().Add(ioDeadline))
 	if delay > 0 {
 		conn = &delayedConn{Conn: conn, d: delay}
 	}
 	if err := sendProof(conn, proof); err != nil {
-		return false, 0, err
+		return false, 0, proveDur, err
 	}
 	ok, err := recvVerdict(conn)
 	rt := time.Since(start)
-	return ok, rt, err
+	return ok, rt, proveDur, err
 }
 
 // sendRaw sends pre-built proof bytes (for tamper/malformed) and returns the verdict.
@@ -239,6 +275,7 @@ func sendRaw(addr string, proof []byte, delay time.Duration) (bool, time.Duratio
 		return false, 0, err
 	}
 	defer conn.Close()
+	_ = conn.SetDeadline(time.Now().Add(ioDeadline))
 	if delay > 0 {
 		conn = &delayedConn{Conn: conn, d: delay}
 	}
@@ -250,40 +287,91 @@ func sendRaw(addr string, proof []byte, delay time.Duration) (bool, time.Duratio
 	return ok, rt, err
 }
 
-func timeSeeds(n int, fn func() (bool, time.Duration, error)) (timing, []bool, error) {
-	samples := make([]float64, 0, n)
-	verdicts := make([]bool, 0, n)
-	for i := 0; i < n; i++ {
-		ok, rt, err := fn()
-		if err != nil {
-			return timing{}, nil, err
-		}
-		samples = append(samples, float64(rt.Microseconds())/1000.0)
-		verdicts = append(verdicts, ok)
+// sendOversizedHeader sends only a length prefix above maxProofBytes (no
+// body) and returns the verdict: the verifier must reject explicitly
+// without allocating or waiting for the claimed body.
+func sendOversizedHeader(addr string, delay time.Duration) (bool, error) {
+	conn, err := net.Dial("tcp", addr)
+	if err != nil {
+		return false, err
 	}
+	defer conn.Close()
+	_ = conn.SetDeadline(time.Now().Add(ioDeadline))
+	if delay > 0 {
+		conn = &delayedConn{Conn: conn, d: delay}
+	}
+	var lenBuf [4]byte
+	binary.BigEndian.PutUint32(lenBuf[:], maxProofBytes+1)
+	if _, err := conn.Write(lenBuf[:]); err != nil {
+		return false, err
+	}
+	return recvVerdict(conn)
+}
+
+// summarize computes mean/CI95/min/max over samples (ms). n==1 yields CI 0
+// (no NaN); callers validate n>=1.
+func summarize(samples []float64) timing {
 	sorted := append([]float64(nil), samples...)
 	sort.Float64s(sorted)
 	mean := 0.0
-	for _, s := range samples {
-		mean += s
+	for _, v := range samples {
+		mean += v
 	}
 	mean /= float64(len(samples))
-	var sd float64
-	for _, s := range samples {
-		sd += (s - mean) * (s - mean)
+	ci := 0.0
+	if len(samples) > 1 {
+		var sd float64
+		for _, v := range samples {
+			sd += (v - mean) * (v - mean)
+		}
+		sd = math.Sqrt(sd / float64(len(samples)-1))
+		ci = 1.96 * sd / math.Sqrt(float64(len(samples)))
 	}
-	sd = math.Sqrt(sd / float64(len(samples)-1))
-	ci := 1.96 * sd / math.Sqrt(float64(len(samples)))
-	return timing{N: len(samples), MeanMs: mean, CI95Ms: ci, MinMs: sorted[0], MaxMs: sorted[len(sorted)-1], Samples: samples}, verdicts, nil
+	return timing{N: len(samples), MeanMs: mean, CI95Ms: ci,
+		MinMs: sorted[0], MaxMs: sorted[len(sorted)-1], Samples: samples}
+}
+
+// timeRepetitions runs fn n times. These are repetitions of one deterministic
+// statement, not independent seeds: no input varies between rounds.
+func timeRepetitions(n int, fn func() (bool, time.Duration, time.Duration, error)) (transport, prove, endToEnd timing, verdicts []bool, err error) {
+	var tSamples, pSamples, eSamples []float64
+	for i := 0; i < n; i++ {
+		ok, rt, proveDur, ferr := fn()
+		if ferr != nil {
+			return timing{}, timing{}, timing{}, nil, ferr
+		}
+		tMs := float64(rt.Microseconds()) / 1000.0
+		pMs := float64(proveDur.Microseconds()) / 1000.0
+		tSamples = append(tSamples, tMs)
+		pSamples = append(pSamples, pMs)
+		eSamples = append(eSamples, tMs+pMs)
+		verdicts = append(verdicts, ok)
+	}
+	return summarize(tSamples), summarize(pSamples), summarize(eSamples), verdicts, nil
 }
 
 func run(netMode string, rttMs float64, n int, outDir string) (*result, error) {
-	res := &result{Net: netMode, RTTMs: rttMs}
+	if netMode != "lan" && netMode != "wan" {
+		return nil, fmt.Errorf("invalid -net %q (want lan|wan)", netMode)
+	}
+	if n < 1 {
+		return nil, fmt.Errorf("invalid -n %d (want >= 1)", n)
+	}
+	if rttMs < 0 || (netMode == "wan" && rttMs == 0) {
+		return nil, fmt.Errorf("invalid -rtt-ms %.3f for net=%s", rttMs, netMode)
+	}
+	effectiveRTTMs := rttMs
+	if netMode == "lan" {
+		effectiveRTTMs = 0 // no delay injected; artifact must not claim 80ms
+	}
+	res := &result{GeneratedAt: time.Now().UTC().Format(time.RFC3339),
+		Net: netMode, RTTMs: effectiveRTTMs,
+		TimingScope: "accept_timing is transport+verify only (proving excluded, timed separately in prove_timing; end_to_end_timing = prove+transport+verify per repetition); repetitions of one deterministic statement, no seed varies"}
 
 	// LAN: no added delay. WAN: one-way delay = rtt/2 (RTT = 2x).
 	oneWay := 0 * time.Millisecond
 	if netMode == "wan" {
-		oneWay = time.Duration(rttMs/2) * time.Millisecond
+		oneWay = time.Duration(rttMs / 2 * float64(time.Millisecond))
 	}
 
 	// Generate the true statement the verifier binds against.
@@ -303,14 +391,16 @@ func run(netMode string, rttMs float64, n int, outDir string) (*result, error) {
 	verifierServer(ln, trueSt, oneWay)
 	addr := ln.Addr().String()
 
-	// 1. Completeness: true proof -> accept (multi-seed timing).
-	timing, verdicts, err := timeSeeds(n, func() (bool, time.Duration, error) {
+	// 1. Completeness: true proof -> accept (n repetitions, same statement).
+	transportTiming, proveTiming, e2eTiming, verdicts, err := timeRepetitions(n, func() (bool, time.Duration, time.Duration, error) {
 		return roundTrip(addr, trueInputsPub(), trueInputsPriv(), oneWay)
 	})
 	if err != nil {
 		return nil, err
 	}
-	res.AcceptTiming = timing
+	res.AcceptTiming = transportTiming
+	res.ProveTiming = proveTiming
+	res.EndToEndTiming = e2eTiming
 	allAccept := true
 	for _, v := range verdicts {
 		if !v {
@@ -352,19 +442,35 @@ func run(netMode string, rttMs float64, n int, outDir string) (*result, error) {
 		Got: got, Passed: got == "reject", Detail: fmt.Sprintf("ok=%v err=%v", ok, err)})
 
 	// 4. FAIL-CLOSED (malformed over the wire): truncated/wrong-magic -> REJECT.
-	faults := map[string][]byte{
-		"truncated": trueProof[:len(trueProof)/2],
-		"garbage":   append([]byte("XXXX"), make([]byte, 32)...),
+	faults := []struct {
+		name string
+		bad  []byte
+	}{
+		{"truncated", trueProof[:len(trueProof)/2]},
+		{"garbage", append([]byte("XXXX"), make([]byte, 32)...)},
 	}
-	for name, bad := range faults {
-		ok, _, err := sendRaw(addr, bad, oneWay)
+	for _, f := range faults {
+		ok, _, err := sendRaw(addr, f.bad, oneWay)
 		got = map[bool]string{true: "accept", false: "reject"}[ok]
 		if err != nil {
-			got = "reject" // a transport error on malformed input is a reject/fail-closed
+			// Strict, uniform rule (same as false-statement/tamper): a
+			// transport error is not a verified reject.
+			got = "error"
 		}
-		res.Checks = append(res.Checks, check{Name: "fail_closed_" + name + "_over_wire", Expect: "reject",
+		res.Checks = append(res.Checks, check{Name: "fail_closed_" + f.name + "_over_wire", Expect: "reject",
 			Got: got, Passed: got == "reject", Detail: fmt.Sprintf("ok=%v err=%v", ok, err)})
 	}
+
+	// 5. FAIL-CLOSED (oversized length prefix): header above the cap, no body
+	// -> explicit REJECT verdict, no allocation of the claimed size.
+	ok, err = sendOversizedHeader(addr, oneWay)
+	got = map[bool]string{true: "accept", false: "reject"}[ok]
+	if err != nil {
+		got = "error"
+	}
+	res.Checks = append(res.Checks, check{Name: "fail_closed_oversized_length_prefix", Expect: "reject",
+		Got: got, Passed: got == "reject",
+		Detail: fmt.Sprintf("ok=%v err=%v (length prefix %d > cap %d, no body sent)", ok, err, maxProofBytes+1, maxProofBytes)})
 
 	// Evaluate.
 	res.AllPassed = true
@@ -398,8 +504,8 @@ func countTrue(b []bool) int {
 
 func main() {
 	netMode := flag.String("net", "lan", "network mode: lan | wan")
-	rttMs := flag.Float64("rtt-ms", 80, "WAN one-way delay ms (WAN RTT = 2x; applied per endpoint write)")
-	n := flag.Int("n", 7, "multi-seed count (accept round-trips)")
+	rttMs := flag.Float64("rtt-ms", 80, "WAN round-trip delay ms (one-way = rtt/2, applied once per direction; one Write per message)")
+	n := flag.Int("n", 7, "repetitions of the same deterministic statement (accept round-trips; no seed varies)")
 	outDir := flag.String("out", "results/zk", "artifact directory")
 	flag.Parse()
 
@@ -410,8 +516,10 @@ func main() {
 	}
 
 	fmt.Printf("=== ZK prove/verify network test (net=%s, rtt=%.0fms, n=%d) ===\n", *netMode, *rttMs, *n)
-	fmt.Printf("accept round-trip: mean=%.2fms CI95=±%.2fms [%.2f, %.2f]\n",
+	fmt.Printf("transport+verify (proving excluded): mean=%.2fms CI95=±%.2fms [%.2f, %.2f]\n",
 		res.AcceptTiming.MeanMs, res.AcceptTiming.CI95Ms, res.AcceptTiming.MinMs, res.AcceptTiming.MaxMs)
+	fmt.Printf("proving alone: mean=%.2fms CI95=±%.2fms; end-to-end (prove+transport+verify): mean=%.2fms CI95=±%.2fms\n",
+		res.ProveTiming.MeanMs, res.ProveTiming.CI95Ms, res.EndToEndTiming.MeanMs, res.EndToEndTiming.CI95Ms)
 	for _, c := range res.Checks {
 		status := "PASS"
 		if !c.Passed {

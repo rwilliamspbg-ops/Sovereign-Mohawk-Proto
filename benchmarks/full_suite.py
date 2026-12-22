@@ -149,6 +149,55 @@ def assess_live_aggregator(d: Dict[str, Any]) -> str:
     return "partial"
 
 
+ZK_NET_EXPECTED_CHECKS = {
+    "completeness_true_accepts",
+    "soundness_false_statement_over_wire",
+    "soundness_tampered_over_wire",
+    "fail_closed_truncated_over_wire",
+    "fail_closed_garbage_over_wire",
+    "fail_closed_oversized_length_prefix",
+}
+
+
+def assess_zk_network_mode(data: Any, net: str, rtt_ms: float,
+                           expected_n: int = 7) -> str:
+    """N per-mode: ok only if the artifact matches the requested mode and
+    every inner assertion passed. Exit code 0 alone is never ok (#696:
+    a missing artifact / all_passed=false / 0/0 checks still showed ok)."""
+    if not isinstance(data, dict) or not data:
+        return "gap"
+    checks = data.get("checks")
+    timing = data.get("accept_timing") or {}
+    names = {c.get("name") for c in checks} if isinstance(checks, list) else set()
+    if (data.get("net") == net
+            and data.get("rtt_ms") == rtt_ms
+            and data.get("all_passed") is True
+            and isinstance(checks, list) and checks
+            and ZK_NET_EXPECTED_CHECKS <= names
+            and all(c.get("passed") is True for c in checks)
+            and timing.get("n") == expected_n
+            and _finite(timing.get("mean_ms")) and timing["mean_ms"] >= 0
+            and _finite((data.get("prove_timing") or {}).get("mean_ms"))
+            and _finite((data.get("end_to_end_timing") or {}).get("mean_ms"))
+            and bool(data.get("timing_scope"))):
+        return "ok"
+    return "partial"
+
+
+def assess_zk_rigor(data: Any) -> str:
+    """M: same assertion-driven rule as N (was ok on exit code alone)."""
+    if not isinstance(data, dict) or not data:
+        return "gap"
+    sound = data.get("soundness")
+    if (data.get("all_passed") is True
+            and isinstance(sound, list) and sound
+            and all(c.get("passed") is True for c in sound)
+            and _finite((data.get("prove") or {}).get("mean_ms"))
+            and _finite((data.get("verify") or {}).get("mean_ms"))):
+        return "ok"
+    return "partial"
+
+
 def _run_harness(virtual: int, rounds: int, reps: int, fmt: str, out: Path,
                  remote_frac: float = 0.5) -> Dict[str, Any]:
     out.mkdir(parents=True, exist_ok=True)
@@ -288,7 +337,7 @@ def test_zk_circuit_rigor(args) -> Dict[str, Any]:
         data = json.loads(artifact.read_text()) if artifact.exists() else {}
         sound = data.get("soundness", [])
         passed = sum(1 for c in sound if c.get("passed"))
-        return {"area": "M_zk_circuit_rigor", "status": "ok",
+        return {"area": "M_zk_circuit_rigor", "status": assess_zk_rigor(data),
                 "note": "in-process Groth16 seeded circuit: soundness (false-statement/tamper) + fail-closed (malformed) + gaussation DP mechanism; multi-seed n=7; not a machine-checked security proof (surrogate hash, no hardness assumption)",
                 "soundness_passed": f"{passed}/{len(sound)}",
                 "prove_mean_ms": data.get("prove", {}).get("mean_ms"),
@@ -299,10 +348,13 @@ def test_zk_circuit_rigor(args) -> Dict[str, Any]:
 
 
 def test_zk_network(args) -> Dict[str, Any]:
-    """N: ZK prove/verify round-trip over TCP loopback under LAN (no delay) and WAN (emulated RTT) with fail-closed soundness/tamper/malformed; multi-seed n=7."""
+    """N: ZK prove/verify over TCP loopback, LAN (no delay) and WAN (emulated
+    80ms RTT = 40ms one-way per direction, one Write per message) with
+    fail-closed soundness/tamper/malformed/oversized-header; n=7 repetitions
+    of one deterministic statement (no seed varies). accept_timing is
+    transport+verify only; proving is timed separately."""
     try:
         results = {}
-        all_ok = True
         for net, rtt in (("lan", 0), ("wan", 80)):
             out = ART / "zk_net"
             cmd = ["go", "run", "./cmd/zknetbench", "-net", net, "-n", "7", "-out", str(out)]
@@ -311,25 +363,26 @@ def test_zk_network(args) -> Dict[str, Any]:
             r = subprocess.run(cmd, capture_output=True, text=True, timeout=600, check=False, cwd=str(REPO))
             if r.returncode != 0:
                 results[net] = {"status": "gap", "reason": (r.stderr[-500:] or r.stdout[-500:])}
-                all_ok = False
                 continue
             artifact = out / f"zk-net-{net}-latest.json"
             data = json.loads(artifact.read_text()) if artifact.exists() else {}
-            results[net] = {"status": "ok",
-                "accept_mean_ms": data.get("accept_timing", {}).get("mean_ms"),
-                "accept_ci95_ms": data.get("accept_timing", {}).get("ci95_ms"),
+            results[net] = {"status": assess_zk_network_mode(data, net, rtt),
+                "transport_verify_mean_ms": data.get("accept_timing", {}).get("mean_ms"),
+                "transport_verify_ci95_ms": data.get("accept_timing", {}).get("ci95_ms"),
+                "prove_mean_ms": data.get("prove_timing", {}).get("mean_ms"),
+                "end_to_end_mean_ms": data.get("end_to_end_timing", {}).get("mean_ms"),
+                "timing_scope": data.get("timing_scope"),
                 "checks_passed": f"{sum(1 for c in data.get('checks', []) if c.get('passed'))}/{len(data.get('checks', []))}",
                 "all_passed": data.get("all_passed")}
-            if not data.get("all_passed"):
-                all_ok = False
-        return {"area": "N_zk_network", "status": "ok" if all_ok else "gap",
-                "note": "ZK prove/verify round-trip over TCP loopback: LAN (no delay) vs WAN (emulated RTT); completeness + false-statement/tamper/malformed fail-closed; multi-seed n=7; software-emulated WAN latency (not tc-netem/physical); verifier binds the true statement independently",
+        statuses = [m["status"] for m in results.values()]
+        area = "ok" if all(x == "ok" for x in statuses) else (
+            "gap" if all(x == "gap" for x in statuses) else "partial")
+        return {"area": "N_zk_network", "status": area,
+                "note": "ZK prove/verify over TCP loopback: LAN (no delay) vs WAN (emulated 80ms RTT, 40ms one-way per direction); completeness + false-statement/tamper/malformed/oversized-header fail-closed; n=7 repetitions of one deterministic statement (no seed varies); accept_timing is transport+verify only, proving timed separately; software-emulated WAN latency (not tc-netem/physical); verifier binds the true statement independently",
                 "modes": results}
     except Exception as e:  # noqa: BLE001
         return {"area": "N_zk_network", "status": "gap", "reason": str(e)}
 
-
-GAP_TESTS: Dict[str, str] = {}  # all four former gaps now covered by fedsim/bftnetbench
 
 GAP_TESTS: Dict[str, str] = {}  # all four former gaps now covered by fedsim/bftnetbench
 
