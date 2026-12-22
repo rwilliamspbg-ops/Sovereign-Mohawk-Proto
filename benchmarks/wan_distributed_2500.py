@@ -109,6 +109,16 @@ def run_local_batch(n: int, rounds: int, fmt: str) -> Dict[str, Any]:
     }
 
 
+def per_rep_combined_tps(r: Dict[str, Any], virtual_nodes: int, rounds: int) -> float | str:
+    """Combined throughput for one summary row, or "" if the rep did not succeed.
+
+    Mirrors the aggregate calculation: total virtual node-rounds / wall seconds.
+    """
+    if r.get("status") != "ok" or r.get("wall_seconds", 0) <= 0:
+        return ""
+    return (virtual_nodes * rounds) / r["wall_seconds"]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Distributed 2500-node emulated-WAN baseline")
     ap.add_argument("--virtual-nodes", type=int, default=2500)
@@ -241,7 +251,7 @@ def main() -> int:
                     args.rounds,
                     (r["local"].get("local_tps") if r.get("local") else ""),
                     (r["remote"].get("remote_tps") if r.get("remote") else ""),
-                    next((t for t in tps if False), ""),
+                    per_rep_combined_tps(r, args.virtual_nodes, args.rounds),
                     r.get("wall_seconds", ""),
                 ]
             )
