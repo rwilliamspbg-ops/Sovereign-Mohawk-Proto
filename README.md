@@ -243,7 +243,7 @@ Independent review of the proofs and the runtime security surface is welcome. St
 
 ## Further reading and community
 
-[White paper](docs/WHITE_PAPER.md) · [Academic paper](docs/ACADEMIC_PAPER.md) · [Claim-hygiene method](docs/CLAIM_HYGIENE_METHOD.md) · [Operations runbook](docs/OPERATIONS_RUNBOOK.md) · [Compliance mapping](COMPLIANCE.md) (not a certification) · [Governance principles](docs/GOVERNANCE_PRINCIPLES.md) · [Discussions](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/discussions) · [X](https://twitter.com/RyanWill98382) · [Bluesky](https://bsky.app/profile/sovereignmohawk.bsky.social)
+[White paper](docs/WHITE_PAPER.md) · [Academic paper](docs/ACADEMIC_PAPER.md) · [Claim-hygiene method](docs/CLAIM_HYGIENE_METHOD.md) · [Operations runbook](docs/OPERATIONS_RUNBOOK.md) · [Compliance mapping](COMPLIANCE.md) (not a certification) · [Artifact governance](docs/ARTIFACT_GOVERNANCE.md) · [Discussions](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/discussions) · [X](https://twitter.com/RyanWill98382) · [Bluesky](https://bsky.app/profile/sovereignmohawk.bsky.social)
 
 ## License
 
