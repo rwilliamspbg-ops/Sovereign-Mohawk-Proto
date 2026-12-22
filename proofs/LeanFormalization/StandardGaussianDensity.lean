@@ -127,3 +127,21 @@ Base `n = 0`: empty product / singleton (simp).
 This is a scoping note (no unproven theorem, no placeholders). The step proof (steps 1-6,
 with the reindexing and the Integrable derivation) is the remaining work.
 -/
+/-! **P1 factorization - Fin n (and general finite type).** Mathlib already has this
+induction proven — `integral_fin_nat_prod_eq_prod` (MeasureTheory/Integral/Pi.lean:79),
+and the general-finite-type `integral_fintype_prod_eq_prod` (Pi.lean:104) — via the
+`measurePreserving_piFinSuccAbove μ 0` + `integral_comp'` + `Fin.prod_univ_succ`/
+`Fin.insertNth_zero` route. Our Fin n theorem is a direct corollary (constant measure). -/
+
+theorem integral_prod_factorization_fin {α : Type} [MeasurableSpace α]
+    (μ : Measure α) [SigmaFinite μ] (n : ℕ) (f : Fin n → α → ℝ) :
+    (∫ z : Fin n → α, (∏ i, f i (z i)) ∂(Measure.pi (fun _ : Fin n => μ)))
+      = ∏ i, ∫ x, f i x ∂μ :=
+  integral_fin_nat_prod_eq_prod (μ := fun _ : Fin n => μ) (f := f)
+
+/-- General finite type `ι` version (Mathlib's `integral_fintype_prod_eq_prod`). -/
+theorem integral_prod_factorization_fintype {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {α : Type} [MeasurableSpace α] (μ : Measure α) [SigmaFinite μ] (f : ι → α → ℝ) :
+    (∫ z : ι → α, (∏ i, f i (z i)) ∂(Measure.pi (fun _ : ι => μ)))
+      = ∏ i, ∫ x, f i x ∂μ :=
+  integral_fintype_prod_eq_prod (μ := fun _ : ι => μ) (f := f)
