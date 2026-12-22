@@ -275,6 +275,29 @@ def test_wire_fault_loopback(args) -> Dict[str, Any]:
         return {"area": "E_wire_fault_loopback", "status": "gap", "reason": str(e)}
 
 
+def test_zk_circuit_rigor(args) -> Dict[str, Any]:
+    """M: ZK circuit soundness/fail-closed + gaussation (DP Gaussian) mechanism rigor test (in-process Groth16 seeded, multi-seed n=7)."""
+    try:
+        out = ART / "zk_rigor"
+        r = subprocess.run(["go", "run", "./cmd/zkcircuitrigor", "-out", str(out)],
+                           capture_output=True, text=True, timeout=600, check=False, cwd=str(REPO))
+        if r.returncode != 0:
+            return {"area": "M_zk_circuit_rigor", "status": "gap",
+                    "reason": (r.stderr[-500:] or r.stdout[-500:])}
+        artifact = out / "zk-circuit-rigor-latest.json"
+        data = json.loads(artifact.read_text()) if artifact.exists() else {}
+        sound = data.get("soundness", [])
+        passed = sum(1 for c in sound if c.get("passed"))
+        return {"area": "M_zk_circuit_rigor", "status": "ok",
+                "note": "in-process Groth16 seeded circuit: soundness (false-statement/tamper) + fail-closed (malformed) + gaussation DP mechanism; multi-seed n=7; not a machine-checked security proof (surrogate hash, no hardness assumption)",
+                "soundness_passed": f"{passed}/{len(sound)}",
+                "prove_mean_ms": data.get("prove", {}).get("mean_ms"),
+                "verify_mean_ms": data.get("verify", {}).get("mean_ms"),
+                "all_passed": data.get("all_passed")}
+    except Exception as e:  # noqa: BLE001
+        return {"area": "M_zk_circuit_rigor", "status": "gap", "reason": str(e)}
+
+
 GAP_TESTS: Dict[str, str] = {}  # all four former gaps now covered by fedsim/bftnetbench
 
 
@@ -415,7 +438,8 @@ def main() -> int:
         "J_live_aggregator": test_live_aggregator,
                 "K_multi_seed_ablation": test_multiseed_ablation,
                         "L_fault_injected_consensus": test_fault_injected_consensus,
-                    }
+                                "M_zk_circuit_rigor": test_zk_circuit_rigor,
+                            }
     only = set(x for x in args.only.split(",") if x)
     selected = {k: v for k, v in runners.items() if not only or k in only}
 
@@ -427,7 +451,8 @@ def main() -> int:
     parallel = [a for a in ("C_signing_bench", "D_bft_threshold", "E_wire_fault_loopback",
                             "F_fedsim_gaps", "I_real_wire_scale_10k", "J_live_aggregator",
                             "K_multi_seed_ablation",
-                            "L_fault_injected_consensus") if a in selected]
+                                                    "L_fault_injected_consensus",
+                                                    "M_zk_circuit_rigor") if a in selected]
     for area in order:
         try:
             results["matrix"][area] = selected[area](args)
