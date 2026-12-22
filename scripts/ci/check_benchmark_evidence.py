@@ -107,7 +107,7 @@ def check_single_source(fix: bool) -> list[str]:
         expected_rows = fs.render_summary_rows(report)
         buf = io.StringIO()
         csv.writer(buf).writerows(expected_rows)
-        committed = summ.read_text(encoding="utf-8", newline="")
+        committed = open(summ, encoding="utf-8", newline="").read()
         if _rows(committed) == _rows(buf.getvalue()):
             continue
         if fix:
