@@ -179,6 +179,9 @@ var (
 )
 
 func ensureWeightSeededSetup() error {
+	if weightSeededLoaded {
+		return weightSeededLoadErr
+	}
 	weightSeededOnce.Do(func() {
 		ccs, err := frontend.Compile(ecc.BN254.ScalarField(), r1cs.NewBuilder, &WeightUpdateCircuitSeeded{})
 		if err != nil {

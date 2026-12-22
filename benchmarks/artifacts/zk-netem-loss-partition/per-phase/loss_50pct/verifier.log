@@ -1,0 +1,4 @@
+[90m21:43:28[0m [32mINF[0m [1mcompiling circuit[0m
+[90m21:43:28[0m [32mINF[0m [1mparsed circuit inputs[0m [36mnbPublic=[0m9 [36mnbSecret=[0m11
+[90m21:43:28[0m [32mINF[0m [1mbuilding constraint builder[0m [36mnbConstraints=[0m18341
+zknetemprobe: verifier: listen 0.0.0.0:54321: listen tcp 0.0.0.0:54321: bind: Only one usage of each socket address (protocol/network address/port) is normally permitted.
