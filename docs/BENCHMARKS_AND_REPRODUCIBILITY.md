@@ -75,3 +75,65 @@ For externally shared evidence and artifacts, see:
 
 - `PUBLIC_ARTIFACTS.md`
 - `results/metrics/release_performance_evidence.md`
+
+## Evidence Artifact Policy
+
+Committed benchmark evidence must be **generated**, **strict JSON** and **host-clean**.
+`scripts/ci/check_benchmark_evidence.py` (workflow `Benchmark Evidence Check`) enforces all
+three on any change under `benchmarks/`.
+
+- **Curated snapshot only.** Keep the generated `report.json` + `summary.csv`. Per-repetition
+  and per-condition host artifacts are gitignored (`benchmarks/artifacts/full_suite/.gitignore`)
+  or uploaded as CI/release artifacts — never committed.
+- **Single source of truth.** `summary.csv` is written by `render_summary_rows()` in
+  `benchmarks/full_suite.py` and regenerated from `report.json` by the CI check; a hand-edited
+  or hand-copied summary fails the gate. Fix with
+  `python3 scripts/ci/check_benchmark_evidence.py --fix`.
+- **Strict JSON.** No `NaN`/`Infinity` tokens (they are not valid JSON); non-finite
+  measurements are recorded as `null` by `sanitize()`.
+- **Host hygiene.** No hostname, private IPv4, MAC, `*.local`, `DESKTOP-*` or host NIC name in
+  committed evidence. Use a coarse `host_label` machine class (e.g. `windows+deskmini`) instead
+  of a specific host identity.
+- **Snapshot labels.** Each snapshot carries `generated_utc` (or `recorded_utc`) and
+  `host_label`; a snapshot older than the code it describes is stale.
+
+## Reproducibility Runbook
+
+```bash
+# Full matrix — assertion-driven status; exits nonzero unless every selected area is ok
+python3 benchmarks/full_suite.py --host-label <machine-class>
+# Partial runs are explicit and are recorded as partial — never "ok"
+python3 benchmarks/full_suite.py --allow-partial
+# Regenerate the committed summary from report.json (single source of truth)
+python3 scripts/ci/check_benchmark_evidence.py --fix
+```
+
+- **No hardcoded host.** SSH host / NIC / destination come from flags or
+  `SMP_BENCH_SSH_HOST` / `SMP_BENCH_TC_INTERFACE` / `SMP_BENCH_TC_DST`; the class label from
+  `--host-label` / `SMP_BENCH_HOST_LABEL`.
+- **`sudo tc` is opt-in.** Netem/tc phases require `--allow-tc` and a target; a failed `tc`
+  apply fails the phase closed (it never reports a shaped run that was not shaped).
+- **Status vocabulary.** `ok` = inner assertions passed; `partial` = the driver ran but not
+  every assertion/repetition passed; `gap` = not run / no driver; `error` = the area raised.
+  Only `ok` counts as ok — driver exit 0 is never success.
+
+## Variance and Flakiness
+
+- Summaries report repetition counts (`n_reps`, `n_ok`, `n_failed`) per area/condition. An
+  `ok` without its repetition count and spread is not evidence — record min/median/max (or
+  stdev) alongside the mean.
+- **Flakiness tracking.** Intermittent failures are recorded by test/check name, not silently
+  rerun. A gate whose flake rate is unmeasured is reported as **unknown** and must not be made
+  a required merge gate until measured (see #699). A gate flaking above the agreed threshold is
+  quarantined with a linked fix issue rather than made required.
+- **Current flake rate:** unknown for the benchmark evidence checks (no multi-run history
+  recorded yet); they are advisory until measured.
+
+## Claim Hygiene (benchmark docs / PRs)
+
+- Label the environment: `loopback`, `emulated-WAN (tc/netem)` or `model-based` — never present
+  a loopback or emulated result as a real distributed deployment result.
+- Distinguish **formula-derived maxima** (e.g. Chernoff bounds) from **measured** numbers and
+  say which is which inline.
+- "Drivers completed" is **not** "assertions passed". Report the assertion-derived status
+  (`ok`/`partial`/`gap`/`error`), never the exit code.

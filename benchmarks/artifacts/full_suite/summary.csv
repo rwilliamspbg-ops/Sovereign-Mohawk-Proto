@@ -1,10 +1,10 @@
 area,status,detail
 A_netem_sweep,ok,4 conditions
 B_compression_bw,ok,4 conditions
-C_signing_bench,ok,38-byte message; 64 is the Ed25519 signature length; not the message
+C_signing_bench,ok,"38-byte message; 64 is the Ed25519 signature length, not the message"
 D_bft_threshold,ok,model-based round cost + Chernoff bound (not empirical consensus convergence)
 E_wire_fault_loopback,ok,real TCP loopback serialized committee round + fault levels; not full 486-node distributed
-F_fedsim_gaps,ok,MultiKrum robustness; n>=3f+1 threshold; convergence envelope (1/(2KT)+zeta^2); topology/reputation
-I_real_wire_scale_10k,partial,bftnetbench serialized committee round at 10k nodes (loopback; 5 rounds; 50 rounds too slow ~>280s); NOT full distributed execution
-J_live_aggregator,ok,live /aggregate value-level robustness (plain vs Krum vs honest mean) + ~0.44n gate; single stateless loopback server; not a full multi-round distributed convergence run
+F_fedsim_gaps,ok,"MultiKrum robustness, n>=3f+1 threshold, convergence envelope (1/(2KT)+zeta^2), topology/reputation"
+I_real_wire_scale_10k,partial,"bftnetbench serialized committee round at 10k nodes (loopback, 5 rounds; 50 rounds too slow ~>280s); NOT full distributed execution"
+J_live_aggregator,ok,"live /aggregate value-level robustness (plain vs Krum vs honest mean) + ~0.44n gate; single stateless loopback server, not a full multi-round distributed convergence run"
 K_multi_seed_ablation,ok,5-seed paired mean-vs-Krum with 95% t-CI + Cohen's d; f=0 negative control; threshold deterministic 4/9 vs 3f+1

@@ -7,7 +7,7 @@ logs, per-sample arrays and tc state are in `per-phase/`. The orchestrator is
 
 ## Result (live, n=7, real Groth16 proofs, split prover/verifier)
 
-| Condition | tc netem (desk-mini egress -> 10.0.0.87:54321) | Completeness | Mean RTT (CI95) | 4 reject cases | Verdict |
+| Condition | tc netem (desk-mini egress -> 10.x.x.x:54321) | Completeness | Mean RTT (CI95) | 4 reject cases | Verdict |
 |---|---|---|---|---|---|
 | lan_baseline | 0% netem (loss 0, filters active) | 7/7 accepted | 31.809 ms (±5.119) | 4/4 cryptographic reject | pass |
 | loss_1pct | loss 1% | 7/7 accepted | 32.099 ms (±4.121) | 4/4 reject | pass |
@@ -44,11 +44,11 @@ regenerates/exports the setup once and shares only the keys:
 
 ## Method / topology
 
-- Prover: desk-mini Linux 10.0.0.29 (`/tmp/zknetemprobe_linux`); verifier:
-  Windows 10.0.0.87 (`zknetemprobe_win.exe -mode=verifier` on port 54321).
-- Real Wi-Fi link `wlp0s20f3` 10.0.0.29/24 <-> 10.0.0.87.
-- tc: root prio on `wlp0s20f3` egress; `1:2 netem loss X%` for the zk flow;
-  flower filter `ip_proto tcp dst_ip 10.0.0.87/32 dst_port 54321 -> 1:2`;
+- Prover: desk-mini Linux 10.x.x.x (`/tmp/zknetemprobe_linux`); verifier:
+  Windows 10.x.x.x (`zknetemprobe_win.exe -mode=verifier` on port 54321).
+- Real Wi-Fi link `<iface>` 10.x.x.x/24 <-> 10.x.x.x.
+- tc: root prio on `<iface>` egress; `1:2 netem loss X%` for the zk flow;
+  flower filter `ip_proto tcp dst_ip 10.x.x.x/32 dst_port 54321 -> 1:2`;
   default `1:1 pfifo` unshaped.
 - **SSH safety (this orchestrator):** before any loss is applied it installs
   prio 1 `tcp src_port 22 -> 1:1`, prio 2 `tcp dst_port 22 -> 1:1`, prio 3 the
@@ -76,7 +76,7 @@ desk-mini remained reachable throughout; the watchdog did not need to fire.
 
 ## Limitations (honest scope)
 
-- tc netem shapes only desk-mini egress toward `10.0.0.87:dport 54321` (the
+- tc netem shapes only desk-mini egress toward `10.x.x.x:dport 54321` (the
   proof direction); the verdict direction is ingress and unshaped (no
   ifb/ingress-netem action on this iproute2, no tc on Windows). This is a
   one-way netem/partition, not symmetric two-way.

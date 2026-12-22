@@ -92,6 +92,23 @@ def sanitize(obj: Any) -> Any:
     return obj
 
 
+def render_summary_rows(results: Dict[str, Any]) -> list[list[str]]:
+    """Single source of truth for the committed ``summary.csv``.
+
+    The harness writes ``summary.csv`` from this function, and
+    ``scripts/ci/check_benchmark_evidence.py`` regenerates the same rows from
+    ``report.json`` to prove the committed summary was generated, not hand-copied.
+    Change the summary format here and only here.
+    """
+    rows: list[list[str]] = [["area", "status", "detail"]]
+    for area, v in results.get("matrix", {}).items():
+        det = v.get("note") or (v.get("results") and f"{len(v['results'])} conditions") or ""
+        rows.append([area, v.get("status", "gap"), str(det)[:200]])
+    for g, why in GAP_TESTS.items():
+        rows.append([g, "gap", why[:200]])
+    return rows
+
+
 def _finite(x: Any) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
 
@@ -621,13 +638,7 @@ def main() -> int:
     (ART / "report.json").write_text(
         json.dumps(results, indent=2, sort_keys=True, allow_nan=False))
     with (ART / "summary.csv").open("w", newline="") as fh:
-        w = csv.writer(fh)
-        w.writerow(["area", "status", "detail"])
-        for area, v in results["matrix"].items():
-            det = v.get("note") or (v.get("results") and f"{len(v['results'])} conditions") or ""
-            w.writerow([area, v.get("status", "gap"), str(det)[:200]])
-        for g, why in GAP_TESTS.items():
-            w.writerow([g, "gap", why[:200]])
+        csv.writer(fh).writerows(render_summary_rows(results))
     print(json.dumps({"summary": results["summary"], "out": str(ART)},
                      indent=2, sort_keys=True, allow_nan=False))
     if counts.get("ok", 0) != len(selected) and not args.allow_partial:

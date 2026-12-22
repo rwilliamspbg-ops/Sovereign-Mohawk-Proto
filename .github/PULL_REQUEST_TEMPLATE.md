@@ -14,6 +14,12 @@
 - [ ] Formal validation script executed (attach command + output summary)
 - [ ] CI formal validation status noted in this PR description
 
+### Benchmark Evidence (required for benchmark/evidence changes)
+- [ ] Headline numbers are generated from `report.json`/`summary.csv` (not hand-copied)
+- [ ] `python3 scripts/ci/check_benchmark_evidence.py` passes (strict JSON, host-clean)
+- [ ] Environment labeled (loopback / emulated-WAN / model-based); formula vs measured distinguished
+- [ ] "Drivers completed" not phrased as "assertions passed"; status is assertion-derived
+
 ## Type of Change
 - [ ] Bug fix (non-breaking change which fixes an issue)
 - [ ] New feature (non-breaking change which adds functionality)
