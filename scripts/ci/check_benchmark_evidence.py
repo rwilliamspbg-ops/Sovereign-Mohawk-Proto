@@ -16,6 +16,7 @@ Issue #701. Three invariants over ``benchmarks/artifacts/``:
 Run from the repo root:  python3 scripts/ci/check_benchmark_evidence.py
 Pass ``--fix`` to regenerate a divergent summary.csv in place.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -34,9 +35,14 @@ FULL_SUITE = REPO / "benchmarks" / "full_suite.py"
 # Host / LAN identity patterns. Deliberately specific: these are identifiers, not
 # evidence. `host_label` (e.g. "windows+deskmini") is a machine *class* and is fine.
 HOST_PATTERNS = [
-    ("private IPv4", re.compile(r"\b(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}"
-                                r"|192\.168\.\d{1,3}\.\d{1,3}"
-                                r"|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})\b")),
+    (
+        "private IPv4",
+        re.compile(
+            r"\b(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}"
+            r"|192\.168\.\d{1,3}\.\d{1,3}"
+            r"|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})\b"
+        ),
+    ),
     ("MAC address", re.compile(r"\b(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}\b")),
     ("mDNS/.local host", re.compile(r"\b[\w-]+\.local\b")),
     ("DESKTOP-* hostname", re.compile(r"\bDESKTOP-[A-Z0-9]{4,}\b", re.IGNORECASE)),
@@ -65,8 +71,12 @@ def check_strict_json(files: list[Path]) -> list[str]:
     for p in files:
         raw = p.read_text(encoding="utf-8", errors="replace")
         try:
-            json.loads(raw, parse_constant=lambda c: (_ for _ in ()).throw(
-                ValueError(f"non-strict constant {c}")))
+            json.loads(
+                raw,
+                parse_constant=lambda c: (_ for _ in ()).throw(
+                    ValueError(f"non-strict constant {c}")
+                ),
+            )
         except Exception as e:  # noqa: BLE001
             bad.append(f"{p.relative_to(REPO)}: not valid strict JSON: {e}")
     return bad
@@ -79,8 +89,10 @@ def check_host_hygiene(files: list[Path]) -> list[str]:
         for name, rx in HOST_PATTERNS:
             m = rx.search(text)
             if m:
-                bad.append(f"{p.relative_to(REPO)}: {name} identifier {m.group(0)!r} "
-                           "leaked into committed evidence")
+                bad.append(
+                    f"{p.relative_to(REPO)}: {name} identifier {m.group(0)!r} "
+                    "leaked into committed evidence"
+                )
     return bad
 
 
@@ -113,9 +125,11 @@ def check_single_source(fix: bool) -> list[str]:
         if fix:
             summ.write_text(buf.getvalue(), encoding="utf-8", newline="")
             continue
-        bad.append(f"{summ.relative_to(REPO)}: diverges from "
-                   f"{rep.relative_to(REPO)} (regenerate with --fix); the committed "
-                   "summary is hand-edited, not generated")
+        bad.append(
+            f"{summ.relative_to(REPO)}: diverges from "
+            f"{rep.relative_to(REPO)} (regenerate with --fix); the committed "
+            "summary is hand-edited, not generated"
+        )
     return bad
 
 
@@ -125,20 +139,24 @@ def _rows(csv_text: str) -> list[list[str]]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--fix", action="store_true",
-                    help="regenerate divergent summary.csv from report.json")
+    ap.add_argument(
+        "--fix", action="store_true", help="regenerate divergent summary.csv from report.json"
+    )
     args = ap.parse_args(argv)
 
     files = _json_files()
-    problems = check_strict_json(files) + check_host_hygiene(_all_files()) \
-        + check_single_source(args.fix)
+    problems = (
+        check_strict_json(files) + check_host_hygiene(_all_files()) + check_single_source(args.fix)
+    )
     if problems:
         print("Benchmark evidence check FAILED (#701):", file=sys.stderr)
         for p in problems:
             print(f"  - {p}", file=sys.stderr)
         return 1
-    print(f"Benchmark evidence check OK: {len(files)} JSON strict, {len(_all_files())} files host-clean; "
-          f"{len(_summary_pairs())} summary.csv generated from report.json")
+    print(
+        f"Benchmark evidence check OK: {len(files)} JSON strict, {len(_all_files())} files host-clean; "
+        f"{len(_summary_pairs())} summary.csv generated from report.json"
+    )
     return 0
 
 
