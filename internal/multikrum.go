@@ -169,6 +169,26 @@ func MultiKrumSelect(updates [][]float64, f int, m int) ([]int, []float64, error
 	return selected, scores, nil
 }
 
+// MultiKrumSelectExactF is the zero-slack / exact-f variant: it selects exactly
+// n-f updates, dropping EXACTLY f (not the default m = n-f-2, which drops f+2
+// and therefore carries ~2 Byzantine of slack -- the wire broke at byz = f+3,
+// not f+1). With exact-f exclusion the robust-break is at byz = f+1 precisely,
+// pinning the 4/9 boundary (f = MaximumByzantineNodes(n) ~ 4n/9) with no slack.
+// Distinct from the default MultiKrumSelect (m = n-f-2, drop f+2). For f >= 0
+// and n > 2f+2 the requirement holds; the m = n-f selection is permitted by
+// MultiKrumSelect's cap (m > n-f is clamped to n-f, and m = n-f is allowed).
+func MultiKrumSelectExactF(updates [][]float64, f int) ([]int, []float64, error) {
+	n := len(updates)
+	if n == 0 {
+		return nil, nil, fmt.Errorf("multi-krum requires at least one update")
+	}
+	if f < 0 {
+		return nil, nil, fmt.Errorf("multi-krum requires non-negative f")
+	}
+	// select exactly n-f (drop exactly f); MultiKrumSelect permits m = n-f.
+	return MultiKrumSelect(updates, f, n-f)
+}
+
 // MultiKrumAggregate computes the elementwise mean of selected updates.
 func MultiKrumAggregate(updates [][]float64, f int, m int) ([]float64, []int, []float64, error) {
 	selected, scores, err := MultiKrumSelect(updates, f, m)
