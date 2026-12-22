@@ -115,16 +115,16 @@ REFINEMENT_SURFACES: dict[str, list[str]] = {
         "test/zkweight_randomized_test.go",
     ],
     "internal/zkweight_seeded_circuit.go": [
-            "proofs/Refinement/ZKCircuit.lean",
-            "test/zkweight_circuit_test.go",
-            "test/zkweight_randomized_test.go",
-        ],
-        "internal/zkweight_seeded_setup_export.go": [
-            "proofs/Refinement/ZKCircuit.lean",
-            "internal/zkweight_seeded_vectors_test.go",
-            "internal/zkweight_seeded_privacy_test.go",
-        ],
-        "internal/zksnark_circuit_verifier.go": [
+        "proofs/Refinement/ZKCircuit.lean",
+        "test/zkweight_circuit_test.go",
+        "test/zkweight_randomized_test.go",
+    ],
+    "internal/zkweight_seeded_setup_export.go": [
+        "proofs/Refinement/ZKCircuit.lean",
+        "internal/zkweight_seeded_vectors_test.go",
+        "internal/zkweight_seeded_privacy_test.go",
+    ],
+    "internal/zksnark_circuit_verifier.go": [
         "proofs/Refinement/ZKCircuit.lean",
         "proofs/Refinement/DLP.lean",
         "test/zksnark_circuit_verifier_test.go",
