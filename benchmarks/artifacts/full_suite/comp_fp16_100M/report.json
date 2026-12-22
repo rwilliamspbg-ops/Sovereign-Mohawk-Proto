@@ -1,0 +1,31 @@
+{
+  "caveats": [
+    "emulated-WAN via tc netem (one-way, dst 10.0.0.87); not a real public WAN",
+    "compute-only per-node model (simulator), not a wire/BFT proof",
+    "missing dims null/unavailable, never zero"
+  ],
+  "classification": "clean",
+  "combined_throughput_nodes_per_second": {
+    "max": 2142.0290344321775,
+    "median": 2003.8382854302872,
+    "min": 1645.8498119563135,
+    "n": 3,
+    "p90": 2142.0290344321775
+  },
+  "host_label": "windows+deskmini",
+  "n_failed": 0,
+  "n_ok": 3,
+  "n_reps": 3,
+  "recorded_utc": "2026-12-22T00:24:20.393270+00:00",
+  "workload": {
+    "compress_format": "fp16",
+    "is_real_public_wan": false,
+    "is_wire_probe": false,
+    "local_nodes": 1250,
+    "measurement_boundary": "distributed compute across LAN with tc/netem-emulated one-way WAN (Desk-Mini egress -> 10.0.0.87: 30ms/1%/100Mbit)",
+    "remote_nodes": 1250,
+    "rounds": 3,
+    "simulator": "mohawk-local (distributed)",
+    "virtual_nodes": 2500
+  }
+}
