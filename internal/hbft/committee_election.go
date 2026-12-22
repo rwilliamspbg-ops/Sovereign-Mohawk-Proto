@@ -171,10 +171,6 @@ func ElectCommittee(epoch uint64, beacon EpochBeacon, candidates []CandidateProo
 	hash := beaconHashBytes(beacon)
 	alpha := electionAlpha(epoch, hash, domainTag)
 
-	type scoredCandidate struct {
-		nodeID string
-		score  [32]byte
-	}
 	seen := make(map[string]struct{}, len(candidates))
 	scores := make([]scoredCandidate, 0, len(candidates))
 	for _, candidate := range candidates {
@@ -200,22 +196,10 @@ func ElectCommittee(epoch uint64, beacon EpochBeacon, candidates []CandidateProo
 		scores = append(scores, scoredCandidate{nodeID: candidate.NodeID, score: score})
 	}
 
-	if len(scores) < targetSize {
-		return ElectionResult{}, fmt.Errorf("committee election: %d valid candidates for target size %d", len(scores), targetSize)
-	}
-
-	sort.Slice(scores, func(i, j int) bool {
-		if scores[i].score != scores[j].score {
-			return bytes.Compare(scores[i].score[:], scores[j].score[:]) < 0
+	selected, err := selectCommitteeByScores(scores, targetSize)
+		if err != nil {
+			return ElectionResult{}, err
 		}
-		return scores[i].nodeID < scores[j].nodeID
-	})
-
-	selected := make([]string, 0, targetSize)
-	for i := 0; i < targetSize; i++ {
-		selected = append(selected, scores[i].nodeID)
-	}
-	sort.Strings(selected)
 
 	return ElectionResult{
 		EpochID:           epoch,
@@ -367,4 +351,47 @@ func isZero32(value [32]byte) bool {
 		}
 	}
 	return true
+}
+
+// scoredCandidate is a verified candidate with its 32-byte score (SHA-256 of
+// beta || nodeID) and node ID. The selection core operates on these after all
+// per-candidate verification has passed.
+type scoredCandidate struct {
+	nodeID string
+	score  [32]byte
+}
+
+// selectCommitteeByScores is the pure selection core of ElectCommittee: rank
+// the verified candidates by score (bytes.Compare, i.e. the SHA-256 digest as a
+// big-endian byte string), break ties by ascending nodeID, take the lowest
+// target, and return those IDs re-sorted lexicographically (the runtime's
+// final sort.Strings).
+//
+// It fails closed when target is not positive or when there are fewer valid
+// candidates than the target, matching ElectCommittee's pre-checks. The Lean
+// oracle in proofs/LeanFormalization/CommitteeElectionOracle.lean models this
+// exact order on the flat key scoreBytes ++ idBytes; the differential test
+// (internal/hbft/committee_election_lean_differential_test.go, build tag
+// lean_diff) compares the two on checked-in vectors and fuzzed cases.
+func selectCommitteeByScores(candidates []scoredCandidate, target int) ([]string, error) {
+	if target <= 0 {
+		return nil, errors.New("committee election: targetSize must be positive")
+	}
+	if len(candidates) < target {
+		return nil, fmt.Errorf("committee election: %d valid candidates for target size %d", len(candidates), target)
+	}
+	sorted := make([]scoredCandidate, len(candidates))
+	copy(sorted, candidates)
+	sort.Slice(sorted, func(i, j int) bool {
+		if sorted[i].score != sorted[j].score {
+			return bytes.Compare(sorted[i].score[:], sorted[j].score[:]) < 0
+		}
+		return sorted[i].nodeID < sorted[j].nodeID
+	})
+	selected := make([]string, 0, target)
+	for i := 0; i < target; i++ {
+		selected = append(selected, sorted[i].nodeID)
+	}
+	sort.Strings(selected)
+	return selected, nil
 }
