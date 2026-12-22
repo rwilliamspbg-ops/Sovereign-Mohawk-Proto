@@ -20,7 +20,7 @@ filter protocol ip pref 3 flower chain 0
 filter protocol ip pref 3 flower chain 0 handle 0x1 classid 1:2 
   eth_type ipv4
   ip_proto tcp
-  dst_ip 10.0.0.87
+  dst_ip 10.x.x.x
   dst_port 54321
   not_in_hw
 filter protocol ip pref 10 flower chain 0 

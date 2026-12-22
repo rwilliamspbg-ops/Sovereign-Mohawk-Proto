@@ -1,6 +1,6 @@
 {
   "caveats": [
-    "emulated-WAN via tc netem (one-way, dst 10.0.0.87); not a real public WAN",
+    "emulated-WAN via tc netem (one-way, dst 10.x.x.x); not a real public WAN",
     "compute-only per-node model (simulator), not a wire/BFT proof",
     "missing dims null/unavailable, never zero"
   ],
@@ -22,7 +22,7 @@
     "is_real_public_wan": false,
     "is_wire_probe": false,
     "local_nodes": 1250,
-    "measurement_boundary": "distributed compute across LAN with tc/netem-emulated one-way WAN (Desk-Mini egress -> 10.0.0.87: 30ms/1%/100Mbit)",
+    "measurement_boundary": "distributed compute across LAN with tc/netem-emulated one-way WAN (Desk-Mini egress -> 10.x.x.x: 30ms/1%/100Mbit)",
     "remote_nodes": 1250,
     "rounds": 3,
     "simulator": "mohawk-local (distributed)",
