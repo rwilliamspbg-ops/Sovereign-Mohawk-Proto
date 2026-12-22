@@ -192,3 +192,49 @@ theorem measurable_fin_prod {n : ℕ} {E : Fin n → Type*} [∀ i, MeasurableSp
     {f : (i : Fin n) → E i → ℝ≥0∞} (hf : ∀ i, Measurable (f i)) :
     Measurable (fun (x : (i : Fin n) → E i) => Finset.prod Finset.univ (fun i => f i (x i))) :=
   measurable_finset_prod hf Finset.univ
+
+/-! **P1 — ENNReal Fin n lintegral factorization** (mirrors Mathlib's ℝ proof,
+Integral/Pi.lean:79-97, with `lintegral`, the binary lemma, and `measurable_fin_prod`
+for tail measurability). -/
+
+theorem lintegral_fin_nat_prod_eq_prod {n : ℕ} {E : Fin n → Type*}
+    [∀ i, MeasurableSpace (E i)] (μ : (i : Fin n) → Measure (E i)) [∀ i, SigmaFinite (μ i)]
+    (f : (i : Fin n) → E i → ℝ≥0∞) (hf : ∀ i, Measurable (f i)) :
+    ∫⁻ x : (i : Fin n) → E i, ∏ i, f i (x i) ∂(Measure.pi μ)
+      = ∏ i, ∫⁻ x, f i x ∂(μ i) := by
+  induction n with
+  | zero => simp
+  | succ n n_ih =>
+      have tail_meas : Measurable (fun x : (j : Fin n) → E ((0 : Fin (n + 1)).succAbove j) =>
+          ∏ j : Fin n, f ((0 : Fin (n + 1)).succAbove j) (x j)) :=
+        measurable_fin_prod (fun j => hf ((0 : Fin (n + 1)).succAbove j))
+      calc
+        _ = ∫⁻ x : E 0 × ((j : Fin n) → E ((0 : Fin (n + 1)).succAbove j)),
+              f 0 x.1 * ∏ j : Fin n, f ((0 : Fin (n + 1)).succAbove j) (x.2 j)
+                ∂((μ 0).prod (Measure.pi (fun j => μ ((0 : Fin (n + 1)).succAbove j)))) := by
+          rw [MeasurePreserving.lintegral_map_equiv
+              (fun w : E 0 × ((j : Fin n) → E ((0 : Fin (n + 1)).succAbove j)) =>
+                f 0 w.1 * ∏ j : Fin n, f ((0 : Fin (n + 1)).succAbove j) (w.2 j))
+              (MeasurableEquiv.piFinSuccAbove (fun i : Fin (n + 1) => E i) 0)
+              (measurePreserving_piFinSuccAbove μ 0)]
+          rw [MeasurableEquiv.piFinSuccAway_apply]
+          congr 1
+          funext x
+          have h : (Fin.consEquiv (fun i => E i)).symm x =
+              (x 0, fun j : Fin n => x j.succ) := by
+            ext i <;> simp [Fin.consEquiv_apply, Fin.cons, Fin.snoc, Fin.tail]
+          simp [h, Fin.prod_univ_succ, Fin.succAbove_zero_apply,
+            Fin.consEquiv_apply, Fin.cons, Fin.snoc]
+        _ = (∫⁻ x, f 0 x ∂μ 0)
+              * ∏ j : Fin n, ∫⁻ (x : E ((0 : Fin (n + 1)).succAbove j)), f ((0 : Fin (n + 1)).succAbove j) x ∂(μ ((0 : Fin (n + 1)).succAbove j)) := by
+          rw [lintegral_prod_factorization (μ := μ 0)
+                (ν := Measure.pi (fun j => μ ((0 : Fin (n + 1)).succAbove j)))
+                (f0 := f 0)
+                (f1 := fun y : ((j : Fin n) → E ((0 : Fin (n + 1)).succAbove j)) =>
+                  ∏ j, f ((0 : Fin (n + 1)).succAbove j) (y j))
+                (hf0 := hf 0) (hf1 := tail_meas)]
+          rw [← n_ih (E := fun j : Fin n => E ((0 : Fin (n + 1)).succAbove j))
+                (μ := fun j => μ ((0 : Fin (n + 1)).succAbove j))
+                (f := fun j x => f ((0 : Fin (n + 1)).succAbove j) x)
+                (hf := fun j => hf ((0 : Fin (n + 1)).succAbove j))]
+        _ = ∏ i, ∫⁻ x, f i x ∂(μ i) := by simp [Fin.prod_univ_succ]
