@@ -76,6 +76,56 @@ func (a CollusionAdversary) Craft(rng *rand.Rand, dimension int, honestGradients
 	return out
 }
 
+// EquivocationAdversary produces Byzantine gradients that are INCONSISTENT
+// across calls (equivocation): colluding nodes do not form a coherent fake
+// cluster -- their reports vary (here, half push +Bias, half -Bias). This
+// tests whether robust aggregation handles NON-colluding, inconsistent
+// Byzantine, which should be EASIER for Krum than a coherent fake cluster
+// (incoherent Byzantine don't masquerade as a legitimate group).
+type EquivocationAdversary struct {
+	Bias float64
+}
+
+func (a EquivocationAdversary) Craft(rng *rand.Rand, dimension int, honestGradients [][]float64, byzantineCount int) [][]float64 {
+	target := centroidOf(honestGradients, dimension)
+	out := make([][]float64, byzantineCount)
+	for i := range out {
+		g := make([]float64, dimension)
+		sign := 1.0
+		if i%2 == 1 {
+			sign = -1.0 // equivocate: alternate direction per node
+		}
+		for d := range g {
+			g[d] = target[d] + sign*a.Bias + (rng.Float64()-0.5)*0.02
+		}
+		out[i] = g
+	}
+	return out
+}
+
+// KrumTargetingAdversary crafts a TIGHT, DECEPTIVE Byzantine cluster offset by
+// Bias with near-zero internal variance -- the hardest case for distance-based
+// Multi-Krum, because a tight fake cluster looks like a legitimate tight honest
+// cluster to neighbor-distance scoring. Tests the boundary of Krum's robustness
+// to a coherent-but-deceptive fake cluster (vs Collusion's small jitter).
+type KrumTargetingAdversary struct {
+	Bias float64
+}
+
+func (a KrumTargetingAdversary) Craft(_ *rand.Rand, dimension int, honestGradients [][]float64, byzantineCount int) [][]float64 {
+	target := centroidOf(honestGradients, dimension)
+	for d := range target {
+		target[d] += a.Bias
+	}
+	out := make([][]float64, byzantineCount)
+	for i := range out {
+		g := make([]float64, dimension)
+		copy(g, target) // near-zero jitter: maximally tight / deceptive
+		out[i] = g
+	}
+	return out
+}
+
 func centroidOf(gradients [][]float64, dimension int) []float64 {
 	c := make([]float64, dimension)
 	for _, g := range gradients {

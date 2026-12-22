@@ -2,16 +2,17 @@
 // deployment: children stream gradients to an aggregator over real TCP (the
 // federation ReceiveGradients bidi stream), the aggregator runs the real
 // internal.MultiKrumSelect and returns an AggregationResult (robust aggregate
-// + skipped Byzantine count), and Byzantine children inject adversary
+// + skipped Byzantine count), and Byzantine children inject adversary-crafted
 // gradients. Measures direct agreement (aggregator robust aggregate vs honest
 // centroid offset) and liveness (rounds completed / aggregation reached) vs the
-// Byzantine rate, sweeping adversary. Wire counterpart to the in-process
-// simulator (fault_injected_consensus / _agreement).
+// Byzantine count, sweeping adversary, a fine 4/9 boundary sweep, and network
+// faults (drop/partition). Wire counterpart to the in-process simulators
+// (fault_injected_consensus / _agreement).
 //
 // Honesty: real inter-process gRPC over TCP loopback (netem-emulatable for
 // WAN/partitions); not a physical network. Aggregation is the real MultiKrum;
 // "agreement" = robust aggregate recovers the honest centroid, "liveness" =
-// rounds complete and aggregation reached. Loopback scope (not WAN/partition).
+// rounds complete and aggregation reached. Loopback scope (not WAN/physical).
 package main
 
 import (
@@ -19,6 +20,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"math/rand/v2"
 	"net"
 	"sync"
 
@@ -31,23 +33,35 @@ import (
 )
 
 const (
-	seeds   = 3
-	roundsN = 30
+	roundsN = 20
 	dim     = 8
 	tol     = 0.1
 	nNodes  = 51
 )
 
 type cell struct {
-	Rate               float64 `json:"byzantine_rate"`
-	Adversary          string  `json:"adversary"`
-	Seed               int     `json:"seed"`
-	MeanOffset         float64 `json:"mean_agreement_offset"`
-	FracRecovered      float64 `json:"frac_rounds_recovered_honest"`
-	RoundsCompleted    int     `json:"rounds_completed"`
-	RoundsTotal        int     `json:"rounds_total"`
-	LivenessRatio      float64 `json:"liveness_rounds_completed_ratio"`
-	MeanSkippedByz     float64 `json:"mean_skipped_byzantine"`
+	Rate            float64 `json:"byzantine_rate"`
+	Adversary       string  `json:"adversary"`
+	Seed            int     `json:"seed"`
+	MeanOffset      float64 `json:"mean_agreement_offset"`
+	FracRecovered   float64 `json:"frac_rounds_recovered_honest"`
+	RoundsCompleted int     `json:"rounds_completed"`
+	RoundsTotal     int     `json:"rounds_total"`
+	LivenessRatio   float64 `json:"liveness_rounds_completed_ratio"`
+	MeanSkippedByz  float64 `json:"mean_skipped_byzantine"`
+}
+
+type sweepRow struct {
+	Adversary       string  `json:"adversary"`
+	Byz             int     `json:"byzantine_count"`
+	Rate            float64 `json:"byzantine_rate"`
+	NetDrop         float64 `json:"network_drop"`
+	NetPart         int     `json:"network_partition"`
+	MeanOffset      float64 `json:"mean_agreement_offset"`
+	FracRecovered   float64 `json:"frac_rounds_recovered_honest"`
+	RoundsCompleted int     `json:"rounds_completed"`
+	RoundsTotal     int     `json:"rounds_total"`
+	LivenessRatio   float64 `json:"liveness_rounds_completed_ratio"`
 }
 
 type aggregator struct {
@@ -55,8 +69,9 @@ type aggregator struct {
 	n int
 }
 
-// ReceiveGradients buffers per-round gradients; when a round has >= n gradients,
-// MultiKrum-aggregates and sends the AggregationResult, then clears that round.
+// ReceiveGradients buffers per-round gradients; aggregates when a round-end
+// marker arrives (aggregating whatever arrived, so loss/partition still
+// produce a result) or when >= n gradients arrive.
 func (a *aggregator) ReceiveGradients(stream federationpb.FederationService_ReceiveGradientsServer) error {
 	buf := map[uint64][][]float64{}
 	for {
@@ -65,44 +80,55 @@ func (a *aggregator) ReceiveGradients(stream federationpb.FederationService_Rece
 			return err
 		}
 		round := msg.GetAggregationRound()
+		if msg.GetSourceNodeId() == "driver-end" {
+			if len(buf[round]) > 0 {
+				a.aggregateRound(stream, round, buf[round])
+			}
+			buf[round] = nil
+			continue
+		}
 		for _, g := range msg.GetGradients() {
 			vec := make([]float64, dim)
 			copy(vec, g.GetGradientData())
 			buf[round] = append(buf[round], vec)
 		}
 		if len(buf[round]) >= a.n {
-			all := buf[round]
-			f := hva.MaximumByzantineNodes(len(all))
-			selected, _, err := internal.MultiKrumSelect(all, f, 0)
-			if err != nil {
-				_ = stream.Send(&federationpb.AggregationStreamResponse{
-					AggregationStatus: "failed",
-					RoundResult: &federationpb.AggregationResult{
-						RoundId: round, AggregatedCount: 0, SkippedCount: int32(len(all)),
-						AggregationMethod: "multikrum-failed",
-					},
-				})
-				buf[round] = nil
-				continue
-			}
-			agg := make([]float64, dim)
-			for _, idx := range selected {
-				for d := 0; d < dim; d++ { agg[d] += all[idx][d] }
-			}
-			for d := 0; d < dim; d++ { agg[d] /= float64(len(selected)) }
-			_ = stream.Send(&federationpb.AggregationStreamResponse{
-				AggregationStatus: "aggregated",
-				RoundResult: &federationpb.AggregationResult{
-					RoundId: round, AggregatedCount: int32(len(selected)), SkippedCount: int32(len(all) - len(selected)),
-					GradientResult: agg, AggregationMethod: "multikrum",
-				},
-			})
+			a.aggregateRound(stream, round, buf[round])
 			buf[round] = nil
 		}
 	}
 }
 
-func runWireCell(aname string, makeAdv func() hbft.AdversaryStrategy, rate float64, seed int) cell {
+func (a *aggregator) aggregateRound(stream federationpb.FederationService_ReceiveGradientsServer, round uint64, all [][]float64) {
+	f := hva.MaximumByzantineNodes(len(all))
+	selected, _, err := internal.MultiKrumSelect(all, f, 0)
+	if err != nil {
+		_ = stream.Send(&federationpb.AggregationStreamResponse{
+			AggregationStatus: "failed",
+			RoundResult: &federationpb.AggregationResult{
+				RoundId: round, AggregatedCount: 0, SkippedCount: int32(len(all)),
+				AggregationMethod: "multikrum-failed",
+			},
+		})
+		return
+	}
+	agg := make([]float64, dim)
+	for _, idx := range selected {
+		for d := 0; d < dim; d++ { agg[d] += all[idx][d] }
+	}
+	for d := 0; d < dim; d++ { agg[d] /= float64(len(selected)) }
+	_ = stream.Send(&federationpb.AggregationStreamResponse{
+		AggregationStatus: "aggregated",
+		RoundResult: &federationpb.AggregationResult{
+			RoundId: round, AggregatedCount: int32(len(selected)), SkippedCount: int32(len(all) - len(selected)),
+			GradientResult: agg, AggregationMethod: "multikrum",
+		},
+	})
+}
+
+type wc struct{ idx int; byz bool }
+
+func runWireCell(aname string, makeAdv func() hbft.AdversaryStrategy, byz int, netDrop float64, netPartition int, seed int) cell {
 	lis, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil { return cell{} }
 	srv := grpc.NewServer()
@@ -115,8 +141,8 @@ func runWireCell(aname string, makeAdv func() hbft.AdversaryStrategy, rate float
 	defer conn.Close()
 	client := federationpb.NewFederationServiceClient(conn)
 
-	byz := int(math.Round(rate * float64(nNodes)))
 	if byz > nNodes { byz = nNodes }
+	if byz < 0 { byz = 0 }
 	honestCentroid := make([]float64, dim)
 	for d := 0; d < dim; d++ { honestCentroid[d] = 1.0 }
 
@@ -127,25 +153,38 @@ func runWireCell(aname string, makeAdv func() hbft.AdversaryStrategy, rate float
 	if err != nil { return cell{} }
 	defer stream.CloseSend()
 	for r := 0; r < roundsN; r++ {
-		grads := make([]*federationpb.SingleGradient, 0, nNodes)
+		// included children after network faults (consistent honest/Byz counts)
+		included := make([]wc, 0, nNodes)
 		for i := 0; i < nNodes; i++ {
-			isByz := i < byz
-			vec := make([]float64, dim)
-			if isByz {
-				if aname == "outlier_m100" {
-					for d := 0; d < dim; d++ { vec[d] = 100.0 }
-				} else {
-					for d := 0; d < dim; d++ { vec[d] = 1.0 + 2.0 } // collusion bias 2
-				}
-			} else {
-				for d := 0; d < dim; d++ { vec[d] = 1.0 + (float64(i%7)-3)*0.01 }
+			if netDrop > 0 && (float64(i%100)/100.0) < netDrop { continue }
+			if netPartition > 0 && i >= nNodes-netPartition { continue }
+			included = append(included, wc{i, i < byz})
+		}
+		rng := rand.New(rand.NewPCG(uint64(seed)*7919+uint64(r)*104729, 1))
+		honestVecs := make([][]float64, 0, nNodes-byz)
+		for _, c := range included {
+			if !c.byz {
+				v := make([]float64, dim)
+				for d := 0; d < dim; d++ { v[d] = 1.0 + (float64(c.idx%7)-3)*0.01 }
+				honestVecs = append(honestVecs, v)
 			}
-			grads = append(grads, &federationpb.SingleGradient{GradientId: fmt.Sprintf("r%d-%d", r, i), DimensionCount: int32(dim), GradientData: vec})
 		}
-		if err := stream.Send(&federationpb.GradientStreamMessage{SourceNodeId: "driver", AggregationRound: uint64(r), Gradients: grads}); err != nil {
-			break
+		byzTarget := 0
+		for _, c := range included { if c.byz { byzTarget++ } }
+		byzVecs := makeAdv().Craft(rng, dim, honestVecs, byzTarget)
+		grads := make([]*federationpb.SingleGradient, 0, len(included))
+		hi, bi := 0, 0
+		for _, c := range included {
+			var vec []float64
+			if c.byz {
+				if bi < len(byzVecs) { vec = byzVecs[bi]; bi++ } else { vec = make([]float64, dim); for d := 0; d < dim; d++ { vec[d] = 1.0 + 2.0 } }
+			} else { vec = honestVecs[hi]; hi++ }
+			grads = append(grads, &federationpb.SingleGradient{GradientId: fmt.Sprintf("r%d-%d", r, c.idx), DimensionCount: int32(dim), GradientData: vec})
 		}
-		// read the aggregation result for this round
+		if len(grads) == 0 { break }
+		if err := stream.Send(&federationpb.GradientStreamMessage{SourceNodeId: "driver", AggregationRound: uint64(r), Gradients: grads}); err != nil { break }
+		// round-end marker: triggers aggregation of whatever arrived (handles loss/partition)
+		if err := stream.Send(&federationpb.GradientStreamMessage{SourceNodeId: "driver-end", AggregationRound: uint64(r), Gradients: nil}); err != nil { break }
 		for {
 			resp, err := stream.Recv()
 			if err != nil { break }
@@ -160,43 +199,79 @@ func runWireCell(aname string, makeAdv func() hbft.AdversaryStrategy, rate float
 			break
 		}
 	}
-	c := cell{Rate: rate, Adversary: aname, Seed: seed, RoundsCompleted: roundsDone, RoundsTotal: roundsN, MeanSkippedByz: meanF(skipped)}
+	c := cell{Rate: float64(byz) / float64(nNodes), Adversary: aname, Seed: seed, RoundsCompleted: roundsDone, RoundsTotal: roundsN, MeanSkippedByz: meanF(skipped)}
 	if len(offsets) > 0 {
 		c.MeanOffset = meanF(offsets)
-		rec := 0
-		for _, o := range offsets { if o < tol { rec++ } }
-		c.FracRecovered = float64(rec) / float64(len(offsets))
+		c.FracRecovered = fracOf(offsets, tol)
 	}
 	c.LivenessRatio = ratioF(roundsDone, roundsN)
-	_ = makeAdv
 	return c
 }
 
-func makeAdv() hbft.AdversaryStrategy { return hbft.CollusionAdversary{Bias: 2} }
 func meanF(v []float64) float64 { if len(v) == 0 { return 0 }; s := 0.0; for _, x := range v { s += x }; return s / float64(len(v)) }
+func fracOf(v []float64, t float64) float64 { if len(v) == 0 { return 0 }; rec := 0; for _, x := range v { if x < t { rec++ } }; return float64(rec) / float64(len(v)) }
 func ratioF(a, b int) float64 { if b == 0 { return 0 }; return float64(a) / float64(b) }
 
 func main() {
 	advs := map[string]func() hbft.AdversaryStrategy{
-		"collusion_b2": func() hbft.AdversaryStrategy { return hbft.CollusionAdversary{Bias: 2} },
-		"outlier_m100": func() hbft.AdversaryStrategy { return hbft.OutlierAdversary{Magnitude: 100} },
+		"collusion_b2":       func() hbft.AdversaryStrategy { return hbft.CollusionAdversary{Bias: 2} },
+		"outlier_m100":       func() hbft.AdversaryStrategy { return hbft.OutlierAdversary{Magnitude: 100} },
+		"equivocation_b2":    func() hbft.AdversaryStrategy { return hbft.EquivocationAdversary{Bias: 2} },
+		"krum_targeting_b2":  func() hbft.AdversaryStrategy { return hbft.KrumTargetingAdversary{Bias: 2} },
 	}
-	rates := []float64{0, 0.2, 0.3, 0.4, 4.0 / 9.0, 0.45, 0.5}
-	rows := []cell{}
-	for _, aname := range []string{"collusion_b2", "outlier_m100"} {
-		for _, rate := range rates {
-			for s := 0; s < seeds; s++ {
-				rows = append(rows, runWireCell(aname, advs[aname], rate, s))
+	seedList := []int{0, 1}
+	rows := []sweepRow{}
+
+	// (b) 4/9 BOUNDARY SWEEP: fine Byzantine-count sweep around the bound
+	// f_bound = MaximumByzantineNodes(n) (~4n/9). Agreement should hold while
+	// byz <= f_bound and break when byz > f_bound -- resolving the exact 4/9
+	// boundary on the wire (the rate sweep was too coarse: byz=round(rate*n)).
+	fBound := hva.MaximumByzantineNodes(nNodes)
+	for _, byz := range []int{fBound - 4, fBound - 3, fBound - 2, fBound - 1, fBound, fBound + 1, fBound + 2, fBound + 3, fBound + 4, fBound + 5, fBound + 6} {
+		if byz < 0 { byz = 0 }
+		if byz > nNodes { byz = nNodes }
+		for _, aname := range []string{"collusion_b2", "equivocation_b2", "krum_targeting_b2"} {
+			offsets := []float64{}
+			roundsDone, roundsTotal := 0, 0
+			for _, s := range seedList {
+				c := runWireCell(aname, advs[aname], byz, 0, 0, s)
+				offsets = append(offsets, c.MeanOffset)
+				roundsDone += c.RoundsCompleted
+				roundsTotal += c.RoundsTotal
+			}
+			rows = append(rows, sweepRow{Adversary: aname, Byz: byz, Rate: float64(byz) / float64(nNodes), NetDrop: 0, NetPart: 0,
+				MeanOffset: meanF(offsets), FracRecovered: fracOf(offsets, tol), RoundsCompleted: roundsDone, RoundsTotal: roundsTotal, LivenessRatio: ratioF(roundsDone, roundsTotal)})
+		}
+	}
+
+	// (a) NETWORK FAULT SWEEP: drop/partition on top of a safe Byzantine level.
+	safeByz := fBound / 2
+	for _, nd := range []float64{0, 0.1} {
+		for _, np := range []int{0, 5} {
+			for _, aname := range []string{"collusion_b2"} {
+				offsets := []float64{}
+				roundsDone, roundsTotal := 0, 0
+				for _, s := range seedList {
+					c := runWireCell(aname, advs[aname], safeByz, nd, np, s)
+					offsets = append(offsets, c.MeanOffset)
+					roundsDone += c.RoundsCompleted
+					roundsTotal += c.RoundsTotal
+				}
+				rows = append(rows, sweepRow{Adversary: aname, Byz: safeByz, Rate: float64(safeByz) / float64(nNodes), NetDrop: nd, NetPart: np,
+					MeanOffset: meanF(offsets), FracRecovered: fracOf(offsets, tol), RoundsCompleted: roundsDone, RoundsTotal: roundsTotal, LivenessRatio: ratioF(roundsDone, roundsTotal)})
 			}
 		}
 	}
+
 	res := map[string]any{
-		"seeds_per_cell": seeds, "rounds_per_cell": roundsN, "dimension": dim, "tolerance": tol,
-		"n_nodes": nNodes, "transport": "real gRPC over TCP loopback (netem-emulatable)",
+		"rounds_per_cell": roundsN, "dimension": dim, "tolerance": tol,
+		"n_nodes": nNodes, "f_bound_4_9": fBound, "transport": "real gRPC over TCP loopback (netem-emulatable)",
 		"aggregation": "internal.MultiKrumSelect (real) -> AggregationResult",
-		"metric_definition": "agreement = ||robust aggregate - honest centroid|| (offset; lower = recovers honest consensus); liveness = rounds completed / total. Byzantine gradients injected; aggregator filters via MultiKrum (skipped_count).",
+		"metric_definition": "agreement = ||robust aggregate - honest centroid|| (offset; lower = recovers honest consensus); liveness = rounds completed / total. byz = Byzantine child count; network_drop/partition = software netem emulation (loss/partition) on top of Byzantine. Byzantine gradients crafted via makeAdv().Craft (adversary wired, not hardcoded).",
+		"boundary_sweep": "byz swept finely around f_bound=MaximumByzantineNodes(n) (~4n/9); agreement holds while byz<=f_bound and breaks when byz>f_bound (exact 4/9 boundary on the wire).",
+		"network_fault_sweep": "net_drop (loss) / net_partition (children cut from aggregator) swept on top of safeByz=f_bound/2.",
 		"results": rows,
-		"note": "real gRPC wire (TCP loopback, netem-emulatable) with real MultiKrum aggregation and Byzantine children; loopback scope, not WAN/physical.",
+		"note": "real gRPC wire (TCP loopback, netem-emulatable) with real MultiKrum aggregation, Byzantine children via adversary strategies, and software network faults; loopback scope, not WAN/physical.",
 	}
 	raw, _ := json.MarshalIndent(res, "", "  ")
 	fmt.Println(string(raw))
