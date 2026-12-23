@@ -253,5 +253,9 @@
     "row": 51,
     "status": "empirically_verified_integration",
     "basis": "internal/hbft/committee_election.go; internal/hbft/committee_election_test.go; results/hbft/committee_election_vectors.json: matrix Status cell begins '`empirically_verified_integration` (fail-closed election and no silent fallback; empirical only, not a Lean instantiation or VRF-to-Go refinement); runtime #664 (2026-12-20, PR #664; empirical, not Lean) adds identity-bound committee aggregation (quorum max(committee, tier), skip when n <= 2f+2, structured evidence/stats), which adds no Lean theorem'"
-  }
-]
+  },
+  {
+    "row": 52,
+    "status": "structural_refinement",
+    "basis": "Refinement/CommitteeElectionPath.lean + Refinement/CommitteeElectionPathProbe.lean + internal/hbft/committee_election_path_diff_test.go: matrix Status cell begins 'structural_refinement' (preimage/domain-separation and selection refinement under a parameterized digest; conditional goPath_correspondence under hHash/hRoot; SHA-256/VRF/Go-byte/String/UTF-8/length hypotheses remain; runtime #664/row 51 empirical)"
+  }]

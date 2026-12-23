@@ -39,6 +39,13 @@
       "reason": "executable differential oracle for the pure aggregation core (issue #700). It is deliberately NOT imported into the library build (importing it from LeanFormalization.lean collided with the library-root build in CI), so it must not be added to any import list. It is executed directly via ci_command by the drift gate and the Go <-> Lean differential test, and the axiom probe compiles it to an olean when needed.",
       "ci_command": "lake env lean --run LeanFormalization/AggregationOracle.lean",
       "added": "2026-12-23"
+    },
+    {
+      "path": "proofs/Refinement/CommitteeElectionPathProbe.lean",
+      "kind": "runner",
+      "reason": "executable axiom probe for the VRF-to-Go refinement module; deliberately not imported into the library build so the probe cannot fold its checks into the library closure. It is run via ci_command by scripts/check_committee_path.py and the full-validation PR gate.",
+      "ci_command": "lake env lean --run Refinement/CommitteeElectionPathProbe.lean",
+      "added": "2026-12-23"
     }
   ]
 }

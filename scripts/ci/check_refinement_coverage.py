@@ -99,6 +99,11 @@ REFINEMENT_SURFACES: dict[str, list[str]] = {
         "test/hbft_statistical_sanity_test.go",
         "test/hbft_trace_test.go",
     ],
+    "internal/hbft/committee_election.go": [
+        "proofs/Refinement/CommitteeElectionPath.lean",
+        "internal/hbft/committee_election_path_diff_test.go",
+        "internal/hbft/committee_election_lean_differential_test.go",
+    ],
     "internal/hbft/trace.go": [
         "proofs/Refinement/BFT.lean",
         "proofs/TraceValidator/HierarchicalBFT.lean",
@@ -212,7 +217,6 @@ ACKNOWLEDGED_OPEN_GAPS: dict[str, str] = {
     "internal/crypto/": "Batch verification and cryptographic helpers on the attestation path; no Lean model.",
     "internal/mpc/": "Additive secret-sharing MPC used by the in-process ZK setup ceremony; no Lean model of the ceremony.",
     "internal/tee/": "TEE abstraction and its simulated provider. The simulated backend is not a hardware guarantee; no Lean model.",
-    "internal/hbft/committee_election.go": "Runtime RFC 9381 VRF/signed-beacon committee election. It is implemented and covered by Go tests/vectors, but there is no Lean refinement model of the VRF sortition or beacon proof; matrix row 51 is empirically_verified_integration, not a Lean theorem. This is an acknowledged open refinement gap, not a covered refinement.",
     "internal/hbft/http_beacon.go": "HTTP transport for timestamp-bound Ed25519-signed epoch beacons. It is implemented and covered by httptest/fail-closed Go tests, but beacon transport, timestamp freshness policy, and signature verification are not modelled in Lean; matrix row 51 remains empirically_verified_integration. This is an acknowledged open refinement gap, not a covered refinement.",
     "internal/network/kex_hybrid.go": "Hybrid X25519+ML-KEM-768 key exchange and handshake wiring, now the default. Implemented and covered by Go tests (including downgrade denial and the transport probe), but there is no Lean refinement model of the hybrid KEX or its transcript binding; the PQC profile is an assurance-table claim, not a Lean theorem. Acknowledged open refinement gap, not a covered refinement.",
     "internal/network/classical_kex.go": "Classical X25519 implementation, compiled only under build tag mohawk_classical_kex together with MOHAWK_ALLOW_CLASSICAL_KEX=1 and never the default. Implemented and covered by gated Go tests, but no Lean refinement model; the downgrade path is an acknowledged open refinement gap.",

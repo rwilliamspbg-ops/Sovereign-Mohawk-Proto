@@ -1010,6 +1010,12 @@ validator infrastructure already exists.
 
 ---
 
+### 2026-12-23 -- VRF-to-Go refinement (row 52): delivered, not a Go-binary proof
+
+Status: row 52 is `structural_refinement`. `proofs/Refinement/CommitteeElectionPath.lean` adds 24 declarations: byte/list injectivity, root/beacon/alpha preimage injectivity and domain separation, score preimage/oracle equality under `scoresAre32`, selection permutation/exact-target/under-quorum/invalid-target behavior, `goPath`, and `goPath_correspondence`. The conditional theorem says that if the production digest equals `h` and the production root equals `h` applied to the Lean root preimage, the composed path equals `goElectPath`; it does not prove the production digest/root or Go-byte equality.
+
+The Go differential test exercises the full `ElectCommittee` path with 22 fixed vectors, 300 seeded random cases, a coordinator case, and a tie case (326 subtests, 0 failures); sensitivity overlays catch a removed root separator, reversed tie-break, omitted domain tag, and swapped score input order. Residuals: SHA-256 compression/security/length, RFC 9381 VRF/Ed25519, Go↔Lean byte equality, Lean String↔UTF-8, length hypotheses, stub-beacon permissiveness, and adaptive/grinding/Byzantine-orchestrator models. Next increment: verified extraction/checked correspondence for the production hash/root plus an execution harness, then the VRF/Ed25519 layer and the adaptive adversary model. The `N>c` hypergeometric instantiation remains a separate gap (row 48).
+
 ## 8. Residual uncertainty in this audit
 
 **Corrections made during the audit, recorded for the next reader.** Two initial expectations

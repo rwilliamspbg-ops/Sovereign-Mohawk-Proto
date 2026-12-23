@@ -911,3 +911,11 @@ Records that `LeanFormalization/HypergeometricCommittee.lean` now proves `hyperg
 Status-cell text update only; the leading status ids (`fully_formalized`, `model_verified`) are unchanged. Row 48 now proves the hypergeometric Chernoff bound and biased union bound for the static uniform c-subset model, replacing the stale "no ... proved (row 48)" parenthetical; row 1 still does not instantiate runtime VRF assignment. No tier change.
 
 - **PR:** this pull request (integration after #719)
+
+### 2026-12-23 -- Row 52 (VRF-to-Go election-path refinement): structural refinement added
+
+Not present -> `structural_refinement` (preimage/domain-separation and selection refinement under a parameterized digest; conditional `goPath_correspondence` under hHash/hRoot; SHA-256/VRF/Go-byte/String/UTF-8/length hypotheses remain; runtime row 51 is empirical).
+
+New refinement row for the full VRF-to-Go path: Lean preimages/injectivity/domain separation and the executable oracle selection, plus a conditional correspondence theorem; the Go differential test exercises the full ElectCommittee path against an independent reference (326 subtests, 0 failures). No SHA-256/VRF/Go-binary proof; row 51 remains empirical.
+
+- **PR:** #738
