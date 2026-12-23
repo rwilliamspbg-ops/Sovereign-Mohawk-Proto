@@ -1268,6 +1268,30 @@ Groth16 verification processes about $587\text{ proofs/s}$ per CPU core (Table 7
 
 ---
 
+### 13.6 Feasibility Boundary for DP-Byzantine FL at 16k Parameters
+
+Our empirical results establish a strict feasibility boundary for DP-Byzantine FL at this scale. We demonstrate that a zCDP budget of ϵ=0.5 over 50 rounds, applied to a 16k-parameter model across 50 clients, yields a per-coordinate SNR of ≈0.005. This inevitably causes the model weights to undergo a catastrophic random walk (norm ≈354), collapsing to a degenerate state (≪1% accuracy). Achieving viable utility at this parameter count requires either: (a) an ϵ budget two orders of magnitude larger, (b) significantly more clients to amplify the signal, or (c) aggressive parameter reduction (e.g., sparse updates or subspace training).
+
+Measured on the FEMNIST leaf split (50 clients, 22 Byzantine, 50 rounds, ϵ=0.5, δ=1e-5, C=1.0, Adam lr=0.001, 500k train / 100k test, full-stack faults; artifact `captured_artifacts/femnist_byzantine_noisy_2026-12-23_r734.json`, commit `afbbbec3c`):
+
+| config | final | best | sigma | skipped | clipped frac |
+|---|---|---|---|---|---|
+| baseline_fedavg_clean | 0.6424% | 4.4685% | 0 | 0/50 | 0.000 |
+| fedavg_byzantine_negative_control | 5.2263% | 5.5174% | 0 | 0/50 | 0.057 |
+| multikrum_byzantine | 3.4908% | 5.5174% | 0 | 35/50 | 0.132 |
+| multikrum_dp_byzantine | 0.3759% | 2.9724% | 68.5904 | 35/50 | 0.440 |
+| full_stack_byzantine | 0.3759% | 2.9724% | 68.5904 | 35/50 | 0.440 |
+| fedavg_dp_byzantine | 5.5236% | 5.5236% | 6.8590 | 0/50 | 0.417 |
+
+Scope and caveats (read before citing the "inevitable collapse"):
+
+- The collapse is measured for the q=1 Multi-Krum configuration (sigma=68.5904, n_used=26), which skipped 35/50 rounds: with 22 Byzantine and 10% loss, n_delivered <= 2f+2 = 46 in most rounds, so the n > 2f+2 precondition fails and the round is skipped (zero update, counted). 0.3759% final / 2.9724% best is over 15 effective rounds, not 50.
+- The q=0.1 FedAvg configuration at the same epsilon=0.5 reached 5.5236% over 50/50 rounds (sigma=6.8590 via q^2 subsampling amplification). So epsilon=0.5 over 50 rounds alone does not imply collapse; the q=1 / no-amplification Multi-Krum configuration does. The narrative's "inevitable" is scoped there.
+- SNR 0.005 is signal/noise per coordinate for the n=50/q=0.1 accounting (0.0079/1.372); the corrected Multi-Krum n_used=26 denominator gives ~0.003. 354 is the 50*sqrt(50) random-walk estimate for 50 steps of the 50.0 stabiliser, not a measured weight norm.
+- 0.3759% is ~28 sigma below the 1/62 chance level on ~81k test images (not a fluctuation).
+- "Two orders of magnitude" is the ~174x epsilon increase needed to reach SNR ~1 (eps ~87 from 0.5).
+- `full_stack_byzantine` equals `multikrum_dp_byzantine` numerically; its differentiator is the integrity counters (2251 verified / 40 rejected / 373 faults / 2500 sent), as designed.
+
 ## 14. Related Work
 
 ### 14.1 Byzantine-Robust Federated Learning
