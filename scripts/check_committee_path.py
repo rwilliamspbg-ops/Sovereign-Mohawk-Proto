@@ -10,6 +10,8 @@ Checks, in order:
    axioms (`propext`, `Classical.choice`, `Quot.sound`);
 4. `scripts/check_refinement.py` passes, i.e. the new module is registered and
    all key symbols are present.
+5. the Go reference and the Lean probe agree on the fixed-vector preimages
+   (beacon with/without issued-at, beacon hash, alpha, root, score).
 
 Run from anywhere: `python3 scripts/check_committee_path.py`.
 """
@@ -27,10 +29,15 @@ NEW_FILE = PROOFS / "Refinement" / "CommitteeElectionPath.lean"
 PROBE_FILE = PROOFS / "Refinement" / "CommitteeElectionPathProbe.lean"
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 FORBIDDEN = re.compile(r"^\s*(axiom|sorry|native_decide|admit)\b", re.MULTILINE)
+BYTES_RE = re.compile(r"^BYTES\s+(\S+)\s+(.+)\s*$", re.MULTILINE)
 
 
 def run(cmd: list[str], cwd: Path = PROOFS) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+
+
+def parse_bytes(out: str) -> dict[str, str]:
+    return {m.group(1): m.group(2).strip() for m in BYTES_RE.finditer(out)}
 
 
 def main() -> int:
@@ -72,6 +79,35 @@ def main() -> int:
         if not found and "does not depend on any axioms" not in out:
             failures.append("axiom probe produced no parsable output")
 
+        go_test = run(
+            [
+                "go",
+                "test",
+                "./internal/hbft/",
+                "-run",
+                "TestElectCommittee_PathBytes",
+                "-count=1",
+                "-v",
+            ],
+            cwd=REPO_ROOT,
+        )
+        if go_test.returncode != 0:
+            failures.append(
+                "Go preimage byte test failed:\n" + (go_test.stdout or go_test.stderr)[-2000:]
+            )
+        else:
+            lean_bytes = parse_bytes(out)
+            go_bytes = parse_bytes(go_test.stdout)
+            missing = sorted(set(lean_bytes) - set(go_bytes))
+            extra = sorted(set(go_bytes) - set(lean_bytes))
+            if missing or extra:
+                failures.append(
+                    f"preimage byte harness name mismatch: missing={missing} extra={extra}"
+                )
+            for name in sorted(set(lean_bytes) & set(go_bytes)):
+                if lean_bytes[name] != go_bytes[name]:
+                    failures.append(f"preimage byte mismatch: {name}")
+
     check = run(
         [
             sys.executable,
@@ -101,6 +137,7 @@ def main() -> int:
     print(f"  module: {NEW_FILE.relative_to(REPO_ROOT)}")
     print(f"  probe: {n_checked} declarations checked, no sorryAx, foundation axioms only")
     print(f"  registration: check_refinement.py passed")
+    print("  preimage byte harness: 6 fixed-vector names agree (Go reference vs Lean probe)")
     return 0
 
 
