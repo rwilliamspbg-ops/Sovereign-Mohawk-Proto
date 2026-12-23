@@ -417,9 +417,7 @@ of the infiltration, and nothing here says real gradients form the cluster.
   `native_decide` toolchain trust. (`proofs/FULL_FORMALIZATION_VALIDATION_REPORT.md`
   is a dated 2026-04-19 snapshot that already predates the earlier `native_decide`
   removals; left as the historical record.)
-- Net effect: the Lean development is axiom-free, sorry-free, and free of
-  `native_decide`; the only remaining assumptions are the explicit
-  `FloatOrderLaws` and `Fact (Nat.Prime dlL)` hypotheses.
+- Net effect: the Lean development is axiom-free and sorry-free, and the capstone no longer uses `native_decide`; 15 tactic-level `native_decide` occurrences remain in 6 allowlisted negative-control/IEEE-754 testbed files, all with written reasons and no matrix-cited capstone carrying the trust. The only remaining assumptions are the explicit `FloatOrderLaws` and `Fact (Nat.Prime dlL)` hypotheses.
 
 ### Added - Lean: machine-checked hypothesis necessity for the reductions
 

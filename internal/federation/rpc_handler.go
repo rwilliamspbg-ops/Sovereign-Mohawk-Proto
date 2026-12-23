@@ -90,6 +90,9 @@ type CommitteeEvidence struct {
 	DuplicateCount int               `json:"duplicate_count"`
 	InputCount     int               `json:"input_count"`
 	Quorum         int               `json:"quorum"`
+	// LocalF is the effective Multi-Krum tolerance used for the aggregation
+	// attempt. On a rejected round it records the reduced diagnostic value,
+	// not a tolerance that was used; Skipped/SkipReason distinguish the case.
 	LocalF         int               `json:"local_f"`
 	Method         string            `json:"method,omitempty"`
 	Skipped        bool              `json:"skipped"`
@@ -668,10 +671,12 @@ func nodeIDs(gradients []*GradientMessage) []string {
 }
 
 // aggregateCommittee runs the local Multi-Krum step with the configured
-// Byzantine tolerance, or rejects the round. The tolerance is capped only by
-// MultiKrum's n > 2f+2 precondition; if the configured tolerance cannot be
-// satisfied for this round the round is rejected rather than aggregated with a
-// weaker or unfiltered guard. There is no mean fallback on this path.
+// Byzantine tolerance, or rejects the round. The tolerance is NOT capped: if
+// the configured f does not satisfy n > 2f+2 the round is rejected with
+// reason aggregation_rejected. A weaker f that would satisfy the precondition
+// is computed only to report in the error/evidence; it is never used, so the
+// round cannot be aggregated with a silently reduced tolerance or a plain
+// mean. There is no mean fallback on this path.
 func (h *RPCHandler) aggregateCommittee(gradients []*GradientMessage) (*GradientMessage, string, int, error) {
 	n := len(gradients)
 	derivation := internal.DeriveByzantineF(n, h.config.ByzantineToleranceFrac)

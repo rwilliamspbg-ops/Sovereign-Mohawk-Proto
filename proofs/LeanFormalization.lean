@@ -8,6 +8,7 @@ import LeanFormalization.CommitteeElectionOracleTheorems
 import LeanFormalization.StandardGaussianDensity
 import LeanFormalization.CommitteeElectionRefinement
 import LeanFormalization.HypergeometricCommittee
+import LeanFormalization.CommitteeSamplingModel
 import LeanFormalization.Theorem2RDP
 import LeanFormalization.Theorem3Communication
 import LeanFormalization.Theorem4Liveness
