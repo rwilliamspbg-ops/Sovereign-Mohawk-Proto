@@ -265,7 +265,8 @@ def test_f_real_repo(script: Path, repo_root: Path) -> None:
         "quarantined files are exactly the four documented drafts",
     )
     check(
-        set(report["runner_files"]) == {REAL_RUNNER, AGGREGATION_ORACLE_RUNNER, COMMITTEE_ELECTION_PATH_RUNNER},
+        set(report["runner_files"])
+        == {REAL_RUNNER, AGGREGATION_ORACLE_RUNNER, COMMITTEE_ELECTION_PATH_RUNNER},
         "runner files are Ed25519Test.lean, the aggregation oracle, and the path probe",
     )
     check(
@@ -279,7 +280,8 @@ def test_f_real_repo(script: Path, repo_root: Path) -> None:
     check(len(entries) == 7, f"manifest has exactly 7 entries (got {len(entries)})")
     check(
         {entry["path"] for entry in entries}
-        == set(REAL_QUARANTINED) | {REAL_RUNNER, AGGREGATION_ORACLE_RUNNER, COMMITTEE_ELECTION_PATH_RUNNER},
+        == set(REAL_QUARANTINED)
+        | {REAL_RUNNER, AGGREGATION_ORACLE_RUNNER, COMMITTEE_ELECTION_PATH_RUNNER},
         "manifest paths match the four drafts plus all three runners",
     )
     check(
