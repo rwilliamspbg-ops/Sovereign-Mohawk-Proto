@@ -919,3 +919,27 @@ Not present -> `structural_refinement` (preimage/domain-separation and selection
 New refinement row for the full VRF-to-Go path: Lean preimages/injectivity/domain separation and the executable oracle selection, plus a conditional correspondence theorem; the Go differential test exercises the full ElectCommittee path against an independent reference (326 subtests, 0 failures). No SHA-256/VRF/Go-binary proof; row 51 remains empirical.
 
 - **PR:** #738
+
+### 2026-12-23 -- Row 48 (committee-selection bias model): non-degenerate control/triple evidence and post-hoc adversary demotion
+
+`... ; 2026-12-23 (this PR): non-degenerate tail/control/triple evidence and a labeled hypothetical N=1000 instantiation; post-hoc adaptive adversary demoted to failure probability 1, so all tail/Chernoff/union-bound claims are void for post-hoc adaptive choice and only fixed pre-draw Byzantine sets are claimed` -> same status id `arithmetic_bias_bounds_proved` with the appended control/triple/post-hoc-demotion text.
+
+Adds the non-degenerate control triple N=10>K=4>c=3>k=1 (11/42 vs 992/3125; k=2 flip 31/42 vs 2072/3125), the T=4/T=5 union-bound threshold (max non-vacuous T = 4), the labeled hypothetical N=1000/K=100/c=5/k=3 instantiation (0.00836578 vs 0.20131375), and the explicit demotion of the post-hoc adaptive adversary: a fixed post-hoc Byzantine set has failure probability exactly 1, so all tail/Chernoff/union-bound claims are void for post-hoc adaptive choice; fixed pre-draw Byzantine sets remain the closed scope. No Status tier is promoted; the leading id remains `arithmetic_bias_bounds_proved`.
+
+- **PR:** #741
+
+### 2026-12-23 -- Row 53 (federation committee aggregation path): structural refinement plus fixed-vector Go differential
+
+Not present -> `structural_refinement` (exact rational/real model for `aggregateCommittee -> MultiKrumAggregate -> mean`; `cADecrement_eq_self_of_guard`, `cA_aggregate_of_guard`, `cA_reject_of_neg_guard`, `cA_reject_iff`, `cA_aggregate_eq_configured`, `cA_aggregate_leaves_two_out`, `nodup_take_of_nodup`, `cARanked_perm`, `cARanked_length`, `cASelected_length`, `cAAggregate_eq_mean`, `cAAggregate_eq_mkAggregate`, `cAAggregate_eq_sum_div`, `cAAggregate_perm`, `cAAggregate_float_refines`, and the Lean side lemmas; `committeeGradients` opaque).
+
+New row for the federation aggregation path: Lean compositional refinement of the configured aggregation/rejection path plus a fixed-vector Go differential test (n8/f2, n8/f1, n16/f2, n32/f14) and rejection tests. No Go-binary proof; committeeGradients opaque; float64 equality only on fixed dyadic vectors; the four fixed vectors do not exhaustively cover the n <= 2f+2 rejection boundary beyond the fixed cases.
+
+- **PR:** #741
+
+### 2026-12-23 -- Row 54 (adversarial robustness of the committee election/aggregation path): demoted; toy model plus empirical attack
+
+Not present -> `model_verified` (toy PMF-level model; demoted: no runtime/formal security claim; empirical attack + toy model only).
+
+Demotes D54 ("robust against adaptive corruption, beacon grinding, and colluding committees"): the fixed-pool wait is 1/114 per epoch vs the i.i.d. 0.026611875, adaptive success after 100 epochs exceeds 1/2 and the i.i.d. value; a trusted single-key signer can grind 12 trials to force an exact 3/5 committee; and an elected 3/5 corrupt committee publishes the corrupt mean (epoch 118 `[3.5 -2 7.25]`) while the 1-corrupt control publishes `[0 0 0]`. Retained narrow claims: malformed/under-quorum input rejected, one authenticated gradient per NodeID, no unelected fallback. No runtime proof, no production break, no liveness/skip/equivocation/partition/admission claim.
+
+- **PR:** #741
