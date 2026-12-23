@@ -112,7 +112,8 @@ def main() -> int:
 
     # --- parser accepts the real corpus -------------------------------------
     cases = module.parse_corpus(committed)
-    check(len(cases) == 18, f"real corpus parses to 18 cases (got {len(cases)})")
+    # 18 original cases + the committee-default-m regression case.
+    check(len(cases) == 19, f"real corpus parses to 19 cases (got {len(cases)})")
     ids = [case.id for case in cases]
     check(len(set(ids)) == len(ids), "real corpus case IDs are unique")
     check(all(case.result is not None for case in cases), "every real case has a RESULT")
@@ -133,6 +134,15 @@ def main() -> int:
         any(len(row) != mismatch.d for row in mismatch.rows),
         "dimensionMismatch case has a ragged row",
     )
+
+    # Committee-default-m regression: header m=4 must be ignored in favour of
+    # the RPC default m=1. The old oracle selected all 3 (mean 1/3); the fixed
+    # oracle selects [0] (mean +0.0).
+    reg = next(case for case in cases if case.id == "committee_frac000_n3_d1_m4_default_m")
+    check(reg.result is not None and reg.result.ok, "committee m regression has an OK result")
+    check(reg.m == 4, "committee m regression header m is 4")
+    check(reg.result.selected == (0,), "committee m regression selects default-m [0]")
+    check(reg.result.mean == (0,), "committee m regression mean bit is +0.0")
 
     # --- comparator detects every injected mutation -------------------------
     # 1. missing case
