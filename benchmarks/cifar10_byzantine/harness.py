@@ -607,6 +607,27 @@ def run_config(
         )
         n_selected = len(selected)
         sel_counts.append(n_selected)
+        if n_selected == 0:
+            # Poisson can legally select nobody (e.g. low q with few clients).
+            # Apply a zero update, record the round, and continue instead of
+            # aggregating an empty client list.
+            sel_counts.append(0)
+            used_counts.append(0)
+            per_round.append(evaluate(model, Xte, yte))
+            diag.append({
+                "round": r,
+                "n_selected": 0,
+                "n_used": 0,
+                "mean_client_norm_pre_clip": 0.0,
+                "mean_client_norm_post_clip": 0.0,
+                "clipped_client_fraction": 0.0,
+                "aggregate_norm_pre_dp": 0.0,
+                "dp_noise_std": 0.0,
+                "commitments_verified": totals.commitments_verified,
+                "commitments_rejected": totals.commitments_rejected,
+                "network_faults_injected": totals.network_faults_injected,
+            })
+            continue
 
         deltas = []
         for ci in selected:
