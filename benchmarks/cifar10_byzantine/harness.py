@@ -38,7 +38,11 @@ import glob
 import hashlib
 import random
 
-from dp_composition import as_dict as dp_as_dict, zcdp_budget
+from dp_composition import (
+    as_dict as dp_as_dict,
+    per_round_noise_std,
+    zcdp_budget,
+)
 from multihost import (
     MultiHostResult,
     NetworkPolicy,
@@ -714,10 +718,10 @@ def run_config(
 
         agg_norm_pre_dp = float(np.linalg.norm(agg))
         noise_std = 0.0
-        if use_dp and not round_skipped:
+        if use_dp and not round_skipped and n_used > 0:
             # Per-client clipping above bounds every update by C, so the mean has
             # L2 sensitivity C/n_used; the noise is sigma * that sensitivity.
-            noise_std = sigma * clip_norm_C / n_expected_selected
+            noise_std = per_round_noise_std(sigma, clip_norm_C, n_used)
             rng_noise = np.random.default_rng(init_seed * 7_919 + r * 131 + 17)
             agg = agg + rng_noise.normal(0.0, noise_std, size=agg.shape)
         # Stabilising norm clip on the applied aggregate (all configs). This is

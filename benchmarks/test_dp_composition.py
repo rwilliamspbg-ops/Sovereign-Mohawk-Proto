@@ -14,7 +14,25 @@ from dp_composition import (
     sampling_amplification,
     zcdp_budget,
     zcdp_rho_from_dp,
+    per_round_noise_std,
 )
+
+
+
+class NoiseStdTests(unittest.TestCase):
+    def test_noise_uses_n_used_not_n_selected(self):
+        # Multi-Krum keeps n - f - 2 = 26 of the 50 selected; the mean's
+        # sensitivity is C/26, so the noise must be sigma*C/26, not sigma*C/50.
+        sigma, C, n_used, n_selected = 68.5904, 1.0, 26, 50
+        correct = per_round_noise_std(sigma, C, n_used)
+        understated = sigma * C / n_selected
+        self.assertAlmostEqual(correct, sigma * C / n_used, places=12)
+        self.assertAlmostEqual(understated, correct * n_used / n_selected, places=12)
+        self.assertGreater(correct, understated)
+
+    def test_zero_n_used_rejected(self):
+        with self.assertRaises(ValueError):
+            per_round_noise_std(1.0, 1.0, 0)
 
 
 class ZcdpBudgetTests(unittest.TestCase):

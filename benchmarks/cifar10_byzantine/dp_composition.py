@@ -133,6 +133,18 @@ def zcdp_budget(
     )
 
 
+def per_round_noise_std(sigma: float, clip_norm_C: float, n_used: int) -> float:
+    """Gaussian noise std for a mean over n_used clipped updates.
+
+    Sensitivity of the mean is C/n_used, so the noise is sigma * C / n_used.
+    n_used (the number actually aggregated), not the number selected, is the
+    correct denominator: Multi-Krum aggregates n - f - 2 of the n selected.
+    """
+    if n_used <= 0:
+        raise ValueError(f"n_used must be positive, got {n_used}")
+    return float(sigma) * float(clip_norm_C) / float(n_used)
+
+
 def as_dict(budget: ZcdpBudget) -> dict:
     return {
         "accountant": "zCDP (Gaussian mechanism, even per-round composition)",
