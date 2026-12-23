@@ -392,3 +392,12 @@ uncached and costs several minutes per run.
 - Gate delta: `check_claim_transitions.py` 2/2 transitions matched;
   `check_float_order_vectors.py` 8/8 backed; `go test ./internal/` PASS; final
   CI 43 success / 2 skipped / 0 failures.
+### Follow-up resolution (2026-12-23, runtime preimage byte harness)
+
+- F9: `scripts/check_committee_path.py` now runs `TestElectCommittee_PathBytes`
+  and the Lean probe and requires six fixed-vector preimage names/bytes to
+  agree (beacon include/exclude, beacon hash, alpha, root, score). Row 52
+  status remains `structural_refinement`; this is runtime agreement, not a
+  SHA-256/VRF proof or a Go-binary proof. `docs/VRF_TO_GO_REFINEMENT_2026-12-23.md`
+  section 4.1 records the harness; the matrix row 52 notes and status manifest
+  basis are updated; `docs/FORMAL_CLAIM_BOUNDARY.md` regenerated.

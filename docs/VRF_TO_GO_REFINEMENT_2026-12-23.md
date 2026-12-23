@@ -95,24 +95,34 @@ signature/freshness is covered by the existing edge tests. The test does not
 model an adaptive/grinding/Byzantine orchestrator and does not establish Go↔Lean
 byte equality.
 
+### 4.1 Runtime preimage byte harness
+
+`scripts/check_committee_path.py` now also runs `TestElectCommittee_PathBytes` and
+the Lean probe (`CommitteeElectionPathProbe.lean`), which print the same six
+fixed-vector preimages as decimal CSV: beacon with and without the optional
+issued-at, the beacon hash, alpha, the root preimage, and the score preimage.
+The gate fails on any name or byte mismatch. This is runtime agreement on fixed
+vectors; it is not a SHA-256/VRF proof and not a Go-binary proof.
+
 ## 5. Residuals and falsification
 
 Residuals (explicit, not hidden):
 
 - SHA-256 compression, security, and the 32-byte length hypothesis;
 - RFC 9381 VRF evaluation/verification and Ed25519 signature verification;
-- Go↔Lean byte equality for the preimages (this layer fixes the preimages, not
-  runtime byte equality);
+- fixed-vector preimage byte equality (covered by the runtime harness in
+  section 4.1; the SHA-256/VRF proof is still open);
 - Lean `String`↔UTF-8 injectivity/order, `hb.length = 32`,
   `nodeID` length `< 2^32`, and randomness length 32;
 - adaptive/grinding/Byzantine-orchestrator models.
 
 Falsification: change the production digest, root separator, tie-break, or
-score key order and rerun the path test or the sensitivity overlay; a real
-deviation should fail the corresponding correspondence hypothesis or the
-differential vector. A full-byte equality claim would require a verified
-extraction or a checked correspondence lemma plus an execution harness; neither
-exists here, so no such claim is made.
+score key order and rerun the path test, the sensitivity overlay, or the
+preimage byte harness; a real deviation should fail the corresponding
+correspondence hypothesis, differential vector, or byte comparison. The runtime
+harness now covers fixed-vector preimage bytes, but a full-byte equality claim
+would still require a verified extraction or a checked correspondence lemma for
+SHA-256/VRF plus a Go-binary proof; neither exists, so no such claim is made.
 
 ## 6. Gate results
 
@@ -120,7 +130,8 @@ exists here, so no such claim is made.
 |---|---|
 | `lake build LeanFormalization` | PASS (8409 jobs, incremental) |
 | `lake build Refinement` | PASS (8354 jobs) |
-| `python3 scripts/check_committee_path.py` | PASS (24 declarations, no `sorryAx`, foundation axioms only) |
+| `python3 scripts/check_committee_path.py` | PASS (24 declarations, no `sorryAx`, foundation axioms only; 6 fixed-vector preimage names agree) |
+| `go test ./internal/hbft/ -run TestElectCommittee_PathBytes` | PASS (6 fixed-vector preimage names agree) |
 | `python3 scripts/check_theorem_claims.py` | PASS (52 matrix rows / 52 manifest entries / 7 claim records) |
 | `python3 scripts/ci/check_compile_coverage.py` | PASS (119 files, 116 reachable, 4 quarantined, 3 runners) |
 | `python3 scripts/ci/check_refinement_coverage.py --fail-on-unmapped` | PASS |
@@ -132,8 +143,9 @@ exists here, so no such claim is made.
 
 ## 7. Next increment
 
-The remaining path to a stronger claim is a verified extraction or a checked
-correspondence lemma for the production hash/root (SHA-256/VRF) plus an
-execution harness that compares runtime bytes, followed by the VRF/Ed25519
-layer and the adaptive/grinding/orchestrator model. The hypergeometric
-`N>c` instantiation remains a separate gap (row 48).
+The runtime harness now compares fixed-vector preimage bytes (beacon
+include/exclude, beacon hash, alpha, root, score) between the Lean probe and
+the Go reference. The remaining path to a stronger claim is a checked
+correspondence lemma or verified extraction for SHA-256/VRF, followed by the
+VRF/Ed25519 layer and the adaptive/grinding/orchestrator model. The
+hypergeometric `N>c` instantiation remains a separate gap (row 48).

@@ -845,3 +845,90 @@ func TestElectCommittee_PathReference(t *testing.T) {
 		})
 	})
 }
+
+// ---------------------------------------------------------------------------
+// Runtime preimage byte harness
+// ---------------------------------------------------------------------------
+
+// referenceBeaconPreimage recomputes the beacon hash preimage (before SHA-256):
+// uint64BE(EpochID) || randomness || 0x00 || SignerID ||
+// [uint64BE(IssuedAtUnix) if includeIssuedAt].
+func referenceBeaconPreimage(epoch uint64, randomness []byte, signerID string, issuedAt uint64, includeIssuedAt bool) []byte {
+	out := make([]byte, 0, 8+len(randomness)+1+len(signerID)+8)
+	out = binary.BigEndian.AppendUint64(out, epoch)
+	out = append(out, randomness...)
+	out = append(out, 0)
+	out = append(out, []byte(signerID)...)
+	if includeIssuedAt {
+		out = binary.BigEndian.AppendUint64(out, issuedAt)
+	}
+	return out
+}
+
+// referenceRootPreimage recomputes the committee-root preimage (before SHA-256):
+// uint64BE(epoch) || beaconHash || 0x00 || for each selected:
+// uint32BE(len(nodeID)) || nodeID.
+func referenceRootPreimage(epoch uint64, beaconHash [32]byte, selected []string) []byte {
+	out := make([]byte, 0, 8+32+1)
+	out = binary.BigEndian.AppendUint64(out, epoch)
+	out = append(out, beaconHash[:]...)
+	out = append(out, 0)
+	for _, nodeID := range selected {
+		var lenBuf [4]byte
+		binary.BigEndian.PutUint32(lenBuf[:], uint32(len(nodeID)))
+		out = append(out, lenBuf[:]...)
+		out = append(out, []byte(nodeID)...)
+	}
+	return out
+}
+
+// decimalBytes renders a byte slice as comma-separated decimals, the format the
+// Lean probe and the path-gate comparison both use.
+func decimalBytes(b []byte) string {
+	parts := make([]string, len(b))
+	for i, x := range b {
+		parts[i] = fmt.Sprintf("%d", x)
+	}
+	return strings.Join(parts, ",")
+}
+
+// TestElectCommittee_PathBytes is the runtime preimage byte harness for the
+// VRF-to-Go refinement. It recomputes the beacon (with and without the optional
+// issued-at field), the beacon hash, alpha, the root preimage, and the score
+// preimage for fixed vectors, and prints BYTES <name> <csv> lines that
+// scripts/check_committee_path.py compares against the Lean probe. This is
+// runtime agreement on fixed vectors, not a proof of SHA-256/VRF or Go-binary
+// equivalence; the hash outputs are covered by the full-path differential test.
+func TestElectCommittee_PathBytes(t *testing.T) {
+	epoch := uint64(0x0102030405060708)
+	var randomness [32]byte
+	for i := range randomness {
+		randomness[i] = byte(i)
+	}
+	signer := "node-signer"
+	issuedAt := int64(42)
+	beacon := EpochBeacon{
+		EpochID:      epoch,
+		Randomness:   randomness,
+		SignerID:     signer,
+		IssuedAtUnix: issuedAt,
+	}
+	beaconHash := referenceBeaconHash(beacon)
+	domain := []byte("sovereign-mohawk/v1")
+	selected := []string{"alpha", "beta", "gamma"}
+	beta := make([]byte, 32)
+	for i := range beta {
+		beta[i] = byte(i*11 + 5)
+	}
+	nodeID := "candidate-1"
+
+	emit := func(name string, b []byte) {
+		fmt.Printf("BYTES %s %s\n", name, decimalBytes(b))
+	}
+	emit("beacon_preinclude", referenceBeaconPreimage(epoch, randomness[:], signer, uint64(issuedAt), true))
+	emit("beacon_exinclude", referenceBeaconPreimage(epoch, randomness[:], signer, uint64(issuedAt), false))
+	emit("beacon_hash", beaconHash[:])
+	emit("alpha", referenceAlpha(epoch, beaconHash, domain))
+	emit("root", referenceRootPreimage(epoch, beaconHash, selected))
+	emit("score", append(append([]byte{}, beta...), []byte(nodeID)...))
+}
