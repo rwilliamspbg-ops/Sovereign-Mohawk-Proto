@@ -54,9 +54,6 @@ jobs:
           python3 scripts/ci/check_refinement_coverage.py --base-ref origin/main --fail-on-unmapped
           python3 scripts/ci/check_claim_scope_citations.py
 
-      - name: Check VRF-to-Go path refinement gate
-        run: python3 scripts/check_committee_path.py
-
       # Fails the PR if a runtime pattern cited by proofs/theorem_claims.json
       # no longer resolves in internal/ -- i.e. a Go-side deletion or rename of
       # a formula the formal proofs claim to model. Before this, the check ran
@@ -113,6 +110,9 @@ jobs:
       # cache here risks breaking those later steps.
       - name: Build and lint Lean formal proofs
         uses: ./.github/actions/lean-build-and-lint
+
+      - name: Check VRF-to-Go path refinement gate
+        run: python3 scripts/check_committee_path.py
 
       # Fails the PR if a Lean spec change moves any Go <-> Lean correspondence
       # vector without regenerating proofs/correspondence_vectors.json (the Go
