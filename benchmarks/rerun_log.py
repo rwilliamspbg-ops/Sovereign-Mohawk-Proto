@@ -12,8 +12,11 @@ Commands:
   python3 benchmarks/rerun_log.py --report
       just print the current flake table
 
-Log: benchmarks/reruns.jsonl (one line per run: ts, commit, host_label, counts,
-per-area status). Flake rate per area = runs where it was not ok / runs.
+Log: benchmarks/reruns.jsonl (one line per run: ts, commit + commit_source,
+generated_utc, host_label, counts, per-area status). `commit` is the full_suite
+snapshot SHA from git rev-parse HEAD (or --commit/$SMP_BENCH_COMMIT); it is
+never replaced by generated_utc, because a timestamp is not a commit (#717).
+Flake rate per area = runs where it was not ok / runs.
 """
 
 from __future__ import annotations
@@ -52,9 +55,17 @@ def _record(report: dict) -> None:
         s = v.get("status", "gap") if isinstance(v, dict) else "gap"
         counts[s] += 1
         per_area[area] = s
+    commit = report.get("commit") or ""
     rec = {
         "ts": datetime.now(timezone.utc).isoformat(),
-        "commit": report.get("commit") or report.get("generated_utc") or "",
+        # The committing SHA is the provenance field. Do NOT fall back to
+        # generated_utc: a timestamp is not a commit and would misattribute
+        # a run to a code state that never produced it (#717).
+        "commit": commit,
+        "commit_source": report.get("commit_source") or ("missing" if not commit else "unknown"),
+        "generated_utc": report.get("generated_utc", ""),
+        "snapshot_max_age_hours": report.get("snapshot_max_age_hours"),
+        "stale_after_utc": report.get("stale_after_utc"),
         "host_label": report.get("host_label", "unspecified"),
         "counts": dict(counts),
         "areas": per_area,
@@ -69,6 +80,10 @@ def _report(threshold: float) -> int:
     if not runs:
         print("No rerun data yet (run full_suite with --record). Flake rate: unknown.")
         return 0
+    missing_commit = sum(1 for r in runs if not r.get("commit"))
+    if missing_commit:
+        print(f"WARNING: {missing_commit}/{len(runs)} logged run(s) have no commit "
+              "(older records); provenance is incomplete for those runs.")
     per_area = defaultdict(lambda: [0, 0])
     for r in runs:
         for area, st in r.get("areas", {}).items():

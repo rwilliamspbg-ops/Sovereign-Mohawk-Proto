@@ -22,6 +22,17 @@ its inner assertions pass (e.g. fault level "none" completes every round,
 every A/B condition has all reps ok, J matches the gate with the expected
 robust count). A driver that merely ran is "partial"/"gap", and main() exits
 nonzero unless every selected area is ok (or --allow-partial is passed).
+
+Per-rep retention/variance: A/B conditions keep each harness rep-XX.json and
+emit per_rep + variance (min/median/p90/max/stdev/n) via summarize_variance();
+M/N timing blocks retain samples_ms and emit timing_variance/variance. Areas
+that only produce a single run or aggregate counts (C/D/E/F/I/J/L/K) do not
+claim variance (driver-emission gap, not zero).
+
+Snapshot metadata: report.json and summary.csv carry the committing commit SHA,
+commit_source, snapshot_max_age_hours and stale_after_utc (schema
+full-suite-snapshot-v2); summary.csv gets a _snapshot row when that schema is
+present. Commit resolution is --commit > $SMP_BENCH_COMMIT > git rev-parse HEAD.
 """
 from __future__ import annotations
 
@@ -32,13 +43,15 @@ import math
 import os
 import re
 import shlex
+import shutil
+import statistics
 import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterable, List, Optional
 
 REPO = Path(__file__).resolve().parent.parent
 ART = REPO / "benchmarks" / "artifacts" / "full_suite"
@@ -101,6 +114,17 @@ def render_summary_rows(results: Dict[str, Any]) -> list[list[str]]:
     Change the summary format here and only here.
     """
     rows: list[list[str]] = [["area", "status", "detail"]]
+    if results.get("snapshot_schema"):
+        # Commit SHA + staleness expectation ride along in summary.csv so the
+        # curated snapshot is traceable without opening report.json.
+        rows.append([
+            "_snapshot",
+            f"commit={results.get('commit') or '<unknown>'} "
+            f"({results.get('commit_source', 'unknown')})",
+            f"generated_utc={results.get('generated_utc', '')} "
+            f"max_age_hours={results.get('snapshot_max_age_hours', '')} "
+            f"stale_after_utc={results.get('stale_after_utc', '')}",
+        ])
     for area, v in results.get("matrix", {}).items():
         det = v.get("note") or (v.get("results") and f"{len(v['results'])} conditions") or ""
         rows.append([area, v.get("status", "gap"), str(det)[:200]])
@@ -111,6 +135,32 @@ def render_summary_rows(results: Dict[str, Any]) -> list[list[str]]:
 
 def _finite(x: Any) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+DEFAULT_SNAPSHOT_MAX_AGE_HOURS = 24.0
+SNAPSHOT_SCHEMA = "full-suite-snapshot-v2"
+
+
+def summarize_variance(values: Iterable[float]) -> Dict[str, Optional[float]]:
+    """min/median/p90/max/stdev/n for repeated measurements.
+
+    Empty input -> n=0 with every statistic None (never fabricate 0). A single
+    value has an undefined stdev -> None. p90 uses the same nearest-rank index
+    as the WAN driver: ``sorted[int(round(0.9 * (n - 1)))]``.
+    """
+    xs = sorted(float(x) for x in values if _finite(x))
+    if not xs:
+        return {"n": 0, "min": None, "median": None, "p90": None,
+                "max": None, "stdev": None}
+    n = len(xs)
+    return {
+        "n": n,
+        "min": xs[0],
+        "median": statistics.median(xs),
+        "p90": xs[max(0, int(round(0.9 * (n - 1))))],
+        "max": xs[-1],
+        "stdev": statistics.stdev(xs) if n > 1 else None,
+    }
 
 
 def assess_conditions(results: List[Dict[str, Any]], expected_reps: int) -> str:
@@ -178,6 +228,11 @@ ZK_NET_EXPECTED_CHECKS = {
 
 def _as_dict(x: Any) -> Dict[str, Any]:
     return x if isinstance(x, dict) else {}
+
+
+def _variance_from_samples(data: Dict[str, Any], key: str) -> Dict[str, Optional[float]]:
+    """summarize_variance() over a timing block's samples_ms, if present."""
+    return summarize_variance(_as_dict(data.get(key)).get("samples_ms") or [])
 
 
 def _checks_ok(checks: Any, expected: set) -> bool:
@@ -257,6 +312,10 @@ def _fresh_artifact(path: Path) -> None:
 
 def _run_harness(virtual: int, rounds: int, reps: int, fmt: str, out: Path,
                  remote_frac: float = 0.5) -> Dict[str, Any]:
+    # Remove any previous per-rep files so a shorter/newer run cannot be
+    # assessed against stale rep-XX.json (same stale-artifact rule as #706).
+    if out.exists():
+        shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True, exist_ok=True)
     cmd = [sys.executable, str(REPO / "benchmarks" / "wan_distributed_2500.py"),
            "--virtual-nodes", str(virtual), "--rounds", str(rounds), "--reps", str(reps),
@@ -269,6 +328,66 @@ def _run_harness(virtual: int, rounds: int, reps: int, fmt: str, out: Path,
         except Exception:
             pass
     return {"status": "error", "stderr": r.stderr[-800:], "returncode": r.returncode}
+
+
+def _rep_combined_tps(rec: Dict[str, Any], virtual_nodes: int,
+                       rounds: int) -> Optional[float]:
+    """Per-rep combined throughput (virtual node-rounds / wall seconds).
+
+    Mirrors the WAN driver's aggregate formula. Non-ok reps and non-positive
+    walls yield None (never a fabricated 0), so variance is over valid reps only.
+    """
+    if rec.get("status") != "ok":
+        return None
+    wall = rec.get("wall_seconds")
+    if not _finite(wall) or wall <= 0:
+        return None
+    return (virtual_nodes * rounds) / wall
+
+
+def _load_rep_records(out: Path) -> List[Dict[str, Any]]:
+    """Load the harness's per-rep JSON records in rep order."""
+    reps: List[Dict[str, Any]] = []
+    for p in sorted(out.glob("rep-*.json")):
+        try:
+            reps.append(json.loads(p.read_text(encoding="utf-8")))
+        except Exception:  # noqa: BLE001
+            continue
+    return reps
+
+
+def _ab_condition(out: Path, report: Dict[str, Any], args: Any, label: str,
+                  expected_reps: int) -> Dict[str, Any]:
+    """Build one A/B condition with per-rep retention and variance.
+
+    The harness writes ``report.json`` (aggregates) plus one ``rep-XX.json``
+    per repetition. Emitting only the aggregate hides a slow tail or one bad
+    rep, so the full-suite matrix keeps the individual reps and
+    min/median/p90/max/stdev.
+    """
+    reps = _load_rep_records(out)
+    per_rep: List[Dict[str, Any]] = []
+    values: List[float] = []
+    for r in reps:
+        tps = _rep_combined_tps(r, args.virtual, args.rounds)
+        per_rep.append({"rep": r.get("rep"), "status": r.get("status"),
+                        "combined_tps": tps, "wall_seconds": r.get("wall_seconds")})
+        if tps is not None:
+            values.append(tps)
+    stats = report.get("combined_throughput_nodes_per_second") or {}
+    median = stats.get("median")
+    ok = (_finite(median) and median > 0
+          and len(reps) == expected_reps
+          and all(r.get("status") == "ok" for r in reps))
+    return {
+        "condition": label,
+        "status": "ok" if ok else "partial",
+        "combined_tps": median,
+        "n_ok": report.get("n_ok"),
+        "n_reps": report.get("n_reps"),
+        "per_rep": per_rep,
+        "variance": summarize_variance(values),
+    }
 
 
 def test_netem_sweep(args) -> Dict[str, Any]:
@@ -286,9 +405,7 @@ def test_netem_sweep(args) -> Dict[str, Any]:
         try:
             out = ART / f"netem_{delay.replace('ms','')}_{loss.replace('%','')}_{rate.replace('mbit','M')}"
             rep = _run_harness(args.virtual, args.rounds, min(args.reps, 3), "fp16", out)
-            tps = (rep.get("combined_throughput_nodes_per_second") or {}).get("median")
-            results.append({"condition": label, "status": "ok" if tps else "partial",
-                            "combined_tps": tps, "n_ok": rep.get("n_ok"), "n_reps": rep.get("n_reps")})
+            results.append(_ab_condition(out, rep, args, label, min(args.reps, 3)))
         finally:
             _tc_clear(args)
     return {"area": "A_netem_sweep",
@@ -311,10 +428,7 @@ def test_compression_bw(args) -> Dict[str, Any]:
                     continue
                 out = ART / f"comp_{fmt}_{rate.replace('mbit','M')}"
                 rep = _run_harness(args.virtual, args.rounds, min(args.reps, 3), fmt, out)
-                tps = (rep.get("combined_throughput_nodes_per_second") or {}).get("median")
-                results.append({"condition": label, "status": "ok" if tps else "partial",
-                                "combined_tps": tps, "n_ok": rep.get("n_ok"),
-                                "n_reps": rep.get("n_reps")})
+                results.append(_ab_condition(out, rep, args, label, min(args.reps, 3)))
     finally:
         _tc_clear(args)
     return {"area": "B_compression_bw",
@@ -402,6 +516,8 @@ def test_zk_circuit_rigor(args) -> Dict[str, Any]:
                 "soundness_passed": f"{passed}/{len(sound)}",
                 "prove_mean_ms": _as_dict(data.get("prove")).get("mean_ms"),
                 "verify_mean_ms": _as_dict(data.get("verify")).get("mean_ms"),
+                "timing_variance": {k: _variance_from_samples(data, k)
+                                    for k in ("prove", "verify")},
                 "all_passed": data.get("all_passed")}
     except Exception as e:  # noqa: BLE001
         return {"area": "M_zk_circuit_rigor", "status": "gap", "reason": str(e)}
@@ -436,6 +552,8 @@ def test_zk_network(args) -> Dict[str, Any]:
                 "prove_mean_ms": _as_dict(data.get("prove_timing")).get("mean_ms"),
                 "end_to_end_mean_ms": _as_dict(data.get("end_to_end_timing")).get("mean_ms"),
                 "timing_scope": data.get("timing_scope"),
+                "variance": {k: _variance_from_samples(data, k)
+                             for k in ("accept_timing", "prove_timing", "end_to_end_timing")},
                 "checks_passed": f"{sum(1 for c in checks if isinstance(c, dict) and c.get('passed'))}/{len(checks)}",
                 "all_passed": data.get("all_passed")}
         statuses = [m["status"] for m in results.values()]
@@ -558,6 +676,50 @@ def test_fault_injected_consensus(args) -> Dict[str, Any]:
         return {"area": "L_fault_injected_consensus", "status": "gap", "reason": str(e)}
 
 
+def _git_commit(repo: Path) -> str:
+    """Current HEAD SHA, or "" if not a git checkout (never a timestamp)."""
+    try:
+        r = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"],
+                           capture_output=True, text=True, timeout=10, check=False)
+        if r.returncode == 0:
+            return r.stdout.strip()
+    except Exception:  # noqa: BLE001
+        pass
+    return ""
+
+
+def _resolve_commit(args: argparse.Namespace) -> tuple[str, str]:
+    """Commit SHA + provenance: --commit > $SMP_BENCH_COMMIT > git HEAD."""
+    if getattr(args, "commit", ""):
+        return args.commit.strip(), "arg"
+    env = os.environ.get("SMP_BENCH_COMMIT", "").strip()
+    if env:
+        return env, "env"
+    sha = _git_commit(REPO)
+    return (sha, "git") if sha else ("", "unknown")
+
+
+def _snapshot_fields(commit: str, commit_source: str, generated_utc: str,
+                     max_age_hours: float) -> Dict[str, Any]:
+    """Commit SHA + staleness expectation for a full_suite snapshot.
+
+    A timestamp alone cannot tell whether an artifact predates the code it
+    describes; recording HEAD (and when the snapshot expires) makes the
+    snapshot stale-checkable without rerunning the matrix.
+    """
+    try:
+        generated = datetime.fromisoformat(generated_utc)
+    except ValueError:
+        generated = datetime.now(timezone.utc)
+    return {
+        "commit": commit,
+        "commit_source": commit_source,
+        "snapshot_schema": SNAPSHOT_SCHEMA,
+        "snapshot_max_age_hours": max_age_hours,
+        "stale_after_utc": (generated + timedelta(hours=max_age_hours)).isoformat(),
+    }
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Full federated/BFT performance + robustness test suite")
     ap.add_argument("--virtual", type=int, default=2500)
@@ -571,7 +733,12 @@ def main() -> int:
                     help="destination CIDR the tc filter matches, e.g. 192.0.2.10/32")
     ap.add_argument("--allow-tc", action="store_true",
                     help="explicitly allow sudo tc qdisc manipulation on --ssh-host")
-    ap.add_argument("--host-label", default=os.environ.get("SMP_BENCH_HOST_LABEL", "unspecified"))
+    ap.add_argument("--host-label", default=os.environ.get("SMP_BENCH_HOST_LABEL", "unspecified"),
+                    help="coarse machine class (never a hostname)")
+    ap.add_argument("--commit", default="",
+                    help="git SHA to record (default: $SMP_BENCH_COMMIT or git rev-parse HEAD)")
+    ap.add_argument("--max-age-hours", type=float, default=DEFAULT_SNAPSHOT_MAX_AGE_HOURS,
+                    help=f"snapshot staleness expectation in hours (default: {DEFAULT_SNAPSHOT_MAX_AGE_HOURS:g})")
     ap.add_argument("--allow-partial", action="store_true",
                     help="exit 0 even if a selected area is partial/gap (default: nonzero)")
     args = ap.parse_args()
@@ -595,7 +762,7 @@ def main() -> int:
     selected = {k: v for k, v in runners.items() if not only or k in only}
 
     results: Dict[str, Any] = {"host_label": args.host_label, "matrix": {},
-                              "gaps": GAP_TESTS, "generated_utc": datetime.now(timezone.utc).isoformat()}
+                              "gaps": GAP_TESTS}
     # A (netem sweep) and B (compression x bw) both manipulate the Desk-Mini tc qdisc,
     # so they MUST run sequentially; C/D/E are independent (run in parallel).
     order = [a for a in ("A_netem_sweep", "B_compression_bw") if a in selected]
@@ -622,6 +789,12 @@ def main() -> int:
     for v in results["matrix"].values():
         if isinstance(v, dict):
             v.setdefault("status", "gap")
+    # Snapshot provenance: commit SHA + staleness expectation (see #717).
+    generated_utc = datetime.now(timezone.utc).isoformat()
+    commit, commit_source = _resolve_commit(args)
+    results.update(_snapshot_fields(commit, commit_source, generated_utc,
+                                   args.max_age_hours))
+    results["generated_utc"] = generated_utc
     results = sanitize(results)
     counts: Dict[str, int] = {}
     for v in results["matrix"].values():
