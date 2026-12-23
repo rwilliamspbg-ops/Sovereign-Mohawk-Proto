@@ -943,7 +943,7 @@ def main():
             "stabilising_aggregate_clip_norm": 50.0,
         },
         "dp": {
-            "mechanism": "Gaussian mechanism (DP-FedAvg mean release), sigma = (C/n_sel)*sqrt(2 ln(1.25/delta))/eps",
+            "mechanism": "Gaussian mechanism (DP-FedAvg mean release); sigma = (C/n_sel)*sqrt(2 ln(1.25/delta))/eps for the single-release mode",
             "composition": args.dp_composition,
             "multi_host": bool(args.multi_host),
             "network": {
@@ -955,7 +955,29 @@ def main():
             "epsilon": args.eps,
             "delta": args.delta,
             "clip_norm_C": args.clip,
-            "accounting": "single-round Gaussian mechanism (no composition across rounds)",
+            "accounting": (
+                "zCDP composition over R rounds (total budget = eps/delta; per-round sigma from the split budget)"
+                if args.dp_composition == "zcdp"
+                else "single-round Gaussian mechanism (no composition across rounds)"
+            ),
+            "n_sel": max(len(shards) - len(byz_set), 1),
+            "dp_meta": (
+                dp_as_dict(
+                    zcdp_budget(
+                        args.eps,
+                        args.delta,
+                        args.rounds,
+                        sensitivity=args.clip / max(len(shards) - len(byz_set), 1),
+                    )
+                )
+                if args.dp_composition == "zcdp"
+                else {
+                    "accountant": "single-release Gaussian mechanism",
+                    "epsilon": args.eps,
+                    "delta": args.delta,
+                    "note": "No composition across rounds; a composed budget would be strictly stronger (noisier) than the per-release epsilon.",
+                }
+            ),
         },
         "seeds": {
             "global_seed": seed,
