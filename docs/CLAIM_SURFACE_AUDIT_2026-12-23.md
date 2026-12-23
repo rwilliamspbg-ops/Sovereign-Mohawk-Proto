@@ -363,3 +363,30 @@ Remaining limitations: the Lean build is incremental, not clean from zero;
 external symbols, no gate failure); there is still no non-degenerate documented
 `N>c` hypergeometric instantiation; and the workflow's new vector step is
 uncached and costs several minutes per run.
+
+### Follow-up resolution (2026-12-23, commits 7153346f9 / 6516c46d9)
+
+- F1: matrix row 1 and `docs/COMMITTEE_SELECTION_AUDIT.md` now point to row 48's
+  proved static-model Chernoff bound; the stale "no hypergeometric ... proved"
+  text is removed. `CLAIM_TRANSITIONS.md` has a row 1 clarification entry;
+  leading status ids are unchanged.
+- F3: the CHANGELOG net-effect line is narrowed to the capstone; 15 allowlisted
+  tactic-level `native_decide` occurrences in 6 files remain, each with a written
+  reason; no matrix-cited capstone carries the trust.
+- F5: `FORMAL_VERIFICATION_GAP_AUDIT_AND_ROADMAP.md` M-4 and 4.6 are marked
+  delivered (design record retained), with the adaptive/grinding/orchestrator/
+  computational-bridge/parameter-gap residuals.
+- F2: current `docs/security/SECURITY.md:73` states 0 declared axioms, 11
+  allowlisted negative-control declarations / 15 occurrences across 6 files,
+  consistent with `EXTERNAL_AUDIT_SCOPE.md` section 6; the audit's older
+  "16 axioms" line is superseded.
+- Float vectors: `neg_zero` and `smallest_subnormal` link to their dedicated Go
+  tests; the checker scans the boundary test file (8/8 vectors backed, 0 exported
+  without one). The self-consistency assertion in `multikrum_boundary_gap_test.go`
+  was updated to match; a CI failure caused by the stale expectation was fixed.
+- `CommitteeEvidence.LocalF`: documented as the effective tolerance on the
+  aggregation attempt and the reduced diagnostic value on rejection, not a
+  tolerance that was used.
+- Gate delta: `check_claim_transitions.py` 2/2 transitions matched;
+  `check_float_order_vectors.py` 8/8 backed; `go test ./internal/` PASS; final
+  CI 43 success / 2 skipped / 0 failures.
