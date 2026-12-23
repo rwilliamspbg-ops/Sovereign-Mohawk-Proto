@@ -1085,6 +1085,30 @@ func TestAggregationCorpusShape(t *testing.T) {
 	if !found {
 		t.Error("dimension-mismatch corpus case missing")
 	}
+
+	// Committee-mode regression: header m must be ignored in favour of the
+	// RPC default. Non-adjusted (n=3, f=0), header m=4 vs default m=1. The
+	// old oracle selected all three (mean 1/3); the fixed oracle selects [0]
+	// (mean 0). Pin the expectation so the drift gate catches a revert to s.m.
+	foundReg := false
+	for _, c := range cases {
+		if c.ID != "committee_frac000_n3_d1_m4_default_m" {
+			continue
+		}
+		foundReg = true
+		if c.Mode != "committee" || c.N != 3 || c.D != 1 || c.M != 4 || c.FracBits != 0 {
+			t.Errorf("committee m regression header = n=%d d=%d m=%d frac=%d f=%d, want n=3 d=1 m=4 frac=0 f=0",
+				c.N, c.D, c.M, c.FracBits, c.F)
+		}
+		if !c.WantOK || len(c.WantMean) != 1 || c.WantMean[0] != 0 ||
+			len(c.WantSel) != 1 || c.WantSel[0] != 0 {
+			t.Errorf("committee m regression: want OK mean 0 sel [0], got ok=%v mean=%v sel=%v",
+				c.WantOK, c.WantMean, c.WantSel)
+		}
+	}
+	if !foundReg {
+		t.Error("committee m regression case missing")
+	}
 }
 
 // Ensure the fuzz generator's domain is internally consistent: every row's
