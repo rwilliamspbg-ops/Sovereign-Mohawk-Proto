@@ -216,11 +216,12 @@ def main():
             f"--partition leaf --clients {c['clients']} --rounds {c['rounds']} "
             f"--train-subset {train_used} --test-subset {test_used} "
             f"--local-epochs {c['local_epochs']} --lr {c['lr']} "
+            f"--optimizer {'adam' if str(c.get('optimizer', '')).lower().startswith('adam') else 'sgd'} "
             f"--byz-frac {c['byzantine_fraction']} "
             f"--attack-gamma {c.get('attack_gamma', 5)} "
             f"--eps {c.get('eps', 2.0)} --delta {c.get('delta', 1e-5)} "
             f"--clip {c.get('clip_norm_C', 1.0)} --seed {c.get('seed', 0)} "
-            f"--out-json ../../captured_artifacts/femnist_byzantine.json"
+            f"--out-json ../../captured_artifacts/femnist_byzantine_2026-12-18.json"
         )
     else:
         train_used = ds.get("train_used", c.get("train_subset", 6000))
