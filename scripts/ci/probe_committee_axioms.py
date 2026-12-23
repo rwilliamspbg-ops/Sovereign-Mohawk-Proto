@@ -53,12 +53,9 @@ def _native_path(raw: str | Path) -> Path:
         return Path(f"{text[1].upper()}:{text[2:]}")
     return Path(text)
 
-AXIOM_LINE_RE = re.compile(
-    r"^'(?P<name>[^']+)' depends on axioms: \[(?P<axioms>.*)\]$"
-)
-NO_AXIOMS_RE = re.compile(
-    r"^'(?P<name>[^']+)' does not depend on axioms$"
-)
+
+AXIOM_LINE_RE = re.compile(r"^'(?P<name>[^']+)' depends on axioms: \[(?P<axioms>.*)\]$")
+NO_AXIOMS_RE = re.compile(r"^'(?P<name>[^']+)' does not depend on axioms$")
 PRINT_AXIOM_RE = re.compile(r"^#print axioms (?P<name>.+?)\s*$")
 
 
@@ -164,7 +161,9 @@ def check_entries(
             if _has_forbidden_axiom(axiom):
                 problems.append(f"{name}: forbidden axiom {axiom!r}")
             elif axiom not in ALLOWED_AXIOMS:
-                problems.append(f"{name}: unexpected axiom {axiom!r} (allowed: {sorted(ALLOWED_AXIOMS)})")
+                problems.append(
+                    f"{name}: unexpected axiom {axiom!r} (allowed: {sorted(ALLOWED_AXIOMS)})"
+                )
     return problems
 
 
@@ -247,9 +246,7 @@ def main(argv: list[str] | None = None) -> int:
         _emit(result, json_path)
         return 1
 
-    returncode, raw_output = run_probe(
-        proofs_root, args.probe, timeout=args.timeout
-    )
+    returncode, raw_output = run_probe(proofs_root, args.probe, timeout=args.timeout)
     if returncode != 0:
         problems = [f"Lean probe exited {returncode}"]
         if raw_output.strip():

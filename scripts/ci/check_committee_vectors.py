@@ -89,9 +89,7 @@ def _parse_uint(token: str, context: str) -> int:
 
 def _parse_bytes(tokens: Sequence[str], count: int, context: str) -> bytes:
     if len(tokens) != count:
-        raise GeneratorError(
-            f"{context}: expected {count} byte tokens, got {len(tokens)}"
-        )
+        raise GeneratorError(f"{context}: expected {count} byte tokens, got {len(tokens)}")
     out = bytearray()
     for index, token in enumerate(tokens):
         value = _parse_uint(token, f"{context} byte {index}")
@@ -152,10 +150,14 @@ def parse_result(
                 raise GeneratorError(f"{context}: empty selected node ID")
             if index + id_len > len(tokens):
                 raise GeneratorError(f"{context}: truncated selected ID bytes")
-            ids.append(_parse_bytes(tokens[index : index + id_len], id_len, f"{context} selected ID"))
+            ids.append(
+                _parse_bytes(tokens[index : index + id_len], id_len, f"{context} selected ID")
+            )
             index += id_len
         if index != len(tokens):
-            raise GeneratorError(f"{context}: {len(tokens) - index} trailing token(s) after selected IDs")
+            raise GeneratorError(
+                f"{context}: {len(tokens) - index} trailing token(s) after selected IDs"
+            )
         if len(set(ids)) != len(ids):
             raise GeneratorError(f"{context}: duplicate selected node ID")
         return OkResult(tuple(ids))
@@ -232,13 +234,9 @@ def parse_corpus(text: str) -> list[Case]:
         tokens = line.split()
         if tokens[0] == "CASE":
             if draft is not None:
-                raise GeneratorError(
-                    f"line {line_no}: CASE {draft.id!r} has no RESULT line"
-                )
+                raise GeneratorError(f"line {line_no}: CASE {draft.id!r} has no RESULT line")
             if len(tokens) != 4:
-                raise GeneratorError(
-                    f"line {line_no}: CASE expects 4 tokens, got {len(tokens)}"
-                )
+                raise GeneratorError(f"line {line_no}: CASE expects 4 tokens, got {len(tokens)}")
             draft = _Draft(
                 id=tokens[1],
                 target=_parse_uint(tokens[2], f"line {line_no} CASE target"),
@@ -254,17 +252,12 @@ def parse_corpus(text: str) -> list[Case]:
                 )
             key_ids = [key.node_id for key in draft.keys]
             if len(set(key_ids)) != len(key_ids):
-                raise GeneratorError(
-                    f"line {line_no}: duplicate node ID in case {draft.id!r}"
-                )
-            result = parse_result(
-                tokens, draft.id, draft.target, len(draft.keys), line_no
-            )
+                raise GeneratorError(f"line {line_no}: duplicate node ID in case {draft.id!r}")
+            result = parse_result(tokens, draft.id, draft.target, len(draft.keys), line_no)
             case = Case(draft.id, draft.target, tuple(draft.keys), result)
             if result != expected_result(case):
                 raise GeneratorError(
-                    f"line {line_no}: RESULT does not match the CASE keys for "
-                    f"{draft.id!r}"
+                    f"line {line_no}: RESULT does not match the CASE keys for " f"{draft.id!r}"
                 )
             if draft.id in seen_ids:
                 raise GeneratorError(f"line {line_no}: duplicate case ID {draft.id!r}")
@@ -275,9 +268,7 @@ def parse_corpus(text: str) -> list[Case]:
             if draft is None:
                 raise GeneratorError(f"line {line_no}: key line outside a CASE block")
             if len(draft.keys) >= draft.expected_count:
-                raise GeneratorError(
-                    f"line {line_no}: too many keys for CASE {draft.id!r}"
-                )
+                raise GeneratorError(f"line {line_no}: too many keys for CASE {draft.id!r}")
             draft.keys.append(parse_key(tokens, line_no))
 
     if draft is not None:
@@ -288,9 +279,7 @@ def parse_corpus(text: str) -> list[Case]:
 
 
 def render_key(key: Key) -> str:
-    return " ".join(
-        [str(len(key.node_id)), *map(str, key.node_id), *map(str, key.score)]
-    )
+    return " ".join([str(len(key.node_id)), *map(str, key.node_id), *map(str, key.score)])
 
 
 def render_result(case: Case) -> str:
@@ -303,10 +292,7 @@ def render_result(case: Case) -> str:
     assert isinstance(case.result, ErrorResult)
     if case.result.tag == "invalidTarget":
         return f"RESULT {case.id} ERR invalidTarget"
-    return (
-        f"RESULT {case.id} ERR underQuorum "
-        f"{case.result.valid} {case.result.target}"
-    )
+    return f"RESULT {case.id} ERR underQuorum " f"{case.result.valid} {case.result.target}"
 
 
 def render_case(case: Case) -> str:
@@ -442,7 +428,9 @@ def main(argv: list[str] | None = None) -> int:
 
     code, problems = check(args.vectors, generated)
     if code:
-        print(f"committee-election vector check FAILED ({len(problems)} problem(s)):", file=sys.stderr)
+        print(
+            f"committee-election vector check FAILED ({len(problems)} problem(s)):", file=sys.stderr
+        )
         for problem in problems:
             print(f"  - {problem}", file=sys.stderr)
         print(

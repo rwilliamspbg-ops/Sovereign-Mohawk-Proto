@@ -27,9 +27,7 @@ def check(condition: bool, message: str) -> None:
 
 
 def load_module():
-    spec = importlib.util.spec_from_file_location(
-        "check_committee_vectors_under_test", CHECKER
-    )
+    spec = importlib.util.spec_from_file_location("check_committee_vectors_under_test", CHECKER)
     if spec is None or spec.loader is None:
         raise SystemExit(f"FAIL: could not load {CHECKER}")
     module = importlib.util.module_from_spec(spec)
@@ -103,12 +101,8 @@ def main() -> int:
     )
 
     # (e) an extra case is reported as extra (rename the last block's ID).
-    extra_block = blocks[-1].replace(
-        "boundary_5of9_n9_t4", "boundary_5of9_n9_t4_copy"
-    )
-    code, problems = module.check_text(
-        committed_lf, join_blocks(header, blocks + [extra_block])
-    )
+    extra_block = blocks[-1].replace("boundary_5of9_n9_t4", "boundary_5of9_n9_t4_copy")
+    code, problems = module.check_text(committed_lf, join_blocks(header, blocks + [extra_block]))
     check(code == 1, "(e) extra generated case exits non-zero")
     check(
         any("new case not in committed file" in problem for problem in problems),
@@ -123,9 +117,7 @@ def main() -> int:
     new_score = bytearray(first.score)
     new_score[0] = (new_score[0] + 1) % 256
     changed_keys[0] = module.Key(node_id=first.node_id, score=bytes(new_score))
-    probe = module.Case(
-        original.id, original.target, tuple(changed_keys), module.OkResult(())
-    )
+    probe = module.Case(original.id, original.target, tuple(changed_keys), module.OkResult(()))
     changed = module.Case(
         original.id,
         original.target,
@@ -148,7 +140,9 @@ def main() -> int:
     )
 
     # (h) a wrong declared key count is rejected.
-    short_count = replace_in_block(blocks[-1], "CASE boundary_5of9_n9_t4 4 9", "CASE boundary_5of9_n9_t4 4 8")
+    short_count = replace_in_block(
+        blocks[-1], "CASE boundary_5of9_n9_t4 4 9", "CASE boundary_5of9_n9_t4 4 8"
+    )
     code, problems = module.check_text(
         join_blocks(header, blocks[:-1] + [short_count]), committed_lf
     )
@@ -160,9 +154,7 @@ def main() -> int:
 
     # (i) a missing RESULT is rejected.
     no_result = "\n".join(blocks[-1].splitlines()[:-1])
-    code, problems = module.check_text(
-        join_blocks(header, blocks[:-1] + [no_result]), committed_lf
-    )
+    code, problems = module.check_text(join_blocks(header, blocks[:-1] + [no_result]), committed_lf)
     check(code == 1, "(i) missing RESULT exits non-zero")
     check(
         any("has no RESULT line" in problem for problem in problems),
@@ -172,20 +164,16 @@ def main() -> int:
     # (j) a byte outside 0..255 is rejected.
     block_lines = blocks[-1].splitlines()
     key_indices = [
-        index
-        for index, line in enumerate(block_lines)
-        if not line.startswith(("CASE ", "RESULT "))
+        index for index, line in enumerate(block_lines) if not line.startswith(("CASE ", "RESULT "))
     ]
     last_key_tokens = block_lines[key_indices[-1]].split()
     last_key_tokens[-1] = "300"
     bad_byte = "\n".join(
-        block_lines[:key_indices[-1]]
+        block_lines[: key_indices[-1]]
         + [" ".join(last_key_tokens)]
         + block_lines[key_indices[-1] + 1 :]
     )
-    code, problems = module.check_text(
-        join_blocks(header, blocks[:-1] + [bad_byte]), committed_lf
-    )
+    code, problems = module.check_text(join_blocks(header, blocks[:-1] + [bad_byte]), committed_lf)
     check(code == 1, "(j) out-of-range byte exits non-zero")
     check(
         any("out of range" in problem for problem in problems),
@@ -194,9 +182,7 @@ def main() -> int:
 
     # (k) an empty node ID is rejected.
     empty_id = replace_in_block(blocks[-1], "3 98 48 49 0 0", "0 98 48 49 0 0")
-    code, problems = module.check_text(
-        join_blocks(header, blocks[:-1] + [empty_id]), committed_lf
-    )
+    code, problems = module.check_text(join_blocks(header, blocks[:-1] + [empty_id]), committed_lf)
     check(code == 1, "(k) empty node ID exits non-zero")
     check(
         any("empty node ID" in problem for problem in problems),

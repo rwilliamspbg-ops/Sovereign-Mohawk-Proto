@@ -55,7 +55,8 @@ warning: mathlib: repository has local changes
         f"(a) parse_probe reads the axiom sets (got {entries})",
     )
     check(
-        module.check_entries(entries, ["CommitteeElectionOracle.a", "CommitteeElectionOracle.b"]) == [],
+        module.check_entries(entries, ["CommitteeElectionOracle.a", "CommitteeElectionOracle.b"])
+        == [],
         "(b) allowed axioms pass",
     )
 
@@ -122,8 +123,9 @@ warning: mathlib: repository has local changes
 
     # Real probe when the Lean build cache/artifacts are present.
     build_marker = list(
-        (REPO_ROOT / "proofs" / ".lake" / "build" / "lib" / "lean" / "LeanFormalization")
-        .glob("CommitteeElectionOracleTheorems*.olean")
+        (REPO_ROOT / "proofs" / ".lake" / "build" / "lib" / "lean" / "LeanFormalization").glob(
+            "CommitteeElectionOracleTheorems*.olean"
+        )
     )
     if shutil.which("lake") and build_marker:
         returncode, raw_output = module.run_probe(
@@ -154,9 +156,7 @@ warning: mathlib: repository has local changes
             msys = "/" + native[0].lower() + native[2:]
             with tempfile.TemporaryDirectory() as td:
                 json_path = Path(td) / "probe_msys.json"
-                rc = module.main(
-                    ["--proofs", msys, "--json", str(json_path), "--timeout", "600"]
-                )
+                rc = module.main(["--proofs", msys, "--json", str(json_path), "--timeout", "600"])
                 check(rc == 0, "(l) CLI MSYS /x/... --proofs exits 0")
                 data = json.loads(json_path.read_text(encoding="utf-8"))
                 check(data.get("ok") is True, "(l) CLI MSYS /x/... --proofs reports ok")
