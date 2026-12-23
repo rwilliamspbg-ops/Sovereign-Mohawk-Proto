@@ -182,6 +182,38 @@ jobs:
           python3 tests/scripts/ci/test_probe_committee_axioms.py
           python3 tests/scripts/ci/test_check_committee_oracle_staleness.py
 
+      # Fails the PR if the checked-in aggregation vector corpus drifts from
+      # what proofs/LeanFormalization/AggregationOracle.lean generates (issue
+      # #700, aggregation half). The corpus is the shared input grammar for the
+      # Go differential test below; a Lean change that moves/adds/removes a case
+      # must regenerate proofs/aggregation_vectors.txt (CRLF-normalized compare).
+      - name: Check aggregation vectors have not drifted
+        run: python3 scripts/ci/check_aggregation_vectors.py --check
+
+      # Go <-> Lean differential for the pure aggregation core
+      # (internal.SimpleAggregateMean, internal.MultiKrumAggregate and
+      # internal.DeriveByzantineF — the functions behind RPCHandler.simpleAggregate,
+      # multiKrumAggregateF and aggregateCommittee). The build-tagged Go test pipes
+      # the checked-in vectors plus seeded fuzzed cases to the Lean oracle and
+      # compares exact outputs (float64 bit patterns, selected indices, fail-closed
+      # error tags), writing a JSONL artifact and minimizing any disagreement.
+      - name: Run aggregation Go <-> Lean differential test
+        run: go test -tags lean_diff ./internal/ -run 'TestAggregation_LeanDifferential(Fuzz|Strict)$|TestAggregationDeriveByzantineF|TestAggregationPureCoreErrors|TestAggregationArtifactJSON|TestAggregationCorpusShape|TestAggFuzzGenerationShape' -count=1 -v -lean-diff-artifact test-results/full-validation/aggregation-differential/lean_diff.jsonl
+
+      # Axiom/sorry audit for the aggregation oracle: the 6 slice theorems must
+      # depend only on Lean's standard logic axioms. Rejects sorryAx/native_decide/
+      # Lean.ofReduceBool/custom ax_ axioms and writes JSON for the artifact upload.
+      - name: Audit aggregation oracle axioms (no sorry/native_decide)
+        run: python3 scripts/ci/probe_aggregation_axioms.py --json test-results/full-validation/aggregation-differential/axiom_probe.json
+
+      # Negative-control tests for the two new gates: malformed/truncated corpora,
+      # forbidden axioms, missing/extra theorems, MSYS/absolute --proofs handling,
+      # and the real regeneration/probe when the Lean build is present.
+      - name: Run aggregation vector/axiom gate tests
+        run: |
+          python3 tests/scripts/ci/test_check_aggregation_vectors.py
+          python3 tests/scripts/ci/test_probe_aggregation_axioms.py
+
       # docs/FORMAL_CLAIM_BOUNDARY.md is *generated* from the traceability
       # matrix. It drifted from its generator once -- PR #508 hand-edited the
       # generated file (updating the ZK evidence to the post-#496 figures)

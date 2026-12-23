@@ -674,13 +674,10 @@ func nodeIDs(gradients []*GradientMessage) []string {
 // weaker or unfiltered guard. There is no mean fallback on this path.
 func (h *RPCHandler) aggregateCommittee(gradients []*GradientMessage) (*GradientMessage, string, int, error) {
 	n := len(gradients)
-	configuredF := int(h.config.ByzantineToleranceFrac * float64(n))
-	f := configuredF
-	for f > 0 && n <= 2*f+2 {
-		f--
-	}
-	if f != configuredF {
-		return nil, "rejected", f, fmt.Errorf("local multi-krum guard unavailable: configured f=%d cannot satisfy n > 2f+2 with n=%d; refusing to publish an aggregate with a weaker or unfiltered guard", configuredF, n)
+	derivation := internal.DeriveByzantineF(n, h.config.ByzantineToleranceFrac)
+	f := derivation.F
+	if derivation.Adjusted {
+		return nil, "rejected", f, fmt.Errorf("local multi-krum guard unavailable: configured f=%d cannot satisfy n > 2f+2 with n=%d; refusing to publish an aggregate with a weaker or unfiltered guard", derivation.ConfiguredF, n)
 	}
 	aggregated, err := h.multiKrumAggregateF(gradients, f)
 	if err != nil {
@@ -970,24 +967,29 @@ func (h *RPCHandler) simpleAggregate(gradients []*GradientMessage) *GradientMess
 		return &GradientMessage{}
 	}
 
-	result := &GradientMessage{
-		GradientID: fmt.Sprintf("agg-%d", atomic.LoadInt64(&h.gradientsAggregated)),
-		Timestamp:  time.Now(),
+	updates := make([][]float64, len(gradients))
+	for i, g := range gradients {
+		updates[i] = g.GradientData
+	}
+	// The pure core (internal.SimpleAggregateMean) is the same per-addend
+	// mean as the inline loop below, factored so the Lean ↔ Lean differential
+	// slice can test the exact arithmetic. It returns an error instead of
+	// panicking on ragged dimensions; the RPC path then skips the round.
+	mean, err := internal.SimpleAggregateMean(updates)
+	if err != nil {
+		log.Printf("ERROR: [%s rpc-handler] mean aggregation rejected: %v", h.config.TierID, err)
+		return nil
 	}
 
-	dim := len(gradients[0].GradientData)
-	result.GradientData = make([]float64, dim)
-	result.DimensionCount = dim
-
-	// Compute mean
-	for _, g := range gradients {
-		for i, val := range g.GradientData {
-			result.GradientData[i] += val / float64(len(gradients))
-		}
+	result := &GradientMessage{
+		GradientID:     fmt.Sprintf("agg-%d", atomic.LoadInt64(&h.gradientsAggregated)),
+		Timestamp:      time.Now(),
+		DimensionCount: len(mean),
+		GradientData:   mean,
 	}
 
 	// Compute norm
-	for _, val := range result.GradientData {
+	for _, val := range mean {
 		result.Norm += val * val
 	}
 
