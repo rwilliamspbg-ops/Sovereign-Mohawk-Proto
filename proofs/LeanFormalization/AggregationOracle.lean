@@ -41,7 +41,8 @@ RESULT <id> ERR <tag> [<detail...>]
 
 * `mode` is `mean` (simple mean; `f`, `m` ignored), `mdkrum` (explicit `f`,
   `m`; `m = 0` means the default `n-f-2`, capped at `n-f`), or `committee`
-  (derive `f` from `fracBits` as `aggregateCommittee` does; `m` ignored).
+  (derive `f` from `fracBits` as `aggregateCommittee` does; the header `m` is
+  ignored and the RPC default `n-f-2` is used -- see the regression case).
 * `n` is the number of updates, `d` the dimension, `f` the Byzantine tolerance,
   `m` the requested selection count.
 * `fracBits` is the binary64 bit pattern of `ByzantineToleranceFrac` (only read
@@ -278,7 +279,7 @@ def evalSpec (s : Spec) : Except OracleError (Vec × List Nat) :=
   | "committee" =>
     let (f, adjusted) := deriveF updates.length (ofBits s.fracBits)
     if adjusted then .error (.fAdjusted f)
-    else runMdkrum updates f s.m
+    else runMdkrum updates f 0  -- committee uses the RPC default m; the header m is ignored (regression case below)
   | _ => runMdkrum updates s.f s.m
 
 /-- Render one `RESULT` line for a spec. -/
@@ -461,6 +462,14 @@ def caseCommitteeAdjusted : Spec :=
     , [bitsNegOne, bitsNegTwo]
     , [bitsHuge, bitsHuge] ]
 
+/-- Regression: committee mode must ignore the header `m` and use the RPC
+default `n-f-2`. With n=3, f=0 and header m=4, the old oracle selected all
+three updates (mean 1/3); the default-m oracle selects the best single
+(0.0, mean 0). Non-adjusted (3 > 2*0+2). -/
+def caseCommitteeDefaultMRegression : Spec :=
+  mkSpec "committee_frac000_n3_d1_m4_default_m" "committee" 3 1 0 4 0
+    [ [bits0], [bitsNegOne], [bitsTwo] ]
+
 /-- Committee mode with `frac = 0.33` and `n = 6`: `f = 1`, valid. -/
 def caseCommittee6 : Spec :=
   mkSpec "committee_frac033_n6_d2" "committee" 6 2 0 0 0x3FD3333333333333
@@ -476,7 +485,7 @@ def cases : List Spec :=
     caseMdkrumF0, caseMdkrumPrecondition, caseMdkrumNonFinite, caseDimensionMismatch,
     caseDistanceOverflow, caseMeanNonFinite, caseMeanLarge, caseMeanTiny,
     caseMeanFractions, caseMeanSingle, caseMeanPair, caseCommittee33,
-    caseCommitteeAdjusted, caseCommittee6 ]
+    caseCommitteeAdjusted, caseCommittee6, caseCommitteeDefaultMRegression ]
 
 /-! ### Text grammar -/
 
