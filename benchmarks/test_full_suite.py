@@ -6,8 +6,15 @@ These tests exercise only the pure assessment/sanitize/tc-gating logic; they
 do not run benchmarks, ssh, or sudo tc.
 """
 import importlib.util
+import csv
 import json
 import math
+import os
+import shutil
+import statistics
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -17,6 +24,17 @@ _spec = importlib.util.spec_from_file_location(
     "full_suite", Path(__file__).with_name("full_suite.py"))
 full_suite = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(full_suite)
+
+_spec = importlib.util.spec_from_file_location(
+    "rerun_log", Path(__file__).with_name("rerun_log.py"))
+rerun_log = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(rerun_log)
+
+_spec = importlib.util.spec_from_file_location(
+    "check_benchmark_evidence",
+    Path(__file__).resolve().parent.parent / "scripts" / "ci" / "check_benchmark_evidence.py")
+check_benchmark_evidence = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(check_benchmark_evidence)
 
 
 def tc_args(**kw):
@@ -274,6 +292,350 @@ class TestFreshArtifact(unittest.TestCase):
             full_suite._fresh_artifact(artifact)
             self.assertFalse(artifact.exists())
             full_suite._fresh_artifact(artifact)  # missing is fine
+
+
+
+
+class TestSummarizeVariance(unittest.TestCase):
+    def test_known_statistics_and_p90_convention(self):
+        v = full_suite.summarize_variance([10, 20, 30, 40])
+        self.assertEqual(v["n"], 4)
+        self.assertEqual(v["min"], 10)
+        self.assertEqual(v["median"], 25)
+        self.assertEqual(v["max"], 40)
+        self.assertEqual(v["p90"], 40)  # sorted[round(0.9*3)] = sorted[3]
+        self.assertAlmostEqual(v["stdev"], statistics.stdev([10, 20, 30, 40]))
+
+    def test_empty_is_n0_not_fabricated_zero(self):
+        v = full_suite.summarize_variance([])
+        self.assertEqual(v["n"], 0)
+        for k in ("min", "median", "p90", "max", "stdev"):
+            self.assertIsNone(v[k], k)
+
+    def test_single_value_has_undefined_stdev(self):
+        v = full_suite.summarize_variance([7])
+        self.assertEqual(v["n"], 1)
+        self.assertEqual(v["min"], 7)
+        self.assertEqual(v["max"], 7)
+        self.assertIsNone(v["stdev"])
+
+    def test_non_finite_values_are_dropped(self):
+        v = full_suite.summarize_variance([1, float("nan"), float("inf"), 3])
+        self.assertEqual(v["n"], 2)
+        self.assertEqual(v["min"], 1)
+        self.assertEqual(v["max"], 3)
+
+
+class TestABPerRepRetention(unittest.TestCase):
+    def _args(self, virtual=100, rounds=3, reps=3):
+        return SimpleNamespace(virtual=virtual, rounds=rounds, reps=reps)
+
+    def test_per_rep_and_variance_emitted(self):
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td)
+            (out / "rep-00.json").write_text(json.dumps(
+                {"rep": 0, "status": "ok", "wall_seconds": 2.0}))
+            (out / "rep-01.json").write_text(json.dumps(
+                {"rep": 1, "status": "ok", "wall_seconds": 4.0}))
+            report = {"n_ok": 2, "n_reps": 2,
+                      "combined_throughput_nodes_per_second": {"median": 75.0}}
+            r = full_suite._ab_condition(out, report, self._args(),
+                                        "30ms/1%/100mbit", 2)
+            self.assertEqual(r["status"], "ok")
+            self.assertEqual([x["combined_tps"] for x in r["per_rep"]], [150.0, 75.0])
+            self.assertEqual(r["variance"]["n"], 2)
+            self.assertEqual(r["variance"]["min"], 75.0)
+            self.assertEqual(r["variance"]["max"], 150.0)
+
+    def test_partial_rep_is_partial_and_excluded_from_variance(self):
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td)
+            (out / "rep-00.json").write_text(json.dumps(
+                {"rep": 0, "status": "ok", "wall_seconds": 2.0}))
+            (out / "rep-01.json").write_text(json.dumps(
+                {"rep": 1, "status": "partial", "wall_seconds": 2.0}))
+            report = {"n_ok": 1, "n_reps": 2,
+                      "combined_throughput_nodes_per_second": {"median": 150.0}}
+            r = full_suite._ab_condition(out, report, self._args(),
+                                        "30ms/1%/100mbit", 2)
+            self.assertEqual(r["status"], "partial")
+            self.assertIsNone(r["per_rep"][1]["combined_tps"])
+            self.assertEqual(r["variance"]["n"], 1)
+            self.assertIsNone(r["variance"]["stdev"])
+
+    def test_missing_per_rep_files_is_partial(self):
+        with tempfile.TemporaryDirectory() as td:
+            report = {"n_ok": 2, "n_reps": 2,
+                      "combined_throughput_nodes_per_second": {"median": 100.0}}
+            r = full_suite._ab_condition(Path(td), report, self._args(),
+                                        "30ms/1%/100mbit", 2)
+            self.assertEqual(r["status"], "partial")
+            self.assertEqual(r["variance"]["n"], 0)
+
+
+class TestSnapshotMetadata(unittest.TestCase):
+    def test_fields_and_stale_after(self):
+        f = full_suite._snapshot_fields(
+            "abc123", "git", "2026-01-01T00:00:00+00:00", 24)
+        self.assertEqual(f["commit"], "abc123")
+        self.assertEqual(f["commit_source"], "git")
+        self.assertEqual(f["snapshot_schema"], full_suite.SNAPSHOT_SCHEMA)
+        self.assertEqual(f["snapshot_max_age_hours"], 24)
+        self.assertEqual(f["stale_after_utc"], "2026-01-02T00:00:00+00:00")
+
+    def test_resolve_commit_precedence_arg_over_env(self):
+        args = SimpleNamespace(commit="deadbeef")
+        with mock.patch.dict(os.environ, {"SMP_BENCH_COMMIT": "envsha"}):
+            self.assertEqual(full_suite._resolve_commit(args), ("deadbeef", "arg"))
+
+    def test_resolve_commit_env_over_git(self):
+        args = SimpleNamespace(commit="")
+        with mock.patch.dict(os.environ, {"SMP_BENCH_COMMIT": "envsha"}):
+            self.assertEqual(full_suite._resolve_commit(args), ("envsha", "env"))
+
+    def test_render_summary_includes_snapshot_only_with_schema(self):
+        base = {
+            "matrix": {}, "gaps": {},
+            "generated_utc": "2026-01-01T00:00:00+00:00",
+            "commit": "abc123", "commit_source": "git",
+            "snapshot_schema": full_suite.SNAPSHOT_SCHEMA,
+            "snapshot_max_age_hours": 24,
+            "stale_after_utc": "2026-01-02T00:00:00+00:00",
+        }
+        rows = full_suite.render_summary_rows(base)
+        self.assertEqual(rows[0], ["area", "status", "detail"])
+        self.assertEqual(rows[1][0], "_snapshot")
+        self.assertIn("commit=abc123", rows[1][1])
+        old = {k: v for k, v in base.items() if k != "snapshot_schema"}
+        self.assertFalse(any(r[0] == "_snapshot"
+                             for r in full_suite.render_summary_rows(old)))
+
+
+class TestRerunLogCommit(unittest.TestCase):
+    def test_uses_commit_not_generated_utc(self):
+        with tempfile.TemporaryDirectory() as td:
+            log = Path(td) / "runs.jsonl"
+            report = {"commit": "abc123",
+                      "generated_utc": "2026-01-01T00:00:00Z",
+                      "host_label": "test", "matrix": {"A": {"status": "ok"}}}
+            with mock.patch.object(rerun_log, "LOG", log):
+                rerun_log._record(report)
+            rec = json.loads(log.read_text())
+            self.assertEqual(rec["commit"], "abc123")
+            self.assertNotEqual(rec["commit"], rec["generated_utc"])
+
+    def test_missing_commit_is_empty_not_timestamp(self):
+        with tempfile.TemporaryDirectory() as td:
+            log = Path(td) / "runs.jsonl"
+            report = {"generated_utc": "2026-01-01T00:00:00Z",
+                      "host_label": "test", "matrix": {"A": {"status": "ok"}}}
+            with mock.patch.object(rerun_log, "LOG", log):
+                rerun_log._record(report)
+            rec = json.loads(log.read_text())
+            self.assertEqual(rec["commit"], "")
+            self.assertNotEqual(rec["commit"], rec["generated_utc"])
+
+
+
+
+def _fake_harness(virtual: int, rounds: int, reps: int, fmt: str, out: Path):
+    """Write a realistic WAN report + rep-*.json into ``out`` (offline stub)."""
+    out.mkdir(parents=True, exist_ok=True)
+    reps_data = []
+    tps = []
+    for i in range(reps):
+        wall = 2.0 + 0.5 * i
+        rec = {"rep": i, "status": "ok", "wall_seconds": wall,
+               "local": {"local_tps": 100 + i},
+               "remote": {"remote_tps": 200 + i}}
+        (out / f"rep-{i:02d}.json").write_text(json.dumps(rec))
+        reps_data.append(rec)
+        tps.append((virtual * rounds) / wall)
+    report = {"n_ok": reps, "n_reps": reps,
+              "combined_throughput_nodes_per_second": full_suite.summarize_variance(tps)}
+    (out / "report.json").write_text(json.dumps(report))
+    return report
+
+
+def _fake_rigor(cmd, **kwargs):
+    out = Path(cmd[cmd.index("-out") + 1])
+    out.mkdir(parents=True, exist_ok=True)
+    data = {
+        "all_passed": True,
+        "soundness": [{"name": n, "passed": True}
+                      for n in sorted(full_suite.ZK_RIGOR_EXPECTED_CHECKS)],
+        "prove": {"n": 7, "mean_ms": 30.0,
+                  "samples_ms": [29.0, 30.0, 31.0, 30.5, 29.5, 30.2, 30.8]},
+        "verify": {"n": 7, "mean_ms": 0.5,
+                   "samples_ms": [0.4, 0.5, 0.6, 0.5, 0.45, 0.55, 0.52]},
+    }
+    (out / "zk-circuit-rigor-latest.json").write_text(json.dumps(data))
+    return subprocess.CompletedProcess(cmd, 0, "", "")
+
+
+def _fake_zk_net(cmd, **kwargs):
+    net = cmd[cmd.index("-net") + 1]
+    out = Path(cmd[cmd.index("-out") + 1])
+    out.mkdir(parents=True, exist_ok=True)
+    rtt = 0 if net == "lan" else 80
+    data = {
+        "net": net, "rtt_ms": rtt, "all_passed": True,
+        "timing_scope": "accept_timing is transport+verify only",
+        "accept_timing": {"n": 7, "mean_ms": 81.6,
+                          "samples_ms": [80.0, 82.0, 81.0, 83.0, 81.5, 80.5, 82.5]},
+        "prove_timing": {"n": 7, "mean_ms": 30.0,
+                         "samples_ms": [29.0, 30.0, 31.0, 30.5, 29.5, 30.2, 30.8]},
+        "end_to_end_timing": {"n": 7, "mean_ms": 111.6,
+                             "samples_ms": [110.0, 112.0, 111.0, 113.0, 111.5, 110.5, 112.5]},
+        "checks": [{"name": n, "passed": True}
+                   for n in sorted(full_suite.ZK_NET_EXPECTED_CHECKS)],
+    }
+    (out / f"zk-net-{net}-latest.json").write_text(json.dumps(data))
+    return subprocess.CompletedProcess(cmd, 0, "", "")
+
+
+class TestVarianceWiring(unittest.TestCase):
+    def test_netem_sweep_emits_per_rep_and_variance(self):
+        with tempfile.TemporaryDirectory() as td:
+            with mock.patch.object(full_suite, "ART", Path(td)), \
+                    mock.patch.object(full_suite, "_tc_apply", return_value=True), \
+                    mock.patch.object(full_suite, "_tc_clear", return_value=False), \
+                    mock.patch.object(full_suite, "_run_harness",
+                                      side_effect=_fake_harness):
+                out = full_suite.test_netem_sweep(tc_args())
+        self.assertEqual(out["status"], "ok")
+        self.assertEqual(len(out["results"]), 4)
+        for row in out["results"]:
+            self.assertEqual(row["status"], "ok")
+            self.assertEqual(len(row["per_rep"]), 3)
+            self.assertEqual(row["variance"]["n"], 3)
+            self.assertIsNotNone(row["variance"]["stdev"])
+
+    def test_zk_rigor_emits_timing_variance(self):
+        with tempfile.TemporaryDirectory() as td:
+            with mock.patch.object(full_suite, "ART", Path(td)), \
+                    mock.patch.object(full_suite.subprocess, "run",
+                                      side_effect=_fake_rigor):
+                out = full_suite.test_zk_circuit_rigor(tc_args())
+        self.assertEqual(out["status"], "ok")
+        self.assertEqual(out["timing_variance"]["prove"]["n"], 7)
+        self.assertEqual(out["timing_variance"]["verify"]["n"], 7)
+
+    def test_zk_network_emits_timing_variance_for_both_modes(self):
+        with tempfile.TemporaryDirectory() as td:
+            with mock.patch.object(full_suite, "ART", Path(td)), \
+                    mock.patch.object(full_suite.subprocess, "run",
+                                      side_effect=_fake_zk_net):
+                out = full_suite.test_zk_network(tc_args())
+        self.assertEqual(out["status"], "ok")
+        self.assertEqual(set(out["modes"]), {"lan", "wan"})
+        for mode in out["modes"].values():
+            self.assertEqual(mode["variance"]["accept_timing"]["n"], 7)
+            self.assertEqual(mode["variance"]["prove_timing"]["n"], 7)
+            self.assertEqual(mode["variance"]["end_to_end_timing"]["n"], 7)
+
+
+class TestSnapshotEndToEnd(unittest.TestCase):
+    def test_main_writes_commit_and_staleness(self):
+        with tempfile.TemporaryDirectory() as td:
+            with mock.patch.object(full_suite, "ART", Path(td)), \
+                    mock.patch.object(full_suite, "test_signing_bench",
+                                      return_value={"area": "C_signing_bench",
+                                                    "status": "ok", "note": "fake"}), \
+                    mock.patch.object(sys, "argv",
+                                      ["full_suite.py", "--only", "C_signing_bench",
+                                       "--allow-partial"]), \
+                    mock.patch.dict(os.environ, {"SMP_BENCH_COMMIT": ""}):
+                rc = full_suite.main()
+            self.assertEqual(rc, 0)
+            rep = json.loads((Path(td) / "report.json").read_text())
+            self.assertEqual(rep["commit"], full_suite._git_commit(full_suite.REPO))
+            self.assertIn(rep["commit_source"], {"git", "arg", "env", "unknown"})
+            if rep["commit"]:
+                self.assertRegex(rep["commit"], r"^[0-9a-f]{40}$")
+            self.assertEqual(rep["snapshot_schema"], full_suite.SNAPSHOT_SCHEMA)
+            self.assertEqual(rep["snapshot_max_age_hours"], full_suite.DEFAULT_SNAPSHOT_MAX_AGE_HOURS)
+            self.assertIn("stale_after_utc", rep)
+            rows = (Path(td) / "summary.csv").read_text().splitlines()
+            self.assertTrue(rows[1].startswith("_snapshot,commit="))
+
+
+class TestEvidenceGateScope(unittest.TestCase):
+    """#717: the gate covers WAN/zk-netem/adaptive per-rep evidence, not just
+    full_suite, and must not fail on non-evidence files (logs/tc-state/README)."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.artifacts = Path(self._tmp.name) / "artifacts"
+        shutil.copytree(Path(__file__).resolve().parent.parent / "benchmarks" / "artifacts",
+                        self.artifacts)
+
+    def check(self):
+        return check_benchmark_evidence.check_evidence(self.artifacts)
+
+    def test_real_committed_artifacts_pass(self):
+        self.assertEqual(self.check(), [])
+
+    def test_wan_tamper_is_caught(self):
+        rep = next(self.artifacts.glob("wan_distributed_*/report.json"))
+        rep_file = next(rep.parent.glob("rep-00.json"))
+        d = json.loads(rep_file.read_text())
+        d["wall_seconds"] = d["wall_seconds"] * 2
+        rep_file.write_text(json.dumps(d, indent=2))
+        problems = self.check()
+        self.assertTrue(
+            any("wan_distributed" in p and ("combined_throughput" in p
+                                           or "wall_seconds" in p or "summary.csv" in p)
+                for p in problems),
+            problems)
+
+    def test_zk_netem_tamper_is_caught(self):
+        # Use a phase with a numeric latency mean (partition has mean_ms=None).
+        p = self.artifacts / "zk-netem-loss-partition/per-phase/loss_1pct.json"
+        d = json.loads(p.read_text())
+        d["latency"]["mean_ms"] = d["latency"]["mean_ms"] + 1.0
+        p.write_text(json.dumps(d, indent=2))
+        problems = self.check()
+        self.assertTrue(any("zk-netem" in p and "per-phase" in p for p in problems),
+                        problems)
+
+    def test_adaptive_tamper_is_caught(self):
+        p = next(self.artifacts.glob("adaptive_real/*_report.json"))
+        d = json.loads(p.read_text())
+        d["runs"][0]["final_accuracy"] = d["runs"][0]["final_accuracy"] + 0.01
+        p.write_text(json.dumps(d, indent=2))
+        problems = self.check()
+        self.assertTrue(any("adaptive_real" in p and "summary" in p for p in problems),
+                        problems)
+
+    def test_wan_combined_tps_enforced_once_populated(self):
+        # Pre-#725 the summary.csv combined_tps column is entirely empty; the
+        # gate must not fail that. Once populated (the #725 writer fix), a
+        # wrong value must fail and the right value must pass.
+        rep = next(self.artifacts.glob("wan_distributed_*/report.json"))
+        summ = rep.parent / "summary.csv"
+        with summ.open(newline="") as fh:
+            reader = csv.DictReader(fh)
+            fields = reader.fieldnames
+            rows = list(reader)
+        repd = json.loads(rep.read_text())
+        wl = repd["workload"]
+        for row in rows:
+            r = json.loads((rep.parent / f"rep-{int(row['rep']):02d}.json").read_text())
+            row["combined_tps"] = str((wl["virtual_nodes"] * wl["rounds"]) / r["wall_seconds"])
+        with summ.open("w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=fields)
+            w.writeheader()
+            w.writerows(rows)
+        self.assertEqual(self.check(), [])
+        rows[0]["combined_tps"] = "1"
+        with summ.open("w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=fields)
+            w.writeheader()
+            w.writerows(rows)
+        problems = self.check()
+        self.assertTrue(any("combined_tps" in p for p in problems), problems)
 
 
 if __name__ == "__main__":

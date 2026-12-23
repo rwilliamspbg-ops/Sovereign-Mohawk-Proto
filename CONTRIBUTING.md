@@ -53,12 +53,13 @@ Your PR must include a completed template to be eligible for points:
 
 ### CI gates: what blocks a merge (required vs advisory)
 
-`main` branch protection requires 14 checks (`build-and-test`, `go-test`,
+`main` branch protection requires 15 checks (`build-and-test`, `go-test`,
 `lint`, `markdown-link-check`, both CodeQL analyses, `full-validation-fast`,
 `pin-check`, `artifact-sync-check`, `validate-sync`, `govulncheck`,
-`trivy-fs`, `go-vulncheck`, `dependency-review`). Once this PR's aggregator is
-merged and the owner applies the proposed ruleset, one more required check is
-added: `required-gates` (see [Required CI Gates](docs/REQUIRED_GATES.md)).
+`trivy-fs`, `go-vulncheck`, `dependency-review`, and `required-gates`). All
+are pinned to app 15368, `strict` is true, and `enforce_admins` is true
+(verified 2026-12-22). Before 2026-12-22 the list was 14 checks and
+`enforce_admins` was false, so admins could bypass required checks.
 
 `required-gates` is a single required check because branch protection cannot
 express path conditions. It runs on every PR and fails if a gate relevant to
@@ -75,18 +76,23 @@ Rules:
 
 - A red or **missing** formal/race/fuzz gate blocks merge. A missing gate is a
   failure, not a pass.
-- Advisory green is not a proof, kill-rate, or coverage claim. `mutation` and
-  `Benchmark Evidence Check` are advisory; no mutation kill-rate threshold is
-  enforced yet.
-- `enforce_admins` is currently false, so admins can still bypass required
-  checks. The owner-approved staged proposal in
-  [docs/ci/branch-protection.md](docs/ci/branch-protection.md) would add the
-  aggregator and then enable `enforce_admins`; it is not applied yet.
+- Advisory green is not a proof, kill-rate, or coverage claim, and is not a
+  substitute for a required gate. `mutation` and `Benchmark Evidence Check`
+  are advisory; no mutation kill-rate threshold is enforced yet.
+- `enforce_admins` is true, so admins are subject to the required checks;
+  bypassing requires changing the protection/ruleset settings, which is
+  audited. (Before 2026-12-22 admins could bypass; that gap is closed.)
+- Negative proof: PR #724 (closed, branch deleted) added a data-race probe;
+  `go-test` passed, `go-test-race` failed, `required-gates` failed, and merge
+  was rejected with "15 of 15 required status checks are expected."
+  Positive control: PR #725 is open/green with `required-gates` success.
 - No gate is required while flaky. The rerun/flake log accumulates data and
   quarantines an area above 20% with at least 2 runs; a quarantined area gets
   a linked fix issue instead of becoming a required gate.
 
-Full inventory for PRs #664–#716 and the complete per-change-type matrix:
+Full inventory for PRs #664–#716 and the complete per-change-type matrix
+(pre-apply snapshot: the inventory classifies 14 checks as required; the
+current contract is 15 with `required-gates`):
 [docs/REQUIRED_GATES.md](docs/REQUIRED_GATES.md) and
 [docs/ci/check-inventory-664-716.csv](docs/ci/check-inventory-664-716.csv).
 
