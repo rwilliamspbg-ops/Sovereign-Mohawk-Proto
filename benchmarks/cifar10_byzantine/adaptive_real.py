@@ -120,8 +120,9 @@ def apply_attack(deltas, byz_idx, attack, gamma=5.0, kappa=1.5, clip_frac=2.5, p
 # One run
 # --------------------------------------------------------------------------- #
 def run_defense(defense, attack, *, Xtr, ytr, Xte, yte, shards, n_classes, f,
-                rounds, epochs, lr, batch_size, seed, kappa, clip_frac, gamma, target_class=0):
-    model = H.new_model(seed)
+                rounds, epochs, lr, batch_size, seed, kappa, clip_frac, gamma,
+                target_class=0, in_channels=3, num_classes=10):
+    model = H.new_model(seed, in_channels, num_classes)
     n_clients = len(shards)
     byz_idx = list(np.arange(n_clients - f, n_clients))
     per_round = []
@@ -147,7 +148,13 @@ def run_defense(defense, attack, *, Xtr, ytr, Xte, yte, shards, n_classes, f,
 # --------------------------------------------------------------------------- #
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--data-dir", default=H.DEFAULT_DATA)
+    ap.add_argument("--dataset", choices=["cifar10", "femnist"], default="cifar10",
+                    help="cifar10 (default) or LEAF femnist")
+    ap.add_argument("--data-dir", default=None)
+    ap.add_argument("--partition", choices=["iid", "dirichlet", "leaf"], default=None,
+                    help="iid/dirichlet (CIFAR) or leaf (FEMNIST writer shards)")
+    ap.add_argument("--train-subset", type=int, default=0)
+    ap.add_argument("--test-subset", type=int, default=0)
     ap.add_argument("--clients", type=int, default=20)
     ap.add_argument("--byz-frac", type=float, default=0.30)
     ap.add_argument("--rounds", type=int, default=30)
@@ -165,10 +172,50 @@ def main():
     ap.add_argument("--out", default=ARTIFACT_DIR)
     args = ap.parse_args()
 
-    Xtr, ytr, Xte, yte = H.load_cifar(args.data_dir)
-    n_classes = int(ytr.max()) + 1
-    n_clients = args.clients
+    if args.dataset == "cifar10" and args.partition == "leaf":
+        raise SystemExit("--partition leaf requires --dataset femnist (LEAF writer shards)")
+    data_dir = args.data_dir or (
+        H.DEFAULT_FEMNIST_DATA if args.dataset == "femnist" else H.DEFAULT_DATA
+    )
+    if args.partition is None:
+        args.partition = "leaf" if args.dataset == "femnist" else "dirichlet"
+    if args.dataset == "femnist":
+        # Keep the default adaptive run bounded; 0 means "all" for CIFAR-10.
+        if args.train_subset == 0:
+            args.train_subset = 10000
+        if args.test_subset == 0:
+            args.test_subset = 2500
+
+    ds = H.load_dataset(
+        args.dataset,
+        data_dir,
+        train_limit=args.train_subset or None,
+        test_limit=args.test_subset or None,
+        seed=0,
+    )
+    Xtr, ytr, Xte, yte = ds.Xtr, ds.ytr, ds.Xte, ds.yte
+    in_channels, num_classes = ds.in_channels, ds.num_classes
+    n_classes = ds.num_classes
+    if args.partition == "leaf":
+        if ds.user_shards is None:
+            raise SystemExit("--partition leaf requires --dataset femnist (LEAF writer shards)")
+        leaf_shards = list(ds.user_shards)
+        if args.clients and len(leaf_shards) > args.clients:
+            keep = np.sort(
+                np.random.default_rng(1234).choice(
+                    len(leaf_shards), size=args.clients, replace=False
+                )
+            )
+            leaf_shards = [leaf_shards[i] for i in keep]
+        n_clients = len(leaf_shards)
+    else:
+        n_clients = args.clients
     f = int(round(args.byz_frac * n_clients))
+    if n_clients <= 2 * f + 2:
+        raise SystemExit(
+            f"ERROR: Multi-Krum precondition violated: n={n_clients} "
+            f"f={f} (need n > 2f+2={2*f+2}). Increase --clients or lower --byz-frac."
+        )
     defenses = args.defenses.split(",")
     attacks = args.attacks.split(",")
     os.makedirs(args.out, exist_ok=True)
@@ -177,14 +224,20 @@ def main():
     for defense in defenses:
         for attack in attacks:
             for seed in range(args.seeds):
-                shards = H.dirichlet_partition(ytr, n_clients, args.alpha, seed=seed + 7)
+                if args.partition == "leaf":
+                    shards = leaf_shards
+                elif args.partition == "iid":
+                    shards = H.iid_partition(len(ytr), n_clients, seed=seed + 7)
+                else:
+                    shards = H.dirichlet_partition(ytr, n_clients, args.alpha, seed=seed + 7)
                 r = run_defense(defense, attack, Xtr=Xtr, ytr=ytr, Xte=Xte, yte=yte,
                                 shards=shards, n_classes=n_classes,
                                 f=(0 if attack == "none" else f),  # no attackers on the none baseline -> no trimming
                                 rounds=args.rounds,
                                 epochs=args.epochs, lr=args.lr, batch_size=args.batch_size,
                                 seed=seed, kappa=args.kappa, clip_frac=args.clip_frac,
-                                gamma=args.gamma, target_class=args.target_class)
+                                gamma=args.gamma, target_class=args.target_class,
+                                in_channels=in_channels, num_classes=num_classes)
                 results.append(r)
                 print(f"  {defense:14s} {attack:9s} seed={seed} final={r['final_accuracy']:.4f}")
 
@@ -199,17 +252,50 @@ def main():
                     "n_seeds": len(rs)}
 
     artifact = {
-        "description": "Adaptive-attack / non-IID FL robustness on REAL CIFAR-10 (torch CNN, repo harness building blocks). "
-                       "Defenses: FedAvg/trimmed mean/median/flat Krum (real Go). Attacks: none/negated(fixed)/adaptive(magnitude-aware targeted).",
+        "description": (
+            "Adaptive-attack / non-IID FL robustness on LEAF FEMNIST (torch CNN, repo harness building blocks). "
+            "Defenses: FedAvg/trimmed mean/median/flat Krum (real Go). Attacks: none/negated(fixed)/adaptive(magnitude-aware targeted)."
+            if args.dataset == "femnist" else
+            "Adaptive-attack / non-IID FL robustness on REAL CIFAR-10 (torch CNN, repo harness building blocks). "
+            "Defenses: FedAvg/trimmed mean/median/flat Krum (real Go). Attacks: none/negated(fixed)/adaptive(magnitude-aware targeted)."
+        ),
         "config": {"clients": n_clients, "byz": f, "byz_frac": args.byz_frac, "rounds": args.rounds,
                   "epochs": args.epochs, "lr": args.lr, "batch_size": args.batch_size, "seeds": args.seeds,
                   "alpha": args.alpha, "gamma": args.gamma, "kappa": args.kappa, "clip_frac": args.clip_frac,
-                  "target_class": args.target_class, "partition": f"Dirichlet non-IID alpha={args.alpha}"},
+                  "target_class": args.target_class,
+                  "partition": ("LEAF writer shards (natural non-IID)" if args.partition == "leaf"
+                                else f"Dirichlet non-IID alpha={args.alpha}"),
+                  "requested_clients": args.clients,
+                  "dataset": {
+                      "name": ds.name,
+                      "source": ds.source,
+                      "sha256": ds.sha256,
+                      "channels": in_channels,
+                      "image_size": [ds.height, ds.width],
+                      "classes": num_classes,
+                      "train_total": ds.train_total,
+                      "test_total": ds.test_total,
+                      "train_used": len(ytr),
+                      "test_used": len(yte),
+                      "users": len(ds.user_shards or []),
+                      "partition": args.partition,
+                      "hash_scope": "input_json_manifest" if args.dataset == "femnist" else "archive_sha256",
+                      "data_dir": data_dir,
+                  }},
         "summary": summary, "runs": results,
-        "limitations": ["Real CIFAR-10 + small torch CNN, single host, CPU.",
-                       "Adaptive attack assumes the attacker estimates the honest update scale (round median norm).",
-                       "trimmed_mean/median are numpy re-implementations here (flat Krum is the repo's real Go via helper).",
-                       "Empirical simulation, not a proof; not deployment-scale. Absolute numbers depend on setup."],
+        "limitations": (
+            [f"LEAF FEMNIST (28x28x1, {num_classes} classes) + small torch CNN, single host, CPU; "
+             f"{len(ytr)} train / {len(yte)} test images from {len(ds.user_shards or [])} LEAF users.",
+             "The run uses a subset of the full LEAF corpus and a small CNN; not full-scale/deployment-scale.",
+             "Adaptive attack assumes the attacker estimates the honest update scale (round median norm).",
+             "trimmed_mean/median are numpy re-implementations here (flat Krum is the repo's real Go via helper).",
+             "Empirical simulation, not a proof; absolute numbers depend on setup."]
+            if args.dataset == "femnist" else
+            ["Real CIFAR-10 + small torch CNN, single host, CPU.",
+             "Adaptive attack assumes the attacker estimates the honest update scale (round median norm).",
+             "trimmed_mean/median are numpy re-implementations here (flat Krum is the repo's real Go via helper).",
+             "Empirical simulation, not a proof; not deployment-scale. Absolute numbers depend on setup."]
+        ),
         "generated_utc": datetime.now(timezone.utc).isoformat(),
     }
     out_json = os.path.join(args.out, "adaptive_real_report.json")
@@ -220,7 +306,7 @@ def main():
         for k, v in summary.items():
             d, a = k.split("/"); w.writerow([d, a, round(v["final_mean"], 4), round(v["best_mean"], 4), v["n_seeds"]])
 
-    print("\n=== SUMMARY (real CIFAR-10, mean final over %d seeds) ===" % args.seeds)
+    print("\n=== SUMMARY (real %s, mean final over %d seeds) ===" % (ds.name, args.seeds))
     print(f"{'defense':16s} {'attack':10s} {'final':>8s} {'best':>8s}")
     for k, v in summary.items():
         d, a = k.split("/"); print(f"{d:16s} {a:10s} {v['final_mean']:8.3f} {v['best_mean']:8.3f}")
