@@ -31,6 +31,10 @@ from __future__ import annotations
 import argparse
 import glob
 import hashlib
+import random
+
+from dp_composition import as_dict as dp_as_dict, zcdp_budget
+from multihost import MultiHostResult, NetworkPolicy, run_multihost_round
 import json
 import os
 import pickle
@@ -513,11 +517,32 @@ def run_config(
     in_channels=3,
     num_classes=10,
     optimizer="sgd",
+    dp_composition="none",
+    multi_host=False,
+    network_loss=0.0,
+    network_duplicate=0.0,
+    network_reorder=0.0,
+    network_partition=0.0,
+    verify_commitments=False,
 ):
     model = new_model(init_seed, in_channels, num_classes)
     n_clients = len(shards)
     n_sel = n_clients - len(byz_set)  # honest client count (approx selected size)
-    sigma = gaussian_sigma(epsilon, dp_delta) if use_dp else 0.0
+    if use_dp and dp_composition == "zcdp":
+        budget = zcdp_budget(
+            epsilon, dp_delta, rounds,
+            sensitivity=clip_norm_C / max(n_sel, 1),
+        )
+        sigma = budget.per_round_sigma
+        dp_meta = dp_as_dict(budget)
+    else:
+        sigma = gaussian_sigma(epsilon, dp_delta) if use_dp else 0.0
+        dp_meta = {
+            "accountant": "single-release Gaussian mechanism",
+            "epsilon": epsilon,
+            "delta": dp_delta,
+            "note": "No composition across rounds; a composed budget would be strictly stronger (noisier) than the per-release epsilon.",
+        }
     per_round = []
     diag = []
     commitments_verified = 0
@@ -552,10 +577,39 @@ def run_config(
                     commitments_verified += 1
             deltas.append(d)
         mean_client_norm = float(np.mean([float(np.linalg.norm(d)) for d in deltas]))
-        if strategy == "multikrum":
-            agg, _sel = multikrum(deltas, f, m)
+        if multi_host:
+            net = MultiHostResult()
+            rng = random.Random(init_seed * 1_047_29 + r * 911 + 7)
+            policy = NetworkPolicy(
+                loss=network_loss,
+                duplicate=network_duplicate,
+                reorder=network_reorder,
+                partition=network_partition,
+                seed=init_seed * 31 + r + 1,
+            )
+            updates = []
+            for ci, d in enumerate(deltas):
+                arr = d
+                if full_stack:
+                    arr, _ = clip_norm(arr, clip_norm_C)
+                updates.append((ci, arr))
+            agg, applied_ids = run_multihost_round(
+                updates,
+                strategy=strategy,
+                byz_ids=set(byz_set),
+                attack_gamma=attack_gamma,
+                network=policy,
+                verify_commitments=verify_commitments,
+                rng=rng,
+                net=net,
+            )
+            agg = np.asarray(agg)
+            commitments_verified += len(updates)
         else:
-            agg = fedavg(deltas)
+            if strategy == "multikrum":
+                agg, _sel = multikrum(deltas, f, m)
+            else:
+                agg = fedavg(deltas)
         agg_norm_pre_dp = float(np.linalg.norm(agg))
         noise_std = 0.0
         if use_dp:
@@ -592,6 +646,18 @@ def run_config(
         "krum_f": f if strategy == "multikrum" else None,
         "krum_m": m if strategy == "multikrum" else None,
         "dp_sigma": sigma,
+        "dp_composition": dp_composition,
+        "dp_meta": dp_meta,
+        "multihost": {
+            "enabled": bool(multi_host),
+            "network": {
+                "loss": network_loss,
+                "duplicate": network_duplicate,
+                "reorder": network_reorder,
+                "partition": network_partition,
+            },
+            "verify_commitments": bool(verify_commitments),
+        },
         "commitments_computed": commitments_verified if full_stack else None,
         "per_round_diagnostics": diag,
     }
@@ -624,6 +690,16 @@ def main():
     ap.add_argument("--dirichlet-alpha", type=float, default=0.5)
     ap.add_argument("--eps", type=float, default=2.0)
     ap.add_argument("--delta", type=float, default=1e-5)
+    ap.add_argument("--dp-composition", choices=["none", "zcdp"], default="none",
+                    help="none: single-release Gaussian (current); zcdp: compose the total budget across rounds")
+    ap.add_argument("--multi-host", action="store_true",
+                    help="simulate clients/aggregator as separate hosts with a network emulator")
+    ap.add_argument("--network-loss", type=float, default=0.0)
+    ap.add_argument("--network-duplicate", type=float, default=0.0)
+    ap.add_argument("--network-reorder", type=float, default=0.0)
+    ap.add_argument("--network-partition", type=float, default=0.0)
+    ap.add_argument("--verify-commitments", action="store_true",
+                    help="verify per-update SHA-256 commitments in the multi-host path")
     ap.add_argument("--clip", type=float, default=1.0)
     ap.add_argument("--seed", type=int, default=20261218)
     ap.add_argument("--out-json", default=None)
@@ -744,6 +820,13 @@ def main():
             strategy=strategy, use_attack=attack, byz_set=byz_set,
             attack_gamma=args.attack_gamma,
             use_dp=dp, epsilon=args.eps, dp_delta=args.delta, clip_norm_C=args.clip,
+            dp_composition=args.dp_composition,
+            multi_host=args.multi_host,
+            network_loss=args.network_loss,
+            network_duplicate=args.network_duplicate,
+            network_reorder=args.network_reorder,
+            network_partition=args.network_partition,
+            verify_commitments=args.verify_commitments,
             rounds=args.rounds, local_epochs=args.local_epochs,
             batch_size=args.batch_size, lr=args.lr, init_seed=seed,
             optimizer=args.optimizer,
@@ -861,6 +944,14 @@ def main():
         },
         "dp": {
             "mechanism": "Gaussian mechanism (DP-FedAvg mean release), sigma = (C/n_sel)*sqrt(2 ln(1.25/delta))/eps",
+            "composition": args.dp_composition,
+            "multi_host": bool(args.multi_host),
+            "network": {
+                "loss": args.network_loss,
+                "duplicate": args.network_duplicate,
+                "reorder": args.network_reorder,
+                "partition": args.network_partition,
+            },
             "epsilon": args.eps,
             "delta": args.delta,
             "clip_norm_C": args.clip,
