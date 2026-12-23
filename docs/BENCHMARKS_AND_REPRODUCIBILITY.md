@@ -95,7 +95,10 @@ three on any change under `benchmarks/`.
   committed evidence. Use a coarse `host_label` machine class (e.g. `windows+deskmini`) instead
   of a specific host identity.
 - **Snapshot labels.** Each snapshot carries `generated_utc` (or `recorded_utc`) and
-  `host_label`; a snapshot older than the code it describes is stale.
+  `host_label`; full_suite additionally records the committing `commit` SHA + `commit_source`,
+  `snapshot_max_age_hours`, and `stale_after_utc` (a `_snapshot` row is added to `summary.csv`
+  when the snapshot schema is present). A snapshot older than the code it describes is stale;
+  `stale_after_utc` is the expected expiry (default 24h, `--max-age-hours`).
 
 ## Reproducibility Runbook
 
@@ -107,6 +110,11 @@ python3 benchmarks/full_suite.py --allow-partial
 # Regenerate the committed summary from report.json (single source of truth)
 python3 scripts/ci/check_benchmark_evidence.py --fix
 ```
+
+`full_suite` resolves `--commit` > `$SMP_BENCH_COMMIT` > `git rev-parse HEAD` and writes
+`commit`, `commit_source`, `snapshot_max_age_hours`, and `stale_after_utc`
+(schema `full-suite-snapshot-v2`). `rerun_log.py` records that SHA and never substitutes
+`generated_utc` for it.
 
 - **No hardcoded host.** SSH host / NIC / destination come from flags or
   `SMP_BENCH_SSH_HOST` / `SMP_BENCH_TC_INTERFACE` / `SMP_BENCH_TC_DST`; the class label from
@@ -122,6 +130,11 @@ python3 scripts/ci/check_benchmark_evidence.py --fix
 - Summaries report repetition counts (`n_reps`, `n_ok`, `n_failed`) per area/condition. An
   `ok` without its repetition count and spread is not evidence — record min/median/max (or
   stdev) alongside the mean.
+- **Per-rep retention.** A/B conditions keep each `rep-XX.json` and emit `per_rep` plus
+  `variance` (min/median/p90/max/stdev/n) from `summarize_variance()`; M/N timing blocks
+  retain `samples_ms` and emit `timing_variance`/`variance`. Areas that only produce a single
+  run or aggregate counts (C/D/E/F/I/J/L/K) do not claim variance — that is a driver-emission
+  gap, not a zero. `summarize_variance([])` is n=0 with null statistics, never fabricated zeros.
 - **Flakiness tracking.** Intermittent failures are recorded by test/check name, not silently
   rerun. A gate whose flake rate is unmeasured is reported as **unknown** and must not be made
   a required merge gate until measured (see #699). A gate flaking above the agreed threshold is
@@ -131,9 +144,34 @@ python3 scripts/ci/check_benchmark_evidence.py --fix
 
 - **Rerun log.** `benchmarks/rerun_log.py --record --report <report.json>` appends each
   run to `benchmarks/reruns.jsonl`; `--report` prints per-area flake rate and flags any
-  area above `--threshold` (default 20%) for quarantine. A gate above threshold is not
+  area above `--threshold` (default 20%) for quarantine. The log stores `commit`/`commit_source`
+  and `generated_utc` separately and never falls back to the timestamp for `commit`; runs
+  logged before #717 without a commit are flagged by a warning. A gate above threshold is not
   made a required merge gate until measured (#699). The evidence workflow prints the
   current flake table.
+
+## Evidence Gate Scope (#717)
+
+`scripts/ci/check_benchmark_evidence.py` cross-checks every tracked per-rep family, not only
+`artifacts/full_suite/`:
+
+- **full_suite**: `summary.csv` == `render_summary_rows(report.json)` (single source), strict JSON, host hygiene.
+- **wan_distributed_***: `report.json` aggregates (min/median/p90/max/stdev/n) are recomputed from
+  `rep-*.json` using `virtual_nodes*rounds/wall_seconds`; `summary.csv` rows are compared
+  field-by-field. `combined_tps` is enforced whenever populated (the #725 writer fix); the
+  pre-#725 all-empty column is tolerated. The five committed WAN report.json files predate the
+  driver's `stdev` field, so this PR adds the derived `stdev` from the committed reps.
+- **zk-netem-loss-partition**: `summary.json` conditions exactly match `per-phase/*.json`; latency
+  mean/CI95/min/max is recomputed from `samples_ms`; `summary.summary` aggregates/overall are
+  recomposed; `run-meta.json` environment conditions match.
+- **adaptive_***: report `summary` is recomputed from per-seed `runs` (mean/population stdev/best/n),
+  `summary.csv` rows are compared at 4dp rounding, and `adaptive_variants.json`,
+  `hierarchical_vs_flat.json`, and `alpha_sweep.json` summaries/rows are validated against their
+  per-seed arrays plus their paired CSVs.
+
+Non-evidence files (logs, `tc-state.txt`, README) are not semantically cross-checked; they remain
+subject to strict-JSON/host-hygiene only. The gate does not fail on the pre-#725 empty WAN
+`combined_tps` column.
 
 ## Claim Hygiene (benchmark docs / PRs)
 
