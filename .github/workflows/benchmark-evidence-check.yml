@@ -38,8 +38,11 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Install numpy for FEMNIST loader tests
+        run: python3 -m pip install numpy
+
       - name: Harness status-logic unit tests (#697)
-        run: python3 -m unittest benchmarks.test_full_suite benchmarks.test_wan_summary
+        run: python3 -m unittest benchmarks.test_full_suite benchmarks.test_wan_summary benchmarks.test_femnist_harness
 
       - name: Rerun/flake table (#701 slice two)
         run: python3 benchmarks/rerun_log.py --report
