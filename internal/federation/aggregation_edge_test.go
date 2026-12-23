@@ -40,7 +40,6 @@ func TestCommitteeAggregationRejectsAtNLe2F2WithoutLoweringFOrFallingBack(t *tes
 		f := newCommitteeFixture(t, nodeIDs, n, cfg, 301)
 
 		gradients := make([]*GradientMessage, 0, n)
-		updates := make([][]float64, 0, n)
 		for i, id := range nodeIDs {
 			value := 1.0
 			if i == n-1 {
@@ -48,7 +47,6 @@ func TestCommitteeAggregationRejectsAtNLe2F2WithoutLoweringFOrFallingBack(t *tes
 			}
 			g := signTestGradient(t, f.ids, id, 1, []float64{value})
 			gradients = append(gradients, g)
-			updates = append(updates, []float64{value})
 		}
 
 		got := f.aggregate(gradients...)

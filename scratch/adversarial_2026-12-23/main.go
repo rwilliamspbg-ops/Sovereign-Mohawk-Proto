@@ -528,6 +528,9 @@ func expGrindToAggregation() {
 			}
 		}
 		mean, selected, scores, err := internal.MultiKrumAggregate(updates, 1, 0)
+		if err != nil {
+			panic(err)
+		}
 		fmt.Printf("first trial with >=3 sybils: trial=%d committee=%v sybils=%d\n", trial, res.SelectedNodeIDs, s)
 		fmt.Printf("  f=1 n=5 selected=%v aggregate=%s scores=%v\n", selected, fmtVec(mean), scores)
 		fmt.Println("  The aggregate is dominated by the 3 colluding sybil gradients; the round")
