@@ -28,7 +28,6 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
-import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -42,6 +41,11 @@ REFINEMENT_SURFACES: dict[str, list[str]] = {
         "internal/multikrum_lean_correspondence_test.go",
         "internal/multikrum_lean_differential_test.go",
         "internal/multikrum_property_test.go",
+    ],
+    "internal/aggregation_core.go": [
+        "proofs/LeanFormalization/AggregationOracle.lean",
+        "proofs/AggregationOracleAxioms.lean",
+        "internal/aggregation_lean_differential_test.go",
     ],
     "internal/rdp_accountant.go": [
         "proofs/Refinement/RDPAccountant.lean",

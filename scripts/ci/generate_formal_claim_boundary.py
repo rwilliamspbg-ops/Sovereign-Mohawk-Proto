@@ -312,7 +312,9 @@ def render(
     lines.append("## CI gate status (required vs advisory)")
     lines.append("")
     lines.append(
-        "Required merge checks are listed in branch protection. Path-dependent "
+        "Required merge checks are listed in branch protection: 15 checks "
+        "(including `required-gates`), all pinned to app 15368, with `strict` "
+        "and `enforce_admins` true (verified 2026-12-22). Path-dependent "
         "gates are gated by the single required `required-gates` aggregator "
         "(branch protection cannot express path conditions). See "
         "[Required CI Gates](REQUIRED_GATES.md) for the full inventory and "
@@ -332,10 +334,10 @@ def render(
     lines.append("")
     lines.append(
         "`mutation` and `Benchmark Evidence Check` are advisory; a green advisory "
-        "run is not a proof, kill-rate, or coverage claim. `enforce_admins` is "
-        "currently false; a staged owner-approved proposal would add the "
-        "aggregator and then enforce admins (see "
-        "[docs/ci/branch-protection.md](ci/branch-protection.md)). This "
+        "run is not a proof, kill-rate, or coverage claim, and advisory green "
+        "is not a substitute for a required gate. `enforce_admins` is true and "
+        "all 15 required checks are pinned to app 15368 (verified 2026-12-22; "
+        "see [docs/ci/branch-protection.md](ci/branch-protection.md)). This "
         "section is generated; update the generator and re-run it rather than "
         "hand-editing."
     )

@@ -1,0 +1,372 @@
+{
+  "schema_version": "1.0",
+  "task": "T-02b",
+  "description": "FEMNIST (LEAF) federated Byzantine-ablation harness (regenerable evidence artifact).",
+  "git_commit": "96de6ce641507b91be0d2dd2ba931e44c3ba6e6e",
+  "timestamp_utc": "2026-12-23T13:59:11.643932+00:00",
+  "backend": "pytorch-cpu (torch; CPU only, no CUDA)",
+  "interpreter": {
+    "python": "3.12.0",
+    "torch": "2.14.1+cpu",
+    "numpy": "2.5.3",
+    "torchvision": "absent (LEAF JSON parsed directly)",
+    "flwr": "absent (FL loop implemented in-harness; aggregation path is the repo's Go Multi-Krum)"
+  },
+  "dataset": {
+    "name": "FEMNIST",
+    "source": "LEAF FEMNIST (3237 train + 360 test JSON files under C:/c/c/Users/rwill/SM-700-fresh-seq/data/femnist)",
+    "sha256": "c019fa20ec9877d252e99b0f44a19f65d52193bd9f5edc90b6c4c42a1fd78fd0",
+    "train_total": 732862,
+    "test_total": 81415,
+    "train_used": 6000,
+    "test_used": 2000,
+    "preprocessing": "LEAF 784-int flatten -> 28x28x1, uint8 -> float32 /255",
+    "channels": 1,
+    "image_size": [
+      28,
+      28
+    ],
+    "classes": 62,
+    "users": 2585,
+    "partition": "leaf",
+    "hash_scope": "input_json_manifest",
+    "data_dir": "C:/c/c/Users/rwill/SM-700-fresh-seq/data/femnist"
+  },
+  "config": {
+    "clients": 10,
+    "requested_clients": 10,
+    "scale_note": "simulated 10 clients on a single host (NOT 10 pods/containers)",
+    "rounds": 2,
+    "byzantine_fraction": 0.3,
+    "byzantine_clients": 3,
+    "byzantine_ids": [
+      0,
+      3,
+      9
+    ],
+    "attack": "coordinated sign-flip + amplification (submit -5.0 * honest_delta)",
+    "partition": "leaf",
+    "dirichlet_alpha": null,
+    "local_epochs": 1,
+    "batch_size": 64,
+    "optimizer": "SGD momentum=0.9",
+    "lr": 0.05,
+    "device": "cpu",
+    "model": "SmallCNN(1->16->32->32 conv + GAP + fc62)",
+    "model_params": 16094,
+    "train_subset": 6000,
+    "test_subset": 2000,
+    "attack_gamma": 5.0,
+    "eps": 2.0,
+    "delta": 1e-05,
+    "clip_norm_C": 1.0,
+    "seed": 20261218,
+    "aggregation_impl": {
+      "fedavg": "elementwise mean (standard FedAvg)",
+      "multikrum": "repository internal.MultiKrumAggregate via compiled Go helper (benchmarks/cifar10_byzantine/multikrum_helper)"
+    },
+    "full_stack_layer": "per-client norm clip (C) + SHA-256 update-commitment verification, then Multi-Krum + DP (integrity only; does not change the aggregated value)",
+    "stabilising_aggregate_clip_norm": 50.0
+  },
+  "dp": {
+    "mechanism": "Gaussian mechanism (DP-FedAvg mean release); sigma = (C/n_sel)*sqrt(2 ln(1.25/delta))/eps for the single-release mode",
+    "composition": "zcdp",
+    "multi_host": true,
+    "network": {
+      "loss": 0.05,
+      "duplicate": 0.0,
+      "reorder": 0.0,
+      "partition": 0.0
+    },
+    "epsilon": 2.0,
+    "delta": 1e-05,
+    "clip_norm_C": 1.0,
+    "accounting": "zCDP composition over R rounds (total budget = eps/delta; per-round sigma from the split budget)",
+    "n_sel": 7,
+    "dp_meta": {
+      "accountant": "zCDP (Gaussian mechanism, even per-round composition)",
+      "target_epsilon": 2.0000000000000018,
+      "delta": 1e-05,
+      "rounds": 2,
+      "per_round_rho": 0.04002268767334108,
+      "per_round_sigma": 3.5345316692786244,
+      "achieved_rho_total": 0.08004537534668216,
+      "achieved_epsilon": 2.0000000000000018,
+      "note": "The target epsilon is the total composed budget; the per-release epsilon is larger (noisier per round)."
+    }
+  },
+  "seeds": {
+    "global_seed": 20261218,
+    "partition_seed": 20261219,
+    "byzantine_selection_seed": 20261220,
+    "model_init_seed": 20261218,
+    "local_train_seed_formula": "init_seed*1000003 + round*1009 + client_index",
+    "noise_seed_formula": "init_seed*7919 + round*131 + 17"
+  },
+  "results": {
+    "baseline_fedavg_clean": {
+      "final_accuracy": 0.0365,
+      "best_accuracy": 0.0365,
+      "model_params": 16094,
+      "per_round_accuracy": [
+        0.0365,
+        0.0365
+      ],
+      "wall_time_s": 0.8738906383514404,
+      "strategy": "fedavg",
+      "attack": false,
+      "dp": false,
+      "full_stack": false,
+      "krum_f": null,
+      "krum_m": null,
+      "dp_sigma": 0.0,
+      "dp_composition": "zcdp",
+      "dp_meta": {
+        "accountant": "single-release Gaussian mechanism",
+        "epsilon": 2.0,
+        "delta": 1e-05,
+        "note": "No composition across rounds; a composed budget would be strictly stronger (noisier) than the per-release epsilon."
+      },
+      "multihost": {
+        "enabled": true,
+        "network": {
+          "loss": 0.05,
+          "duplicate": 0.0,
+          "reorder": 0.0,
+          "partition": 0.0
+        },
+        "verify_commitments": true
+      },
+      "commitments_computed": null,
+      "per_round_diagnostics": [
+        {
+          "round": 0,
+          "mean_client_update_norm": 0.070309,
+          "aggregate_norm_pre_dp": 0.065846,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 1,
+          "mean_client_update_norm": 0.069004,
+          "aggregate_norm_pre_dp": 0.057339,
+          "dp_noise_std": 0.0
+        }
+      ]
+    },
+    "fedavg_byzantine_negative_control": {
+      "final_accuracy": 0.0055,
+      "best_accuracy": 0.0055,
+      "model_params": 16094,
+      "per_round_accuracy": [
+        0.0055,
+        0.0055
+      ],
+      "wall_time_s": 0.7087030410766602,
+      "strategy": "fedavg",
+      "attack": true,
+      "dp": false,
+      "full_stack": false,
+      "krum_f": null,
+      "krum_m": null,
+      "dp_sigma": 0.0,
+      "dp_composition": "zcdp",
+      "dp_meta": {
+        "accountant": "single-release Gaussian mechanism",
+        "epsilon": 2.0,
+        "delta": 1e-05,
+        "note": "No composition across rounds; a composed budget would be strictly stronger (noisier) than the per-release epsilon."
+      },
+      "multihost": {
+        "enabled": true,
+        "network": {
+          "loss": 0.05,
+          "duplicate": 0.0,
+          "reorder": 0.0,
+          "partition": 0.0
+        },
+        "verify_commitments": true
+      },
+      "commitments_computed": null,
+      "per_round_diagnostics": [
+        {
+          "round": 0,
+          "mean_client_update_norm": 0.155124,
+          "aggregate_norm_pre_dp": 0.321575,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 1,
+          "mean_client_update_norm": 0.18566,
+          "aggregate_norm_pre_dp": 0.40994,
+          "dp_noise_std": 0.0
+        }
+      ]
+    },
+    "multikrum_byzantine": {
+      "final_accuracy": 0.065,
+      "best_accuracy": 0.065,
+      "model_params": 16094,
+      "per_round_accuracy": [
+        0.065,
+        0.065
+      ],
+      "wall_time_s": 0.7157242298126221,
+      "strategy": "multikrum",
+      "attack": true,
+      "dp": false,
+      "full_stack": false,
+      "krum_f": 3,
+      "krum_m": 5,
+      "dp_sigma": 0.0,
+      "dp_composition": "zcdp",
+      "dp_meta": {
+        "accountant": "single-release Gaussian mechanism",
+        "epsilon": 2.0,
+        "delta": 1e-05,
+        "note": "No composition across rounds; a composed budget would be strictly stronger (noisier) than the per-release epsilon."
+      },
+      "multihost": {
+        "enabled": true,
+        "network": {
+          "loss": 0.05,
+          "duplicate": 0.0,
+          "reorder": 0.0,
+          "partition": 0.0
+        },
+        "verify_commitments": true
+      },
+      "commitments_computed": null,
+      "per_round_diagnostics": [
+        {
+          "round": 0,
+          "mean_client_update_norm": 0.155124,
+          "aggregate_norm_pre_dp": 0.39278,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 1,
+          "mean_client_update_norm": 0.21356,
+          "aggregate_norm_pre_dp": 0.57996,
+          "dp_noise_std": 0.0
+        }
+      ]
+    },
+    "multikrum_dp_byzantine": {
+      "final_accuracy": 0.018,
+      "best_accuracy": 0.018,
+      "model_params": 16094,
+      "per_round_accuracy": [
+        0.0115,
+        0.018
+      ],
+      "wall_time_s": 0.7063801288604736,
+      "strategy": "multikrum",
+      "attack": true,
+      "dp": true,
+      "full_stack": false,
+      "krum_f": 3,
+      "krum_m": 5,
+      "dp_sigma": 3.5345316692786244,
+      "dp_composition": "zcdp",
+      "dp_meta": {
+        "accountant": "zCDP (Gaussian mechanism, even per-round composition)",
+        "target_epsilon": 2.0000000000000018,
+        "delta": 1e-05,
+        "rounds": 2,
+        "per_round_rho": 0.04002268767334108,
+        "per_round_sigma": 3.5345316692786244,
+        "achieved_rho_total": 0.08004537534668216,
+        "achieved_epsilon": 2.0000000000000018,
+        "note": "The target epsilon is the total composed budget; the per-release epsilon is larger (noisier per round)."
+      },
+      "multihost": {
+        "enabled": true,
+        "network": {
+          "loss": 0.05,
+          "duplicate": 0.0,
+          "reorder": 0.0,
+          "partition": 0.0
+        },
+        "verify_commitments": true
+      },
+      "commitments_computed": null,
+      "per_round_diagnostics": [
+        {
+          "round": 0,
+          "mean_client_update_norm": 0.155124,
+          "aggregate_norm_pre_dp": 0.39278,
+          "dp_noise_std": 0.504933
+        },
+        {
+          "round": 1,
+          "mean_client_update_norm": 25.973702,
+          "aggregate_norm_pre_dp": 102.536037,
+          "dp_noise_std": 0.504933
+        }
+      ]
+    },
+    "full_stack_byzantine": {
+      "final_accuracy": 0.018,
+      "best_accuracy": 0.018,
+      "model_params": 16094,
+      "per_round_accuracy": [
+        0.0115,
+        0.018
+      ],
+      "wall_time_s": 0.7305104732513428,
+      "strategy": "multikrum",
+      "attack": true,
+      "dp": true,
+      "full_stack": true,
+      "krum_f": 3,
+      "krum_m": 5,
+      "dp_sigma": 3.5345316692786244,
+      "dp_composition": "zcdp",
+      "dp_meta": {
+        "accountant": "zCDP (Gaussian mechanism, even per-round composition)",
+        "target_epsilon": 2.0000000000000018,
+        "delta": 1e-05,
+        "rounds": 2,
+        "per_round_rho": 0.04002268767334108,
+        "per_round_sigma": 3.5345316692786244,
+        "achieved_rho_total": 0.08004537534668216,
+        "achieved_epsilon": 2.0000000000000018,
+        "note": "The target epsilon is the total composed budget; the per-release epsilon is larger (noisier per round)."
+      },
+      "multihost": {
+        "enabled": true,
+        "network": {
+          "loss": 0.05,
+          "duplicate": 0.0,
+          "reorder": 0.0,
+          "partition": 0.0
+        },
+        "verify_commitments": true
+      },
+      "commitments_computed": 40,
+      "per_round_diagnostics": [
+        {
+          "round": 0,
+          "mean_client_update_norm": 0.155124,
+          "aggregate_norm_pre_dp": 0.39278,
+          "dp_noise_std": 0.504933
+        },
+        {
+          "round": 1,
+          "mean_client_update_norm": 1.0,
+          "aggregate_norm_pre_dp": 2.222559,
+          "dp_noise_std": 0.504933
+        }
+      ]
+    }
+  },
+  "wall_time_total_s": 3.8299038410186768,
+  "limitations": [
+    "Single-host simulation of the client count; this is NOT a 500-pod / 500-container deployment.",
+    "Small CNN (~16,094 params) and a 6000-image / 2585-user training subset; not the full LEAF corpus or the manuscript's deployment-scale numbers.",
+    "The negative control (FedAvg + attack, no filtering) is the correctness gate: it MUST collapse toward chance.",
+    "DP uses a single-round Gaussian mechanism with no composition across rounds; an RDP-composed total budget over the recorded rounds would be strictly stronger (noisier) than the reported per-release epsilon.",
+    "CPU-only, single-thread torch; wall time is not comparable to a GPU/accelerated run.",
+    "Absolute accuracies are expected to differ from the manuscript's claimed numbers; this artifact reports what was actually measured at the recorded scale."
+  ]
+}

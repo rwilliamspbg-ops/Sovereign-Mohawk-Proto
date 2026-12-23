@@ -11,7 +11,7 @@ fixture never touches the real repository.
 (c) quarantined file that is imported                       -> exit 1
 (d) manifest problems (missing entry, missing manifest, dangling entry, malformed JSON) -> exit 1
 (e) runner entry with an empty ci_command                   -> exit 1 (and the positive control)
-(f) the real repository                                     -> exit 0, 4 quarantined + 1 runner
+(f) the real repository                                     -> exit 0, 4 quarantined + 2 runners
 
 Run with: python3 tests/scripts/ci/test_check_compile_coverage.py
 """
@@ -23,8 +23,8 @@ import json
 import subprocess
 import sys
 import tempfile
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = REPO_ROOT / "scripts" / "ci" / "check_compile_coverage.py"
@@ -37,6 +37,7 @@ REAL_QUARANTINED = (
     "proofs/quarantined/DescentInequalityFiltered.lean",
 )
 REAL_RUNNER = "proofs/LeanFormalization/Ed25519Test.lean"
+AGGREGATION_ORACLE_RUNNER = "proofs/LeanFormalization/AggregationOracle.lean"
 
 
 def check(condition: bool, message: str) -> None:
@@ -77,6 +78,7 @@ def make_tree(root: Path, lean_files: dict[str, str], entries: Sequence[dict[str
 def run_gate(script: Path, repo_root: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, str(script), "--repo-root", str(repo_root), *arguments],
+        check=False,
         capture_output=True,
         text=True,
     )
@@ -252,24 +254,32 @@ def test_f_real_repo(script: Path, repo_root: Path) -> None:
     check(
         totals["quarantined"] == 4, f"reports 4 quarantined entries (got {totals['quarantined']})"
     )
-    check(totals["runners"] == 1, f"reports 1 runner entry (got {totals['runners']})")
+    check(totals["runners"] == 2, f"reports 2 runner entries (got {totals['runners']})")
+    check(
+        "proofs/LeanFormalization/AggregationOracle.lean" in report["runner_files"],
+        "the aggregation oracle is a runner entry",
+    )
     check(
         set(report["quarantined_files"]) == set(REAL_QUARANTINED),
         "quarantined files are exactly the four documented drafts",
     )
-    check(report["runner_files"] == [REAL_RUNNER], "runner file is Ed25519Test.lean")
+    check(
+        set(report["runner_files"]) == {REAL_RUNNER, AGGREGATION_ORACLE_RUNNER},
+        "runner files are Ed25519Test.lean and the aggregation oracle",
+    )
     check(
         not (set(report["quarantined_files"]) & set(report["runner_files"])),
         "no file is both quarantined and a runner",
     )
 
-    # The manifest itself must carry exactly these five entries.
+    # The manifest itself must carry exactly these six entries.
     manifest = json.loads((repo_root / MANIFEST_REL).read_text(encoding="utf-8"))
     entries = manifest["entries"] if isinstance(manifest, dict) else manifest
-    check(len(entries) == 5, f"manifest has exactly 5 entries (got {len(entries)})")
+    check(len(entries) == 6, f"manifest has exactly 6 entries (got {len(entries)})")
     check(
-        {entry["path"] for entry in entries} == set(REAL_QUARANTINED) | {REAL_RUNNER},
-        "manifest paths match the four drafts plus the Ed25519 runner",
+        {entry["path"] for entry in entries}
+        == set(REAL_QUARANTINED) | {REAL_RUNNER, AGGREGATION_ORACLE_RUNNER},
+        "manifest paths match the four drafts plus both runners",
     )
     check(
         all(
@@ -277,15 +287,16 @@ def test_f_real_repo(script: Path, repo_root: Path) -> None:
         ),
         "all four drafts are kind=quarantined",
     )
-    runner = next(entry for entry in entries if entry["path"] == REAL_RUNNER)
-    check(runner["kind"] == "runner", "Ed25519Test.lean is kind=runner")
+    for runner_path in (REAL_RUNNER, AGGREGATION_ORACLE_RUNNER):
+        runner = next(entry for entry in entries if entry["path"] == runner_path)
+        check(runner["kind"] == "runner", f"{runner_path} is kind=runner")
+        check(
+            bool(runner.get("ci_command", "").strip()),
+            f"runner {runner_path} carries a ci_command",
+        )
     check(
-        bool(runner.get("ci_command", "").strip()),
-        f"runner carries a ci_command ({runner.get('ci_command')!r})",
-    )
-    check(
-        all(entry.get("added") == "2026-12-17" for entry in entries),
-        "every entry records the 2026-12-17 added date",
+        all(entry.get("added") in {"2026-12-17", "2026-12-23"} for entry in entries),
+        "every entry records a known added date",
     )
     check(
         all(bool(entry.get("reason", "").strip()) for entry in entries),

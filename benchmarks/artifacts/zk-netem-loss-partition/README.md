@@ -71,6 +71,11 @@ regenerates/exports the setup once and shares only the keys:
 - `run-meta.json` — command, tool version, environment, topology, post-run
   cleanup state (final qdisc, SSH reachability, watchdog log).
 
+The CI evidence gate (`scripts/ci/check_benchmark_evidence.py`) cross-checks
+`summary.json` against every `per-phase/*.json` (exact condition match, latency
+statistics recomputed from `samples_ms`, and the `summary.summary` aggregates/
+overall), and checks `run-meta.json` environment conditions.
+
 Post-run: the root qdisc was cleared (`qdisc noqueue 0: root`) and SSH to
 desk-mini remained reachable throughout; the watchdog did not need to fire.
 

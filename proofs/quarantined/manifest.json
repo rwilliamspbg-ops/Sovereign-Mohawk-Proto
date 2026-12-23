@@ -32,6 +32,13 @@
       "reason": "deliberately non-imported, assertion-bearing RFC 8032 verification-vector runner with negative controls. It is NOT imported into the library build (its header says so, and importing it would fold runtime assertions and its negative controls into LeanFormalization.lean's closure), so it must not be added to any import list. It is executed instead via ci_command; `lake build LeanFormalization` must have warmed the .olean cache first (the same convention TraceValidator/ uses).",
       "ci_command": "lake env lean --run LeanFormalization/Ed25519Test.lean",
       "added": "2026-12-17"
+    },
+    {
+      "path": "proofs/LeanFormalization/AggregationOracle.lean",
+      "kind": "runner",
+      "reason": "executable differential oracle for the pure aggregation core (issue #700). It is deliberately NOT imported into the library build (importing it from LeanFormalization.lean collided with the library-root build in CI), so it must not be added to any import list. It is executed directly via ci_command by the drift gate and the Go <-> Lean differential test, and the axiom probe compiles it to an olean when needed.",
+      "ci_command": "lake env lean --run LeanFormalization/AggregationOracle.lean",
+      "added": "2026-12-23"
     }
   ]
 }
