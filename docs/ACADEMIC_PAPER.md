@@ -1272,7 +1272,7 @@ Groth16 verification processes about $587\text{ proofs/s}$ per CPU core (Table 7
 
 Our results establish a strict feasibility boundary for DP-Byzantine FL at this scale. In the q=1, no-amplification Multi-Krum configuration (50 clients, 22 Byzantine, ϵ=0.5, 16k-parameter model), the composed zCDP budget gives σ=68.5904 and a per-coordinate signal/noise ratio of ≈0.003 (≈0.005 under the n=50/q=0.1 accounting); the observed run completed 15 effective rounds (35/50 skipped, since 22 Byzantine + 10% loss leaves n ≤ 2f+2) and collapsed to 0.3759% final / 2.9724% best, consistent with a catastrophic random walk (≈194 weight-norm displacement for the realised steps, ≈354 for a full 50-round horizon). This is an observed feasibility limit for that configuration, not proof that ϵ=0.5 alone collapses every DP-FL run: the q=0.1 FedAvg configuration at the same ϵ=0.5 reached 5.5236% over 50/50 rounds (σ=6.8590 via q² amplification). In the q=1/no-amplification regime, achieving viable utility at this parameter count requires either: (a) an ϵ budget roughly two orders of magnitude larger, (b) significantly more clients to amplify the signal, or (c) aggressive parameter reduction (e.g., sparse updates or subspace training); q<1 subsampling amplification is a separate lever, as the 5.5236% q=0.1 FedAvg result shows.
 
-Measured on the FEMNIST leaf split (50 clients, 22 Byzantine, 50 rounds, ϵ=0.5, δ=1e-5, C=1.0, Adam lr=0.001, 500k train / 100k test, full-stack faults; artifact `captured_artifacts/femnist_byzantine_noisy_2026-12-23_r734.json`, commit `afbbbec3c`):
+Measured on the FEMNIST leaf split (50 clients, 22 Byzantine, 50 rounds, ϵ=0.5, δ=1e-5, C=1.0, Adam lr=0.001, 500k train / 100k test, full-stack faults; artifact `captured_artifacts/femnist_byzantine_noisy_2026-12-23_r734.json`, commit `0a1f49d5b` (#734)):
 
 | config | final | best | sigma | skipped | clipped frac |
 |---|---|---|---|---|---|
@@ -1283,7 +1283,7 @@ Measured on the FEMNIST leaf split (50 clients, 22 Byzantine, 50 rounds, ϵ=0.5,
 | full_stack_byzantine | 0.3759% | 2.9724% | 68.5904 | 35/50 | 0.440 |
 | fedavg_dp_byzantine | 5.5236% | 5.5236% | 6.8590 | 0/50 | 0.417 |
 
-Scope and caveats (read before citing the "inevitable collapse"; this run does
+Scope and caveats (read before citing the collapse result; this run does
 not establish inevitability):
 
 - The 0.3759% final / 2.9724% best is an observed 15-effective-round result
@@ -1295,7 +1295,8 @@ not establish inevitability):
 - The run does not isolate the noise from the skips, the Krum keep-set
   (n_used 23-26) and the 44% clipping, which co-vary in this configuration; a
   controlled 50-round q=1 run without skips would be needed to attribute the
-  collapse to noise alone. The claim is therefore scoped to this configuration, not to the budget in general.
+  collapse to noise alone. The claim is therefore scoped to this configuration,
+  not to the budget in general.
 - The q=0.1 FedAvg configuration at the same epsilon=0.5 reached 5.5236% over
   50/50 rounds (sigma=6.8590, noise 1.372 per coordinate, 0 skips). So
   epsilon=0.5 over 50 rounds alone does not imply collapse; the collapse was
