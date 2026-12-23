@@ -11,7 +11,7 @@ fixture never touches the real repository.
 (c) quarantined file that is imported                       -> exit 1
 (d) manifest problems (missing entry, missing manifest, dangling entry, malformed JSON) -> exit 1
 (e) runner entry with an empty ci_command                   -> exit 1 (and the positive control)
-(f) the real repository                                     -> exit 0, 4 quarantined + 2 runners
+(f) the real repository                                     -> exit 0, 4 quarantined + 3 runners
 
 Run with: python3 tests/scripts/ci/test_check_compile_coverage.py
 """
@@ -38,6 +38,7 @@ REAL_QUARANTINED = (
 )
 REAL_RUNNER = "proofs/LeanFormalization/Ed25519Test.lean"
 AGGREGATION_ORACLE_RUNNER = "proofs/LeanFormalization/AggregationOracle.lean"
+COMMITTEE_ELECTION_PATH_RUNNER = "proofs/Refinement/CommitteeElectionPathProbe.lean"
 
 
 def check(condition: bool, message: str) -> None:
@@ -254,7 +255,7 @@ def test_f_real_repo(script: Path, repo_root: Path) -> None:
     check(
         totals["quarantined"] == 4, f"reports 4 quarantined entries (got {totals['quarantined']})"
     )
-    check(totals["runners"] == 2, f"reports 2 runner entries (got {totals['runners']})")
+    check(totals["runners"] == 3, f"reports 3 runner entries (got {totals['runners']})")
     check(
         "proofs/LeanFormalization/AggregationOracle.lean" in report["runner_files"],
         "the aggregation oracle is a runner entry",
@@ -264,22 +265,22 @@ def test_f_real_repo(script: Path, repo_root: Path) -> None:
         "quarantined files are exactly the four documented drafts",
     )
     check(
-        set(report["runner_files"]) == {REAL_RUNNER, AGGREGATION_ORACLE_RUNNER},
-        "runner files are Ed25519Test.lean and the aggregation oracle",
+        set(report["runner_files"]) == {REAL_RUNNER, AGGREGATION_ORACLE_RUNNER, COMMITTEE_ELECTION_PATH_RUNNER},
+        "runner files are Ed25519Test.lean, the aggregation oracle, and the path probe",
     )
     check(
         not (set(report["quarantined_files"]) & set(report["runner_files"])),
         "no file is both quarantined and a runner",
     )
 
-    # The manifest itself must carry exactly these six entries.
+    # The manifest itself must carry exactly these seven entries.
     manifest = json.loads((repo_root / MANIFEST_REL).read_text(encoding="utf-8"))
     entries = manifest["entries"] if isinstance(manifest, dict) else manifest
-    check(len(entries) == 6, f"manifest has exactly 6 entries (got {len(entries)})")
+    check(len(entries) == 7, f"manifest has exactly 7 entries (got {len(entries)})")
     check(
         {entry["path"] for entry in entries}
-        == set(REAL_QUARANTINED) | {REAL_RUNNER, AGGREGATION_ORACLE_RUNNER},
-        "manifest paths match the four drafts plus both runners",
+        == set(REAL_QUARANTINED) | {REAL_RUNNER, AGGREGATION_ORACLE_RUNNER, COMMITTEE_ELECTION_PATH_RUNNER},
+        "manifest paths match the four drafts plus all three runners",
     )
     check(
         all(
@@ -287,7 +288,7 @@ def test_f_real_repo(script: Path, repo_root: Path) -> None:
         ),
         "all four drafts are kind=quarantined",
     )
-    for runner_path in (REAL_RUNNER, AGGREGATION_ORACLE_RUNNER):
+    for runner_path in (REAL_RUNNER, AGGREGATION_ORACLE_RUNNER, COMMITTEE_ELECTION_PATH_RUNNER):
         runner = next(entry for entry in entries if entry["path"] == runner_path)
         check(runner["kind"] == "runner", f"{runner_path} is kind=runner")
         check(
