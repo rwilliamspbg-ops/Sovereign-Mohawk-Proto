@@ -1283,14 +1283,37 @@ Measured on the FEMNIST leaf split (50 clients, 22 Byzantine, 50 rounds, ϵ=0.5,
 | full_stack_byzantine | 0.3759% | 2.9724% | 68.5904 | 35/50 | 0.440 |
 | fedavg_dp_byzantine | 5.5236% | 5.5236% | 6.8590 | 0/50 | 0.417 |
 
-Scope and caveats (read before citing the "inevitable collapse"):
+Scope and caveats (read before citing the "inevitable collapse"; this run does
+not establish inevitability):
 
-- The collapse is measured for the q=1 Multi-Krum configuration (sigma=68.5904, n_used=26), which skipped 35/50 rounds: with 22 Byzantine and 10% loss, n_delivered <= 2f+2 = 46 in most rounds, so the n > 2f+2 precondition fails and the round is skipped (zero update, counted). 0.3759% final / 2.9724% best is over 15 effective rounds, not 50.
-- The q=0.1 FedAvg configuration at the same epsilon=0.5 reached 5.5236% over 50/50 rounds (sigma=6.8590 via q^2 subsampling amplification). So epsilon=0.5 over 50 rounds alone does not imply collapse; the q=1 / no-amplification Multi-Krum configuration does. The narrative's "inevitable" is scoped there.
-- SNR 0.005 is signal/noise per coordinate for the n=50/q=0.1 accounting (0.0079/1.372); the corrected Multi-Krum n_used=26 denominator gives ~0.003. 354 is the 50*sqrt(50) random-walk estimate for 50 steps of the 50.0 stabiliser, not a measured weight norm.
-- 0.3759% is ~28 sigma below the 1/62 chance level on ~81k test images (not a fluctuation).
-- "Two orders of magnitude" is the ~174x epsilon increase needed to reach SNR ~1 (eps ~87 from 0.5).
-- `full_stack_byzantine` equals `multikrum_dp_byzantine` numerically; its differentiator is the integrity counters (2251 verified / 40 rejected / 373 faults / 2500 sent), as designed.
+- The 0.3759% final / 2.9724% best is an observed 15-effective-round result
+  for the q=1 Multi-Krum configuration (sigma=68.5904, noise 2.638 per
+  coordinate, 44% of updates clipped), not a 50-round measurement: 35/50 rounds
+  were skipped because 22 Byzantine and 10% loss leaves n_delivered <= 2f+2 =
+  46, so the n > 2f+2 precondition fails and the round is skipped (zero update,
+  counted).
+- The run does not isolate the noise from the skips, the Krum keep-set
+  (n_used 23-26) and the 44% clipping, which co-vary in this configuration; a
+  controlled 50-round q=1 run without skips would be needed to attribute the
+  collapse to noise alone. The narrative's "inevitable" is therefore not
+  established by this run.
+- The q=0.1 FedAvg configuration at the same epsilon=0.5 reached 5.5236% over
+  50/50 rounds (sigma=6.8590, noise 1.372 per coordinate, 0 skips). So
+  epsilon=0.5 over 50 rounds alone does not imply collapse; the collapse was
+  observed in the q=1 / no-amplification Multi-Krum configuration over 15
+  effective rounds, not proven for the budget.
+- SNR 0.005 is signal/noise per coordinate for the n=50/q=0.1 accounting
+  (0.0079/1.372); the corrected Multi-Krum n_used=26 denominator gives ~0.003.
+  354 is the 50*sqrt(50) random-walk estimate for 50 steps of the 50.0
+  stabiliser, not a measured weight norm; over the 15 effective rounds the
+  corresponding estimate is ~194 (50*sqrt(15)).
+- 0.3759% is ~28 sigma below the 1/62 chance level on ~81k test images (not a
+  fluctuation), but it is a single 15-round run, not a distribution over runs.
+- "Two orders of magnitude" is the ~174x epsilon increase needed to reach
+  SNR ~1 (eps ~87 from 0.5); this is arithmetic, not a measured threshold.
+- `full_stack_byzantine` equals `multikrum_dp_byzantine` numerically; its
+  differentiator is the integrity counters (2251 verified / 40 rejected /
+  373 faults / 2500 sent), as designed.
 
 ## 14. Related Work
 
