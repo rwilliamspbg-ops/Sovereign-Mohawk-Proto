@@ -308,6 +308,7 @@ validate-formal-tooling-tests:
 	@python3 tests/scripts/ci/test_check_status_trust.py
 	@python3 tests/scripts/ci/test_check_doc_provenance.py
 	@python3 tests/scripts/ci/test_check_committee_oracle_staleness.py
+	@python3 tests/scripts/ci/test_check_claim_boundary_enforcement.py
 
 # Pure-Python claim-hygiene gate over README.md + top-level docs/*.md: fails if an
 # unqualified "axiom-free"/"sorry-free" sentence survives without an adjacent
