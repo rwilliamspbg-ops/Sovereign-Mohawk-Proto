@@ -1016,6 +1016,16 @@ Status: row 52 is `structural_refinement`. `proofs/Refinement/CommitteeElectionP
 
 The Go differential test exercises the full `ElectCommittee` path with 22 fixed vectors, 300 seeded random cases, a coordinator case, and a tie case (326 subtests, 0 failures); sensitivity overlays catch a removed root separator, reversed tie-break, omitted domain tag, and swapped score input order. Residuals: SHA-256 compression/security/length, RFC 9381 VRF/Ed25519, Go↔Lean byte equality, Lean String↔UTF-8, length hypotheses, stub-beacon permissiveness, and adaptive/grinding/Byzantine-orchestrator models. Next increment: verified extraction/checked correspondence for the production hash/root plus an execution harness, then the VRF/Ed25519 layer and the adaptive adversary model. The `N>c` hypergeometric instantiation remains a separate gap (row 48).
 
+### 2026-12-23b -- runtime preimage byte harness (row 52 evidence; status unchanged)
+
+The Lean probe and `TestElectCommittee_PathBytes` agree on six fixed-vector
+preimages (beacon include/exclude, beacon hash, alpha, root, score);
+`scripts/check_committee_path.py` passes. Row 52 remains `structural_refinement`;
+this is runtime agreement, not a SHA-256/VRF proof or a Go-binary proof. Next:
+checked correspondence for SHA-256/VRF, then the VRF/Ed25519 layer and the
+adaptive adversary model. The `N>c` hypergeometric instantiation remains a
+separate gap (row 48).
+
 ## 8. Residual uncertainty in this audit
 
 **Corrections made during the audit, recorded for the next reader.** Two initial expectations
