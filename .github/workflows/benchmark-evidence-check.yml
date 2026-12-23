@@ -39,7 +39,7 @@ jobs:
           python-version: '3.11'
 
       - name: Harness status-logic unit tests (#697)
-        run: python3 -m unittest benchmarks.test_full_suite
+        run: python3 -m unittest benchmarks.test_full_suite benchmarks.test_wan_summary
 
       - name: Rerun/flake table (#701 slice two)
         run: python3 benchmarks/rerun_log.py --report
