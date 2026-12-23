@@ -11,6 +11,7 @@ def main():
     json_path = sys.argv[1]
     md_path = sys.argv[2]
     a = json.load(open(json_path, encoding="utf-8"))
+    out_name = os.path.basename(json_path)
     r = a["results"]
     c = a["config"]
     dp = a["dp"]
@@ -221,7 +222,7 @@ def main():
             f"--attack-gamma {c.get('attack_gamma', 5)} "
             f"--eps {c.get('eps', 2.0)} --delta {c.get('delta', 1e-5)} "
             f"--clip {c.get('clip_norm_C', 1.0)} --seed {c.get('seed', 0)} "
-            f"--out-json ../../captured_artifacts/femnist_byzantine_2026-12-18.json"
+            f"--out-json ../../captured_artifacts/{out_name}"
         )
     else:
         train_used = ds.get("train_used", c.get("train_subset", 6000))
@@ -235,7 +236,7 @@ def main():
             f"--attack-gamma {c.get('attack_gamma', 5)} "
             f"--eps {c.get('eps', 2.0)} --delta {c.get('delta', 1e-5)} "
             f"--clip {c.get('clip_norm_C', 1.0)} --seed {c.get('seed', 0)} "
-            f"--out-json ../../captured_artifacts/cifar10_byzantine_2026-12-18.json"
+            f"--out-json ../../captured_artifacts/{out_name}"
         )
     lines.append("```")
 

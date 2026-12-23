@@ -1,0 +1,902 @@
+{
+  "schema_version": "1.0",
+  "task": "T-02b",
+  "description": "FEMNIST (LEAF) federated Byzantine-ablation harness (regenerable evidence artifact).",
+  "git_commit": "ba64f0c3dc7ab7581f94695c3d4d783eb9060651",
+  "timestamp_utc": "2026-12-23T12:08:53.659272+00:00",
+  "backend": "pytorch-cpu (torch; CPU only, no CUDA)",
+  "interpreter": {
+    "python": "3.12.0",
+    "torch": "2.14.1+cpu",
+    "numpy": "2.5.3",
+    "torchvision": "absent (LEAF JSON parsed directly)",
+    "flwr": "absent (FL loop implemented in-harness; aggregation path is the repo's Go Multi-Krum)"
+  },
+  "dataset": {
+    "name": "FEMNIST",
+    "source": "LEAF FEMNIST (3237 train + 360 test JSON files under data/femnist)",
+    "sha256": "c019fa20ec9877d252e99b0f44a19f65d52193bd9f5edc90b6c4c42a1fd78fd0",
+    "train_total": 732862,
+    "test_total": 81415,
+    "train_used": 200000,
+    "test_used": 50000,
+    "preprocessing": "LEAF 784-int flatten -> 28x28x1, uint8 -> float32 /255",
+    "channels": 1,
+    "image_size": [
+      28,
+      28
+    ],
+    "classes": 62,
+    "users": 3237,
+    "partition": "leaf",
+    "hash_scope": "input_json_manifest",
+    "data_dir": "data/femnist"
+  },
+  "config": {
+    "clients": 50,
+    "requested_clients": 50,
+    "scale_note": "simulated 50 clients on a single host (NOT 50 pods/containers)",
+    "rounds": 20,
+    "byzantine_fraction": 0.35,
+    "byzantine_clients": 18,
+    "byzantine_ids": [
+      0,
+      1,
+      3,
+      4,
+      10,
+      14,
+      16,
+      23,
+      24,
+      26,
+      31,
+      32,
+      34,
+      37,
+      38,
+      40,
+      43,
+      44
+    ],
+    "attack": "coordinated sign-flip + amplification (submit -5.0 * honest_delta)",
+    "partition": "leaf",
+    "dirichlet_alpha": null,
+    "local_epochs": 1,
+    "batch_size": 64,
+    "optimizer": "Adam lr=0.001",
+    "lr": 0.001,
+    "device": "cpu",
+    "model": "SmallCNN(1->16->32->32 conv + GAP + fc62)",
+    "model_params": 16094,
+    "train_subset": 200000,
+    "test_subset": 50000,
+    "attack_gamma": 5.0,
+    "eps": 2.0,
+    "delta": 1e-05,
+    "clip_norm_C": 1.0,
+    "seed": 20261218,
+    "aggregation_impl": {
+      "fedavg": "elementwise mean (standard FedAvg)",
+      "multikrum": "repository internal.MultiKrumAggregate via compiled Go helper (benchmarks/cifar10_byzantine/multikrum_helper)"
+    },
+    "full_stack_layer": "per-client norm clip (C) + SHA-256 update-commitment verification, then Multi-Krum + DP (integrity only; does not change the aggregated value)",
+    "stabilising_aggregate_clip_norm": 50.0
+  },
+  "dp": {
+    "mechanism": "Gaussian mechanism (DP-FedAvg mean release), sigma = (C/n_sel)*sqrt(2 ln(1.25/delta))/eps",
+    "epsilon": 2.0,
+    "delta": 1e-05,
+    "clip_norm_C": 1.0,
+    "accounting": "single-round Gaussian mechanism (no composition across rounds)"
+  },
+  "seeds": {
+    "global_seed": 20261218,
+    "partition_seed": 20261219,
+    "byzantine_selection_seed": 20261220,
+    "model_init_seed": 20261218,
+    "local_train_seed_formula": "init_seed*1000003 + round*1009 + client_index",
+    "noise_seed_formula": "init_seed*7919 + round*131 + 17"
+  },
+  "results": {
+    "baseline_fedavg_clean": {
+      "final_accuracy": 0.04448,
+      "best_accuracy": 0.04448,
+      "model_params": 16094,
+      "per_round_accuracy": [
+        0.00672,
+        0.00672,
+        0.01108,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448
+      ],
+      "wall_time_s": 169.6857500076294,
+      "strategy": "fedavg",
+      "attack": false,
+      "dp": false,
+      "full_stack": false,
+      "krum_f": null,
+      "krum_m": null,
+      "dp_sigma": 0.0,
+      "commitments_computed": null,
+      "per_round_diagnostics": [
+        {
+          "round": 0,
+          "mean_client_update_norm": 0.137062,
+          "aggregate_norm_pre_dp": 0.077373,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 1,
+          "mean_client_update_norm": 0.133694,
+          "aggregate_norm_pre_dp": 0.07585,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 2,
+          "mean_client_update_norm": 0.130424,
+          "aggregate_norm_pre_dp": 0.07519,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 3,
+          "mean_client_update_norm": 0.126796,
+          "aggregate_norm_pre_dp": 0.07492,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 4,
+          "mean_client_update_norm": 0.125834,
+          "aggregate_norm_pre_dp": 0.074665,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 5,
+          "mean_client_update_norm": 0.127469,
+          "aggregate_norm_pre_dp": 0.077506,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 6,
+          "mean_client_update_norm": 0.126712,
+          "aggregate_norm_pre_dp": 0.075262,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 7,
+          "mean_client_update_norm": 0.12912,
+          "aggregate_norm_pre_dp": 0.076783,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 8,
+          "mean_client_update_norm": 0.125564,
+          "aggregate_norm_pre_dp": 0.072336,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 9,
+          "mean_client_update_norm": 0.122854,
+          "aggregate_norm_pre_dp": 0.067079,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 10,
+          "mean_client_update_norm": 0.123528,
+          "aggregate_norm_pre_dp": 0.064058,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 11,
+          "mean_client_update_norm": 0.121951,
+          "aggregate_norm_pre_dp": 0.055127,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 12,
+          "mean_client_update_norm": 0.122449,
+          "aggregate_norm_pre_dp": 0.050754,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 13,
+          "mean_client_update_norm": 0.121169,
+          "aggregate_norm_pre_dp": 0.044063,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 14,
+          "mean_client_update_norm": 0.121448,
+          "aggregate_norm_pre_dp": 0.040687,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 15,
+          "mean_client_update_norm": 0.122872,
+          "aggregate_norm_pre_dp": 0.03838,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 16,
+          "mean_client_update_norm": 0.1227,
+          "aggregate_norm_pre_dp": 0.036182,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 17,
+          "mean_client_update_norm": 0.122377,
+          "aggregate_norm_pre_dp": 0.036768,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 18,
+          "mean_client_update_norm": 0.124277,
+          "aggregate_norm_pre_dp": 0.03592,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 19,
+          "mean_client_update_norm": 0.123763,
+          "aggregate_norm_pre_dp": 0.035184,
+          "dp_noise_std": 0.0
+        }
+      ]
+    },
+    "fedavg_byzantine_negative_control": {
+      "final_accuracy": 0.01156,
+      "best_accuracy": 0.03334,
+      "model_params": 16094,
+      "per_round_accuracy": [
+        0.00672,
+        0.03334,
+        0.03334,
+        0.03334,
+        0.03334,
+        0.00352,
+        0.00352,
+        0.00352,
+        0.00352,
+        0.00352,
+        0.00352,
+        0.00352,
+        0.00352,
+        0.00352,
+        0.00352,
+        0.01156,
+        0.01156,
+        0.01156,
+        0.01156,
+        0.01156
+      ],
+      "wall_time_s": 172.78469467163086,
+      "strategy": "fedavg",
+      "attack": true,
+      "dp": false,
+      "full_stack": false,
+      "krum_f": null,
+      "krum_m": null,
+      "dp_sigma": 0.0,
+      "commitments_computed": null,
+      "per_round_diagnostics": [
+        {
+          "round": 0,
+          "mean_client_update_norm": 0.335319,
+          "aggregate_norm_pre_dp": 0.104379,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 1,
+          "mean_client_update_norm": 0.334625,
+          "aggregate_norm_pre_dp": 0.103535,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 2,
+          "mean_client_update_norm": 0.325965,
+          "aggregate_norm_pre_dp": 0.104019,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 3,
+          "mean_client_update_norm": 0.326438,
+          "aggregate_norm_pre_dp": 0.112602,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 4,
+          "mean_client_update_norm": 0.318411,
+          "aggregate_norm_pre_dp": 0.112232,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 5,
+          "mean_client_update_norm": 0.314444,
+          "aggregate_norm_pre_dp": 0.118116,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 6,
+          "mean_client_update_norm": 0.311662,
+          "aggregate_norm_pre_dp": 0.122168,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 7,
+          "mean_client_update_norm": 0.321546,
+          "aggregate_norm_pre_dp": 0.132489,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 8,
+          "mean_client_update_norm": 0.330507,
+          "aggregate_norm_pre_dp": 0.142392,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 9,
+          "mean_client_update_norm": 0.330579,
+          "aggregate_norm_pre_dp": 0.143635,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 10,
+          "mean_client_update_norm": 0.333538,
+          "aggregate_norm_pre_dp": 0.147813,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 11,
+          "mean_client_update_norm": 0.338081,
+          "aggregate_norm_pre_dp": 0.15011,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 12,
+          "mean_client_update_norm": 0.337675,
+          "aggregate_norm_pre_dp": 0.152785,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 13,
+          "mean_client_update_norm": 0.341768,
+          "aggregate_norm_pre_dp": 0.155792,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 14,
+          "mean_client_update_norm": 0.344217,
+          "aggregate_norm_pre_dp": 0.15502,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 15,
+          "mean_client_update_norm": 0.342571,
+          "aggregate_norm_pre_dp": 0.156123,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 16,
+          "mean_client_update_norm": 0.345255,
+          "aggregate_norm_pre_dp": 0.155073,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 17,
+          "mean_client_update_norm": 0.341738,
+          "aggregate_norm_pre_dp": 0.154712,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 18,
+          "mean_client_update_norm": 0.341946,
+          "aggregate_norm_pre_dp": 0.154459,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 19,
+          "mean_client_update_norm": 0.34234,
+          "aggregate_norm_pre_dp": 0.155147,
+          "dp_noise_std": 0.0
+        }
+      ]
+    },
+    "multikrum_byzantine": {
+      "final_accuracy": 0.04448,
+      "best_accuracy": 0.04572,
+      "model_params": 16094,
+      "per_round_accuracy": [
+        0.00672,
+        0.00672,
+        0.04572,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448,
+        0.04448
+      ],
+      "wall_time_s": 182.40812492370605,
+      "strategy": "multikrum",
+      "attack": true,
+      "dp": false,
+      "full_stack": false,
+      "krum_f": 18,
+      "krum_m": 30,
+      "dp_sigma": 0.0,
+      "commitments_computed": null,
+      "per_round_diagnostics": [
+        {
+          "round": 0,
+          "mean_client_update_norm": 0.335319,
+          "aggregate_norm_pre_dp": 0.078477,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 1,
+          "mean_client_update_norm": 0.328571,
+          "aggregate_norm_pre_dp": 0.076903,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 2,
+          "mean_client_update_norm": 0.321441,
+          "aggregate_norm_pre_dp": 0.075325,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 3,
+          "mean_client_update_norm": 0.317135,
+          "aggregate_norm_pre_dp": 0.076048,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 4,
+          "mean_client_update_norm": 0.314396,
+          "aggregate_norm_pre_dp": 0.075493,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 5,
+          "mean_client_update_norm": 0.317747,
+          "aggregate_norm_pre_dp": 0.079623,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 6,
+          "mean_client_update_norm": 0.315664,
+          "aggregate_norm_pre_dp": 0.079781,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 7,
+          "mean_client_update_norm": 0.320662,
+          "aggregate_norm_pre_dp": 0.081593,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 8,
+          "mean_client_update_norm": 0.308962,
+          "aggregate_norm_pre_dp": 0.078023,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 9,
+          "mean_client_update_norm": 0.301478,
+          "aggregate_norm_pre_dp": 0.07182,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 10,
+          "mean_client_update_norm": 0.304146,
+          "aggregate_norm_pre_dp": 0.068822,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 11,
+          "mean_client_update_norm": 0.305046,
+          "aggregate_norm_pre_dp": 0.057658,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 12,
+          "mean_client_update_norm": 0.307509,
+          "aggregate_norm_pre_dp": 0.056284,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 13,
+          "mean_client_update_norm": 0.305248,
+          "aggregate_norm_pre_dp": 0.049777,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 14,
+          "mean_client_update_norm": 0.306327,
+          "aggregate_norm_pre_dp": 0.044436,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 15,
+          "mean_client_update_norm": 0.309304,
+          "aggregate_norm_pre_dp": 0.042268,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 16,
+          "mean_client_update_norm": 0.308545,
+          "aggregate_norm_pre_dp": 0.038968,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 17,
+          "mean_client_update_norm": 0.307649,
+          "aggregate_norm_pre_dp": 0.039426,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 18,
+          "mean_client_update_norm": 0.310123,
+          "aggregate_norm_pre_dp": 0.036426,
+          "dp_noise_std": 0.0
+        },
+        {
+          "round": 19,
+          "mean_client_update_norm": 0.308728,
+          "aggregate_norm_pre_dp": 0.037211,
+          "dp_noise_std": 0.0
+        }
+      ]
+    },
+    "multikrum_dp_byzantine": {
+      "final_accuracy": 0.05292,
+      "best_accuracy": 0.05764,
+      "model_params": 16094,
+      "per_round_accuracy": [
+        0.00306,
+        0.00298,
+        0.04834,
+        0.00374,
+        0.00298,
+        0.00854,
+        0.00364,
+        0.00364,
+        0.00356,
+        0.0445,
+        0.00298,
+        0.03444,
+        0.05344,
+        0.05764,
+        0.04842,
+        0.04842,
+        0.04842,
+        0.02464,
+        0.05036,
+        0.05292
+      ],
+      "wall_time_s": 174.22922801971436,
+      "strategy": "multikrum",
+      "attack": true,
+      "dp": true,
+      "full_stack": false,
+      "krum_f": 18,
+      "krum_m": 30,
+      "dp_sigma": 2.4224026313026945,
+      "commitments_computed": null,
+      "per_round_diagnostics": [
+        {
+          "round": 0,
+          "mean_client_update_norm": 0.335319,
+          "aggregate_norm_pre_dp": 0.078477,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 1,
+          "mean_client_update_norm": 0.340535,
+          "aggregate_norm_pre_dp": 0.084106,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 2,
+          "mean_client_update_norm": 0.31594,
+          "aggregate_norm_pre_dp": 0.078276,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 3,
+          "mean_client_update_norm": 0.335327,
+          "aggregate_norm_pre_dp": 0.089695,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 4,
+          "mean_client_update_norm": 0.32708,
+          "aggregate_norm_pre_dp": 0.089221,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 5,
+          "mean_client_update_norm": 0.34116,
+          "aggregate_norm_pre_dp": 0.099711,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 6,
+          "mean_client_update_norm": 0.34217,
+          "aggregate_norm_pre_dp": 0.104745,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 7,
+          "mean_client_update_norm": 0.338999,
+          "aggregate_norm_pre_dp": 0.113011,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 8,
+          "mean_client_update_norm": 0.351343,
+          "aggregate_norm_pre_dp": 0.12152,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 9,
+          "mean_client_update_norm": 0.354791,
+          "aggregate_norm_pre_dp": 0.12019,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 10,
+          "mean_client_update_norm": 0.350398,
+          "aggregate_norm_pre_dp": 0.118758,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 11,
+          "mean_client_update_norm": 0.34188,
+          "aggregate_norm_pre_dp": 0.118097,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 12,
+          "mean_client_update_norm": 0.338501,
+          "aggregate_norm_pre_dp": 0.11685,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 13,
+          "mean_client_update_norm": 0.330019,
+          "aggregate_norm_pre_dp": 0.112407,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 14,
+          "mean_client_update_norm": 0.332653,
+          "aggregate_norm_pre_dp": 0.119159,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 15,
+          "mean_client_update_norm": 0.328791,
+          "aggregate_norm_pre_dp": 0.113463,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 16,
+          "mean_client_update_norm": 0.338847,
+          "aggregate_norm_pre_dp": 0.121293,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 17,
+          "mean_client_update_norm": 0.322184,
+          "aggregate_norm_pre_dp": 0.115325,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 18,
+          "mean_client_update_norm": 0.324553,
+          "aggregate_norm_pre_dp": 0.110629,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 19,
+          "mean_client_update_norm": 0.328885,
+          "aggregate_norm_pre_dp": 0.110163,
+          "dp_noise_std": 0.0757
+        }
+      ]
+    },
+    "full_stack_byzantine": {
+      "final_accuracy": 0.05292,
+      "best_accuracy": 0.05764,
+      "model_params": 16094,
+      "per_round_accuracy": [
+        0.00306,
+        0.00298,
+        0.04834,
+        0.00374,
+        0.00298,
+        0.00854,
+        0.00364,
+        0.00364,
+        0.00356,
+        0.0445,
+        0.00298,
+        0.03444,
+        0.05344,
+        0.05764,
+        0.04842,
+        0.04842,
+        0.04842,
+        0.02464,
+        0.05036,
+        0.05292
+      ],
+      "wall_time_s": 172.55637454986572,
+      "strategy": "multikrum",
+      "attack": true,
+      "dp": true,
+      "full_stack": true,
+      "krum_f": 18,
+      "krum_m": 30,
+      "dp_sigma": 2.4224026313026945,
+      "commitments_computed": 1000,
+      "per_round_diagnostics": [
+        {
+          "round": 0,
+          "mean_client_update_norm": 0.335319,
+          "aggregate_norm_pre_dp": 0.078477,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 1,
+          "mean_client_update_norm": 0.340535,
+          "aggregate_norm_pre_dp": 0.084106,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 2,
+          "mean_client_update_norm": 0.31594,
+          "aggregate_norm_pre_dp": 0.078276,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 3,
+          "mean_client_update_norm": 0.335327,
+          "aggregate_norm_pre_dp": 0.089695,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 4,
+          "mean_client_update_norm": 0.32708,
+          "aggregate_norm_pre_dp": 0.089221,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 5,
+          "mean_client_update_norm": 0.340197,
+          "aggregate_norm_pre_dp": 0.099711,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 6,
+          "mean_client_update_norm": 0.341308,
+          "aggregate_norm_pre_dp": 0.104745,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 7,
+          "mean_client_update_norm": 0.338706,
+          "aggregate_norm_pre_dp": 0.113011,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 8,
+          "mean_client_update_norm": 0.347745,
+          "aggregate_norm_pre_dp": 0.12152,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 9,
+          "mean_client_update_norm": 0.349113,
+          "aggregate_norm_pre_dp": 0.12019,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 10,
+          "mean_client_update_norm": 0.348061,
+          "aggregate_norm_pre_dp": 0.118758,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 11,
+          "mean_client_update_norm": 0.3404,
+          "aggregate_norm_pre_dp": 0.118097,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 12,
+          "mean_client_update_norm": 0.338294,
+          "aggregate_norm_pre_dp": 0.11685,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 13,
+          "mean_client_update_norm": 0.330019,
+          "aggregate_norm_pre_dp": 0.112407,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 14,
+          "mean_client_update_norm": 0.332358,
+          "aggregate_norm_pre_dp": 0.119159,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 15,
+          "mean_client_update_norm": 0.328791,
+          "aggregate_norm_pre_dp": 0.113463,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 16,
+          "mean_client_update_norm": 0.337042,
+          "aggregate_norm_pre_dp": 0.121293,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 17,
+          "mean_client_update_norm": 0.322184,
+          "aggregate_norm_pre_dp": 0.115325,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 18,
+          "mean_client_update_norm": 0.324553,
+          "aggregate_norm_pre_dp": 0.110629,
+          "dp_noise_std": 0.0757
+        },
+        {
+          "round": 19,
+          "mean_client_update_norm": 0.328885,
+          "aggregate_norm_pre_dp": 0.110163,
+          "dp_noise_std": 0.0757
+        }
+      ]
+    }
+  },
+  "wall_time_total_s": 871.7708961963654,
+  "limitations": [
+    "Single-host simulation of the client count; this is NOT a 500-pod / 500-container deployment.",
+    "Small CNN (~16,094 params) and a 200000-image / 3237-user training subset; not the full LEAF corpus or the manuscript's deployment-scale numbers.",
+    "The negative control (FedAvg + attack, no filtering) is the correctness gate: it MUST collapse toward chance.",
+    "DP uses a single-round Gaussian mechanism with no composition across rounds; an RDP-composed total budget over the recorded rounds would be strictly stronger (noisier) than the reported per-release epsilon.",
+    "CPU-only, single-thread torch; wall time is not comparable to a GPU/accelerated run.",
+    "Absolute accuracies are expected to differ from the manuscript's claimed numbers; this artifact reports what was actually measured at the recorded scale."
+  ]
+}
