@@ -130,6 +130,15 @@ jobs:
       - name: Check Go <-> Lean correspondence vectors have not drifted
         run: python3 scripts/ci/check_correspondence_vectors.py --check
 
+      # Fails the PR if the checked-in committee-election vector corpus drifts
+      # from what proofs/LeanFormalization/CommitteeElectionOracle.lean
+      # generates (issue #700). The Lean toolchain is installed above; this
+      # regenerates the 9-case corpus and compares it to the committed file
+      # (CRLF-normalized). Fails on missing/extra/changed cases and malformed
+      # corpus lines.
+      - name: Check committee-election vectors have not drifted
+        run: python3 scripts/ci/check_committee_vectors.py --check
+
       # Go <-> Lean differential for the committee-election selection core
       # (issue #700). The build-tagged Go test pipes the checked-in vectors plus
       # seeded fuzzed cases to the Lean oracle
@@ -139,25 +148,23 @@ jobs:
       # disagreement, reporting the seed and a minimized repro. The Lean toolchain
       # is already installed above by the composite action.
       - name: Run committee-election Go <-> Lean differential test
-        run: go test -tags lean_diff ./internal/hbft/ -run TestCommitteeSelection_LeanDifferentialFuzz -count=1 -v
+        run: go test -tags lean_diff ./internal/hbft/ -run 'TestCommitteeSelection_LeanDifferential(Fuzz|Strict)$|TestCommitteeSelectionCanonicalCase|TestDifferentialArtifactJSON' -count=1 -v -lean-diff-artifact test-results/full-validation/committee-election-differential/lean_diff.jsonl
 
-      # Axiom/sorry audit for the committee-election oracle: every slice
-      # theorem must depend only on Lean's standard logic axioms. Fails on
-      # sorryAx/native_decide-generated axioms or if the probe does not run.
+      # Axiom/sorry audit for the committee-election oracle: every slice theorem
+      # must depend only on Lean's standard logic axioms. The machine-readable
+      # probe checks all 8 expected theorems, rejects sorryAx/native_decide/
+      # Lean.ofReduceBool/custom ax_ axioms, and fails if the probe does not run.
+      # Writes JSON for the artifact upload.
       - name: Audit committee-election oracle axioms (no sorry/native_decide)
-        working-directory: proofs
+        run: python3 scripts/ci/probe_committee_axioms.py --json test-results/full-validation/committee-election-axiom-probe.json
+
+      # Negative-control tests for the two new gates: malformed/truncated
+      # corpora, forbidden axioms, missing/extra theorems, absolute --proofs
+      # handling, and the real regeneration/probe when the Lean build is present.
+      - name: Run committee-election vector/axiom gate tests
         run: |
-          set -euo pipefail
-          out="$(lake env lean CommitteeElectionOracleAxioms.lean 2>&1)"
-          echo "$out"
-          if ! grep -q "selectedIDs_length.*depends on axioms" <<<"$out"; then
-            echo "::error::axiom probe did not run"
-            exit 1
-          fi
-          if echo "$out" | grep -E 'sorryAx|native_decide|ax_[0-9]+_'; then
-            echo "::error::unexpected axiom in committee-election oracle"
-            exit 1
-          fi
+          python3 tests/scripts/ci/test_check_committee_vectors.py
+          python3 tests/scripts/ci/test_probe_committee_axioms.py
 
       # docs/FORMAL_CLAIM_BOUNDARY.md is *generated* from the traceability
       # matrix. It drifted from its generator once -- PR #508 hand-edited the
