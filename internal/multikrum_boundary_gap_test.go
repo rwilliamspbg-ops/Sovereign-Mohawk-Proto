@@ -267,14 +267,14 @@ func TestFloatBoundaryVectors_RuntimeOutcomes(t *testing.T) {
 		})
 	}
 
-	// The two generated rows with an empty goTest are exactly the ones this
-	// file covers by name; fail loudly if the artifact ever starts claiming a
-	// test that does not exist or stops leaving them for Go coverage.
-	if got := byName["neg_zero"].GoTest; got != "" {
-		t.Errorf("neg_zero.goTest = %q, want empty (generated artifact; covered by TestMultiKrumSelect_FloatBoundaryNegZeroAccepted)", got)
+	// The two generated rows are covered by this file's named tests; the
+	// artifact must claim exactly those tests, and fail loudly if it starts
+	// claiming a test that does not exist or leaves them uncovered.
+	if got := byName["neg_zero"].GoTest; got != "TestMultiKrumSelect_FloatBoundaryNegZeroAccepted" {
+		t.Errorf("neg_zero.goTest = %q, want TestMultiKrumSelect_FloatBoundaryNegZeroAccepted", got)
 	}
-	if got := byName["smallest_subnormal"].GoTest; got != "" {
-		t.Errorf("smallest_subnormal.goTest = %q, want empty (covered by TestMultiKrumSelect_FloatBoundarySmallestSubnormalAccepted)", got)
+	if got := byName["smallest_subnormal"].GoTest; got != "TestMultiKrumSelect_FloatBoundarySmallestSubnormalAccepted" {
+		t.Errorf("smallest_subnormal.goTest = %q, want TestMultiKrumSelect_FloatBoundarySmallestSubnormalAccepted", got)
 	}
 	for _, name := range []string{"neg_zero", "smallest_subnormal"} {
 		if byName[name].Classification == "" {
