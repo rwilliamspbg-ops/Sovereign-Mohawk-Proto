@@ -1,0 +1,64 @@
+{
+  "aggregate_sha256": "99c844a21d2c6eff2e5bb5fad4888e39611af4f791fb653a402bc6b53f488568",
+  "algorithm": "sha256",
+  "corpus": {
+    "cases": 9,
+    "path": "proofs/committee_election_vectors.txt"
+  },
+  "files": [
+    {
+      "bytes": 1118,
+      "path": "proofs/CommitteeElectionOracleAxioms.lean",
+      "sha256": "1447cde043c1db56f1609ad356d89e4014bf00832870727a9678c2df651b7f54"
+    },
+    {
+      "bytes": 12512,
+      "path": "proofs/LeanFormalization/CommitteeElectionOracle.lean",
+      "sha256": "598e2d6db1de24df817219237e01329e5ce3b1b9a7f103c259112aaf224054c3"
+    },
+    {
+      "bytes": 4612,
+      "path": "proofs/LeanFormalization/CommitteeElectionOracleTheorems.lean",
+      "sha256": "9b47d2695208906f28a666664d46bd47869fefa7dafa0cf715acc20a280c0077"
+    },
+    {
+      "bytes": 3331,
+      "path": "proofs/committee_election_vectors.txt",
+      "sha256": "bdf02cda8498abd2836f4d3e2198bec48c97bf27f46927ef5e48578923e6846e"
+    },
+    {
+      "bytes": 5013,
+      "path": "proofs/lake-manifest.json",
+      "sha256": "f121c74932a5c145120909c9b2bddf7aef11acdce73102ed687d33930c3b6d98"
+    },
+    {
+      "bytes": 2010,
+      "path": "proofs/lakefile.lean",
+      "sha256": "fcfc165079af964d1b8795a6b9b44c8a20e35e53136fed19559fc2ff9e8bd4c6"
+    },
+    {
+      "bytes": 29,
+      "path": "proofs/lean-toolchain",
+      "sha256": "ce4c4e3d87434b9663f46de25ce34b48a0cf0d392e0a320a0787b4674a2d7b61"
+    }
+  ],
+  "generated_by": "scripts/ci/check_committee_oracle_staleness.py --write",
+  "schema": "committee-oracle-staleness/v1",
+  "scope": [
+    "proofs/CommitteeElectionOracleAxioms.lean",
+    "proofs/LeanFormalization/CommitteeElectionOracleTheorems.lean",
+    "proofs/LeanFormalization/CommitteeElectionOracle.lean",
+    "proofs/lean-toolchain",
+    "proofs/lakefile.lean",
+    "proofs/lake-manifest.json",
+    "proofs/committee_election_vectors.txt"
+  ],
+  "source_scope": [
+    "proofs/CommitteeElectionOracleAxioms.lean",
+    "proofs/LeanFormalization/CommitteeElectionOracleTheorems.lean",
+    "proofs/LeanFormalization/CommitteeElectionOracle.lean",
+    "proofs/lean-toolchain",
+    "proofs/lakefile.lean",
+    "proofs/lake-manifest.json"
+  ]
+}

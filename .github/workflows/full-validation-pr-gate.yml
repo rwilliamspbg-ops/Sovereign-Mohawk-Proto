@@ -139,6 +139,21 @@ jobs:
       - name: Check committee-election vectors have not drifted
         run: python3 scripts/ci/check_committee_vectors.py --check
 
+      # Fails the PR if the committee-election Lean oracle, its axiom file, the
+      # Lean toolchain/dependency pins, or the checked-in corpus changed without
+      # refreshing proofs/committee_oracle_fingerprint.json (issue #700
+      # follow-up: a staleness check beyond correspondence_vectors.json). The
+      # fingerprint is a deterministic SHA-256 over those seven inputs, so an
+      # oracle edit that leaves all nine corpus cases byte-identical (a helper,
+      # a comparator, a comment, a toolchain bump) still fails here. Pure
+      # Python: no Lean build or network required, so it runs first and is
+      # cheap. Corpus-vs-Lean freshness itself is Gate 1 above; this gate also
+      # fails if the corpus was regenerated or edited without refreshing the
+      # fingerprint (or vice versa), because the corpus is one of the hashed
+      # inputs.
+      - name: Check committee-election oracle fingerprint is current
+        run: python3 scripts/ci/check_committee_oracle_staleness.py --check --json test-results/full-validation/committee-oracle-staleness.json
+
       # Go <-> Lean differential for the committee-election selection core
       # (issue #700). The build-tagged Go test pipes the checked-in vectors plus
       # seeded fuzzed cases to the Lean oracle
@@ -165,6 +180,7 @@ jobs:
         run: |
           python3 tests/scripts/ci/test_check_committee_vectors.py
           python3 tests/scripts/ci/test_probe_committee_axioms.py
+          python3 tests/scripts/ci/test_check_committee_oracle_staleness.py
 
       # docs/FORMAL_CLAIM_BOUNDARY.md is *generated* from the traceability
       # matrix. It drifted from its generator once -- PR #508 hand-edited the
