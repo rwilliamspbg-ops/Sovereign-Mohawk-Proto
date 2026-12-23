@@ -27,9 +27,7 @@ def check(condition: bool, message: str) -> None:
 
 
 def load_module():
-    spec = importlib.util.spec_from_file_location(
-        "check_aggregation_vectors_under_test", CHECKER
-    )
+    spec = importlib.util.spec_from_file_location("check_aggregation_vectors_under_test", CHECKER)
     if spec is None or spec.loader is None:
         raise SystemExit(f"FAIL: could not load {CHECKER}")
     module = importlib.util.module_from_spec(spec)
@@ -117,9 +115,7 @@ def main() -> int:
     check(len(cases) == 18, f"real corpus parses to 18 cases (got {len(cases)})")
     ids = [case.id for case in cases]
     check(len(set(ids)) == len(ids), "real corpus case IDs are unique")
-    check(
-        all(case.result is not None for case in cases), "every real case has a RESULT"
-    )
+    check(all(case.result is not None for case in cases), "every real case has a RESULT")
     check(all(case.mode in module.MODES for case in cases), "all real modes are valid")
     check(
         all(case.result.ok or case.result.tag in module.ERR_TAGS for case in cases),
@@ -127,9 +123,7 @@ def main() -> int:
     )
 
     # Known ragged dimension-mismatch case must parse (rows may differ from header d).
-    mismatch = next(
-        case for case in cases if case.id == "mdkrum_dimension_mismatch_n6_f1_d2"
-    )
+    mismatch = next(case for case in cases if case.id == "mdkrum_dimension_mismatch_n6_f1_d2")
     check(
         mismatch.result is not None and mismatch.result.ok is False,
         "dimensionMismatch case parses as ERR",
@@ -287,9 +281,7 @@ def main() -> int:
             f"--check: committed corpus matches regeneration (got {problems})",
         )
         # The regenerated text must be LF-only (renderer emits no bare CR).
-        check(
-            "\r" not in generated.replace("\r\n", ""), "regenerated corpus is LF-only"
-        )
+        check("\r" not in generated.replace("\r\n", ""), "regenerated corpus is LF-only")
         # Idempotent rewrite: writing the regeneration must not change the file.
         tmp = Path(os.environ.get("TMPDIR", "/tmp")) / "agg_vectors_roundtrip.txt"
         tmp.write_text(generated, encoding="utf-8", newline="\n")

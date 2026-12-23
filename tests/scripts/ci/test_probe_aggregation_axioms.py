@@ -27,9 +27,7 @@ def check(condition: bool, message: str) -> None:
 
 
 def load_module():
-    spec = importlib.util.spec_from_file_location(
-        "probe_aggregation_axioms_under_test", PROBE
-    )
+    spec = importlib.util.spec_from_file_location("probe_aggregation_axioms_under_test", PROBE)
     if spec is None or spec.loader is None:
         raise SystemExit(f"FAIL: could not load {PROBE}")
     module = importlib.util.module_from_spec(spec)
@@ -66,8 +64,7 @@ def main() -> int:
     )
     check(len(module.EXPECTED_THEOREMS) == 6, "expected theorem list has 6 entries")
     check(
-        module.ALLOWED_AXIOMS
-        == frozenset({"propext", "Classical.choice", "Quot.sound"}),
+        module.ALLOWED_AXIOMS == frozenset({"propext", "Classical.choice", "Quot.sound"}),
         "allowed axiom allow-list is correct",
     )
 
@@ -101,9 +98,7 @@ def main() -> int:
         "'runMean_empty_is_error' depends on axioms: [sorryAx, propext]",
     )
     ok, problems, _ = module.check_output(bad_ax)
-    check(
-        not ok and any("unexpected axiom" in p for p in problems), "sorryAx is rejected"
-    )
+    check(not ok and any("unexpected axiom" in p for p in problems), "sorryAx is rejected")
 
     # custom axiom
     bad_custom = GOOD.replace(
@@ -140,18 +135,14 @@ def main() -> int:
     )
 
     # malformed/partial output still flags missing theorems rather than passing
-    ok, problems, _ = module.check_output(
-        "'runMean_empty_is_error' depends on axioms: [propext]\n"
-    )
+    ok, problems, _ = module.check_output("'runMean_empty_is_error' depends on axioms: [propext]\n")
     check(
         not ok and any("missing theorem" in p for p in problems),
         "partial output is rejected",
     )
 
     # theorem with no axioms is allowed (depends on nothing beyond logic)
-    no_ax = "\n".join(
-        f"'{name}' does not depend on axioms" for name in module.EXPECTED_THEOREMS
-    )
+    no_ax = "\n".join(f"'{name}' does not depend on axioms" for name in module.EXPECTED_THEOREMS)
     ok, problems, _ = module.check_output(no_ax)
     check(ok, "theorems with no axioms are accepted")
 
@@ -192,8 +183,7 @@ def main() -> int:
     # --- MSYS-style path normalization (Windows only) -------------------------
     if os.name == "nt":
         check(
-            module._native_path("/c/Users/rwill/proofs").as_posix()
-            == "C:/Users/rwill/proofs",
+            module._native_path("/c/Users/rwill/proofs").as_posix() == "C:/Users/rwill/proofs",
             "MSYS /c/... path is normalized to C:/...",
         )
     else:

@@ -90,9 +90,7 @@ class Case:
 
 def _parse_uint(token: str, context: str) -> int:
     if not UINT_RE.fullmatch(token):
-        raise GeneratorError(
-            f"{context}: expected a non-negative integer, got {token!r}"
-        )
+        raise GeneratorError(f"{context}: expected a non-negative integer, got {token!r}")
     return int(token, 10)
 
 
@@ -110,9 +108,7 @@ def parse_result(tokens: Sequence[str], case_id: str, n: int, line_no: int) -> R
     """Parse and validate a RESULT line against its CASE header."""
     context = f"line {line_no} result {case_id}"
     if len(tokens) < 4:
-        raise GeneratorError(
-            f"{context}: expected at least 4 tokens, got {len(tokens)}"
-        )
+        raise GeneratorError(f"{context}: expected at least 4 tokens, got {len(tokens)}")
     if tokens[0] != "RESULT":
         raise GeneratorError(f"{context}: expected RESULT, got {tokens[0]!r}")
     if tokens[1] != case_id:
@@ -136,14 +132,11 @@ def parse_result(tokens: Sequence[str], case_id: str, n: int, line_no: int) -> R
                 f"({d} mean bits + 1 count + {k} selected)"
             )
         selected = tuple(
-            _parse_uint(tokens[5 + d + i], f"{context} selected index {i}")
-            for i in range(k)
+            _parse_uint(tokens[5 + d + i], f"{context} selected index {i}") for i in range(k)
         )
         for index in selected:
             if index >= n:
-                raise GeneratorError(
-                    f"{context}: selected index {index} out of range (n={n})"
-                )
+                raise GeneratorError(f"{context}: selected index {index} out of range (n={n})")
         if len(set(selected)) != len(selected):
             raise GeneratorError(f"{context}: duplicate selected index")
         return Result(ok=True, mean=mean, selected=selected)
@@ -157,13 +150,9 @@ def parse_result(tokens: Sequence[str], case_id: str, n: int, line_no: int) -> R
                 raise GeneratorError(
                     f"{context}: fAdjusted wants exactly one count, got {len(tokens) - 4}"
                 )
-            return Result(
-                ok=False, tag=tag, f=_parse_uint(tokens[4], f"{context} fAdjusted f")
-            )
+            return Result(ok=False, tag=tag, f=_parse_uint(tokens[4], f"{context} fAdjusted f"))
         if len(tokens) != 4:
-            raise GeneratorError(
-                f"{context}: ERR {tag} wants no detail, got {len(tokens) - 4}"
-            )
+            raise GeneratorError(f"{context}: ERR {tag} wants no detail, got {len(tokens) - 4}")
         return Result(ok=False, tag=tag)
 
     raise GeneratorError(f"{context}: unknown result tag {tokens[2]!r}")
@@ -204,13 +193,9 @@ def parse_corpus(text: str) -> list[Case]:
         tokens = line.split()
         if tokens[0] == "CASE":
             if draft is not None:
-                raise GeneratorError(
-                    f"line {line_no}: CASE {draft.id!r} has no RESULT line"
-                )
+                raise GeneratorError(f"line {line_no}: CASE {draft.id!r} has no RESULT line")
             if len(tokens) != 8:
-                raise GeneratorError(
-                    f"line {line_no}: CASE expects 8 tokens, got {len(tokens)}"
-                )
+                raise GeneratorError(f"line {line_no}: CASE expects 8 tokens, got {len(tokens)}")
             case_id = tokens[1]
             if not case_id:
                 raise GeneratorError(f"line {line_no}: empty case ID")
@@ -253,9 +238,7 @@ def parse_corpus(text: str) -> list[Case]:
             draft = None
         else:
             if draft is None:
-                raise GeneratorError(
-                    f"line {line_no}: update line outside a CASE block"
-                )
+                raise GeneratorError(f"line {line_no}: update line outside a CASE block")
             if not tokens:
                 raise GeneratorError(f"line {line_no}: empty update row")
             length = _parse_uint(tokens[0], f"line {line_no} row length")
@@ -273,9 +256,7 @@ def parse_corpus(text: str) -> list[Case]:
 
 
 def _render_case(case: Case) -> str:
-    lines = [
-        f"CASE {case.id} {case.mode} {case.n} {case.d} {case.f} {case.m} {case.frac_bits}"
-    ]
+    lines = [f"CASE {case.id} {case.mode} {case.n} {case.d} {case.f} {case.m} {case.frac_bits}"]
     for row in case.rows:
         lines.append(str(len(row)) + " " + " ".join(str(bit) for bit in row))
     if case.result is None:
@@ -286,11 +267,7 @@ def _render_case(case: Case) -> str:
             f"RESULT {case.id} OK {len(result.mean)} "
             + " ".join(str(bit) for bit in result.mean)
             + f" {len(result.selected)}"
-            + (
-                ""
-                if not result.selected
-                else " " + " ".join(str(i) for i in result.selected)
-            )
+            + ("" if not result.selected else " " + " ".join(str(i) for i in result.selected))
         )
     elif result.tag == "fAdjusted":
         lines.append(f"RESULT {case.id} ERR fAdjusted {result.f}")
@@ -323,9 +300,7 @@ def regenerate(proofs_dir: Path | None = None) -> str:
             f"lean oracle exited {proc.returncode}\n--- stdout ---\n{proc.stdout[-2000:]}\n--- stderr ---\n{proc.stderr[-2000:]}"
         )
     if "\r" in proc.stdout.replace("\r\n", ""):
-        raise GeneratorError(
-            "lean oracle emitted a bare CR character (renderer must emit LF only)"
-        )
+        raise GeneratorError("lean oracle emitted a bare CR character (renderer must emit LF only)")
     return proc.stdout
 
 
@@ -373,9 +348,7 @@ def compare(committed: str, generated: str) -> list[str]:
 
 
 def main(argv: Iterable[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        description="Check or write the aggregation vector corpus"
-    )
+    parser = argparse.ArgumentParser(description="Check or write the aggregation vector corpus")
     group = parser.add_mutually_exclusive_group()
     group.add_argument(
         "--check",
@@ -447,9 +420,7 @@ def main(argv: Iterable[str] | None = None) -> int:
                 file=sys.stderr,
             )
             return 1
-        print(
-            f"aggregation corpus OK: {len(parse_corpus(generated))} cases match the Lean oracle"
-        )
+        print(f"aggregation corpus OK: {len(parse_corpus(generated))} cases match the Lean oracle")
         return 0
     except GeneratorError as exc:
         print(f"::error::{exc}", file=sys.stderr)

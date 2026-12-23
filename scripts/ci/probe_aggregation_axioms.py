@@ -84,11 +84,7 @@ def parse_print_axioms(output: str) -> list[tuple[str, list[str] | None]]:
         if match:
             name = match.group("name")
             raw_axioms = match.group("axioms").strip()
-            axioms = [
-                part.strip().strip("'")
-                for part in raw_axioms.split(",")
-                if part.strip()
-            ]
+            axioms = [part.strip().strip("'") for part in raw_axioms.split(",") if part.strip()]
             entries.append((name, axioms))
             continue
         match = NO_AXIOMS_RE.match(line)
@@ -151,11 +147,7 @@ def check_output(
         "theorems": {
             name: {
                 "axioms": resolved[name],
-                "allowed": (
-                    all(a in allowed for a in resolved[name])
-                    if resolved[name]
-                    else True
-                ),
+                "allowed": (all(a in allowed for a in resolved[name]) if resolved[name] else True),
             }
             for name in expected
             if name in resolved
@@ -179,16 +171,12 @@ def run_probe(proofs: Path, probe_name: str) -> tuple[int, str, str]:
             check=False,
         )
     except FileNotFoundError as exc:
-        raise ProbeError(
-            f"lake not found on PATH (needed to run the axiom probe): {exc}"
-        ) from exc
+        raise ProbeError(f"lake not found on PATH (needed to run the axiom probe): {exc}") from exc
     return proc.returncode, proc.stdout, proc.stderr
 
 
 def main(argv: Iterable[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        description="Probe the aggregation oracle for sorry/axioms"
-    )
+    parser = argparse.ArgumentParser(description="Probe the aggregation oracle for sorry/axioms")
     parser.add_argument(
         "--proofs",
         type=Path,
@@ -255,9 +243,7 @@ def main(argv: Iterable[str] | None = None) -> int:
                 json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
             )
         except OSError as exc:
-            print(
-                f"::error::cannot write JSON report {json_path}: {exc}", file=sys.stderr
-            )
+            print(f"::error::cannot write JSON report {json_path}: {exc}", file=sys.stderr)
             return 1
 
     if report["ok"]:
