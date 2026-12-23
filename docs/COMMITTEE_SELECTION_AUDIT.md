@@ -103,7 +103,7 @@ hypothetical N=1000/K=100/c=5/k=3. See matrix row 48. Still not covered:
 adaptive corruption, grinding, a Byzantine orchestrator, a PMF-level
 adversary-vs-sampler model, a computational-indistinguishability bridge from VRF
 sortition to the uniform model, and any Go↔Lean equality. The Go PRNG is not
-refined by the Lean model; this document is an audit, not a bridge proof.
+refined by the Lean model; this document is an audit, not a bridge proof. VRF-to-Go (row 52, `structural_refinement`) is a separate refinement: preimage/domain-separation and selection under a parameterized digest, plus the conditional `goPath_correspondence`. SHA-256/VRF/Go-byte/String/UTF-8/length and adaptive/grinding/orchestrator residuals remain; runtime row 51 is empirical.
 
 Parameterization gap: the documentation gives no distinct candidate-pool size
 N (and K); the 50,000 figure is a binomial scale parameter and c=N is degenerate.

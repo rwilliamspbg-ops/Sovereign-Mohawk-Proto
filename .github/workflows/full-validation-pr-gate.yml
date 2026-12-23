@@ -54,6 +54,9 @@ jobs:
           python3 scripts/ci/check_refinement_coverage.py --base-ref origin/main --fail-on-unmapped
           python3 scripts/ci/check_claim_scope_citations.py
 
+      - name: Check VRF-to-Go path refinement gate
+        run: python3 scripts/check_committee_path.py
+
       # Fails the PR if a runtime pattern cited by proofs/theorem_claims.json
       # no longer resolves in internal/ -- i.e. a Go-side deletion or rename of
       # a formula the formal proofs claim to model. Before this, the check ran
@@ -62,7 +65,7 @@ jobs:
       # never ran it. It needs no Go or Lean toolchain and no base ref (pure
       # Python regex checks), so it lives here with the claim-hygiene steps.
       # Reconciles proofs/theorem_claims.json and proofs/status_manifest.json
-      # with the 51-row matrix: every manifest status must equal the matrix row's
+      # with the 52-row matrix: every manifest status must equal the matrix row's
       # normalized taxonomy status, and every theorem_claims record must use a
       # taxonomy id with existing Lean modules and runtime patterns. This is the
       # cross-check that was missing; it is pure Python and needs no Lean build.

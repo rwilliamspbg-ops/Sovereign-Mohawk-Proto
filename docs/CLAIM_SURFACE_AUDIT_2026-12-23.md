@@ -340,9 +340,9 @@ the full gate set passes on the committed tree:
 
 | Gate | Result | Evidence |
 |---|---|---|
-| `check_compile_coverage.py` | PASS | 116 files under roots; 115 reachable; 4 quarantined; 1 runner; no violations |
-| `check_refinement_coverage.py --fail-on-unmapped` | PASS | 34 changed files; 20 covered surfaces; 85 non-refinement; 31 acknowledged open gaps |
-| `check_theorem_claims.py` | PASS | 51 matrix rows / 51 manifest entries / 7 claim records; all statuses valid |
+| `check_compile_coverage.py` | PASS | 119 files under roots; 116 reachable; 4 quarantined; 3 runners; no violations |
+| `check_refinement_coverage.py --fail-on-unmapped` | PASS | 22 covered surfaces; 85 non-refinement; 30 acknowledged open gaps |
+| `check_theorem_claims.py` | PASS | 52 matrix rows / 52 manifest entries / 7 claim records; all statuses valid |
 | `check_claim_transitions.py` | PASS | 1 status transition with a matching `CLAIM_TRANSITIONS.md` entry |
 | `check_no_unsafe_placeholders.py` | PASS | 0 `sorry`/`admit`/unallowed axiom |
 | `check_committee_vectors.py --check` | PASS | 9 cases match the checked-in corpus |
@@ -357,6 +357,8 @@ carries the same correction; `docs/security/SECURITY.md` cites the authoritative
 carry the runtime adversarial residual; `docs/FORMAL_CLAIM_BOUNDARY.md` was
 regenerated and passes `--check`; `scripts/ci/check_committee_vectors.py` is
 committed and wired into `full-validation-pr-gate.yml`.
+
+Row 52 / VRF-to-Go refresh (2026-12-23, this increment): matrix row 52 is `structural_refinement` for the preimage/domain-separation and selection path, with a conditional `goPath_correspondence` under `hHash`/`hRoot`; `check_committee_path.py` reports 24 declarations and no `sorryAx`; the Go differential test has 326 subtests, 0 failures, and sensitivity overlays; `check_theorem_claims` is 52/52/7; `check_compile_coverage` is 119 files / 116 reachable / 4 quarantined / 3 runners (the new probe is a runner); the generated claim boundary passes `--check`. Residuals remain SHA-256/VRF/Go-byte/String/UTF-8/length, the permissive stub beacon, and adaptive/grinding/orchestrator models; row 51 remains empirical. No public claim of Go-binary equality or VRF security is made.
 
 Remaining limitations: the Lean build is incremental, not clean from zero;
 `check_native_decide_trust.py` resolves 89% of cited symbols (7 unresolved

@@ -516,3 +516,10 @@ economics, or any constraint on enrolling new `NodeIDs` into the candidate
 pool. Candidate-pool Sybil resistance remains the section 2 assumption. The
 narrow claim is that a NodeID cannot contribute more than one authenticated
 gradient per round and cannot attribute a gradient to a key it does not hold.
+## 12. VRF-to-Go refinement scope and assumptions (2026-12-23)
+
+Matrix row 52 is a `structural_refinement` of the VRF-to-Go election path. The Lean layer (`proofs/Refinement/CommitteeElectionPath.lean`, 24 declarations) proves byte/list injectivity, root/beacon/alpha preimage injectivity and domain separation, score preimage and oracle equality under `scoresAre32`, selection permutation/exact-target/under-quorum/invalid-target behavior, and a conditional `goPath_correspondence`: if the production digest equals the parameterized Lean digest `h` and the production root equals `h` applied to the Lean root preimage, the composed Go path equals `goElectPath`.
+
+The Go differential test (`internal/hbft/committee_election_path_diff_test.go`, `TestElectCommittee_PathReference`) exercises the full `ElectCommittee` path against an independent reference: 22 fixed vectors, 300 seeded random cases, a coordinator case, and a score-tie case, 326 subtests, 0 failures. Sensitivity overlays catch a removed root separator, reversed tie-break, omitted domain tag, and swapped score input order.
+
+This section adds no production behavior; it records the scope of row 52. It does **not** assert SHA-256 compression/security, RFC 9381 VRF/Ed25519 verification, Go↔Lean byte equality, or adaptive/grinding/Byzantine-orchestrator security. The residuals are: SHA-256 compression/security/32-byte length; RFC 9381 VRF and Ed25519 verification; Go↔Lean byte equality for the preimages (preimages only); Lean String↔UTF-8 injectivity/order, `hb.length = 32`, `nodeID` length `< 2^32`, and randomness length 32; the permissive stub beacon (signature/freshness covered by existing edge tests); and adaptive/grinding/Byzantine-orchestrator models. Row 51 remains empirically_verified_integration.

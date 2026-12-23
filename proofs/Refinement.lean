@@ -10,6 +10,7 @@ import Refinement.AsyncConvergence
 import Refinement.DLP
 import Refinement.GaussianApproxDP
 import Refinement.BFT
+import Refinement.CommitteeElectionPath
 import Refinement.SignedZeroFix
 import LeanFormalization.SeededWeightUpdate
 import Refinement.FloatOrderBoundaryVectors
