@@ -141,6 +141,13 @@ jobs:
       - name: Run committee-election Go <-> Lean differential test
         run: go test -tags lean_diff ./internal/hbft/ -run TestCommitteeSelection_LeanDifferentialFuzz -count=1 -v
 
+      # Independent Python drift gate for the same corpus: regenerates the Lean
+      # oracle output and compares it structurally (cases, keys, results,
+      # counts) with the checked-in text. This catches a Lean-only case move
+      # that the Go differential build tag might not observe.
+      - name: Check committee-election vector corpus drift (Python parser)
+        run: python3 scripts/ci/check_committee_vectors.py --check
+
       # Axiom/sorry audit for the committee-election oracle: every slice
       # theorem must depend only on Lean's standard logic axioms. Fails on
       # sorryAx/native_decide-generated axioms or if the probe does not run.

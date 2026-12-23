@@ -70,8 +70,7 @@ repository root: [`SECURITY.md`](../../SECURITY.md).
   (`verify-formal-proofs.yml`) and `verify-links`/`verify-lean-formalization`
   (`verify-proofs.yml`).
 - One-command check: `make audit-ready-check`.
-- Axiom inventory: `docs/EXTERNAL_AUDIT_SCOPE.md` section 6 (16 axioms,
-  all documented; 0 `sorry`).
+- Axiom inventory: `docs/EXTERNAL_AUDIT_SCOPE.md` section 6 (0 declared axioms, 11 allowlisted negative-control declarations / 15 syntactic occurrences across 6 files as of 2026-12-19, all with written reasons; 0 `sorry`).
 
 ## 5. Cross-references
 

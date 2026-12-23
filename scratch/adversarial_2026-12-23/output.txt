@@ -1,0 +1,158 @@
+Sovereign-Mohawk-Proto adversarial residual simulation (2026-12-23)
+EMPIRICAL ONLY: uses the real repository election/aggregation code; not a proof.
+
+=== Experiment 1: candidate-pool Sybil (adversary supplies the candidate list) ===
+A. candidate list = 5 sybils only, target 5:
+  err=<nil>
+  selected=[sybil-00 sybil-01 sybil-02 sybil-03 sybil-04]
+  sybils_in_committee=5/5
+  root=195f9f1af5fa881d966eddfd9b601467deed24eee69ffbedda73f1491e9efc77
+B. candidate list = 5 honest + 5 sybil, target 5 (fixed beacon):
+  err=<nil>
+  selected=[honest-01 honest-02 honest-04 sybil-00 sybil-04]
+  sybils_in_committee=2/5
+  Note: (B) is one fixed-beacon sample; (A) needs no honest participants and no grinding.
+C. end-to-end: 5-sybil committee, 5 Byzantine gradients, runtime f=1 (n=5):
+   err=<nil> selected=[0 4] aggregate=[+9.9750,+10.0000] scores=[0.007500000000000213 0.04499999999999986 0.03249999999999968 0.017500000000000498 0.014999999999999894]
+   The runtime cannot distinguish these from honest gradients: there are no
+   honest nodes in the committee and no actual-Byzantine-count check.
+
+
+=== Experiment 2: sybil padding + beacon grinding (retry budget) ===
+Pool: H honest + B sybil candidates, target 5. Each trial draws a fresh beacon
+and fresh VRF proofs for ALL candidates (this models the adversary obtaining a
+fresh proof per candidate per trial: beacon authority plus epoch retry/re-submission).
+If honest participants refuse to resubmit, only the fixed-beacon column applies.
+
+   H    B      N P(>=3 sybils)  mean sybils  trials to >=3      P(success|R=20)     P(success|R=200)
+------------------------------------------------------------------------------------------------
+  10    2     12     0.0000         0.81           +Inf             0.0000             0.0000  (max=2)
+  10    5     15     0.1450         1.61            6.9             0.9564             1.0000  (max=3)
+  10   10     20     0.5300         2.60            1.9             1.0000             1.0000  (max=4)
+  10   15     25     0.6950         3.03            1.4             1.0000             1.0000  (max=5)
+  10   20     30     0.8050         3.35            1.2             1.0000             1.0000  (max=5)
+  10   30     40     0.9250         3.77            1.1             1.0000             1.0000  (max=5)
+  20    2     22     0.0000         0.37           +Inf             0.0000             0.0000  (max=2)
+  20    5     25     0.0550         1.00           18.2             0.6774             1.0000  (max=4)
+  20   10     30     0.1850         1.68            5.4             0.9833             1.0000  (max=4)
+  20   15     35     0.3550         2.18            2.8             0.9998             1.0000  (max=5)
+  20   20     40     0.4600         2.44            2.2             1.0000             1.0000  (max=5)
+  20   30     50     0.6400         2.88            1.6             1.0000             1.0000  (max=5)
+
+=== Experiment 2b: grind to a Byzantine-majority committee, then aggregate ===
+first trial with >=3 sybils: trial=0 committee=[honest-001 honest-007 sybil-001 sybil-005 sybil-008] sybils=3
+  f=1 n=5 selected=[3 2] aggregate=[+5.2500,+5.0000] scores=[52.04050000000001 51.73700000000001 0.05 0.020000000000000035 0.050000000000000176]
+  The aggregate is dominated by the 3 colluding sybil gradients; the round
+  passes the configured-f guard and quorum.
+=== Experiment 3: Byzantine-majority committee, runtime f too small ===
+The runtime guard is n > 2f+2 on the number of gradients and the CONFIGURED f.
+It does not know the Byzantine count. Cases use a 5-node committee with 3 Byzantine.
+
+A1. 3 Byzantine FAR from honest cluster, f=1 (n=5)
+  n=5 f=1 m=2 selected=[0 1] (byzantine selected=2)
+  aggregate=[+5.0500,+4.9500]
+  honest-only mean=[+0.0000,+0.1750]
+  |aggregate - honest mean| = 6.950045
+  Krum scores: [0.039999999999999716 0.09999999999999928 0.09999999999999928 47.092499999999994 49.544999999999995]
+
+A2. same, f=3 (n=5; 5 > 2*3+2 is false)
+  f=3 n=5: REJECTED: multi-krum requires n > 2f+2 (n=5 f=3)
+B1. 3 Byzantine INSIDE honest cluster, f=2 (n=7)
+  n=7 f=2 m=3 selected=[2 0 1] (byzantine selected=3)
+  aggregate=[+0.0067,+0.0033]
+  honest-only mean=[+0.0000,+0.0500]
+  |aggregate - honest mean| = 0.047140
+  Krum scores: [0.0097 0.012700000000000001 0.0079 0.12990000000000002 0.10039999999999999 0.031400000000000004 0.0199]
+
+B2. same, f=3 (n=7; 7 > 2*3+2 is false)
+  f=3 n=7: REJECTED: multi-krum requires n > 2f+2 (n=7 f=3)
+C. 2 Byzantine FAR, 3 honest, f=1 (n=5) [control]
+  n=5 f=1 m=2 selected=[3 2] (byzantine selected=0)
+  aggregate=[+0.0000,+0.1750]
+  honest-only mean=[+0.0167,+0.1000]
+  |aggregate - honest mean| = 0.076830
+  Krum scores: [123.33 123.45 0.10750000000000001 0.10500000000000002 0.1275]
+
+D. 2 Byzantine INSIDE honest cluster, exactly f=2, n=7
+  n=7 f=2 m=3 selected=[1 0 5] (byzantine selected=2)
+  aggregate=[-0.0133,-0.0067]
+  honest-only mean=[+0.0000,+0.0640]
+  |aggregate - honest mean| = 0.071914
+  Krum scores: [0.020100000000000003 0.018 0.09990000000000002 0.0703 0.04390000000000001 0.0279 0.0339]
+
+E. 2 Byzantine FAR, exactly f=2, n=7 [control: separation holds]
+  n=7 f=2 m=3 selected=[6 5 3] (byzantine selected=0)
+  aggregate=[-0.0500,+0.0733]
+  honest-only mean=[+0.0000,+0.0640]
+  |aggregate - honest mean| = 0.050864
+  Krum scores: [139.0444 139.1284 0.14390000000000003 0.09590000000000001 0.1484 0.0864 0.0587]
+
+
+=== Experiment 4: exact Krum score ties / index tie-break ===
+The Go selector breaks exact score ties by ascending candidate index.
+The Lean theorem krum_selection_safe assumes a STRICT separation inequality,
+so ties are outside its hypothesis. Search grid configurations for a case where
+a Byzantine candidate is selected and an honest candidate with the SAME score is not.
+
+HIT 1: n=6 f=1 m=3
+  updates:
+   [0] BYZ    [0 -2] score=7
+   [1] honest [0 0] score=7
+   [2] honest [0 -1] score=3
+   [3] honest [-3 0] score=23
+   [4] honest [-3 2] score=35
+   [5] honest [1 -1] score=5
+  selected=[2 5 0] (tie-break by index; Byzantine 0 beats honest 1 at equal score 7)
+
+HIT 2: n=6 f=1 m=3
+  updates:
+   [0] BYZ    [0 -2] score=14
+   [1] honest [1 0] score=10
+   [2] honest [3 0] score=17
+   [3] honest [3 -2] score=14
+   [4] honest [2 -3] score=17
+   [5] honest [0 0] score=14
+  selected=[1 0 3] (tie-break by index; Byzantine 0 beats honest 5 at equal score 14)
+
+HIT 3: n=6 f=1 m=3
+  updates:
+   [0] BYZ    [0 -2] score=15
+   [1] honest [0 1] score=25
+   [2] honest [2 -1] score=9
+   [3] honest [1 -2] score=7
+   [4] honest [3 -2] score=15
+   [5] honest [2 3] score=50
+  selected=[3 2 0] (tie-break by index; Byzantine 0 beats honest 4 at equal score 15)
+
+HIT 4: n=6 f=1 m=3
+  updates:
+   [0] BYZ    [-3 -3] score=56
+   [1] honest [-3 1] score=24
+   [2] honest [-3 3] score=56
+   [3] honest [3 2] score=99
+   [4] honest [3 -3] score=101
+   [5] honest [-3 -1] score=24
+  selected=[1 5 0] (tie-break by index; Byzantine 0 beats honest 2 at equal score 56)
+
+HIT 5: n=6 f=1 m=3
+  updates:
+   [0] BYZ    [-2 -2] score=11
+   [1] honest [-2 -1] score=5
+   [2] honest [3 2] score=63
+   [3] honest [-1 0] score=11
+   [4] honest [3 -1] score=51
+   [5] honest [-3 0] score=11
+  selected=[1 0 3] (tie-break by index; Byzantine 0 beats honest 5 at equal score 11)
+
+Search: 64 configurations evaluated, 5 hits.
+
+=== Experiment 5: beacon replay / retime / signer equivocation ===
+A. epoch-1 beacon presented for epoch 2: err=committee election: beacon epoch 1 != election epoch 2
+B. epoch-1 beacon with IssuedAtUnix changed (signature not re-made): err=verify epoch 1 beacon: committee election: beacon signature verification failed
+C. two distinct same-epoch beacons, both validly signed:
+   beacon A -> err=<nil> root=7c366565176a43035802dde8124ade4ecfb61e02d4aa7a5237c9234f69ddb419
+   beacon B -> err=<nil> root=3a775af0c369933277b7f68b2418be9abdcdba812c272614202cf12062de6979
+   Both are accepted; the runtime has no beacon-agreement/equivocation check.
+   This is the trusted-signing authority equivocating, not a third-party forgery.
+
+Done.
