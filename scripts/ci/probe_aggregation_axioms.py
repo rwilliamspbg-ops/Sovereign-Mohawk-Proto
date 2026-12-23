@@ -157,11 +157,60 @@ def check_output(
     return not problems, problems, report
 
 
+def ensure_oracle_olean(proofs: Path) -> None:
+    """Build the oracle olean if it is not already present.
+
+    The oracle is self-contained core Lean (no Mathlib), so it is compiled
+    directly into the lake build path rather than through the mathlib-heavy
+    library build. The axiom probe imports the oracle, so it needs this olean;
+    the differential test invokes the oracle source with `--run` instead and
+    does not need it.
+    """
+    olean = (
+        proofs
+        / ".lake"
+        / "build"
+        / "lib"
+        / "lean"
+        / "LeanFormalization"
+        / "AggregationOracle.olean"
+    )
+    if olean.is_file():
+        return
+    olean.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        proc = subprocess.run(
+            ["lake", "env", "lean", "-o", str(olean), "LeanFormalization/AggregationOracle.lean"],
+            cwd=proofs,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except FileNotFoundError as exc:
+        raise ProbeError(
+            f"lake not found on PATH (needed to build the oracle olean): {exc}"
+        ) from exc
+    if proc.returncode != 0:
+        nl = chr(10)
+        raise ProbeError(
+            "could not build the aggregation oracle olean:"
+            + nl
+            + "--- stdout ---"
+            + nl
+            + proc.stdout[-2000:]
+            + nl
+            + "--- stderr ---"
+            + nl
+            + proc.stderr[-2000:]
+        )
+
+
 def run_probe(proofs: Path, probe_name: str) -> tuple[int, str, str]:
     """Run the Lean probe; return (returncode, stdout, stderr)."""
     probe = proofs / probe_name
     if not probe.is_file():
         raise ProbeError(f"probe file not found: {probe}")
+    ensure_oracle_olean(proofs)
     try:
         proc = subprocess.run(
             ["lake", "env", "lean", probe_name],
