@@ -596,6 +596,18 @@ def run_config(
     per_round = []
     diag = []
     totals = MultiHostResult()
+    skipped_rounds = 0
+
+    def _accumulate_net(net: MultiHostResult) -> None:
+        for attr in (
+            "commitments_verified", "commitments_rejected", "messages_sent",
+            "messages_dropped", "messages_duplicated", "messages_reordered",
+            "partitions", "clients_total", "clients_selected",
+            "network_faults_injected",
+        ):
+            setattr(totals, attr, getattr(totals, attr) + getattr(net, attr))
+        totals.wall_time_s += net.wall_time_s
+
     clip_pre, clip_post, clipped_flags = [], [], []
     sel_counts, used_counts = [], []
     t0 = time.time()
@@ -650,6 +662,7 @@ def run_config(
             clipped_flags.append(pre_norm > clip_norm_C)
             deltas.append(d)
 
+        round_skipped = False
         if multi_host:
             net = MultiHostResult()
             rng_net = random.Random(init_seed * 1_047_29 + r * 911 + 7)
@@ -662,26 +675,34 @@ def run_config(
                 seed=init_seed * 31 + r + 1,
             )
             updates = [(ci, d) for ci, d in zip(selected, deltas)]
-            agg, applied_ids = run_multihost_round(
-                updates,
-                strategy=strategy,
-                byz_ids=set(byz_set),
-                attack_gamma=attack_gamma,
-                network=policy,
-                verify_commitments=verify_commitments,
-                rng=rng_net,
-                net=net,
-                sampling_rate=1.0,  # selection already applied above
-            )
-            for attr in (
-                "commitments_verified", "commitments_rejected", "messages_sent",
-                "messages_dropped", "messages_duplicated", "messages_reordered",
-                "partitions", "clients_total", "clients_selected",
-                "network_faults_injected",
-            ):
-                setattr(totals, attr, getattr(totals, attr) + getattr(net, attr))
-            totals.wall_time_s += net.wall_time_s
-            n_used = len(applied_ids)
+            try:
+                agg, applied_ids = run_multihost_round(
+                    updates,
+                    strategy=strategy,
+                    byz_ids=set(byz_set),
+                    attack_gamma=attack_gamma,
+                    network=policy,
+                    verify_commitments=verify_commitments,
+                    rng=rng_net,
+                    net=net,
+                    sampling_rate=1.0,  # selection already applied above
+                )
+            except ValueError as exc:
+                if "Multi-Krum precondition violated" not in str(exc):
+                    raise
+                # This round cannot satisfy n > 2f+2 after network faults
+                # (e.g. a partition event halved an already-tight Byzantine
+                # set). Skip it with a zero update and count it, rather than
+                # degenerating to a single update or aborting the run.
+                _accumulate_net(net)
+                skipped_rounds += 1
+                agg = np.zeros_like(flat_state(model))
+                applied_ids = []
+                n_used = 0
+                round_skipped = True
+            else:
+                _accumulate_net(net)
+                n_used = len(applied_ids)
         else:
             if strategy == "multikrum":
                 agg, sel = multikrum(deltas, f, m)
@@ -693,7 +714,7 @@ def run_config(
 
         agg_norm_pre_dp = float(np.linalg.norm(agg))
         noise_std = 0.0
-        if use_dp:
+        if use_dp and not round_skipped:
             # Per-client clipping above bounds every update by C, so the mean has
             # L2 sensitivity C/n_used; the noise is sigma * that sensitivity.
             noise_std = sigma * clip_norm_C / n_expected_selected
@@ -712,6 +733,7 @@ def run_config(
             "round": r,
             "n_selected": n_selected,
             "n_used": n_used,
+            "skipped": round_skipped,
             "mean_client_norm_pre_clip": round(float(np.mean(clip_pre[window])), 6),
             "mean_client_norm_post_clip": round(float(np.mean(clip_post[window])), 6),
             "clipped_client_fraction": round(float(np.mean(clipped_flags[window])), 6),
@@ -737,6 +759,7 @@ def run_config(
         "dp_composition": dp_composition,
         "dp_meta": dp_meta,
         "dp_total_budget": dp_as_dict(dp_budget) if dp_budget is not None else None,
+        "skipped_rounds": skipped_rounds,
         "sampling": {
             "rate": q,
             "clients_total": n_clients,
