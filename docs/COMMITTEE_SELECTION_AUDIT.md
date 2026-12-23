@@ -94,14 +94,20 @@ itself break the bound; the assignment model does.
   the tail; the per-committee tail-bound hypothesis is load-bearing; a negative
   bias reverses the monotonicity.
 
-Not covered: hypergeometric tails (no packaged hypergeometric distribution at
-this Mathlib pin), adaptive corruption, grinding, a Byzantine orchestrator, a
-PMF-level adversary-vs-sampler model, and any Go↔Lean equality. The Go PRNG is
-not refined by the Lean model; `docs/COMMITTEE_SELECTION_AUDIT.md` is an audit,
-not a bridge proof.
+The hypergeometric sampler layer and its Chernoff/union-bound instantiation are
+now proved (`LeanFormalization/HypergeometricCommittee.lean`:
+`hypergeometricMGF_le`, `hypergeometricTail_le_chernoff`;
+`LeanFormalization/CommitteeSelection.lean`: `hypergeometric_biased_union_bound`),
+with the `c=N` degeneracy recorded and the only instantiation a labeled
+hypothetical N=1000/K=100/c=5/k=3. See matrix row 48. Still not covered:
+adaptive corruption, grinding, a Byzantine orchestrator, a PMF-level
+adversary-vs-sampler model, a computational-indistinguishability bridge from VRF
+sortition to the uniform model, and any Go↔Lean equality. The Go PRNG is not
+refined by the Lean model; this document is an audit, not a bridge proof.
 
-TODO(citation): an external reference for hypergeometric-versus-binomial tail
-comparison would strengthen the unproved model step; none is claimed here.
+Parameterization gap: the documentation gives no distinct candidate-pool size
+N (and K); the 50,000 figure is a binomial scale parameter and c=N is degenerate.
+The runtime committee size 5 and the 50,000 scale scenario are different models.
 
 ## Implemented VRF committee election (2026-12-18)
 

@@ -90,6 +90,9 @@ type CommitteeEvidence struct {
 	DuplicateCount int               `json:"duplicate_count"`
 	InputCount     int               `json:"input_count"`
 	Quorum         int               `json:"quorum"`
+	// LocalF is the effective Multi-Krum tolerance used for the aggregation
+	// attempt. On a rejected round it records the reduced diagnostic value,
+	// not a tolerance that was used; Skipped/SkipReason distinguish the case.
 	LocalF         int               `json:"local_f"`
 	Method         string            `json:"method,omitempty"`
 	Skipped        bool              `json:"skipped"`

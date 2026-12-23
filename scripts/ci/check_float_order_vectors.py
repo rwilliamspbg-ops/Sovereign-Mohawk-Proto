@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 VEC = ROOT / "proofs" / "float_order_boundary_vectors.json"
 NONFINITE_TEST = ROOT / "internal" / "multikrum_nonfinite_test.go"
 OVERFLOW_TEST = ROOT / "internal" / "multikrum_nonfinite_test.go"
+BOUNDARY_TEST = ROOT / "internal" / "multikrum_boundary_gap_test.go"
 
 NONFINITE_CLASSES = {"NaN", "+Inf", "-Inf"}
 FINITE_CLASSES = {"+0.0", "-0.0", "subnormal", "normal"}
@@ -65,7 +66,8 @@ def main() -> int:
     # Every cited Go test must exist. Subtest paths are "TestFunc/case".
     source = NONFINITE_TEST.read_text(encoding="utf-8") if NONFINITE_TEST.is_file() else ""
     overflow_source = OVERFLOW_TEST.read_text(encoding="utf-8") if OVERFLOW_TEST.is_file() else ""
-    all_source = source + "\n" + overflow_source
+    boundary_source = BOUNDARY_TEST.read_text(encoding="utf-8") if BOUNDARY_TEST.is_file() else ""
+    all_source = source + "\n" + overflow_source + "\n" + boundary_source
 
     for v in vectors:
         gt = v["goTest"]

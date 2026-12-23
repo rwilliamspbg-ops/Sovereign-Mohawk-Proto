@@ -903,3 +903,11 @@ Records the merged #664 runtime surface on the empirical row-51 path: `internal/
 Records that `LeanFormalization/HypergeometricCommittee.lean` now proves `hypergeometricTail_le_chernoff` (from the hypergeometric MGF dominance `hypergeometricMGF_le`), and `LeanFormalization/CommitteeSelection.lean: hypergeometric_biased_union_bound` instantiates `biased_union_bound` with that tail, so the row's per-committee tail is derived rather than a supplied input. `LeanFormalization/CommitteeSamplingModel.lean` adds the uniform without-replacement committee model and a labeled hypothetical non-degenerate instantiation (N = 1000, K = 100, c = 5, k = 3) where the bound is < 1; the 200-way union is vacuous at that scale. The parameterization gap is recorded: the documentation gives no distinct candidate-pool size N (the 50,000 figure is a binomial scale parameter, and c = N is degenerate), and the runtime committee size 5 vs. the 50,000 scale scenario are different models. No Status tier is promoted; the leading id remains `arithmetic_bias_bounds_proved`.
 
 - **PR:** this pull request (integration after #719)
+
+### 2026-12-23 -- Row 1 (single-tier Byzantine guard and hierarchical composition): status-cell clarification only
+
+`fully_formalized ...; model_verified ...; runtime assignment is a VRF sortition approximation, not a Lean instantiation (see rows 48/51); no hypergeometric Chernoff bound is proved (row 48); runtime #664 ...; this adds no Lean theorem ...` -> `fully_formalized ...; model_verified ...; runtime assignment is a VRF sortition approximation, not a Lean instantiation (see rows 48/51); row 48 proves the hypergeometric Chernoff bound for the static uniform c-subset model (2026-12-23), not a runtime guarantee; runtime #664 ...; this adds no Lean theorem ...`
+
+Status-cell text update only; the leading status ids (`fully_formalized`, `model_verified`) are unchanged. Row 48 now proves the hypergeometric Chernoff bound and biased union bound for the static uniform c-subset model, replacing the stale "no ... proved (row 48)" parenthetical; row 1 still does not instantiate runtime VRF assignment. No tier change.
+
+- **PR:** this pull request (integration after #719)

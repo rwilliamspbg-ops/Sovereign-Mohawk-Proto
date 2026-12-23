@@ -532,6 +532,15 @@ The missing piece is a **without-replacement (hypergeometric) formulation**, whi
 model a real committee draw actually has, and which is provable from finite cardinalities
 without any PMF infrastructure (see §4.7).
 
+**Status (2026-12-23): the without-replacement formulation is now delivered.**
+`HypergeometricCommittee.lean` and `CommitteeSamplingModel.lean` formalize the
+c-subset model, the exact cardinality ratio, the Chernoff bound, the biased union
+bound, and the `c=N` degeneracy; the only instantiation is a labeled hypothetical
+N=1000/K=100/c=5/k=3 because no distinct production candidate-pool N is documented.
+This section is retained as the design record. Remaining: adaptive corruption,
+grinding, a Byzantine orchestrator, the computational VRF bridge, and a documented
+non-degenerate parameter set.
+
 **M-5 · Quorum-threshold (c-out-of-r) liveness: the general tail is now proved (row 10).** **[read]**
 `QuorumLiveness.lean` supplies the c-out-of-r failure probability in two views: `quorumTailProb`
 sums Mathlib's `PMF.binomial` over the actual `Fin (r+1)` support for "fewer than `c` of `r`
@@ -779,6 +788,11 @@ Formulations for M-2/M-3/M-4 and the BFT rows:
   (`fractionSafe_node_of_forall`) are the two halves of a simulation argument.
 
 ### 4.6 Sampling with a real committee draw — the hypergeometric formulation
+
+**Status (2026-12-23): delivered, not planned.** The hypergeometric formulation is now
+proved in `HypergeometricCommittee.lean`/`CommitteeSamplingModel.lean` (exact cardinality
+ratio, Chernoff bound, biased union bound); this section is retained as the design record.
+The remaining work is the adversarial/computational bridge, not the basic cardinality formulation.
 
 For M-4, the i.i.d. Bernoulli model is the wrong model for a without-replacement draw and is
 *optimistic*. The correct formulation needs no PMF machinery:

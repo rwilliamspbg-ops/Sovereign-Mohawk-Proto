@@ -10,8 +10,8 @@
   },
   "vectors": [
     {"name": "pos_zero", "bits": 0, "classification": "+0.0", "goOutcome": "accept_finite", "goTest": "TestMultiKrumSelect_NonFiniteGradientRejected"},
-    {"name": "neg_zero", "bits": 9223372036854775808, "classification": "-0.0", "goOutcome": "accept_finite", "goTest": ""},
-    {"name": "smallest_subnormal", "bits": 1, "classification": "subnormal", "goOutcome": "accept_finite", "goTest": ""},
+    {"name": "neg_zero", "bits": 9223372036854775808, "classification": "-0.0", "goOutcome": "accept_finite", "goTest": "TestMultiKrumSelect_FloatBoundaryNegZeroAccepted"},
+    {"name": "smallest_subnormal", "bits": 1, "classification": "subnormal", "goOutcome": "accept_finite", "goTest": "TestMultiKrumSelect_FloatBoundarySmallestSubnormalAccepted"},
     {"name": "largest_finite", "bits": 9218868437227405311, "classification": "normal", "goOutcome": "accept_finite", "goTest": "TestSquaredL2_DoesNotClamp"},
     {"name": "positive_infinity", "bits": 9218868437227405312, "classification": "+Inf", "goOutcome": "reject_non_finite", "goTest": "TestMultiKrumSelect_NonFiniteGradientRejected/pos_inf_in_unselected_outlier"},
     {"name": "negative_infinity", "bits": 18442240474082181120, "classification": "-Inf", "goOutcome": "reject_non_finite", "goTest": "TestMultiKrumSelect_NonFiniteGradientRejected/neg_inf_in_would_be_selected_candidate"},
