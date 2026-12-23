@@ -918,4 +918,4 @@ Not present -> `structural_refinement` (preimage/domain-separation and selection
 
 New refinement row for the full VRF-to-Go path: Lean preimages/injectivity/domain separation and the executable oracle selection, plus a conditional correspondence theorem; the Go differential test exercises the full ElectCommittee path against an independent reference (326 subtests, 0 failures). No SHA-256/VRF/Go-binary proof; row 51 remains empirical.
 
-- **PR:** this pull request
+- **PR:** #738

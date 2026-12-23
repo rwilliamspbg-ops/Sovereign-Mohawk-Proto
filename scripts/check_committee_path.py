@@ -50,8 +50,10 @@ def main() -> int:
 
     build = run(["lake", "build", "Refinement.CommitteeElectionPath"])
     if build.returncode != 0:
-        failures.append("lake build Refinement.CommitteeElectionPath failed:\n"
-                        + (build.stderr or build.stdout)[-2000:])
+        failures.append(
+            "lake build Refinement.CommitteeElectionPath failed:\n"
+            + (build.stderr or build.stdout)[-2000:]
+        )
 
     probe = run(["lake", "env", "lean", "Refinement/CommitteeElectionPathProbe.lean"])
     if probe.returncode != 0:
@@ -70,12 +72,22 @@ def main() -> int:
         if not found and "does not depend on any axioms" not in out:
             failures.append("axiom probe produced no parsable output")
 
-    check = run([sys.executable, str(REPO_ROOT / "scripts" / "check_refinement.py"),
-                 "--lean", str(PROOFS / "Specification" / "System.lean"),
-                 "--go", str(REPO_ROOT)])
+    check = run(
+        [
+            sys.executable,
+            str(REPO_ROOT / "scripts" / "check_refinement.py"),
+            "--lean",
+            str(PROOFS / "Specification" / "System.lean"),
+            "--go",
+            str(REPO_ROOT),
+        ]
+    )
     if check.returncode != 0:
-        failures.append("check_refinement.py failed:\n"
-                        + (check.stdout or "")[-2000:] + (check.stderr or "")[-1000:])
+        failures.append(
+            "check_refinement.py failed:\n"
+            + (check.stdout or "")[-2000:]
+            + (check.stderr or "")[-1000:]
+        )
 
     if failures:
         print("committee path gate FAILED")
