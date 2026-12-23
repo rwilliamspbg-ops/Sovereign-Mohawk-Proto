@@ -611,7 +611,6 @@ def run_config(
             # Poisson can legally select nobody (e.g. low q with few clients).
             # Apply a zero update, record the round, and continue instead of
             # aggregating an empty client list.
-            sel_counts.append(0)
             used_counts.append(0)
             per_round.append(evaluate(model, Xte, yte))
             diag.append({
