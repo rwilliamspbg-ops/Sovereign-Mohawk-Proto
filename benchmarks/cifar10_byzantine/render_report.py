@@ -132,46 +132,40 @@ def main():
         lines.append(f"- `{n}`: [{series}]")
     lines.append("")
 
-    dp_res = r.get("multikrum_dp_byzantine")
+    dp_res = r.get("multikrum_dp_byzantine") or next(
+        (v for v in r.values() if v.get("dp_total_budget")), None
+    )
     if dp_res and dp_res.get("per_round_diagnostics"):
         diags = dp_res["per_round_diagnostics"]
         d0 = diags[len(diags) // 2]
         lines.append("## DP diagnostics\n")
         lines.append(
-            f"- Mid-run DP round: mean client-update norm "
-            f"{d0['mean_client_update_norm']:.4f}, aggregate norm before DP "
-            f"{d0['aggregate_norm_pre_dp']:.4f}, DP noise std "
-            f"{d0['dp_noise_std']:.4f} per coordinate."
+            f"- Mid-run DP round (sampling rate {dp_res['sampling']['rate']:g}, "
+            f"sigma={dp_res['dp_sigma']:.4f}, sensitivity divisor "
+            f"{dp_res['sampling']['sensitivity_divisor']}): mean client-update norm "
+            f"{d0.get('mean_client_norm_pre_clip', d0.get('mean_client_update_norm', 0.0)):.4f} "
+            f"pre-clip / {d0.get('mean_client_norm_post_clip', 0.0):.4f} post-clip, "
+            f"clipped-client fraction {d0.get('clipped_client_fraction', 0.0):.3f}, "
+            f"n_selected={d0['n_selected']} n_used={d0['n_used']}, "
+            f"aggregate norm before DP {d0['aggregate_norm_pre_dp']:.4f}, "
+            f"DP noise std {d0['dp_noise_std']:.4f} per coordinate.\n"
         )
-        if is_femnist:
-            lines.append(
-                "- At this model/data scale the Gaussian noise may dominate the "
-                "per-coordinate aggregate signal; this report measures the actual "
-                "noise/signal and resulting accuracy, not a manuscript-specific drop."
-            )
-        else:
-            lines.append(
-                "- The DP noise std exceeds the per-coordinate aggregate signal by "
-                "orders of magnitude at this model scale, so the Gaussian mechanism "
-                "at epsilon=2.0 (delta=1e-5) dominates and both DP configurations "
-                "collapse toward chance. This is the expected behaviour of the "
-                "mechanism at this scale, not a harness error: the manuscript's "
-                "claimed ~1.4 pp DP drop (87.8 -> 86.4) is NOT reproducible with "
-                "standard DP-FedAvg accounting on a ~15k-parameter model."
-            )
-        lines.append("")
-    fs_res = r.get("full_stack_byzantine")
-    commitments = None
-    if fs_res is not None:
-        commitments = fs_res.get(
-            "commitments_computed", fs_res.get("commitments_verified")
-        )
-    if commitments is not None:
         lines.append(
-            f"- `full_stack_byzantine` computed {commitments} per-client "
-            "clip/SHA-256 digests before aggregation (simulated locally; not "
-            "a network trust boundary). Its accuracy differs from "
-            "`multikrum_dp_byzantine` only because of the per-client clip.\n"
+            "- Whether the DP noise dominates is empirical at this model scale: this "
+            "report measures the actual noise/signal and the resulting accuracy per "
+            "configuration rather than assuming a manuscript-specific drop.\n"
+        )
+    fs_res = r.get("full_stack_byzantine")
+    if fs_res is not None:
+        mh = fs_res.get("multihost", {})
+        lines.append(
+            f"- `full_stack_byzantine`: {mh.get('commitments_verified', 0)} commitments "
+            f"verified, {mh.get('commitments_rejected', 0)} rejected, "
+            f"{mh.get('network_faults_injected', 0)} messages carried an injected fault, "
+            f"from {mh.get('messages_sent', 0)} sent. With DP on, per-client clipping is "
+            "already applied in every DP config, so `full_stack_byzantine` and "
+            "`multikrum_dp_byzantine` can share an aggregate while differing in these "
+            "integrity counters; the counters are the differentiator, not the accuracy.\n"
         )
 
     lines.append("## Honest gap vs the manuscript\n")
