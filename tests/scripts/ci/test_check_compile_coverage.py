@@ -78,6 +78,7 @@ def make_tree(root: Path, lean_files: dict[str, str], entries: Sequence[dict[str
 def run_gate(script: Path, repo_root: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, str(script), "--repo-root", str(repo_root), *arguments],
+        check=False,
         capture_output=True,
         text=True,
     )
