@@ -8,7 +8,7 @@
       "model_verified": 3
     }
   },
-  "input_merkle_root": "d9d35040076cf0336042f53e903623c43c152dfc5472d6126538ccf724148072",
+  "input_merkle_root": "8905c8f04d666c2d1a1d45f53d33f4c96b6b8ec9aa28ada5b5aeaae8a4c23772",
   "inputs": [
     {
       "path": "capabilities.json",
@@ -392,7 +392,7 @@
     },
     {
       "path": "proofs/lakefile.lean",
-      "sha256": "5a24245e9820352923d76f5bff881ef0b394834a77995251eb2dd2bcd82d3030"
+      "sha256": "978fd5491833c03de95bc7cb3ea5a2d65c0344d0605ccecd56305c663be347bc"
     },
     {
       "path": "proofs/lean-toolchain",
