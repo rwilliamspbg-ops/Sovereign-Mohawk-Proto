@@ -255,7 +255,7 @@ def test_f_real_repo(script: Path, repo_root: Path) -> None:
     check(
         totals["quarantined"] == 4, f"reports 4 quarantined entries (got {totals['quarantined']})"
     )
-    check(totals["runners"] == 3, f"reports 3 runner entries (got {totals['runners']})")
+    check(totals["runners"] == 4, f"reports 4 runner entries (got {totals['runners']})")
     check(
         "proofs/LeanFormalization/AggregationOracle.lean" in report["runner_files"],
         "the aggregation oracle is a runner entry",
@@ -266,8 +266,13 @@ def test_f_real_repo(script: Path, repo_root: Path) -> None:
     )
     check(
         set(report["runner_files"])
-        == {REAL_RUNNER, AGGREGATION_ORACLE_RUNNER, COMMITTEE_ELECTION_PATH_RUNNER},
-        "runner files are Ed25519Test.lean, the aggregation oracle, and the path probe",
+        == {
+            REAL_RUNNER,
+            AGGREGATION_ORACLE_RUNNER,
+            COMMITTEE_ELECTION_PATH_RUNNER,
+            "proofs/LeanFormalization/Anchor/VectorsMain.lean",
+        },
+        "runner files are Ed25519Test.lean, the aggregation oracle, the path probe, and the vector CLI runner",
     )
     check(
         not (set(report["quarantined_files"]) & set(report["runner_files"])),
@@ -277,12 +282,17 @@ def test_f_real_repo(script: Path, repo_root: Path) -> None:
     # The manifest itself must carry exactly these seven entries.
     manifest = json.loads((repo_root / MANIFEST_REL).read_text(encoding="utf-8"))
     entries = manifest["entries"] if isinstance(manifest, dict) else manifest
-    check(len(entries) == 7, f"manifest has exactly 7 entries (got {len(entries)})")
+    check(len(entries) == 8, f"manifest has exactly 8 entries (got {len(entries)})")
     check(
         {entry["path"] for entry in entries}
         == set(REAL_QUARANTINED)
-        | {REAL_RUNNER, AGGREGATION_ORACLE_RUNNER, COMMITTEE_ELECTION_PATH_RUNNER},
-        "manifest paths match the four drafts plus all three runners",
+        | {
+            REAL_RUNNER,
+            AGGREGATION_ORACLE_RUNNER,
+            COMMITTEE_ELECTION_PATH_RUNNER,
+            "proofs/LeanFormalization/Anchor/VectorsMain.lean",
+        },
+        "manifest paths match the four drafts plus all four runners",
     )
     check(
         all(
@@ -290,7 +300,12 @@ def test_f_real_repo(script: Path, repo_root: Path) -> None:
         ),
         "all four drafts are kind=quarantined",
     )
-    for runner_path in (REAL_RUNNER, AGGREGATION_ORACLE_RUNNER, COMMITTEE_ELECTION_PATH_RUNNER):
+    for runner_path in (
+        REAL_RUNNER,
+        AGGREGATION_ORACLE_RUNNER,
+        COMMITTEE_ELECTION_PATH_RUNNER,
+        "proofs/LeanFormalization/Anchor/VectorsMain.lean",
+    ):
         runner = next(entry for entry in entries if entry["path"] == runner_path)
         check(runner["kind"] == "runner", f"{runner_path} is kind=runner")
         check(
@@ -298,7 +313,7 @@ def test_f_real_repo(script: Path, repo_root: Path) -> None:
             f"runner {runner_path} carries a ci_command",
         )
     check(
-        all(entry.get("added") in {"2026-12-17", "2026-12-23"} for entry in entries),
+        all(entry.get("added") in {"2026-12-17", "2026-12-23", "2026-12-24"} for entry in entries),
         "every entry records a known added date",
     )
     check(
