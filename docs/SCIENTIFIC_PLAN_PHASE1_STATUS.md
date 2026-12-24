@@ -235,7 +235,7 @@ Status changes or claim strengthening; the matrix row 43 Status remains
 `measure_theoretic_verified`.
 
 Local verification at `296269065`: boundary `--check`, claim-transitions (no
-Status changes), status trust (59 rows / 30 probe-required OK), claim counts
+Status changes), status trust (62 rows / 31 probe-required OK), claim counts
 (7/5), claim lint (93 Lean / 7 protected docs), placeholder scan (0),
 provenance, and markdown links (216 files) all pass. `lake build LeanFormalization`
 passes (8388 jobs); the new theorem's `#print axioms` is

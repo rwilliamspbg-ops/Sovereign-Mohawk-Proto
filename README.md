@@ -16,8 +16,8 @@
 
 [![Lean 4.30.0-rc2](https://img.shields.io/badge/Lean-4.30.0--rc2-blue.svg)](proofs/lean-toolchain)
 [![100 LeanFormalization files](https://img.shields.io/badge/Lean-100%20LeanFormalization%20files-5b8ff9.svg)](proofs/LeanFormalization)
-[![148 Lean files repo-wide](https://img.shields.io/badge/Lean-148%20Lean%20files%20repo-wide-5b8ff9.svg)](proofs)
-[![59 traceability rows](https://img.shields.io/badge/Traceability-59%20rows-2da44e.svg)](proofs/FORMAL_TRACEABILITY_MATRIX.md)
+[![152 Lean files repo-wide](https://img.shields.io/badge/Lean-148%20Lean%20files%20repo-wide-5b8ff9.svg)](proofs)
+[![62 traceability rows](https://img.shields.io/badge/Traceability-62%20rows-2da44e.svg)](proofs/FORMAL_TRACEABILITY_MATRIX.md)
 [![Lean: sorry-free (11 native_decide)](https://img.shields.io/badge/Lean-sorry--free-11%20native--decide-2da44e.svg)](docs/CLAIM_BOUNDARY_V1.md#4-standing-assumptions-explicit-hypotheses-not-axioms)
 [![34 GigaLean pending](https://img.shields.io/badge/GigaLean-34%20pending%20review-orange.svg)](https://gigalean.org)
 
@@ -36,7 +36,7 @@
 | | |
 |---|---|
 | **What it is** | Hierarchical FL research prototype: Multi-Krum aggregation, committee election, RDP accounting, Groth16/MiMC zk proofs, TPM attestation, and Lean 4 formal models |
-| **Formal work** | 100 LeanFormalization files / 148 Lean files repo-wide; 59-row traceability matrix; sorry-free apart from 11 documented `native_decide` lemmas |
+| **Formal work** | 104 LeanFormalization files / 152 Lean files repo-wide; 62-row traceability matrix; sorry-free apart from 11 documented `native_decide` lemmas |
 | **Testing** | Go unit/integration tests and coverage; CI build/test; Kind clusters up to 500 pods; CI swarm matrices 500–1,500 nodes; 1,000-node simulator |
 | **Headline result** | Deterministic hierarchical Multi-Krum composition is **false**: every tier can keep an honest majority while 60% of leaves are Byzantine |
 | **Performance** | 30.63 µs Multi-Krum aggregation; 373 ms round latency at 1,500 nodes; 1.8% CIFAR-10 accuracy gap (single-host/loopback, not WAN) |
@@ -171,7 +171,7 @@ Windows users can run `./scripts/launch_full_stack_3_nodes.ps1 -NoBuild`.
 
 ## Formal verification
 
-The Lean development is axiom-free and sorry-free apart from eleven `native_decide`/`Lean.ofReduceBool` declarations (negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](docs/CLAIM_BOUNDARY_V1.md)). The [traceability matrix](proofs/FORMAL_TRACEABILITY_MATRIX.md) tracks 59 rows. <!-- matrix-rows: 59 -->
+The Lean development is axiom-free and sorry-free apart from eleven `native_decide`/`Lean.ofReduceBool` declarations (negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](docs/CLAIM_BOUNDARY_V1.md)). The [traceability matrix](proofs/FORMAL_TRACEABILITY_MATRIX.md) tracks 62 rows. <!-- matrix-rows: 62 -->
 
 ```mermaid
 flowchart LR
