@@ -380,7 +380,7 @@ runtime.
 | --- | --- |
 | Audit scope, priorities, trusted base | [`docs/EXTERNAL_AUDIT_SCOPE.md`](EXTERNAL_AUDIT_SCOPE.md) §2, §3 |
 | **Review in under 30 minutes** | [`docs/EXTERNAL_AUDIT_SCOPE.md`](EXTERNAL_AUDIT_SCOPE.md) §1.1 |
-| Per-claim status (54 rows) | [`proofs/FORMAL_TRACEABILITY_MATRIX.md`](../proofs/FORMAL_TRACEABILITY_MATRIX.md) |
+| Per-claim status (59 rows) | [`proofs/FORMAL_TRACEABILITY_MATRIX.md`](../proofs/FORMAL_TRACEABILITY_MATRIX.md) |
 | Axiom audit and removal history | [`docs/LEAN_AXIOM_AUDIT_AND_REMOVAL_PLAN.md`](LEAN_AXIOM_AUDIT_AND_REMOVAL_PLAN.md) |
 | Report template | [`docs/AUDIT_REPORT_TEMPLATE.md`](AUDIT_REPORT_TEMPLATE.md) |
 | Reviewer log and credit policy | [`AUDITS.md`](../AUDITS.md) |
