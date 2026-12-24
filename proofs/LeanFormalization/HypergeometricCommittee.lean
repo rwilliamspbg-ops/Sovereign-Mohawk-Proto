@@ -56,9 +56,24 @@ uniform draw, so it is derived from the sampler rather than supplied.
   MGF dominance `hypergeometricMGF_le`. Row 48's `biased_union_bound` is now instantiated with it
   (`CommitteeSelection.hypergeometric_biased_union_bound`), so the union bound no longer consumes a
   *named* per-committee tail.
-* Adaptive corruption, grinding, a Byzantine orchestrator, and a PMF-level
-  adversary-versus-sampler game remain unformalized.
--/
+* `iidCommitteeTail` and the two threshold comparisons
+  `hypergeometricTail_iid_overstates_tail_3` / `hypergeometricTail_iid_understates_tail_2`
+  — the **non-degenerate tail** comparison at `N = 10 > c = 5`: the exact tail
+  `P(X ≥ 3) = 11/42` is strictly below the i.i.d. tail `992/3125` at `p = 2/5`, while
+  at threshold `2` the exact tail `31/42` is strictly above the i.i.d. tail `2072/3125`.
+  The i.i.d. substitution is therefore **threshold-dependent**, not uniformly
+  conservative: this is a machine-checked falsification of any global claim that the
+  i.i.d. model is optimistic (or pessimistic). The point-mass control
+  `hypergeometric_iid_understates` remains as the `P(X = 3)` witness only.
+* `hypergeometricTail_concrete_chernoff_simplified` — the same Chernoff bound in
+  simplified form `(7/5)^5 / 8 ≈ 0.67228`, which is below `1` and above the exact
+  tail `11/42`.
+* A post-hoc adversary that sees the drawn committee and then chooses the Byzantine
+  set is formalized in `CommitteeSamplingModel.lean`
+  (`exists_byzantine_set_after_draw`,
+  `posthoc_adversary_failure_probability_one`): the failure probability becomes `1`,
+  so the pre-draw tail bounds below do not cover that adversary. Adaptive corruption
+  during the draw, grinding, and a Byzantine orchestrator remain unformalized. -/
 
 namespace LeanFormalization
 
@@ -419,5 +434,75 @@ theorem hypergeometricTail_le_chernoff (N K c k : ℕ) (z : ℚ) (hz : 1 ≤ z) 
         exact mul_nonneg (pow_nonneg (le_of_lt hzpos) i) (hpmf i)
     _ ≤ (1 - (K : ℚ) / N + (K : ℚ) / N * z) ^ c :=
         hypergeometricMGF_le N K c z hz hK hc hN
+
+/-- **The i.i.d. Bernoulli committee tail**: `P(X ≥ k)` for `X ~ Binomial(c, p)`.
+    This is the quantity a substitution of the i.i.d. model for the without-replacement
+    draw actually has to beat; the existing `hypergeometric_iid_understates` control
+    compares only the point mass `P(X = k)` at `k = 3`, which is not enough to decide
+    the direction for tails. -/
+noncomputable def iidCommitteeTail (c k : ℕ) (p : ℚ) : ℚ :=
+  ∑ j ∈ (Finset.range (c + 1)).filter (fun j => k ≤ j), iidCommitteeProb c j p
+
+/-- **Exact tail value at the control triple** `N = 10, K = 4, c = 5, k = 3`:
+    `P(X ≥ 3) = 5/21 + 1/42 = 11/42` (the `k = 5` term is `0` because `K = 4 < 5`). -/
+theorem hypergeometricTail_10_4_5_3_value : hypergeometricTail 10 4 5 3 = 11 / 42 := by
+  unfold hypergeometricTail hypergeometricProb hypergeometricCount
+  rw [show (Finset.range 6).filter (fun k => 3 ≤ k) = {3, 4, 5} from by decide]
+  norm_num [Nat.choose]
+
+/-- **Exact tail value at the same triple, threshold `2`**: `P(X ≥ 2) = 31/42`. -/
+theorem hypergeometricTail_10_4_5_2_value : hypergeometricTail 10 4 5 2 = 31 / 42 := by
+  unfold hypergeometricTail hypergeometricProb hypergeometricCount
+  rw [show (Finset.range 6).filter (fun k => 2 ≤ k) = {2, 3, 4, 5} from by decide]
+  norm_num [Nat.choose]
+
+/-- **Exact i.i.d. tail at `k = 3`, `p = 2/5`, `c = 5`**: `992/3125`. -/
+theorem iidCommitteeTail_5_3_value :
+    iidCommitteeTail 5 3 ((2 : ℚ) / 5) = 992 / 3125 := by
+  unfold iidCommitteeTail iidCommitteeProb
+  rw [show (Finset.range 6).filter (fun j => 3 ≤ j) = {3, 4, 5} from by decide]
+  norm_num [Nat.choose]
+
+/-- **Exact i.i.d. tail at `k = 2`, `p = 2/5`, `c = 5`**: `2072/3125`. -/
+theorem iidCommitteeTail_5_2_value :
+    iidCommitteeTail 5 2 ((2 : ℚ) / 5) = 2072 / 3125 := by
+  unfold iidCommitteeTail iidCommitteeProb
+  rw [show (Finset.range 6).filter (fun j => 2 ≤ j) = {2, 3, 4, 5} from by decide]
+  norm_num [Nat.choose]
+
+/-- **Non-degenerate tail instantiation at the control triple** (`N = 10 > c = 5`, so
+    the draw is a proper subset and the tail is not the `c = N` point mass of
+    `hypergeometricTail_self`): the exact tail `11/42` is strictly below the i.i.d.
+    Bernoulli tail `992/3125` at the same `p = K/N = 2/5`. The i.i.d. substitution
+    **overstates** the tail here, the opposite of the direction of the point-mass
+    control `hypergeometric_iid_understates`. -/
+theorem hypergeometricTail_iid_overstates_tail_3 :
+    hypergeometricTail 10 4 5 3 < iidCommitteeTail 5 3 ((2 : ℚ) / 5) := by
+  unfold hypergeometricTail iidCommitteeTail iidCommitteeProb hypergeometricProb hypergeometricCount
+  rw [show (Finset.range 6).filter (fun k => 3 ≤ k) = {3, 4, 5} from by decide]
+  norm_num [Nat.choose]
+
+/-- **Falsification test: the i.i.d. substitution is not uniformly conservative.**
+    At the *same* triple and the same `p = 2/5`, the tail at threshold `2` goes the
+    other way: the exact without-replacement tail `31/42` strictly exceeds the i.i.d.
+    tail `2072/3125`. So the direction of the model substitution depends on the
+    threshold, and a single global claim "the i.i.d. model is optimistic" (or
+    "pessimistic") is false; any use of the i.i.d. Chernoff bound must be justified
+    threshold by threshold. -/
+theorem hypergeometricTail_iid_understates_tail_2 :
+    iidCommitteeTail 5 2 ((2 : ℚ) / 5) < hypergeometricTail 10 4 5 2 := by
+  unfold hypergeometricTail iidCommitteeTail iidCommitteeProb hypergeometricProb hypergeometricCount
+  rw [show (Finset.range 6).filter (fun k => 2 ≤ k) = {2, 3, 4, 5} from by decide]
+  norm_num [Nat.choose]
+
+/-- **The concrete Chernoff bound at the control triple, in simplified form**:
+    `(1 - 2/5 + (2/5)*2)^5 / 2^3 = (7/5)^5 / 8 ≈ 0.67228`, which is strictly below
+    `1` and above the exact tail `11/42 ≈ 0.26190`. -/
+theorem hypergeometricTail_concrete_chernoff_simplified :
+    hypergeometricTail 10 4 5 3 ≤ (7 / 5 : ℚ) ^ 5 / 8 := by
+  calc hypergeometricTail 10 4 5 3
+      ≤ (1 - (2 : ℚ) / 5 + (2 / 5 : ℚ) * 2) ^ 5 / 2 ^ 3 :=
+        hypergeometricTail_concrete_chernoff
+    _ = (7 / 5 : ℚ) ^ 5 / 8 := by norm_num
 
 end LeanFormalization

@@ -226,6 +226,9 @@ jobs:
       - name: Check the generated claim boundary matches its generator
         run: python3 scripts/ci/generate_formal_claim_boundary.py --check
 
+      - name: Check Claim Boundary v1 enforcement
+        run: python3 scripts/ci/check_claim_boundary_enforcement.py
+
       - name: Validate formal report consistency and bundle integrity
         run: |
           chmod +x scripts/ci/generate_formal_proof_artifacts.sh scripts/ci/validate_formal_traceability.sh

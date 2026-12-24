@@ -30,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_status_trust as st  # noqa: E402  (same-directory CI helper)
 
 EXPECTED_CLAIMS = 7
-EXPECTED_ROWS = 52
+EXPECTED_ROWS = 54
 
 
 def main() -> int:
