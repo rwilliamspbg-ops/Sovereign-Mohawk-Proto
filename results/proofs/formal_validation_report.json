@@ -8,7 +8,7 @@
       "model_verified": 3
     }
   },
-  "input_merkle_root": "9bf7c0913a728636d77c0177f82878e321c235b2ea19331143554e4d0df9fbb3",
+  "input_merkle_root": "41c9fd2d9c257c95106394d550c4e867f16f66832ce57f290fc914de297ca5b8",
   "inputs": [
     {
       "path": "capabilities.json",
@@ -24,7 +24,7 @@
     },
     {
       "path": "proofs/LeanFormalization.lean",
-      "sha256": "e07f6ca866fa04fdaf3c81c3d1405ec928114e6173df6fb23d967cd75e954b96"
+      "sha256": "2b840b7d7125b77f6c104c8981f31461a6b02e556cc2a30262757fcaba0e009e"
     },
     {
       "path": "proofs/LeanFormalization/BiasedConvergenceRadius.lean",

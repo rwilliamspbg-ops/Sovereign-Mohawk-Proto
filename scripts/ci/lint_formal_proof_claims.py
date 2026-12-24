@@ -111,9 +111,9 @@ def main() -> int:
     root = Path(args.repo_root).resolve()
     valid_statuses = load_valid_statuses(root)
     claims_file = root / "proofs" / "theorem_claims.json"
-    lean_files = list((root / "proofs" / "LeanFormalization").glob("*.lean"))
-    lean_files += list((root / "proofs" / "Specification").glob("*.lean"))
-    lean_files += list((root / "proofs" / "Refinement").glob("*.lean"))
+    lean_files = list((root / "proofs" / "LeanFormalization").rglob("*.lean"))
+    lean_files += list((root / "proofs" / "Specification").rglob("*.lean"))
+    lean_files += list((root / "proofs" / "Refinement").rglob("*.lean"))
 
     protected_docs = [
         root / "proofs" / "FORMAL_TRACEABILITY_MATRIX.md",

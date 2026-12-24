@@ -169,8 +169,8 @@ def scan_sources(proofs_root: Path) -> tuple[list[str], dict[str, int]]:
         dd = proofs_root / d
         if not dd.is_dir():
             continue
-        for path in sorted(dd.glob("*.lean")):
-            rel = f"{d}/{path.name}"
+        for path in sorted(dd.rglob("*.lean")):
+            rel = path.relative_to(proofs_root).as_posix()
             text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
             n = sum(1 for line in strip_comments(text) if "native_decide" in line)
             if n:
@@ -261,6 +261,7 @@ def build_probe(proofs_root: Path, names: list[str]) -> tuple[Path, dict[int, st
         "set_option maxErrors 100000",
         "",
         "open LeanFormalization Refinement Specification",
+        "open Anchor",
         "open LeanFormalization.ProtocolSafety",
         "open OpCommMonoid",
         "",
