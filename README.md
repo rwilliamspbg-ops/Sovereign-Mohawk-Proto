@@ -171,7 +171,7 @@ Windows users can run `./scripts/launch_full_stack_3_nodes.ps1 -NoBuild`.
 
 ## Formal verification
 
-The Lean development is axiom-free and sorry-free apart from eleven `native_decide`/`Lean.ofReduceBool` declarations (negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](docs/CLAIM_BOUNDARY_V1.md)). The [traceability matrix](proofs/FORMAL_TRACEABILITY_MATRIX.md) tracks 54 rows. <!-- matrix-rows: 54 -->
+The Lean development is axiom-free and sorry-free apart from eleven `native_decide`/`Lean.ofReduceBool` declarations (negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](docs/CLAIM_BOUNDARY_V1.md)). The [traceability matrix](proofs/FORMAL_TRACEABILITY_MATRIX.md) tracks 59 rows. <!-- matrix-rows: 59 -->
 
 ```mermaid
 flowchart LR

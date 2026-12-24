@@ -269,4 +269,29 @@
     "status": "model_verified",
     "basis": "Refinement/CommitteeAdaptiveCorruption.lean + internal/hbft/committee_adversary_row54_test.go + internal/federation/committee_adversary_row54_test.go: matrix Status cell begins model_verified (toy PMF-level model; D54 demoted as false; empirical fixed-vector attacks 78 epochs/3/5 corrupt and 12 grinding trials; epoch 118 publishes [3.5 -2 7.25] with 3/5 corrupt; control [0 0 0]; no production break claimed; no Go proof)"
   }
-]
+,
+{
+  "row": 55,
+  "status": "fully_formalized",
+  "basis": "LeanFormalization/Anchor/Primitives.lean + LeanFormalization/Anchor/Merkle.lean: matrix Status cell begins 'fully_formalized' (machine-checked, no sorry/axiom/global axiom; abstract leaf and Digest types, concrete hash implementation deliberately absent; merkle_inclusion_sound plus negative controls merkle_nonmember_rejected, merkle_tampered_leaf_rejected, merkle_tampered_sibling_rejected; no Go runtime cross-check, no concrete hash)"
+},
+{
+  "row": 56,
+  "status": "fully_formalized",
+  "basis": "LeanFormalization/Anchor/Primitives.lean + LeanFormalization/Anchor/Merkle.lean: matrix Status cell begins 'fully_formalized' (machine-checked; anchor_monotonicity, anchor_monotonicity_single, merkleRoot_append(_single), merkleRoot_treeGo, treeGo_append, treeGo_ne_empty, mkNode_ne_empty; prefix-stable skewed construction; stronger 'old root remains head anchor' not claimed when extra is nonempty; no Go runtime)"
+},
+{
+  "row": 57,
+  "status": "fully_formalized",
+  "basis": "LeanFormalization/Anchor/Primitives.lean + LeanFormalization/Anchor/Merkle.lean: matrix Status cell begins 'fully_formalized' (machine-checked; split_view_detection, split_view_equal_roots_consistent, derivedAnchors_consistent, ConsistentAnchors, derivedAnchors, AnchorSet; uniqueness/determinism of merkleRoot; no cross-node equivocation or epoch-fork model; no Go runtime)"
+},
+{
+  "row": 58,
+  "status": "model_verified",
+  "basis": "LeanFormalization/Anchor/RandomSelection.lean: matrix Status cell begins 'model_verified' (commit-before-reveal binding fully formalized with negative controls; shard-assignment Chernoff/union bound model_verified over Q by reusing HypergeometricCommittee/Theorem4ChernoffBounds via CommitteeSelection; concrete T=4 instance 161051/200000 < 1, T=200 vacuous; no Go runtime; no concrete crypto)"
+},
+{
+  "row": 59,
+  "status": "fully_formalized",
+  "basis": "LeanFormalization/Anchor/ShardQuorum.lean: matrix Status cell begins 'fully_formalized' (finite Finset/QuorumModel, no sorry/axiom; quorum_intersection_omission and cross_shard_liveness_isolation machine-checked, with half-quorum negative controls; no adversary/scheduler/network model; no Go runtime)"
+}]

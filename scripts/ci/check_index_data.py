@@ -148,20 +148,20 @@ def main() -> None:
     modules, theorem_symbols = validation_bundle()
 
     expectations = {
-        "lean files": (stats["files"], 144),
-        "LeanFormalization files": (stats["formal"], 96),
-        "Lean lines": (stats["lines"], 57_217),
-        "declaration keyword occurrences": (stats["declarations"], 2_486),
+        "lean files": (stats["files"], 148),
+        "LeanFormalization files": (stats["formal"], 100),
+        "Lean lines": (stats["lines"], 58_504),
+        "declaration keyword occurrences": (stats["declarations"], 2_595),
         "sorry": (stats["sorry"], 0),
         "admit": (stats["admit"], 0),
         "new axiom": (stats["axiom"], 0),
         "native_decide": (stats["native_decide"], 15),
-        "traceability rows": (rows, 54),
+        "traceability rows": (rows, 59),
         "theorem claims": (claims, 7),
         "Go test functions": (go_tests, 1_372),
         "go-live attestations": (attestations, 10),
-        "validation bundle modules": (modules, 87),
-        "validation bundle theorem symbols": (theorem_symbols, 1_484),
+        "validation bundle modules": (modules, 91),
+        "validation bundle theorem symbols": (theorem_symbols, 1_578),
     }
     for label, (actual, expected) in expectations.items():
         if actual != expected:
@@ -169,14 +169,14 @@ def main() -> None:
 
     page = INDEX.read_text(encoding="utf-8")
     for needle, label in [
-        ("144 tracked", "lean file count"),
-        ("96 under", "LeanFormalization count"),
-        ("57,217 lines", "Lean line count"),
-        ("2,486 declaration keyword occurrences", "declaration count"),
-        ("121/144", "build surface"),
+        ("148 tracked", "lean file count"),
+        ("100 under", "LeanFormalization count"),
+        ("58,504 lines", "Lean line count"),
+        ("2,595 declaration keyword occurrences", "declaration count"),
+        ("125/148", "build surface"),
         ("23 files are outside the three roots", "out-of-root count"),
-        ("54 matrix rows across 7 claims", "traceability status"),
-        ("54-row traceability matrix across 7 claims", "abstract matrix count"),
+        ("59 matrix rows across 7 claims", "traceability status"),
+        ("59-row traceability matrix across 7 claims", "abstract matrix count"),
         ("1372", "Go test metric"),
         ("10/10", "attestation metric"),
         ("34 proof snippets are pending review", "GigaLean pending count"),
