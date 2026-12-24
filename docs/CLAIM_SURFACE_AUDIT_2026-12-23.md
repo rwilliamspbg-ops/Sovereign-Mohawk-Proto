@@ -340,15 +340,18 @@ the full gate set passes on the committed tree:
 
 | Gate | Result | Evidence |
 |---|---|---|
-| `check_compile_coverage.py` | PASS | 119 files under roots; 116 reachable; 4 quarantined; 3 runners; no violations |
+| `check_compile_coverage.py` | PASS | 121 files under roots; 118 reachable; 4 quarantined; 3 runners; no violations |
 | `check_refinement_coverage.py --fail-on-unmapped` | PASS | 22 covered surfaces; 85 non-refinement; 30 acknowledged open gaps |
-| `check_theorem_claims.py` | PASS | 52 matrix rows / 52 manifest entries / 7 claim records; all statuses valid |
-| `check_claim_transitions.py` | PASS | 1 status transition with a matching `CLAIM_TRANSITIONS.md` entry |
+| `check_theorem_claims.py` | PASS | 54 matrix rows / 54 manifest entries / 7 claim records; all statuses valid |
+| `check_claim_transitions.py` | PASS | 1 status transition with a matching `CLAIM_TRANSITIONS.md` entry; 57 entries with numeric PR links |
+| `check_claim_counts.py` | PASS | 54 matrix rows / 5 standing assumptions |
 | `check_no_unsafe_placeholders.py` | PASS | 0 `sorry`/`admit`/unallowed axiom |
 | `check_committee_vectors.py --check` | PASS | 9 cases match the checked-in corpus |
 | `lake build LeanFormalization` | PASS | 8409 jobs (incremental; not a clean from-zero build) |
 | new-theorem `#print axioms` | PASS | only `propext`, `Classical.choice`, `Quot.sound`; no `sorryAx`/`native_decide` |
 | `go test ./internal/... ./test/...` | PASS | all packages, including the four new runtime edge-test files |
+
+2026-12-24 update (PRs #741/#742/#744): matrix rows 53/54 are live (federation aggregation structural refinement; row 54 demoted toy model + empirical attack), the manifest is 54 entries, and the row 48 declaration list includes `hypergeometricMGF_le`, `hypergeometricTail_le_chernoff`, and `hypergeometric_biased_union_bound`. `check_compile_coverage` is 121/118/4/3; `check_refinement_coverage` remains 22/85/30; `lake build LeanFormalization` still completes in 8409 jobs; `check_native_decide_trust.py` resolves 605/691 (88%) with 24 unresolved (7 external CausalMohawkBridge symbols + row 53/54 symbols in modules the probe does not open) and 0 un-allowlisted trust-carrying declarations. F3/F4/F6/F8 are applied: CHANGELOG says eleven declarations; row 48/committee-security docs add the labeled hypothetical N=50,000/K=5,000/c=5/k=3 instantiation (0.008556112071 vs i.i.d. 0.008560000000) and the (~10^-5454) coarse-bound note; row 20 marks the seven external symbols explicitly.
 
 Fixes applied from the audit: row 48 now states the point-mass (not tail)
 direction for `5/21` vs `144/625`; `docs/CLAIM_BOUNDARY_MEASURED...` row 48
@@ -361,10 +364,12 @@ committed and wired into `full-validation-pr-gate.yml`.
 Row 52 / VRF-to-Go refresh (2026-12-23, this increment): matrix row 52 is `structural_refinement` for the preimage/domain-separation and selection path, with a conditional `goPath_correspondence` under `hHash`/`hRoot`; `check_committee_path.py` reports 24 declarations and no `sorryAx`; the Go differential test has 326 subtests, 0 failures, and sensitivity overlays; `check_theorem_claims` is 52/52/7; `check_compile_coverage` is 119 files / 116 reachable / 4 quarantined / 3 runners (the new probe is a runner); the generated claim boundary passes `--check`. Residuals remain SHA-256/VRF/Go-byte/String/UTF-8/length, the permissive stub beacon, and adaptive/grinding/orchestrator models; row 51 remains empirical. No public claim of Go-binary equality or VRF security is made.
 
 Remaining limitations: the Lean build is incremental, not clean from zero;
-`check_native_decide_trust.py` resolves 89% of cited symbols (7 unresolved
-external symbols, no gate failure); there is still no non-degenerate documented
-`N>c` hypergeometric instantiation; and the workflow's new vector step is
-uncached and costs several minutes per run.
+`check_native_decide_trust.py` resolves 88% of cited symbols (24 unresolved: 7 external
+CausalMohawkBridge symbols plus row 53/54 symbols in modules the probe does not open),
+with no gate failure; the labeled hypothetical N=50,000/K=5,000/c=5/k=3 instantiation
+(0.008556112071 vs i.i.d. 0.008560000000) is a labeled hypothetical, not a production
+instantiation, and no distinct documented production N>c is claimed; and the workflow's
+new vector step is uncached and costs several minutes per run.
 
 ### Follow-up resolution (2026-12-23, commits 7153346f9 / 6516c46d9)
 
