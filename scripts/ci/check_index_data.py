@@ -148,10 +148,10 @@ def main() -> None:
     modules, theorem_symbols = validation_bundle()
 
     expectations = {
-        "lean files": (stats["files"], 151),
-        "LeanFormalization files": (stats["formal"], 103),
-        "Lean lines": (stats["lines"], 59_624),
-        "declaration keyword occurrences": (stats["declarations"], 2_698),
+        "lean files": (stats["files"], 152),
+        "LeanFormalization files": (stats["formal"], 104),
+        "Lean lines": (stats["lines"], 59_629),
+        "declaration keyword occurrences": (stats["declarations"], 2_699),
         "sorry": (stats["sorry"], 0),
         "admit": (stats["admit"], 0),
         "new axiom": (stats["axiom"], 0),
@@ -169,14 +169,14 @@ def main() -> None:
 
     page = INDEX.read_text(encoding="utf-8")
     for needle, label in [
-        ("151 tracked", "lean file count"),
-                ("103 under", "LeanFormalization count"),
-                ("59,624 lines", "Lean line count"),
-                ("2,698 declaration keyword occurrences", "declaration count"),
-                ("128/151", "build surface"),
-                ("23 files are outside the three roots", "out-of-root count"),
-                ("62 matrix rows across 7 claims", "traceability status"),
-                ("62-row traceability matrix across 7 claims", "abstract matrix count"),
+        ("152 tracked", "lean file count"),
+        ("104 under", "LeanFormalization count"),
+        ("59,629 lines", "Lean line count"),
+        ("2,699 declaration keyword occurrences", "declaration count"),
+        ("125/152", "build surface"),
+        ("23 files are outside the three roots", "out-of-root count"),
+        ("62 matrix rows across 7 claims", "traceability status"),
+        ("62-row traceability matrix across 7 claims", "abstract matrix count"),
         ("1372", "Go test metric"),
         ("10/10", "attestation metric"),
         ("34 proof snippets are pending review", "GigaLean pending count"),

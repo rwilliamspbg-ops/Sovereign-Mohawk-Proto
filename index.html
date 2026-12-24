@@ -294,9 +294,9 @@
             <div class="text-center mb-10">
                 <h2 class="text-3xl font-bold text-gray-900 mb-4">Lean Formalization</h2>
                 <p class="text-gray-600 max-w-4xl mx-auto">
-                    151 tracked <code>.lean</code> files repo-wide, 103 under <code>proofs/LeanFormalization/</code>,
-                    59,624 lines, and 2,698 declaration keyword occurrences in the static scan. The formal validation bundle covers
-                    98 modules and 1,771 theorem symbols. The default build surface is 128/151 files reachable from
+                    152 tracked <code>.lean</code> files repo-wide, 104 under <code>proofs/LeanFormalization/</code>,
+                    59,629 lines, and 2,699 declaration keyword occurrences in the static scan. The formal validation bundle covers
+                    98 modules and 1,771 theorem symbols. The default build surface is 125/152 files reachable from
                     <code>LeanFormalization</code>, <code>Specification</code>, and <code>Refinement</code>;
                     23 files are outside the three roots, including 2 quarantined files that do not build.
                 </p>
@@ -305,8 +305,8 @@
             <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
                 <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-5">
                     <div class="text-sm font-semibold text-indigo-800 mb-2">Lean Files</div>
-                    <div class="text-3xl font-bold text-indigo-700">151</div>
-                    <div class="text-sm text-indigo-700 mt-1">tracked repo-wide; 103 in LeanFormalization</div>
+                    <div class="text-3xl font-bold text-indigo-700">152</div>
+                    <div class="text-sm text-indigo-700 mt-1">tracked repo-wide; 104 in LeanFormalization</div>
                     <a class="inline-block mt-3 text-sm font-semibold text-indigo-800 hover:underline" href="https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/tree/main/proofs/LeanFormalization">Open LeanFormalization</a>
                 </div>
                 <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-5">
@@ -317,8 +317,8 @@
                 </div>
                 <div class="bg-purple-50 border border-purple-200 rounded-xl p-5">
                     <div class="text-sm font-semibold text-purple-800 mb-2">Declaration Keywords</div>
-                    <div class="text-3xl font-bold text-purple-700">2,698</div>
-                    <div class="text-sm text-purple-700 mt-1">keyword occurrences; 59,624 lines across 151 files</div>
+                    <div class="text-3xl font-bold text-purple-700">2,699</div>
+                    <div class="text-sm text-purple-700 mt-1">keyword occurrences; 59,629 lines across 152 files</div>
                     <a class="inline-block mt-3 text-sm font-semibold text-purple-800 hover:underline" href="https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/blob/main/proofs/FORMAL_TRACEABILITY_MATRIX.md">Open Traceability Matrix</a>
                 </div>
                 <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-5">
@@ -329,7 +329,7 @@
                 </div>
                 <div class="bg-blue-50 border border-blue-200 rounded-xl p-5">
                     <div class="text-sm font-semibold text-blue-800 mb-2">Build Surface</div>
-                    <div class="text-3xl font-bold text-blue-700">128/151</div>
+                    <div class="text-3xl font-bold text-blue-700">125/152</div>
                     <div class="text-sm text-blue-700 mt-1">reachable from the three lake roots; 23 files outside roots (2 quarantined)</div>
                     <a class="inline-block mt-3 text-sm font-semibold text-blue-800 hover:underline" href="https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/blob/main/proofs/lakefile.lean">Open lakefile</a>
                 </div>
@@ -357,7 +357,7 @@
                         <li>Static audit vs kernel build: the counts above are static scans; kernel verification is <code>lake build</code>/CI. The validation bundle covers 98 modules and 1,771 theorem symbols.</li>
                         <li><code>native_decide</code> compiles to a generated axiom; 15 occurrences across 6 files, with 11 documented exceptions. See Claim Boundary v1 §4.</li>
                         <li><code>Ed25519PrimeCert.lean</code> contains a generated 14,012-line data definition (<code>ed25519P</code>), not a theorem.</li>
-                        <li>23 files are outside the three lake roots, including 2 quarantined files: <code>AffinePointGroupLaws.lean</code> (known API mismatches) and <code>DescentInequalityFiltered.lean</code> (unterminated block comment). They are not part of the 128/151 build surface.</li>
+                        <li>23 files are outside the three lake roots, including 2 quarantined files: <code>AffinePointGroupLaws.lean</code> (known API mismatches) and <code>DescentInequalityFiltered.lean</code> (unterminated block comment). They are not part of the 125/152 build surface.</li>
                         <li>Lean theorems verify stated models and hypotheses, not the deployed Go binary; Go &harr; Lean correspondence is empirical.</li>
                     </ul>
                 </div>

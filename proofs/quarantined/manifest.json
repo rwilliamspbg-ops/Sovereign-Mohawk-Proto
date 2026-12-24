@@ -46,6 +46,13 @@
       "reason": "executable axiom probe for the VRF-to-Go refinement module; deliberately not imported into the library build so the probe cannot fold its checks into the library closure. It is run via ci_command by scripts/check_committee_path.py and the full-validation PR gate.",
       "ci_command": "lake env lean --run Refinement/CommitteeElectionPathProbe.lean",
       "added": "2026-12-23"
+    },
+    {
+      "path": "proofs/LeanFormalization/Anchor/VectorsMain.lean",
+      "kind": "runner",
+      "reason": "CLI emitter runner for the version-1 vector corpus; deliberately not imported into the library build so the umbrella keeps a single root `main` (CommitteeElectionOracle.root main). It is executed via ci_command and covered by this manifest as a runner.",
+      "ci_command": "lake env lean --run LeanFormalization/Anchor/VectorsMain.lean",
+      "added": "2026-12-24"
     }
   ]
-}
+}

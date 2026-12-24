@@ -126,7 +126,9 @@ def compute_report(repo_root: Path) -> dict:
     if not modules:
         raise ValueError("no Lean modules found in LeanFormalization.lean")
 
-    module_files = [proof_root / "LeanFormalization" / f"{module.replace('.', '/')}.lean" for module in modules]
+    module_files = [
+        proof_root / "LeanFormalization" / f"{module.replace('.', '/')}.lean" for module in modules
+    ]
     for path in module_files:
         if not path.exists():
             raise FileNotFoundError(f"missing Lean module file: {path}")
@@ -140,7 +142,9 @@ def compute_report(repo_root: Path) -> dict:
         Path("proofs/lean-toolchain"),
         Path("proofs/theorem_claims.json"),
     ]
-    input_paths.extend(Path(f"proofs/LeanFormalization/{module.replace('.', '/')}.lean") for module in modules)
+    input_paths.extend(
+        Path(f"proofs/LeanFormalization/{module.replace('.', '/')}.lean") for module in modules
+    )
 
     input_entries: list[dict] = []
     leaf_hashes: list[str] = []
