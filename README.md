@@ -14,11 +14,45 @@
 ![Go](https://img.shields.io/github/go-mod/go-version/rwilliamspbg-ops/Sovereign-Mohawk-Proto)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE.md)
 
-[Quick start](#quick-start) · [Architecture](#architecture) · [Verification](#formal-verification) · [Evidence](#evidence-and-artifacts) · [Docs](docs/INDEX.md)
+[![Lean 4.30.0-rc2](https://img.shields.io/badge/Lean-4.30.0--rc2-blue.svg)](proofs/lean-toolchain)
+[![70 Lean modules](https://img.shields.io/badge/Lean-70%20modules-5b8ff9.svg)](proofs/LeanFormalization)
+[![106 .lean files](https://img.shields.io/badge/Lean-106%20files-5b8ff9.svg)](proofs)
+[![54 traceability rows](https://img.shields.io/badge/Traceability-54%20rows-2da44e.svg)](proofs/FORMAL_TRACEABILITY_MATRIX.md)
+[![Lean: sorry-free (11 native_decide)](https://img.shields.io/badge/Lean-sorry--free-11%20native--decide-2da44e.svg)](docs/CLAIM_BOUNDARY_V1.md#4-standing-assumptions-explicit-hypotheses-not-axioms)
+[![15 GigaLean pending](https://img.shields.io/badge/GigaLean-15%20pending%20review-orange.svg)](https://gigalean.org)
+
+[Quick start](#quick-start) · [Architecture](#architecture) · [Verification](#formal-verification) · [GigaLean](#gigalean-listing) · [Evidence](#evidence-and-artifacts) · [Docs](docs/INDEX.md)
 
 </div>
 
 > **Scope.** This is research software. It is not certified, independently audited, or production-hardened. Lean theorems are about stated models and hypotheses; Go ↔ Lean correspondence is empirical. [Claim Boundary v1](docs/CLAIM_BOUNDARY_V1.md) is the authoritative statement of what may be claimed. Badges report only the status of the named CI job.
+
+## At a glance
+
+<div align="center">
+
+**Byzantine-aware federated learning: a Go runtime, Python SDK, and Lean 4 models of the protocol — with a machine-checked negative result and a probabilistic repair.**
+
+| | |
+|---|---|
+| **What it is** | Hierarchical FL research prototype: Multi-Krum aggregation, committee election, RDP accounting, Groth16/MiMC zk proofs, TPM attestation, and Lean 4 formal models |
+| **Formal work** | 70 Lean modules / 106 `.lean` files; 54-row traceability matrix; sorry-free apart from 11 documented `native_decide` lemmas |
+| **Testing** | Go unit/integration tests and coverage; CI build/test; Kind clusters up to 500 pods; CI swarm matrices 500–1,500 nodes; 1,000-node simulator |
+| **Headline result** | Deterministic hierarchical Multi-Krum composition is **false**: every tier can keep an honest majority while 60% of leaves are Byzantine |
+| **Performance** | 30.63 µs Multi-Krum aggregation; 373 ms round latency at 1,500 nodes; 1.8% CIFAR-10 accuracy gap (single-host/loopback, not WAN) |
+| **GigaLean** | 15 proof snippets pending review; repository-level entry in preparation; 0 leaderboard entries for this repo |
+
+</div>
+
+### Testing and verification
+
+| Layer | What runs | Result / limit |
+|---|---|---|
+| Lean 4 | `lake build`, placeholder/axiom scans, claim lint, traceability matrix | CI builds the libraries; static audit reports 0 `sorry` and 0 new axioms (foundation axioms excluded). Eleven `native_decide`/`Lean.ofReduceBool` exceptions are documented as negative controls or IEEE-754 testbed lemmas. |
+| Go | `go test`, coverage, benchmarks, CI matrices | CI reports build/test/coverage; the coverage badge is generated from the Go test workflow. |
+| Scale | Kind clusters up to 500 pods; CI swarm matrices 500–1,500 nodes; 1,000-node simulator | Single-host/loopback/simulation, not a multi-WAN deployment. The 10M-node figure is a model parameter. |
+| Performance | Multi-Krum aggregation, round latency, CIFAR-10 Byzantine ablation | 30.63 µs aggregation, 373 ms at 1,500 nodes, 1.8% accuracy gap; point-in-time, single-host. |
+| Cross-language | Pinned `#eval` vectors, replayed traces | Go ↔ Lean correspondence is empirical, not a machine-checked cross-language equality. |
 
 ## What is in the box
 
@@ -172,6 +206,25 @@ Five assumptions are carried as explicit hypotheses where used. <!-- standing-as
 cd proofs && lake build && cd ..
 make validate-formal
 ```
+
+## GigaLean listing
+
+The Lean development is submitted to the MIT CBA GigaLean directory as proof snippets. As of 2026-12-24, **15 snippets are pending review**:
+
+| Contribution | Submitted snippets |
+|---|---|
+| Theorem 1 — BFT compositional counterexample | `Theorem1BFT` |
+| Theorem 2 — RDP / privacy accounting | `Theorem2RDP` |
+| Theorem 3 — communication depth | `Theorem3Communication` |
+| Theorem 4 — Chernoff bounds, liveness, straggler resilience | `Theorem4ChernoffBounds`, `Theorem4Liveness`, `Theorem4StragglerResilience` |
+| Theorem 6 — convergence, five variants | `Theorem6Convergence`, `Theorem6ConvergenceReals`, `Theorem6MeasureTheoreticConvergence`, `Theorem6StochasticBridge`, `Theorem6StochasticConvergence` |
+| Theorem 7 — PQC migration continuity | `Theorem7PQCMigrationContinuity` |
+| Theorem 8 — dual-signature non-hijack | `Theorem8DualSignatureNonHijack` |
+| UF-CMA / Ed25519 | `TheoremUF_CMA_Ed25519`, `TheoremUF_CMA_Ed25519_example` |
+
+- **Canonical source:** the full Apache-2.0 repository at `main` is the source for these snippets; a repository-level GigaLean entry is separate from the focused proof submissions.
+- **Missing Lemma Leaderboard:** 0 entries for `rwilliamspbg-ops/Sovereign-Mohawk-Proto`. The leaderboard currently lists 197 `@[megatheorem]` and 178 `sorry` targets across 17 external repositories; none are owned by this project, so there is no local target to claim.
+- **Audit scope:** GigaLean's per-snippet audit is a static syntax check for `sorry`, axioms, and imports. Kernel-level Lean verification is the repository's CI/build job; the two are complementary.
 
 ## Security model
 
