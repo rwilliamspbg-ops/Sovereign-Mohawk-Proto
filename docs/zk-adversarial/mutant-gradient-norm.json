@@ -1,0 +1,15 @@
+{
+  "generated_at": "2026-12-24T00:26:42Z",
+  "mode": "WeightUpdateCircuitSeeded mutant: no gradient-norm inequality",
+  "real_constraints": 18341,
+  "mutant_constraints": 16753,
+  "real_setup_ms": 208382,
+  "mutant_setup_ms": 197671,
+  "proof_hash": "53b91080f93494ade6b3be0f4f864a618968f2aa2fd40a7828dcd0742d7b4544",
+  "statement_hash": "d362c494e02ea067e2838836d02d71ab8448a059c004fe0997dd9609aee55941",
+  "mutant_vk_accepts": true,
+  "real_vk_accepts": false,
+  "expected": "mutant accepts, real rejects",
+  "actual": "mutant accepts, real rejects",
+  "passed": true
+}
