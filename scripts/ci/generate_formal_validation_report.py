@@ -48,7 +48,7 @@ def merkle_root_hex(leaves: list[str]) -> str:
 def parse_entry_imports(entry_file: Path) -> list[str]:
     modules: list[str] = []
     for line in entry_file.read_text(encoding="utf-8").splitlines():
-        match = re.match(r"^import\s+LeanFormalization\.([A-Za-z0-9_]+)\s*$", line)
+        match = re.match(r"^import\s+LeanFormalization\.([A-Za-z0-9_.]+)\s*$", line)
         if match:
             modules.append(match.group(1))
     return sorted(set(modules))
@@ -126,7 +126,7 @@ def compute_report(repo_root: Path) -> dict:
     if not modules:
         raise ValueError("no Lean modules found in LeanFormalization.lean")
 
-    module_files = [proof_root / "LeanFormalization" / f"{module}.lean" for module in modules]
+    module_files = [proof_root / "LeanFormalization" / f"{module.replace('.', '/')}.lean" for module in modules]
     for path in module_files:
         if not path.exists():
             raise FileNotFoundError(f"missing Lean module file: {path}")
@@ -140,7 +140,7 @@ def compute_report(repo_root: Path) -> dict:
         Path("proofs/lean-toolchain"),
         Path("proofs/theorem_claims.json"),
     ]
-    input_paths.extend(Path(f"proofs/LeanFormalization/{module}.lean") for module in modules)
+    input_paths.extend(Path(f"proofs/LeanFormalization/{module.replace('.', '/')}.lean") for module in modules)
 
     input_entries: list[dict] = []
     leaf_hashes: list[str] = []
@@ -153,7 +153,7 @@ def compute_report(repo_root: Path) -> dict:
     module_summary: list[dict] = []
     theorem_symbol_total = 0
     for module in modules:
-        rel_path = Path(f"proofs/LeanFormalization/{module}.lean")
+        rel_path = Path(f"proofs/LeanFormalization/{module.replace(chr(46), chr(47))}.lean")
         symbols = parse_module_theorems(repo_root / rel_path)
         theorem_symbol_total += len(symbols)
         module_summary.append(

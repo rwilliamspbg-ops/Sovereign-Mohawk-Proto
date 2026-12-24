@@ -8,7 +8,7 @@
       "model_verified": 3
     }
   },
-  "input_merkle_root": "8905c8f04d666c2d1a1d45f53d33f4c96b6b8ec9aa28ada5b5aeaae8a4c23772",
+  "input_merkle_root": "2744c729510aa0c5747e3a550964b270861c4843d20edc796c1a7c72bf252109",
   "inputs": [
     {
       "path": "capabilities.json",
@@ -20,11 +20,39 @@
     },
     {
       "path": "proofs/FORMAL_TRACEABILITY_MATRIX.md",
-      "sha256": "4b82127ba6a9e7e29fa71bdb75842c1c40796070e5905b852d7e877a495c6097"
+      "sha256": "820f02bdf5197fc547f5f4e74dbb1b4ee56ad6fa9e7a99fc9c8132e1b86628ea"
     },
     {
       "path": "proofs/LeanFormalization.lean",
-      "sha256": "d37ce215cb6ad3d634beda079e751f5b370c4eeab9cc503158a8fd7efd892ca2"
+      "sha256": "0081af83678842486a578d7bfb32d291153d1ba8bb1347b6b4dbf4f2f7329207"
+    },
+    {
+      "path": "proofs/LeanFormalization/Anchor/Merkle.lean",
+      "sha256": "1614eab1e360c3453e56469dfc1074434a636cc5073ab37d15afe1ac05f8638a"
+    },
+    {
+      "path": "proofs/LeanFormalization/Anchor/MerkleBalanced.lean",
+      "sha256": "547685310ba0b408db5c4f749ee9748faf114ceebea35d94ded8efa366e3ff7c"
+    },
+    {
+      "path": "proofs/LeanFormalization/Anchor/Oracle.lean",
+      "sha256": "5bc5b4999e4f8f59570a35f95574bc0f9d073343aa9acaaa6d9f39c50925e640"
+    },
+    {
+      "path": "proofs/LeanFormalization/Anchor/Primitives.lean",
+      "sha256": "36523cbdd97a366b7cfbf92b419a67e052bb724323e7a630cb1fb851650b2643"
+    },
+    {
+      "path": "proofs/LeanFormalization/Anchor/RandomSelection.lean",
+      "sha256": "9bef771e7165b5be43ae893f2be7ef09625ca56499694624d4c84a2365e0472d"
+    },
+    {
+      "path": "proofs/LeanFormalization/Anchor/ShardQuorum.lean",
+      "sha256": "902feb950749d9fc93bb265c1514132ae6d33fc2fe4a03274a4154747a31ed4e"
+    },
+    {
+      "path": "proofs/LeanFormalization/Anchor/Vectors.lean",
+      "sha256": "02285b6775ab6aa2cafc60e00297ddffa8201dd5aca2c2e373424dd1441cd3f0"
     },
     {
       "path": "proofs/LeanFormalization/BiasedConvergenceRadius.lean",
@@ -404,6 +432,248 @@
     }
   ],
   "lean_modules": [
+    {
+      "file": "proofs/LeanFormalization/Anchor/Merkle.lean",
+      "module": "LeanFormalization.Anchor.Merkle",
+      "symbol_count": 38,
+      "symbols": [
+        "ConsistentAnchors",
+        "anchorAt",
+        "anchor_monotonicity",
+        "anchor_monotonicity_single",
+        "bottom",
+        "derivedAnchors",
+        "derivedAnchors_consistent",
+        "inputEmpty",
+        "inputLeaf",
+        "inputNode",
+        "leaves",
+        "mem_leaves",
+        "merkleRoot",
+        "merkleRoot_append",
+        "merkleRoot_append_single",
+        "merkleRoot_mkNode_both",
+        "merkleRoot_mkNode_empty_left",
+        "merkleRoot_mkNode_empty_right",
+        "merkleRoot_mkNode_succ",
+        "merkleRoot_pathIn",
+        "merkleRoot_treeGo",
+        "merkle_inclusion_sound",
+        "merkle_inclusion_sound_path",
+        "merkle_nonmember_rejected",
+        "merkle_tampered_leaf_rejected",
+        "merkle_tampered_sibling_rejected",
+        "mkNode",
+        "mkNode_ne_empty",
+        "reconstruct",
+        "reconstruct_up_injective",
+        "rootExtend",
+        "rootExtendList",
+        "split_view_detection",
+        "split_view_equal_roots_consistent",
+        "treeGo",
+        "treeGo_append",
+        "treeGo_ne_empty",
+        "treeOf"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/Anchor/MerkleBalanced.lean",
+      "module": "LeanFormalization.Anchor.MerkleBalanced",
+      "symbol_count": 33,
+      "symbols": [
+        "balSplit",
+        "balSplit_lt",
+        "balSplit_pos",
+        "balSplit_pow_two",
+        "le_log2_of_pow_le",
+        "log2_le",
+        "log2_lt_iff",
+        "log2_lt_of_lt_pow",
+        "log2_two_pow_sub_one",
+        "lt_pow_of_log2_lt",
+        "merkleDepth",
+        "pathLen",
+        "pathLen_le_depth",
+        "self_le_pow_log2",
+        "sub_balSplit_lt_two_pow_log2",
+        "treeBal",
+        "treeBal_append_of_pow2_left",
+        "treeBal_append_single_of_pow2",
+        "treeBal_depth",
+        "treeBal_depth_aux",
+        "treeBal_depth_pow2",
+        "treeBal_eq",
+        "treeBal_inclusion_sound",
+        "treeBal_inclusion_sound_log",
+        "treeBal_leaves",
+        "treeBal_leaves_aux",
+        "treeBal_nonmember_rejected",
+        "treeBal_pathLen_bound",
+        "treeBal_tampered_leaf_rejected",
+        "treeBal_tampered_sibling_rejected",
+        "two_le_pow_two",
+        "two_pow_le_two_pow_succ",
+        "two_pow_sub_one_le"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/Anchor/Oracle.lean",
+      "module": "LeanFormalization.Anchor.Oracle",
+      "symbol_count": 61,
+      "symbols": [
+        "allCases",
+        "bottom_withBottom",
+        "caseId",
+        "cfgTimeout",
+        "commitState",
+        "commitValue",
+        "dirStr",
+        "fin4Str",
+        "hashFn",
+        "hashInput",
+        "hashInput_injective",
+        "honestIndex",
+        "honest_inclusion_accepts",
+        "inputsOf",
+        "justified_quorumUnder",
+        "leafHash",
+        "liveQuorum",
+        "liveQuorum_spec",
+        "log4",
+        "nonMember",
+        "nonMember_not_mem_log4",
+        "non_member_rejects",
+        "not_isQuorum_of_card_eq_half",
+        "not_isQuorum_quorumUnder",
+        "observe",
+        "oneLog",
+        "oneRoot",
+        "pathStr",
+        "proof4",
+        "proof4_reconstruct",
+        "quorumAdmissible",
+        "quorumAdmissible_spec",
+        "quorumBlocked",
+        "quorumSurvivors",
+        "quorumUnder",
+        "quorumUnder_card",
+        "quorumUnder_rejects",
+        "quorumValid",
+        "quorum_valid_accepts",
+        "revealAccepted",
+        "reveal_matching_accepts",
+        "reveal_matching_state",
+        "reveal_mismatched_rejects",
+        "root4",
+        "schemaVersion",
+        "str",
+        "tamperedX",
+        "tamperedY",
+        "tampered_leaf_rejects",
+        "tampered_ne",
+        "timeoutSummary",
+        "timeout_blocked_not_live",
+        "timeout_excludes_stalled",
+        "timeout_isolates_liveness",
+        "timeout_preserves_active",
+        "timeout_remaining",
+        "timeout_survivor_live",
+        "verifyInclusion",
+        "votesQuorum",
+        "votesStr",
+        "withBottom"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/Anchor/Primitives.lean",
+      "module": "LeanFormalization.Anchor.Primitives",
+      "symbol_count": 1,
+      "symbols": [
+        "height"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/Anchor/RandomSelection.lean",
+      "module": "LeanFormalization.Anchor.RandomSelection",
+      "symbol_count": 18,
+      "symbols": [
+        "anchorFresh",
+        "anchorFresh_once",
+        "anchorFresh_preserved",
+        "commitParty",
+        "commit_before_reveal_accepts_matching_reveal",
+        "commit_before_reveal_binding",
+        "commit_before_reveal_rejects_mismatched_reveal",
+        "commit_binding_under_fresh_anchor",
+        "commit_once_rejects_second_commit",
+        "drawAnchor",
+        "drawAnchor_records_reveal",
+        "revealParty",
+        "shard_assignment_bft_bound",
+        "shard_assignment_bft_bound_concrete",
+        "shard_assignment_bft_bound_concrete_lt_one",
+        "shard_union_bound_requires_tail_bound",
+        "shard_union_bound_vacuous_at_T200",
+        "that"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/Anchor/ShardQuorum.lean",
+      "module": "LeanFormalization.Anchor.ShardQuorum",
+      "symbol_count": 36,
+      "symbols": [
+        "ConfigDegrades",
+        "Degrades",
+        "HalfQuorum",
+        "IsQuorum",
+        "Justified",
+        "LiveQuorum",
+        "QuorumSystem",
+        "card_inter_ge",
+        "cross_shard_liveness_isolation",
+        "exclusion_isolates_liveness",
+        "exclusion_preserves_quorum_properties",
+        "exists_mem_of_card_pos",
+        "halved_quorum_card",
+        "halved_quorum_card2",
+        "halved_quorum_intersection_fails",
+        "halved_quorum_not_a_quorum",
+        "isQuorum_iff_card_gt_half",
+        "not_all_half_size_quorums_intersect",
+        "quorum_intersection",
+        "quorum_intersection_card",
+        "quorum_intersection_omission",
+        "rank",
+        "remainingShards",
+        "remainingShards_subset_of_timeoutStep",
+        "survivingQuorums",
+        "survivingQuorums_intersect",
+        "survivingQuorums_isQuorum",
+        "timeoutStep",
+        "timeoutStep_active",
+        "timeoutStep_degrades",
+        "timeoutStep_degrades_mono",
+        "timeoutStep_excluded",
+        "timeoutStep_idempotent_apply",
+        "timeoutStep_never_revives",
+        "timeoutStep_stalled",
+        "timeout_preserves_live_quorum"
+      ]
+    },
+    {
+      "file": "proofs/LeanFormalization/Anchor/Vectors.lean",
+      "module": "LeanFormalization.Anchor.Vectors",
+      "symbol_count": 6,
+      "symbols": [
+        "all_vectors_observe",
+        "main",
+        "pinnedVectors",
+        "pinnedVectors_cases",
+        "renderCorpus",
+        "renderLine"
+      ]
+    },
     {
       "file": "proofs/LeanFormalization/BiasedConvergenceRadius.lean",
       "module": "LeanFormalization.BiasedConvergenceRadius",
@@ -2622,9 +2892,9 @@
   ],
   "schema_version": "formal_validation_report.v1",
   "summary": {
-    "input_file_count": 98,
-    "module_count": 91,
-    "theorem_symbol_count": 1578
+    "input_file_count": 105,
+    "module_count": 98,
+    "theorem_symbol_count": 1771
   },
   "toolchain_lock": {
     "go_version": "1.27.5",

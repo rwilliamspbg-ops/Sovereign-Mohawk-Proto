@@ -58,7 +58,7 @@ can still pass it. That is precisely why the transition log in §2 exists.
    Claim Boundary v1 (51 rows) against the live matrix and the generated
    boundary, the theorem-claim/count/citation gates, the toolchain-trust
    inventory, the matrix amendments, and the cited ZK/float artifacts; the
-   live matrix may be ahead of v1 (currently 59 rows) without amending v1.
+   live matrix may be ahead of v1 (currently 62 rows) without amending v1.
    `python3 tests/scripts/ci/test_check_claim_boundary_enforcement.py` pins
    that gate's 14 regression cases, including the frozen-v1/altered-v1
    negative. The gate is a composition guard, not a Lean/Go proof.

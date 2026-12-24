@@ -2,6 +2,8 @@
 import LeanFormalization.Anchor.Merkle
 import LeanFormalization.Anchor.Primitives
 import LeanFormalization.Anchor.MerkleBalanced
+import LeanFormalization.Anchor.Oracle
+import LeanFormalization.Anchor.Vectors
 import LeanFormalization.Anchor.RandomSelection
 import LeanFormalization.Anchor.ShardQuorum
 import LeanFormalization.Common
