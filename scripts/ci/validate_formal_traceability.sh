@@ -100,29 +100,38 @@ for group in "${!group_to_theorems[@]}"; do
   [[ ${#module_files[@]} -eq 0 ]] && continue
 
   IFS=',' read -r -a theorem_names <<< "${group_to_theorems[$group]}"
-    for theorem_name in "${theorem_names[@]}"; do
-      theorem_name="$(echo "$theorem_name" | xargs)"
-      [[ -n "$theorem_name" ]] || continue
-      # Escape regex metacharacters: matrix entries include identifiers such as
-      # drawAnchor?_rejects_nonfresh, where an unescaped '?' would be read as a
-      # regex quantifier. Namespace-qualified citations (ShardLog.anchorAt) are
-      # also matched by their unqualified segment.
-      escaped_name=$(printf '%s' "$theorem_name" | sed 's/[][\.^$*+?(){}|]/\\&/g')
-      unqualified_name=${theorem_name##*.}
-      escaped_unqualified=$(printf '%s' "$unqualified_name" | sed 's/[][\.^$*+?(){}|]/\\&/g')
-      found=0
-      for module_file in "${module_files[@]}"; do
-        if grep -qE "^[[:space:]]*((noncomputable|protected|private|unsafe|partial|local)[[:space:]]+)*(theorem|def|lemma|inductive|structure|class|abbrev)[[:space:]]+(${escaped_name}|${escaped_unqualified})\b" "$module_file"; then
-          found=1
-          break
-        fi
-      done
-      if [[ $found -eq 0 ]]; then
-        fail "Missing theorem symbol '$theorem_name' in $group"
-      fi
-      validated_theorems=$((validated_theorems + 1))
-    done
+
+  # Build an exact symbol index per module file once (one grep per file);
+  # per-name grep processes made the validator take ~6 minutes for 773 symbols.
+  declare -A declared=()
+  for module_file in "${module_files[@]}"; do
+    while IFS= read -r sym; do
+      declared["$module_file|$sym"]=1
+    done < <(grep -oE "^[[:space:]]*((noncomputable|protected|private|unsafe|partial|local)[[:space:]]+)*(theorem|def|lemma|inductive|structure|class|abbrev)[[:space:]]+[A-Za-z0-9_'?.]+" "$module_file" | sed -E 's/^.*[[:space:]]//')
   done
+
+  for theorem_name in "${theorem_names[@]}"; do
+    theorem_name="$(echo "$theorem_name" | xargs)"
+    [[ -n "$theorem_name" ]] || continue
+    # Namespace-qualified citations (ShardLog.anchorAt) also match the
+    # unqualified segment; '?' and other metacharacters are literal here
+    # because lookups are exact associative-array hits, not regexes.
+    unqualified_name=${theorem_name##*.}
+    found=0
+    for module_file in "${module_files[@]}"; do
+      key1="$module_file|$theorem_name"
+      key2="$module_file|$unqualified_name"
+      if [[ -n "${declared[$key1]-}" || -n "${declared[$key2]-}" ]]; then
+        found=1
+        break
+      fi
+    done
+    if [[ $found -eq 0 ]]; then
+      fail "Missing theorem symbol '$theorem_name' in $group"
+    fi
+    validated_theorems=$((validated_theorems + 1))
+  done
+done
 
 if [[ $validated_theorems -le 0 ]]; then
   fail "No theorem symbols validated; parser output is invalid"
