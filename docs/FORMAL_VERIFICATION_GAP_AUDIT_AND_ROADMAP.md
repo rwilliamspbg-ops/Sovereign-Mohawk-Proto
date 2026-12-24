@@ -537,7 +537,7 @@ without any PMF infrastructure (see §4.7).
 c-subset model, the exact cardinality ratio, the Chernoff bound, the biased union
 bound, and the `c=N` degeneracy; the only instantiation is a labeled hypothetical
 N=1000/K=100/c=5/k=3 because no distinct production candidate-pool N is documented.
-This section is retained as the design record. Remaining: adaptive corruption,
+This section is retained as the design record; the delivered formulation supersedes the earlier M-4 record (see #711/#712). Remaining: adaptive corruption,
 grinding, a Byzantine orchestrator, the computational VRF bridge, and a documented
 non-degenerate parameter set.
 
@@ -791,7 +791,7 @@ Formulations for M-2/M-3/M-4 and the BFT rows:
 
 **Status (2026-12-23): delivered, not planned.** The hypergeometric formulation is now
 proved in `HypergeometricCommittee.lean`/`CommitteeSamplingModel.lean` (exact cardinality
-ratio, Chernoff bound, biased union bound); this section is retained as the design record.
+ratio, Chernoff bound, biased union bound); this section is retained as the design record; it is superseded by the delivered formulation in #711/#712.
 The remaining work is the adversarial/computational bridge, not the basic cardinality formulation.
 
 For M-4, the i.i.d. Bernoulli model is the wrong model for a without-replacement draw and is
