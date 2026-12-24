@@ -100,22 +100,29 @@ for group in "${!group_to_theorems[@]}"; do
   [[ ${#module_files[@]} -eq 0 ]] && continue
 
   IFS=',' read -r -a theorem_names <<< "${group_to_theorems[$group]}"
-  for theorem_name in "${theorem_names[@]}"; do
-    theorem_name="$(echo "$theorem_name" | xargs)"
-    [[ -n "$theorem_name" ]] || continue
-    found=0
-    for module_file in "${module_files[@]}"; do
-      if grep -qE "^[[:space:]]*((noncomputable|protected|private|unsafe|partial|local)[[:space:]]+)*(theorem|def|lemma|inductive|structure|class|abbrev)[[:space:]]+${theorem_name}\b" "$module_file"; then
-        found=1
-        break
+    for theorem_name in "${theorem_names[@]}"; do
+      theorem_name="$(echo "$theorem_name" | xargs)"
+      [[ -n "$theorem_name" ]] || continue
+      # Escape regex metacharacters: matrix entries include identifiers such as
+      # drawAnchor?_rejects_nonfresh, where an unescaped '?' would be read as a
+      # regex quantifier. Namespace-qualified citations (ShardLog.anchorAt) are
+      # also matched by their unqualified segment.
+      escaped_name=$(printf '%s' "$theorem_name" | sed 's/[][\.^$*+?(){}|]/\\&/g')
+      unqualified_name=${theorem_name##*.}
+      escaped_unqualified=$(printf '%s' "$unqualified_name" | sed 's/[][\.^$*+?(){}|]/\\&/g')
+      found=0
+      for module_file in "${module_files[@]}"; do
+        if grep -qE "^[[:space:]]*((noncomputable|protected|private|unsafe|partial|local)[[:space:]]+)*(theorem|def|lemma|inductive|structure|class|abbrev)[[:space:]]+(${escaped_name}|${escaped_unqualified})\b" "$module_file"; then
+          found=1
+          break
+        fi
+      done
+      if [[ $found -eq 0 ]]; then
+        fail "Missing theorem symbol '$theorem_name' in $group"
       fi
+      validated_theorems=$((validated_theorems + 1))
     done
-    if [[ $found -eq 0 ]]; then
-      fail "Missing theorem symbol '$theorem_name' in $group"
-    fi
-    validated_theorems=$((validated_theorems + 1))
   done
-done
 
 if [[ $validated_theorems -le 0 ]]; then
   fail "No theorem symbols validated; parser output is invalid"

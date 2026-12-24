@@ -8,7 +8,7 @@
       "model_verified": 3
     }
   },
-  "input_merkle_root": "6d043834913e89e10dfcfdc918ad33e4dbe0c86875fdd2c3fef8ebba12c448ed",
+  "input_merkle_root": "d9d35040076cf0336042f53e903623c43c152dfc5472d6126538ccf724148072",
   "inputs": [
     {
       "path": "capabilities.json",
@@ -20,7 +20,7 @@
     },
     {
       "path": "proofs/FORMAL_TRACEABILITY_MATRIX.md",
-      "sha256": "8b418f53701b5f394eab89aaa68197dfc34ccb75a081cf916d144ffb8e991fcf"
+      "sha256": "4b82127ba6a9e7e29fa71bdb75842c1c40796070e5905b852d7e877a495c6097"
     },
     {
       "path": "proofs/LeanFormalization.lean",
