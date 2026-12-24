@@ -75,8 +75,7 @@ def lean_stats() -> dict[str, int | list[str]]:
     files = git_ls("*.lean")
     formal = [f for f in files if f.startswith("proofs/LeanFormalization/")]
     lines = sum(
-        len((ROOT / f).read_text(encoding="utf-8", errors="replace").splitlines())
-        for f in files
+        len((ROOT / f).read_text(encoding="utf-8", errors="replace").splitlines()) for f in files
     )
 
     keys = [
@@ -129,9 +128,7 @@ def attestation_count() -> int:
 
 def validation_bundle() -> tuple[int, int]:
     report = json.loads(
-        (ROOT / "results/proofs/formal_validation_report.json").read_text(
-            encoding="utf-8"
-        )
+        (ROOT / "results/proofs/formal_validation_report.json").read_text(encoding="utf-8")
     )
     return len(report["lean_modules"]), int(report["summary"]["theorem_symbol_count"])
 
@@ -196,7 +193,7 @@ def main() -> None:
         (re.compile(r">\s*9/9\s*<"), "stale 9/9 attestation count"),
         ("19 claim rows", "stale 19 claim rows"),
         ("2,316", "stale 2,316 declaration count"),
-        ("<base target=\"_blank\">", "base target"),
+        ('<base target="_blank">', "base target"),
         ("Round 45", "removed Round 45 history"),
         ("83.57", "removed 83.57 history"),
     ]
@@ -208,9 +205,11 @@ def main() -> None:
             fail(f"index.html still contains {label}")
 
     print("OK: index.html data matches repository artifacts")
-    print(f"  Lean: {stats['files']} files / {stats['formal']} LeanFormalization / "
-          f"{stats['lines']} lines / {stats['declarations']} keyword occurrences / "
-          f"{stats['native_decide']} native_decide")
+    print(
+        f"  Lean: {stats['files']} files / {stats['formal']} LeanFormalization / "
+        f"{stats['lines']} lines / {stats['declarations']} keyword occurrences / "
+        f"{stats['native_decide']} native_decide"
+    )
     print(f"  Traceability: {rows} rows / {claims} claims")
     print(f"  Go tests: {go_tests}; go-live attestations: {attestations}")
     print(f"  Validation bundle: {modules} modules / {theorem_symbols} theorem symbols")
