@@ -59,10 +59,31 @@ non-degenerate instantiation (`hypothetical_*`) using the documented committee
 size `c = 5`, the documented 10% Byzantine rate `p = 1/10`, and a hypothetical
 candidate pool `N = 1000` with `K = 100` (so `K/N = 1/10`). The hypothetical
 `N`/`K` are not documented production values; they are a labeled arithmetic
-witness that the bound is non-vacuous on a non-degenerate draw. The
-parameterization gap (no documented distinct pool size; runtime committee
+witness that the bound is non-vacuous on a non-degenerate draw. The parameterization gap (no documented distinct pool size; runtime committee
 size 5 vs. the 50,000 scale scenario are different models; VRF sortition's
 `N` is the candidate pool, not necessarily 50,000) is recorded as a residual.
+
+## Strict non-vacuity, the union-bound threshold, and the post-hoc adversary
+
+The labelled instantiation above is sharpened in three ways.
+
+1. **Strict non-vacuity.** The exact tail `69020125020 / 8250291250200 ≈ 0.00836578`
+   is strictly below the Chernoff bound `(11/10)^5 / 8 ≈ 0.20131375`
+   (`hypothetical_tail_lt_bound`, `hypothetical_tail_rational`), so the bound is a
+   genuine upper bound with a quantified gap, not an equality or an unnamed one.
+2. **Union-bound threshold.** The 200-way union bound is vacuous, but the bound is
+   non-vacuous at `T = 4` committees (`hypothetical_union_bound_T4`) and vacuous
+   already at `T = 5` (`hypothetical_union_bound_T5_vacuous`): at these parameters
+   the largest committee count with a non-vacuous Chernoff union bound is exactly `4`.
+3. **Post-hoc adversary demotion.** The tail is a statement about a Byzantine set
+   fixed *before* the draw. If the adversary sees the drawn committee and then
+   chooses the Byzantine set, `exists_byzantine_set_after_draw` shows the threshold
+   is always reachable (when `k ≤ K ≤ N` and `k ≤ c`), so
+   `posthoc_adversary_failure_probability_one` gives failure probability exactly `1`.
+   Every tail/Chernoff/union-bound statement in this module is void for that
+   adversary; they cover fixed pre-draw sets only. This is the precise demotion, not
+   an omission: the model is closed for the pre-draw case and explicitly open for
+   the post-hoc adaptive case.
 
 No `sorry`, no `axiom`, no `native_decide`. -/
 
@@ -255,5 +276,87 @@ theorem hypothetical_union_vacuous :
     1 < (200 : ℚ) * ((1 - (100 : ℚ) / 1000 + (100 : ℚ) / 1000 * 2) ^ 5 / 2 ^ 3) := by
   rw [hypothetical_bound_simplified]
   norm_num
+
+/-! ## Strict non-vacuity and the union-bound threshold at the hypothetical parameters
+
+The labelled instantiation above shows the bound is below `1` and the tail is positive.
+This section sharpens it: the exact tail is *strictly* below the bound (so the bound is
+not a degenerate equality), and the 200-way union bound is not the largest one that can
+be non-vacuous at these parameters — the threshold is `T = 4`. -/
+
+/-- **Strict non-vacuity, part 1**: the exact without-replacement tail is strictly
+    below the Chernoff bound `0.20131...` at `N = 1000, K = 100, c = 5, k = 3`,
+    so the bound is a genuine (if loose) upper bound rather than an equality or a
+    tautological `≤` with an unknown gap. -/
+theorem hypothetical_tail_lt_bound :
+    hypergeometricTail 1000 100 5 3 < (11 / 10 : ℚ) ^ 5 / 8 := by
+  rw [hypothetical_tail_value]
+  norm_num [Nat.choose_eq_descFactorial_div_factorial]
+
+/-- **Exact tail value at the hypothetical parameters**, as a single rational:
+    `69020125020 / 8250291250200 ≈ 0.00836578`. -/
+theorem hypothetical_tail_rational :
+    hypergeometricTail 1000 100 5 3 = 69020125020 / 8250291250200 := by
+  rw [hypothetical_tail_value]
+  norm_num [Nat.choose_eq_descFactorial_div_factorial]
+
+/-- **The union bound at `T = 4` committees is non-vacuous**: `4 * 0.20131... < 1`,
+    so the bound gives a genuine `< 1` failure-probability statement for four
+    committees at the hypothetical parameters. -/
+theorem hypothetical_union_bound_T4 :
+    1 - ∏ _ ∈ Finset.range 4, (1 - hypergeometricTail 1000 100 5 3)
+      ≤ (4 : ℚ) * ((11 / 10 : ℚ) ^ 5 / 8) := by
+  have h := hypergeometric_biased_union_bound 4 1000 100 5 3 2 (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num)
+  convert h using 2
+  all_goals norm_num [chernoffBoundZ]
+
+/-- **Sharpness of the threshold**: at `T = 5` the same union bound is vacuous,
+    `5 * 0.20131... > 1`. Together with `hypothetical_union_bound_T4` this pins the
+    largest committee count for which the Chernoff union bound is non-vacuous at these
+    parameters to exactly `4`. -/
+theorem hypothetical_union_bound_T5_vacuous :
+    1 < (5 : ℚ) * ((11 / 10 : ℚ) ^ 5 / 8) := by
+  norm_num
+
+/-! ## The post-hoc (adaptive) adversary: a precise demotion
+
+The hypergeometric tail is a statement about a Byzantine set fixed **before** the draw.
+If the adversary is allowed to choose the Byzantine set *after* seeing the drawn
+committee, the tail is not the hypergeometric tail at all: the adversary can always
+reach the majority threshold, so the failure probability is exactly `1` whenever
+`k ≤ K` and `k ≤ c`. The Chernoff/union-bound results of this module therefore do
+not cover a post-hoc adaptive adversary; they cover a fixed pre-draw set. -/
+
+/-- **Post-hoc adversary can always meet the threshold.** Given any drawn committee `S`
+    of size `c`, if `k ≤ c` and `k ≤ K ≤ N`, there is a Byzantine set `B` of size `K`
+    with `|B ∩ S| ≥ k`: take any `k`-subset `t` of `S` and extend it to size `K` using
+    elements outside `t` (possible because `K ≤ N`). -/
+theorem exists_byzantine_set_after_draw (N K c k : ℕ) (hK : K ≤ N) (hc : c ≤ N)
+    (hk : k ≤ c) (hKk : k ≤ K) (S : Committee N c) :
+    ∃ B : Finset (Fin N), B.card = K ∧ k ≤ (B ∩ S.1).card := by
+  obtain ⟨t, htS, htk⟩ := Finset.exists_subset_card_eq (s := S.1) (n := k) (by simpa [S.property] using hk)
+  obtain ⟨u, huSdiff, htu⟩ := Finset.exists_subset_card_eq (s := Finset.univ \ t) (n := K - k) (by
+    rw [Finset.card_sdiff]
+    simp
+    omega)
+  refine ⟨t ∪ u, ?_, ?_⟩
+  · rw [Finset.card_union_of_disjoint]
+    · rw [htk, htu]
+      omega
+    · exact Finset.disjoint_left.mpr (fun x hx hu => (Finset.mem_sdiff.mp (huSdiff hu)).2 hx)
+  · refine le_trans (le_of_eq htk.symm) (Finset.card_le_card ?_)
+    intro x hx
+    exact Finset.mem_inter.mpr ⟨Finset.mem_union_left _ hx, htS hx⟩
+
+/-- **The post-hoc adversary's failure probability is `1`**: the set of draws the
+    adversary can fail is the whole committee space, so the ratio of failing draws to
+    all draws is `1`, not `hypergeometricTail N K c k`. -/
+theorem posthoc_adversary_failure_probability_one (N K c k : ℕ) (hK : K ≤ N) (hc : c ≤ N)
+    (hk : k ≤ c) (hKk : k ≤ K) :
+    (Fintype.card {S : Committee N c // ∃ B : Finset (Fin N), B.card = K ∧
+      k ≤ (B ∩ S.1).card} : ℚ) = (Fintype.card (Committee N c) : ℚ) := by
+  rw [Fintype.card_subtype, Finset.filter_true_of_mem (fun S _ =>
+      exists_byzantine_set_after_draw N K c k hK hc hk hKk S), Finset.card_univ]
 
 end LeanFormalization

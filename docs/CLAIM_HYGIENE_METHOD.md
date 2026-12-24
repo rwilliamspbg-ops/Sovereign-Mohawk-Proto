@@ -54,6 +54,14 @@ can still pass it. That is precisely why the transition log in §2 exists.
    `check_claim_counts.py` recomputes the `matrix-rows` and
    `standing-assumptions` markers from the matrix and re-checks the assumption
    name sets; hand-written counts are not trusted.
+   `python3 scripts/ci/check_claim_boundary_enforcement.py` checks the frozen
+   Claim Boundary v1 (51 rows) against the live matrix and the generated
+   boundary, the theorem-claim/count/citation gates, the toolchain-trust
+   inventory, the matrix amendments, and the cited ZK/float artifacts; the
+   live matrix may be ahead of v1 (currently 54 rows) without amending v1.
+   `python3 tests/scripts/ci/test_check_claim_boundary_enforcement.py` pins
+   that gate's 14 regression cases, including the frozen-v1/altered-v1
+   negative. The gate is a composition guard, not a Lean/Go proof.
 3. **A Status change requires a NEW dated entry** in
    [`proofs/CLAIM_TRANSITIONS.md`](../proofs/CLAIM_TRANSITIONS.md). Format:
    `### YYYY-MM-DD -- Row <id> (<name>): <description>`, then `` `<old>` -> `<new>` ``,
@@ -75,7 +83,7 @@ can still pass it. That is precisely why the transition log in §2 exists.
    and the hard-coded counts in
    [`tests/scripts/ci/test_claim_transitions.py`](../tests/scripts/ci/test_claim_transitions.py).
    Regenerate `docs/FORMAL_CLAIM_BOUNDARY.md` with the generator rather than
-   hand-editing it.
+   hand-editing it; run the v1 enforcement gate after regenerating it.
 5. **Cite or mark.** If a reference or a number is not in the tree, write
    `TODO(citation)` rather than inventing it. Scope stale-claim greps to
    reviewer-facing files; historical `CHANGELOG.md` entries, `docs/archive/**`
