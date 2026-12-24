@@ -1,7 +1,9 @@
 name: Deploy static content to Pages
-# Manual-only: blueprint.yml is the sole automatic Pages publisher.
-# A push-triggered deployment here would overwrite the blueprint/docs site.
+# Publishes the repo-synced static site (index.html + assets) to GitHub Pages.
+# This workflow is the sole Pages publisher.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 env:
@@ -26,6 +28,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Setup Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
+      - name: Validate index data
+        run: python3 scripts/ci/check_index_data.py
       - name: Prepare deploy metadata
         run: |
           set -euo pipefail
@@ -44,27 +48,36 @@ jobs:
           }
           EOF
           touch .nojekyll
+      - name: Stage static site
+        run: |
+          set -euo pipefail
+          rm -rf _site
+          mkdir -p _site
+          cp index.html _site/
+          cp -R assets _site/
+          cp .build-sha.txt .build-time-utc.txt .build-metadata.json _site/
+          touch _site/.nojekyll
       - name: Validate deploy metadata files
         run: |
           set -euo pipefail
-          test -s .build-sha.txt
-          test -s .build-time-utc.txt
-          test -s .build-metadata.json
-          grep -q '"sha"' .build-metadata.json
-          grep -q '"built_at_utc"' .build-metadata.json
-          grep -q '"run_number"' .build-metadata.json
+          test -s _site/.build-sha.txt
+          test -s _site/.build-time-utc.txt
+          test -s _site/.build-metadata.json
+          grep -q '"sha"' _site/.build-metadata.json
+          grep -q '"built_at_utc"' _site/.build-metadata.json
+          grep -q '"run_number"' _site/.build-metadata.json
       - name: Log deploy metadata for audit trail
         run: |
           set -euo pipefail
           echo "Deploy metadata JSON:"
-          cat .build-metadata.json
+          cat _site/.build-metadata.json
           echo ""
           echo "Deploy metadata SHA-256:"
-          sha256sum .build-metadata.json
+          sha256sum _site/.build-metadata.json
       - name: Upload artifact
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
         with:
-          path: '.'
+          path: '_site'
       - name: Wait for the Pages artifact to reach the Actions API
         env:
           GITHUB_TOKEN: ${{ github.token }}

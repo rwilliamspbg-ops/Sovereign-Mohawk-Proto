@@ -162,7 +162,7 @@ explicit and reviewed; it is not a whole-tree hash.
 | `proofs/LeanFormalization/CommitteeElectionOracleTheorems.lean` | the formal statements/theorems the probe checks |
 | `proofs/LeanFormalization/CommitteeElectionOracle.lean` | the executable oracle (`selectCommittee`, `selectedIDs`, `cases`, corpus renderer, `--eval` parser) |
 | `proofs/lean-toolchain` | pinned Lean toolchain (`leanprover/lean4:v4.30.0-rc2`) |
-| `proofs/lakefile.lean` | Lean package requirements (mathlib/checkdecls/doc-gen4) |
+| `proofs/lakefile.lean` | Lean package requirements (mathlib) |
 | `proofs/lake-manifest.json` | resolved dependency lock (mathlib rev, tooling revs) |
 | `proofs/committee_election_vectors.txt` | the checked-in corpus, so a corpus change without a fingerprint refresh (or vice versa) fails |
 
