@@ -1,0 +1,78 @@
+name: ZK Adversarial Matrix
+
+# Fast matrix on PRs; the mutant differential is a long/nightly job because each
+# mutant needs a fresh trusted setup (~3.5 min) and a process-local circuit.
+# See docs/ZK_ADVERSARIAL_SUITE.md for the claim separation.
+
+on:
+  pull_request:
+    paths:
+      - 'internal/zkweight_seeded_circuit.go'
+      - 'internal/zkweight_seeded_circuit_adversarial_test.go'
+      - 'internal/zkprover/**'
+      - 'test/zkweight_seeded_adversarial_test.go'
+      - 'docs/ZK_ADVERSARIAL_SUITE.md'
+      - 'docs/zk-adversarial/**'
+      - '.github/workflows/zk-adversarial.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'internal/zkweight_seeded_circuit.go'
+      - 'internal/zkweight_seeded_circuit_adversarial_test.go'
+      - 'internal/zkprover/**'
+      - 'test/zkweight_seeded_adversarial_test.go'
+      - 'docs/ZK_ADVERSARIAL_SUITE.md'
+      - 'docs/zk-adversarial/**'
+      - '.github/workflows/zk-adversarial.yml'
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fast-matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Run fast adversarial matrix
+        env:
+          GOTOOLCHAIN: local
+        run: go test ./test -run TestWeightProofSeededAdversarialFastMatrix -v -count=1 -timeout 15m
+      - name: Upload fast manifest
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: zk-adversarial-fast-manifest
+          path: results/zk-adversarial/latest.json
+          if-no-files-found: warn
+
+  mutant-differential:
+    # Nightly/manual only: the mutant needs a fresh trusted setup and is not a
+    # fast PR gate. If the real VK accepts the mutant proof, the job fails.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Run gradient-norm mutant differential
+        env:
+          GOTOOLCHAIN: local
+        run: go test -tags zkadversarial ./internal -run TestWeightUpdateCircuitSeeded_MutantGradientNormRejectedByRealVK -v -count=1 -timeout 25m
+      - name: Upload mutant manifest
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: zk-adversarial-mutant-manifest
+          path: results/zk-adversarial/mutant-gradient-norm.json
+          if-no-files-found: warn
