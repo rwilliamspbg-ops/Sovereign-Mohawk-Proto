@@ -21,9 +21,9 @@ Scope (the files that constitute the oracle and its build inputs):
   proofs/lean-toolchain
       the pinned Lean toolchain (leanprover/lean4:v4.30.0-rc2).
   proofs/lakefile.lean
-      the Lean package: the mathlib/checkdecls/doc-gen4 requirements.
+      the Lean package: the mathlib requirement.
   proofs/lake-manifest.json
-      the resolved dependency lock (mathlib rev, tooling revs).
+      the resolved dependency lock (mathlib rev).
   proofs/committee_election_vectors.txt
       the checked-in corpus, included so a corpus change without a fingerprint
       update (or a fingerprint update without a corpus regeneration) fails.

@@ -1,5 +1,5 @@
 {
-  "aggregate_sha256": "99c844a21d2c6eff2e5bb5fad4888e39611af4f791fb653a402bc6b53f488568",
+  "aggregate_sha256": "92346ef3411e65a496adf4fc49be64affab16c8e3503625a8a12ee01809b3786",
   "algorithm": "sha256",
   "corpus": {
     "cases": 9,
@@ -27,14 +27,14 @@
       "sha256": "bdf02cda8498abd2836f4d3e2198bec48c97bf27f46927ef5e48578923e6846e"
     },
     {
-      "bytes": 5013,
+      "bytes": 4483,
       "path": "proofs/lake-manifest.json",
-      "sha256": "f121c74932a5c145120909c9b2bddf7aef11acdce73102ed687d33930c3b6d98"
+      "sha256": "97308e66f68abf709d7c630ae66a769af4403373c1a142d460bf3bccf9e0e258"
     },
     {
-      "bytes": 2010,
+      "bytes": 1569,
       "path": "proofs/lakefile.lean",
-      "sha256": "fcfc165079af964d1b8795a6b9b44c8a20e35e53136fed19559fc2ff9e8bd4c6"
+      "sha256": "3b0b04d66a7ed458e275f0bf494a2726c574d4d558b697f54eb6fb07c47bc1ea"
     },
     {
       "bytes": 29,
