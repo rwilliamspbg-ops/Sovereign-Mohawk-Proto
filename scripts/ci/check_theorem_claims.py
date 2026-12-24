@@ -5,7 +5,7 @@ The matrix is the authority for per-row status. This gate checks the two
 machine-readable sidecars against it and against each other:
 
 * ``proofs/status_manifest.json`` has exactly one entry per numbered matrix row
-  (the repository's 57-row matrix), and every manifest status equals the
+  (the repository's 59-row matrix), and every manifest status equals the
   matrix row's normalized taxonomy status.
 * ``proofs/theorem_claims.json`` has the expected 7 top-level claim records,
   every status is a ``status_taxonomy.json`` id, non-``fully_formalized``
@@ -30,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_status_trust as st  # noqa: E402  (same-directory CI helper)
 
 EXPECTED_CLAIMS = 7
-EXPECTED_ROWS = 57
+EXPECTED_ROWS = 59
 
 
 def main() -> int:

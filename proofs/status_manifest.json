@@ -284,4 +284,14 @@
   "row": 57,
   "status": "fully_formalized",
   "basis": "LeanFormalization/Anchor/Primitives.lean + LeanFormalization/Anchor/Merkle.lean: matrix Status cell begins 'fully_formalized' (machine-checked; split_view_detection, split_view_equal_roots_consistent, derivedAnchors_consistent, ConsistentAnchors, derivedAnchors, AnchorSet; uniqueness/determinism of merkleRoot; no cross-node equivocation or epoch-fork model; no Go runtime)"
+},
+{
+  "row": 58,
+  "status": "model_verified",
+  "basis": "LeanFormalization/Anchor/RandomSelection.lean: matrix Status cell begins 'model_verified' (commit-before-reveal binding fully formalized with negative controls; shard-assignment Chernoff/union bound model_verified over Q by reusing HypergeometricCommittee/Theorem4ChernoffBounds via CommitteeSelection; concrete T=4 instance 161051/200000 < 1, T=200 vacuous; no Go runtime; no concrete crypto)"
+},
+{
+  "row": 59,
+  "status": "fully_formalized",
+  "basis": "LeanFormalization/Anchor/ShardQuorum.lean: matrix Status cell begins 'fully_formalized' (finite Finset/QuorumModel, no sorry/axiom; quorum_intersection_omission and cross_shard_liveness_isolation machine-checked, with half-quorum negative controls; no adversary/scheduler/network model; no Go runtime)"
 }]

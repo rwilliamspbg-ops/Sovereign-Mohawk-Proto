@@ -8,7 +8,7 @@
       "model_verified": 3
     }
   },
-  "input_merkle_root": "41c9fd2d9c257c95106394d550c4e867f16f66832ce57f290fc914de297ca5b8",
+  "input_merkle_root": "6d043834913e89e10dfcfdc918ad33e4dbe0c86875fdd2c3fef8ebba12c448ed",
   "inputs": [
     {
       "path": "capabilities.json",
@@ -20,11 +20,11 @@
     },
     {
       "path": "proofs/FORMAL_TRACEABILITY_MATRIX.md",
-      "sha256": "844e8246c948101b7cc3193989cc212664e41e7c67995aa8ee1aecd37cf24a77"
+      "sha256": "8b418f53701b5f394eab89aaa68197dfc34ccb75a081cf916d144ffb8e991fcf"
     },
     {
       "path": "proofs/LeanFormalization.lean",
-      "sha256": "2b840b7d7125b77f6c104c8981f31461a6b02e556cc2a30262757fcaba0e009e"
+      "sha256": "d37ce215cb6ad3d634beda079e751f5b370c4eeab9cc503158a8fd7efd892ca2"
     },
     {
       "path": "proofs/LeanFormalization/BiasedConvergenceRadius.lean",
