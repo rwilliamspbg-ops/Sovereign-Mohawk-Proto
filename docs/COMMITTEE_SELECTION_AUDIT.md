@@ -98,8 +98,7 @@ The hypergeometric sampler layer and its Chernoff/union-bound instantiation are
 now proved (`LeanFormalization/HypergeometricCommittee.lean`:
 `hypergeometricMGF_le`, `hypergeometricTail_le_chernoff`;
 `LeanFormalization/CommitteeSelection.lean`: `hypergeometric_biased_union_bound`),
-with the `c=N` degeneracy recorded and the only instantiation a labeled
-hypothetical N=1000/K=100/c=5/k=3. See matrix row 48. Still not covered:
+with the `c=N` degeneracy recorded and the labeled hypothetical N=1000/K=100/c=5/k=3 instantiation (0.00836578 vs the bound 0.20131375), plus a larger labeled hypothetical N=50,000/K=5,000/c=5/k=3 instantiation (0.008556112071 vs i.i.d. 0.008560000000); the 10^1000 deployment-scale bounds are deliberately coarse (~10^-5454). See matrix row 48. Still not covered:
 adaptive corruption, grinding, a Byzantine orchestrator, a PMF-level
 adversary-vs-sampler model, a computational-indistinguishability bridge from VRF
 sortition to the uniform model, and any Go↔Lean equality. The Go PRNG is not

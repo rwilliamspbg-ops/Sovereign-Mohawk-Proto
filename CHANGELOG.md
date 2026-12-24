@@ -28,9 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed - Formal-verification claim surface and gate coverage
 
 - **Claim correction.** `docs/CLAIM_BOUNDARY_V1.md` §4 stated that the Lean development is
-  "axiom-free and sorry-free". It declares no `axiom` and uses no `sorry`, but eight
+  "axiom-free and sorry-free". It declares no `axiom` and uses no `sorry`, but eleven
   declarations in the checked build transitively depend on `Lean.ofReduceBool` through
-  `native_decide`. All eight are negative controls or IEEE-754 testbed lemmas and no
+  `native_decide`. All eleven are negative controls or IEEE-754 testbed lemmas and no
   matrix-cited capstone carries the trust, so no claim is weakened; the sentence is now
   precise and the declarations are enumerated (v1.3 amendment).
 - **New gate.** `scripts/ci/check_native_decide_trust.py` rejects `native_decide` outside a
