@@ -58,15 +58,14 @@ runs:
       working-directory: proofs
       run: |
         # `lake update` is the first Lake invocation that resolves the pinned
-        # dependencies (mathlib, checkdecls, doc-gen4): it clones any package
-        # not already present in the restored .lake/packages cache. A transient
-        # network flake there -- run 50408929479 timed out cloning the
-        # non-essential blueprint tooling `checkdecls` -- used to fail this
-        # step and then SKIP the Lean build, the vacuous-theorem lint and the
-        # placeholder scan below, so a red X hid the real gates behind an
-        # unrelated download. Retry the resolution up to 3 times with backoff;
-        # the FINAL attempt's exit code is re-raised (never swallowed), so a
-        # genuine failure still fails the job instead of turning it green.
+        # dependency (mathlib): it clones any package not already present in
+        # the restored .lake/packages cache. A transient network flake there
+        # used to fail this step and then SKIP the Lean build, the
+        # vacuous-theorem lint and the placeholder scan below, so a red X hid
+        # the real gates behind an unrelated download. Retry the resolution up
+        # to 3 times with backoff; the FINAL attempt's exit code is re-raised
+        # (never swallowed), so a genuine failure still fails the job instead
+        # of turning it green.
         delays=(15 45 90)
         attempt=0
         until lake update; do

@@ -91,7 +91,6 @@
             max-width: 100%;
         }
     </style>
-<base target="_blank">
 </head>
 <body class="bg-gray-50 text-gray-900">
 
@@ -108,8 +107,10 @@
                 <div class="hidden md:flex space-x-8">
                     <a href="#abstract" class="text-gray-600 hover:text-indigo-600 transition">Abstract</a>
                     <a href="#evidence" class="text-gray-600 hover:text-indigo-600 transition">Evidence</a>
+                    <a href="#lean" class="text-gray-600 hover:text-indigo-600 transition">Lean</a>
                     <a href="#theorems" class="text-gray-600 hover:text-indigo-600 transition">Theorems</a>
                     <a href="#validation" class="text-gray-600 hover:text-indigo-600 transition">Validation</a>
+                    <a href="#gigalean" class="text-gray-600 hover:text-indigo-600 transition">GigaLean</a>
                     <a href="#implementation" class="text-gray-600 hover:text-indigo-600 transition">Implementation</a>
                 </div>
             </div>
@@ -123,7 +124,7 @@
             <div class="text-center">
                 <div class="inline-flex items-center px-4 py-2 rounded-full bg-indigo-100 text-indigo-800 text-sm font-medium mb-6">
                     <span class="w-2 h-2 bg-indigo-600 rounded-full mr-2 animate-pulse"></span>
-                    Go-Live Attestations: 9/9 Self-Attested (not independently audited)
+                    Go-Live Attestations: 10/10 Self-Attested (not independently audited)
                 </div>
                 <h1 class="text-5xl md:text-6xl font-bold tracking-tight mb-6">
                     Theorem-Guided Sovereign FL<br>
@@ -153,7 +154,7 @@
     <section class="py-8 bg-white border-y border-gray-200">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="text-center mb-5">
-                <h2 class="text-xl font-bold text-gray-900 mb-2">Repository Badge Header</h2>
+                <h2 class="text-xl font-bold text-gray-900 mb-2">Release &amp; CI Status</h2>
                 <p class="text-sm text-gray-600">Live release, CI, security, compatibility, and readiness indicators from the main branch.</p>
                 <p class="text-sm text-gray-600">Each workflow badge reports only its named CI job (the Research Readiness Gate checks monitoring/tokenomics invariants on a CI-hosted stack). Go-live attestations are self-attested in-repo JSON, not independently audited.</p>
             </div>
@@ -229,14 +230,14 @@
             <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
                 <div class="bg-blue-50 border border-blue-200 rounded-xl p-5">
                     <div class="text-sm font-semibold text-blue-800 mb-2">Test Suite</div>
-                    <div class="text-3xl font-bold text-blue-700">745</div>
+                    <div class="text-3xl font-bold text-blue-700">1372</div>
                     <div class="text-sm text-blue-700 mt-1">Go test functions across the module</div>
                     <a class="inline-block mt-3 text-sm font-semibold text-blue-800 hover:underline" href="https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/go-test.yml">Open Go Test Workflow</a>
                 </div>
                 <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-5">
                     <div class="text-sm font-semibold text-emerald-800 mb-2">Lean Traceability</div>
-                    <div class="text-3xl font-bold text-emerald-700">19</div>
-                    <div class="text-sm text-emerald-700 mt-1">Claim rows, each with its own status label</div>
+                    <div class="text-3xl font-bold text-emerald-700">54</div>
+                    <div class="text-sm text-emerald-700 mt-1">Matrix rows across 7 claims, each with its own status label</div>
                     <a class="inline-block mt-3 text-sm font-semibold text-emerald-800 hover:underline" href="https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/blob/main/proofs/FORMAL_TRACEABILITY_MATRIX.md">Open Traceability Matrix</a>
                 </div>
                 <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-5">
@@ -286,6 +287,84 @@
         </div>
     </section>
 
+
+    <!-- Lean Formalization Section -->
+    <section id="lean" class="py-16 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-10">
+                <h2 class="text-3xl font-bold text-gray-900 mb-4">Lean Formalization</h2>
+                <p class="text-gray-600 max-w-4xl mx-auto">
+                    144 tracked <code>.lean</code> files repo-wide, 96 under <code>proofs/LeanFormalization/</code>,
+                    57,217 lines, and 2,486 declaration keyword occurrences in the static scan. The formal validation bundle covers
+                    87 modules and 1,484 theorem symbols. The default build surface is 121/144 files reachable from
+                    <code>LeanFormalization</code>, <code>Specification</code>, and <code>Refinement</code>;
+                    23 files are outside the three roots, including 2 quarantined files that do not build.
+                </p>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
+                <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-5">
+                    <div class="text-sm font-semibold text-indigo-800 mb-2">Lean Files</div>
+                    <div class="text-3xl font-bold text-indigo-700">144</div>
+                    <div class="text-sm text-indigo-700 mt-1">tracked repo-wide; 96 in LeanFormalization</div>
+                    <a class="inline-block mt-3 text-sm font-semibold text-indigo-800 hover:underline" href="https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/tree/main/proofs/LeanFormalization">Open LeanFormalization</a>
+                </div>
+                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-5">
+                    <div class="text-sm font-semibold text-emerald-800 mb-2">Static Audit</div>
+                    <div class="text-3xl font-bold text-emerald-700">0</div>
+                    <div class="text-sm text-emerald-700 mt-1"><code>sorry</code> / <code>admit</code> / new <code>axiom</code> across the tree</div>
+                    <a class="inline-block mt-3 text-sm font-semibold text-emerald-800 hover:underline" href="https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/blob/main/results/proofs/formal_validation_report.json">Open Validation Report</a>
+                </div>
+                <div class="bg-purple-50 border border-purple-200 rounded-xl p-5">
+                    <div class="text-sm font-semibold text-purple-800 mb-2">Declaration Keywords</div>
+                    <div class="text-3xl font-bold text-purple-700">2,486</div>
+                    <div class="text-sm text-purple-700 mt-1">keyword occurrences; 57,217 lines across 144 files</div>
+                    <a class="inline-block mt-3 text-sm font-semibold text-purple-800 hover:underline" href="https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/blob/main/proofs/FORMAL_TRACEABILITY_MATRIX.md">Open Traceability Matrix</a>
+                </div>
+                <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-5">
+                    <div class="text-sm font-semibold text-yellow-800 mb-2">native_decide</div>
+                    <div class="text-3xl font-bold text-yellow-700">15</div>
+                    <div class="text-sm text-yellow-700 mt-1">occurrences across 6 files; 11 documented exceptions</div>
+                    <a class="inline-block mt-3 text-sm font-semibold text-yellow-800 hover:underline" href="https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/blob/main/docs/CLAIM_BOUNDARY_V1.md">Open Claim Boundary</a>
+                </div>
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-5">
+                    <div class="text-sm font-semibold text-blue-800 mb-2">Build Surface</div>
+                    <div class="text-3xl font-bold text-blue-700">121/144</div>
+                    <div class="text-sm text-blue-700 mt-1">reachable from the three lake roots; 23 files outside roots (2 quarantined)</div>
+                    <a class="inline-block mt-3 text-sm font-semibold text-blue-800 hover:underline" href="https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/blob/main/proofs/lakefile.lean">Open lakefile</a>
+                </div>
+                <div class="bg-orange-50 border border-orange-200 rounded-xl p-5">
+                    <div class="text-sm font-semibold text-orange-800 mb-2">Claims</div>
+                    <div class="text-3xl font-bold text-orange-700">7</div>
+                    <div class="text-sm text-orange-700 mt-1">claims across 54 traceability rows</div>
+                    <a class="inline-block mt-3 text-sm font-semibold text-orange-800 hover:underline" href="https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/blob/main/proofs/theorem_claims.json">Open theorem_claims.json</a>
+                </div>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-6">
+                <div class="bg-gray-50 rounded-xl border border-gray-200 p-6">
+                    <h3 class="text-lg font-bold text-gray-900 mb-4">Authoritative paths</h3>
+                    <ul class="space-y-2 text-sm text-gray-700">
+                        <li><a class="text-indigo-700 hover:underline" href="https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/tree/main/proofs/LeanFormalization">LeanFormalization modules</a> - theorem source modules.</li>
+                        <li><a class="text-indigo-700 hover:underline" href="https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/blob/main/proofs/FORMAL_TRACEABILITY_MATRIX.md">Formal Traceability Matrix</a> - 54 rows and 7 claims with runtime evidence and stated gaps.</li>
+                        <li><a class="text-indigo-700 hover:underline" href="https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/blob/main/results/proofs/formal_validation_report.json">Formal Validation Report (JSON)</a> - 87 modules / 1,484 theorem symbols in the bundle.</li>
+                        <li><a class="text-indigo-700 hover:underline" href="https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions/workflows/verify-proofs.yml">Verify Proofs Workflow</a> - CI gate for the Lean build and checks.</li>
+                    </ul>
+                </div>
+                <div class="bg-yellow-50 border-yellow-200 rounded-xl p-6">
+                    <h3 class="text-lg font-bold text-yellow-900 mb-4">Scope and limits</h3>
+                    <ul class="space-y-2 text-sm text-yellow-900">
+                        <li>Static audit vs kernel build: the counts above are static scans; kernel verification is <code>lake build</code>/CI. The validation bundle covers 87 modules and 1,484 theorem symbols.</li>
+                        <li><code>native_decide</code> compiles to a generated axiom; 15 occurrences across 6 files, with 11 documented exceptions. See Claim Boundary v1 §4.</li>
+                        <li><code>Ed25519PrimeCert.lean</code> contains a generated 14,012-line data definition (<code>ed25519P</code>), not a theorem.</li>
+                        <li>23 files are outside the three lake roots, including 2 quarantined files: <code>AffinePointGroupLaws.lean</code> (known API mismatches) and <code>DescentInequalityFiltered.lean</code> (unterminated block comment). They are not part of the 121/144 build surface.</li>
+                        <li>Lean theorems verify stated models and hypotheses, not the deployed Go binary; Go &harr; Lean correspondence is empirical.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <!-- Validation & Testing Section -->
     <section id="validation" class="py-16 bg-white">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -301,7 +380,7 @@
                         <span class="text-green-800 font-semibold">Go-Live Gate</span>
                         <span class="px-2 py-1 bg-green-200 text-green-800 text-xs rounded-full">PASS</span>
                     </div>
-                    <div class="text-3xl font-bold text-green-700">9/9</div>
+                    <div class="text-3xl font-bold text-green-700">10/10</div>
                     <div class="text-sm text-green-600 mt-1">Required go-live attestations self-attested (not independently audited)</div>
                 </div>
 
@@ -354,9 +433,8 @@
                     </div>
                 </div>
                 <p class="mt-4 text-sm text-gray-600">No accuracy-vs-malicious-fraction sweep exists in this repository, so
-                    no such chart is shown. The previous version of this page also reported a &ldquo;Round 45 (30% malicious
-                    injection)&rdquo; attack analysis; no run matching that description exists in the repository and it has been
-                    removed. See <a class="text-indigo-700 hover:underline" href="https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/blob/main/proofs/FORMAL_TRACEABILITY_MATRIX.md">row 1 of the traceability matrix</a>.</p>
+                    no such chart is shown. The Byzantine claims above are about the stated models and the
+                    machine-checked counterexample; see <a class="text-indigo-700 hover:underline" href="https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/blob/main/proofs/FORMAL_TRACEABILITY_MATRIX.md">row 1 of the traceability matrix</a>.</p>
             </div>
 
             <!-- Measured FL run (real data) -->
@@ -371,10 +449,213 @@
                 </div>
                 <p class="mt-3 text-sm text-gray-600">20 clients, 16 scheduled rounds (11 executed), no attack injection.
                     Source: <code>results/fl/adaptive_schedule_report.json</code>. This is a small measured run &mdash; it is
-                    <strong>not</strong> the 10M-node convergence theorem, and the earlier &ldquo;83.57% at round 30&rdquo;
-                    figure previously shown here is flagged in the repository itself as needing a reproducible artifact.</p>
+                    <strong>not</strong> the 10M-node convergence theorem.</p>
             </div>
 
+        </div>
+    </section>
+
+
+    <!-- GigaLean Section -->
+    <section id="gigalean" class="py-16 bg-indigo-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-10">
+                <h2 class="text-3xl font-bold text-gray-900 mb-4">GigaLean Submissions</h2>
+                <p class="text-gray-600 max-w-4xl mx-auto">
+                    34 proof snippets are pending review: 15 legacy submissions plus 19 new entries dated 2026-12-24.
+                    The new batch adds Theorem 5 and the prioritized Schnorr/Ed25519/Multi-Krum/Rényi/PQC/Seeded Weight
+                    results. All 19 use <code>leanprover/lean4:v4.30.0-rc2</code>, <code>Apache-2.0</code>, and
+                    <code>Sovereign-Mohawk Core Team</code>, pinned to commit
+                    <code>8768061f64362c62ed16eb4eb305fa8a41d0dc9a</code>. The 15 legacy entries use the API defaults
+                    (<code>v4.16.0</code> / <code>MIT</code> / empty affiliation); GigaLean's intake API has no update endpoint.
+                </p>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+                <div class="bg-white border border-gray-200 rounded-xl p-5">
+                    <div class="text-sm font-semibold text-gray-700 mb-2">Pending</div>
+                    <div class="text-3xl font-bold text-gray-900">34</div>
+                    <div class="text-sm text-gray-600 mt-1">15 legacy + 19 new</div>
+                </div>
+                <div class="bg-white border border-gray-200 rounded-xl p-5">
+                    <div class="text-sm font-semibold text-gray-700 mb-2">New (2026-12-24)</div>
+                    <div class="text-3xl font-bold text-gray-900">19</div>
+                    <div class="text-sm text-gray-600 mt-1">including Theorem 5 and the full priority list</div>
+                </div>
+                <div class="bg-white border border-gray-200 rounded-xl p-5">
+                    <div class="text-sm font-semibold text-gray-700 mb-2">Leaderboard</div>
+                    <div class="text-3xl font-bold text-gray-900">0</div>
+                    <div class="text-sm text-gray-600 mt-1">entries for this repo; no claim mechanism exists</div>
+                </div>
+                <div class="bg-white border border-gray-200 rounded-xl p-5">
+                    <div class="text-sm font-semibold text-gray-700 mb-2">External targets</div>
+                    <div class="text-3xl font-bold text-gray-900">197 / 178</div>
+                    <div class="text-sm text-gray-600 mt-1"><code>@[megatheorem]</code> / <code>sorry</code> targets across 17 repos</div>
+                </div>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-6">
+                <div class="bg-white rounded-xl border border-gray-200 p-6">
+                    <h3 class="text-lg font-bold text-gray-900 mb-4">New submissions (19 entries)</h3>
+                    <table class="w-full text-xs">
+                        <thead>
+                            <tr class="text-left text-gray-500 border-b">
+                                <th class="py-2 w-8">#</th>
+                                <th class="py-2">Submission</th>
+                                <th class="py-2">File</th>
+                                <th class="py-2">Domain</th>
+                                <th class="py-2">GigaLean ID</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="border-b align-top">
+                                <td class="py-2">1</td>
+                                <td class="py-2">Theorem 5: Constant-Cost Verifier / MiMC / WeightUpdateCircuit Model</td>
+                                <td class="py-2 font-mono">Theorem5Cryptography.lean</td>
+                                <td class="py-2">computer-science-verification</td>
+                                <td class="py-2 font-mono"><code>sub-0d300024a668</code></td>
+                            </tr>
+                            <tr class="border-b align-top">
+                                <td class="py-2">2</td>
+                                <td class="py-2">Schnorr UF-CMA with Signing Oracle (ROM)</td>
+                                <td class="py-2 font-mono">SchnorrUF_CMAWithOracle.lean</td>
+                                <td class="py-2">computer-science-verification</td>
+                                <td class="py-2 font-mono"><code>sub-654c903c2172</code></td>
+                            </tr>
+                            <tr class="border-b align-top">
+                                <td class="py-2">3</td>
+                                <td class="py-2">Schnorr Identification UF-CMA (ROM)</td>
+                                <td class="py-2 font-mono">SchnorrUF_CMA.lean</td>
+                                <td class="py-2">computer-science-verification</td>
+                                <td class="py-2 font-mono"><code>sub-5956b1ab3954</code></td>
+                            </tr>
+                            <tr class="border-b align-top">
+                                <td class="py-2">4</td>
+                                <td class="py-2">Schnorr Special-Soundness Reduction / HVZK</td>
+                                <td class="py-2 font-mono">SchnorrReduction.lean</td>
+                                <td class="py-2">computer-science-verification</td>
+                                <td class="py-2 font-mono"><code>sub-a7a6731318dd</code></td>
+                            </tr>
+                            <tr class="border-b align-top">
+                                <td class="py-2">5</td>
+                                <td class="py-2">Ed25519 UF-CMA Capstone</td>
+                                <td class="py-2 font-mono">Ed25519UF_CMASecurity.lean</td>
+                                <td class="py-2">computer-science-verification</td>
+                                <td class="py-2 font-mono"><code>sub-7e31ba07e5e2</code></td>
+                            </tr>
+                            <tr class="border-b align-top">
+                                <td class="py-2">6</td>
+                                <td class="py-2">Multi-Krum SGD Almost-Sure Convergence</td>
+                                <td class="py-2 font-mono">MultiKrumConvergence.lean</td>
+                                <td class="py-2">optimization-numerical</td>
+                                <td class="py-2 font-mono"><code>sub-fe9dea5eb78a</code></td>
+                            </tr>
+                            <tr class="border-b align-top">
+                                <td class="py-2">7</td>
+                                <td class="py-2">Measure-Theoretic Rényi / Gaussian RDP</td>
+                                <td class="py-2 font-mono">RenyiDivergenceMeasure.lean</td>
+                                <td class="py-2">probability-statistics</td>
+                                <td class="py-2 font-mono"><code>sub-29f2b248ad5d</code></td>
+                            </tr>
+                            <tr class="border-b align-top">
+                                <td class="py-2">8</td>
+                                <td class="py-2">UF-CMA Migration / Dual-Signature Continuity</td>
+                                <td class="py-2 font-mono">UFCMAMigrationSecurity.lean</td>
+                                <td class="py-2">computer-science-verification</td>
+                                <td class="py-2 font-mono"><code>sub-93d0afff417f</code></td>
+                            </tr>
+                            <tr class="border-b align-top">
+                                <td class="py-2">9</td>
+                                <td class="py-2">Seeded WeightUpdateCircuit / Non-Resumability</td>
+                                <td class="py-2 font-mono">SeededWeightUpdate.lean</td>
+                                <td class="py-2">hardware-circuits-zk</td>
+                                <td class="py-2 font-mono"><code>sub-950e05583320</code></td>
+                            </tr>
+                            <tr class="border-b align-top">
+                                <td class="py-2">10</td>
+                                <td class="py-2">Proved Schnorr Forking Lemma / Tightness</td>
+                                <td class="py-2 font-mono">SchnorrForking.lean</td>
+                                <td class="py-2">computer-science-verification</td>
+                                <td class="py-2 font-mono"><code>sub-9c8b05f54178</code></td>
+                            </tr>
+                            <tr class="border-b align-top">
+                                <td class="py-2">11</td>
+                                <td class="py-2">MiMC over BN254 / Injectivity</td>
+                                <td class="py-2 font-mono">Theorem5MiMCFormalization.lean</td>
+                                <td class="py-2">hardware-circuits-zk</td>
+                                <td class="py-2 font-mono"><code>sub-e23974feca8c</code></td>
+                            </tr>
+                            <tr class="border-b align-top">
+                                <td class="py-2">12</td>
+                                <td class="py-2">Multi-Krum without Exact Unbiasedness</td>
+                                <td class="py-2 font-mono">MultiKrumConvergenceBias.lean</td>
+                                <td class="py-2">optimization-numerical</td>
+                                <td class="py-2 font-mono"><code>sub-04371adcc5c3</code></td>
+                            </tr>
+                            <tr class="border-b align-top">
+                                <td class="py-2">13</td>
+                                <td class="py-2">Multi-Krum Selection Safety</td>
+                                <td class="py-2 font-mono">KrumSelection.lean</td>
+                                <td class="py-2">optimization-numerical</td>
+                                <td class="py-2 font-mono"><code>sub-37427e006d74</code></td>
+                            </tr>
+                            <tr class="border-b align-top">
+                                <td class="py-2">14</td>
+                                <td class="py-2">Rényi over Product Measures</td>
+                                <td class="py-2 font-mono">RenyiDivergenceCompose.lean</td>
+                                <td class="py-2">probability-statistics</td>
+                                <td class="py-2 font-mono"><code>sub-062ed53c55cb</code></td>
+                            </tr>
+                            <tr class="border-b align-top">
+                                <td class="py-2">15</td>
+                                <td class="py-2">PQC Oracle Migration / Unwitnessed Acceptance</td>
+                                <td class="py-2 font-mono">PQCOracleMigration.lean</td>
+                                <td class="py-2">computer-science-verification</td>
+                                <td class="py-2 font-mono"><code>sub-e05ef36f2531</code></td>
+                            </tr>
+                            <tr class="border-b align-top">
+                                <td class="py-2">16</td>
+                                <td class="py-2">Multi-Krum under Adversarial Clustering</td>
+                                <td class="py-2 font-mono">KrumSelectionAdversarial.lean</td>
+                                <td class="py-2">optimization-numerical</td>
+                                <td class="py-2 font-mono"><code>sub-710179c609ea</code></td>
+                            </tr>
+                            <tr class="border-b align-top">
+                                <td class="py-2">17</td>
+                                <td class="py-2">Bounded-Query Programmable RO Fork Probability</td>
+                                <td class="py-2 font-mono">RenyiDivergenceBoundedRO.lean</td>
+                                <td class="py-2">probability-statistics</td>
+                                <td class="py-2 font-mono"><code>sub-f4225001e0d8</code></td>
+                            </tr>
+                            <tr class="border-b align-top">
+                                <td class="py-2">18</td>
+                                <td class="py-2">Adaptive RO Queries / Prefix Hypothesis</td>
+                                <td class="py-2 font-mono">RenyiDivergenceAdaptiveRO.lean</td>
+                                <td class="py-2">probability-statistics</td>
+                                <td class="py-2 font-mono"><code>sub-f78fdc11a06b</code></td>
+                            </tr>
+                            <tr class="border-b align-top">
+                                <td class="py-2">19</td>
+                                <td class="py-2">Diagonal Multivariate Gaussian Rényi</td>
+                                <td class="py-2 font-mono">RenyiDivergenceMultivariate.lean</td>
+                                <td class="py-2">probability-statistics</td>
+                                <td class="py-2 font-mono"><code>sub-1308188a0316</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <p class="mt-4 text-sm text-gray-600">This is the 2026-12-24 snapshot; the README keeps the same listing and metadata notes.</p>
+                </div>
+                <div class="bg-white rounded-xl border border-gray-200 p-6">
+                    <h3 class="text-lg font-bold text-gray-900 mb-4">Claim mechanism and limits</h3>
+                    <ul class="space-y-2 text-sm text-gray-700">
+                        <li>No claim, reserve, assign, ownership, or target-binding field exists in the OpenAPI or MCP surface. Leaderboard entries are external targets, not owned tasks.</li>
+                        <li>The repo has 0 leaderboard entries; the 197 megatheorem and 178 sorry targets belong to 17 external repositories. There is no local target to claim.</li>
+                        <li>The most tractable external sorry is <code>Sparkle.Verification.ISAProps.Instruction.mask_7_lt_8</code> (<code>Verilean/sparkle</code>, line 92), but it is not bound to this account and was not claimed.</li>
+                        <li>All 19 new submissions are <code>pending_review</code>; they are not approved. The 15 legacy entries are also pending and retain the API-default metadata.</li>
+                    </ul>
+                </div>
+            </div>
         </div>
     </section>
 
@@ -495,7 +776,7 @@
                         <strong>Byzantine fault tolerance</strong>, <strong>differential privacy</strong>, <strong>optimal communication complexity</strong>,
                         and <strong>cryptographic verifiability</strong> for configurations parametrized up to a design target of 10 million nodes. Our core contribution is a
                         <em>proof-driven design methodology</em> that treats formal verification as a constructive tool rather than a post-hoc validation step,
-                        yielding a traceability matrix of 19 claim rows that together state exactly which guarantees are
+                        yielding a 54-row traceability matrix across 7 claims that together state exactly which guarantees are
                         machine-checked, which are surrogate or model-level, and which remain open.
                     </p>
                     <p class="text-gray-700 leading-relaxed">
@@ -535,10 +816,12 @@
                 <p class="text-gray-600 max-w-2xl mx-auto">
                     The authoritative per-claim status lives in the
                     <a class="text-indigo-700 hover:underline" href="https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/blob/main/proofs/FORMAL_TRACEABILITY_MATRIX.md">traceability matrix</a>:
-                    19 claim rows, each labelled <code>fully_formalized</code>, <code>surrogate_verified</code>,
-                    <code>model_verified</code>, <code>measure_theoretic_verified</code> or <code>empirically_verified</code>.
-                    Every row is machine-checked about a stated model and its hypotheses &mdash; none is a machine-checked
-                    statement about the deployed Go binary, and the Go&harr;Lean correspondence is empirical.
+                    54 matrix rows across 7 claims. <code>proofs/theorem_claims.json</code> records statuses such as
+                    <code>fully_formalized</code>, <code>gaussian_rdp_derived</code>,
+                    <code>model_verified</code> and <code>bridge_partial</code>; the matrix adds per-row labels,
+                    runtime evidence, and stated gaps. Every row is machine-checked about a stated model and its
+                    hypotheses &mdash; none is a machine-checked statement about the deployed Go binary, and the
+                    Go&harr;Lean correspondence is empirical.
                 </p>
             </div>
 
@@ -652,20 +935,35 @@
                     </div>
                 </div>
 
+                <!-- Claim 7 -->
+                <div class="theorem-card bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="p-6">
+                        <div class="flex items-center gap-3 mb-2">
+                            <span class="px-3 py-1 bg-indigo-100 text-indigo-800 rounded-full text-xs font-bold">CLAIM 7</span>
+                            <span class="text-sm text-gray-500">Seeded Weight / Non-Resumability</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-gray-900 mb-2">Seeded WeightUpdateCircuit relation and non-resumability</h3>
+                        <p class="text-gray-600">The deterministic centered-16-bit truncated-PRF noise model, two-layer witness relation, exact acceptance condition, completeness for derived statements, and binding of <code>SecretCommit</code>/<code>RoundNonce</code>/<code>NoiseSeed</code> to the statement. Fail-closed negative controls and chain separation/non-prefix results are included.</p>
+                        <div class="mt-4 bg-indigo-50 border-indigo-200 text-indigo-900 border rounded-lg p-4 text-sm">
+                            <strong>Status:</strong> <code>model_verified</code>; model-level, not a statement about the deployed runtime.
+                        </div>
+                    </div>
+                </div>
+
             </div>
 
             <!-- Key Metrics Grid -->
             <div class="mt-16 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
                 <div class="metric-card p-4 rounded-xl border border-indigo-100">
-                    <div class="text-2xl font-bold text-indigo-600">19</div>
-                    <div class="text-xs text-gray-600 mt-1">Traceability Claim Rows</div>
+                    <div class="text-2xl font-bold text-indigo-600">54</div>
+                    <div class="text-xs text-gray-600 mt-1">Traceability Matrix Rows</div>
                 </div>
                 <div class="metric-card p-4 rounded-xl border border-indigo-100">
-                    <div class="text-2xl font-bold text-indigo-600">9/9</div>
+                    <div class="text-2xl font-bold text-indigo-600">10/10</div>
                     <div class="text-xs text-gray-600 mt-1">Go-Live Attestations</div>
                 </div>
                 <div class="metric-card p-4 rounded-xl border border-indigo-100">
-                    <div class="text-2xl font-bold text-indigo-600">745</div>
+                    <div class="text-2xl font-bold text-indigo-600">1372</div>
                     <div class="text-xs text-gray-600 mt-1">Go Test Functions</div>
                 </div>
                 <div class="metric-card p-4 rounded-xl border border-indigo-100">
@@ -709,7 +1007,7 @@
                         <div class="text-indigo-200">Primary Language</div>
                     </div>
                     <div class="bg-white/10 rounded-lg p-3">
-                        <div class="font-bold text-xl">9/9</div>
+                        <div class="font-bold text-xl">10/10</div>
                         <div class="text-indigo-200">Go-Live Attestations</div>
                     </div>
                     <div class="bg-white/10 rounded-lg p-3">
@@ -750,6 +1048,8 @@
                     <h4 class="text-white font-bold mb-4">Resources</h4>
                     <ul class="space-y-2 text-sm">
                         <li><a href="https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto" target="_blank" class="hover:text-white transition">GitHub Repository</a></li>
+                        <li><a href="#lean" class="hover:text-white transition">Lean Formalization</a></li>
+                        <li><a href="#gigalean" class="hover:text-white transition">GigaLean Submissions</a></li>
                         <li><a href="#validation" class="hover:text-white transition">Test Results</a></li>
                         <li><a href="#implementation" class="hover:text-white transition">Documentation</a></li>
                         <li><a href="https://bitcointalk.org/index.php?topic=5575025.0" target="_blank" class="hover:text-white transition">Bitcointalk Announcement</a></li>
