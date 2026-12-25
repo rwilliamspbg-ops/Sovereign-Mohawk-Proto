@@ -1,0 +1,126 @@
+2026/12/25 06:19:38 orchestrator runtime metadata version=dev commit=unknown build_date=unknown fips_enabled=false
+2026/12/25 06:19:38 orchestrator autotune selected backend=cpu workers=128
+2026/12/25 06:19:38 Starting 128 Async Attestation Workers...
+2026/12/25 06:19:38 attestation warning xmss key metadata is in-memory only (MOHAWK_TPM_XMSS_STATE_DIR unset): node=orchestrator expires_at=2027-01-24T06:19:38Z max_signatures=100000; set the state dir for durable key epochs and replay watermarks
+2026/12/25 06:19:38 orchestrator libp2p peer 12D3KooWMFpWJFZwrLdv8wvgGmDqQzNHkjPyLoerQDy2nuHGanaW listening on [/ip4/10.0.0.87/tcp/4101]
+2026/12/25 06:19:38 orchestrator transport KEX mode=x25519-mlkem768-hybrid expected_key_bytes=1216
+2026/12/25 06:19:38 gradient replay guard: state=/tmp/orch-state/replay-state.json resync_after=0s
+2026/12/25 06:19:38 live Multi-Krum enabled: f=2 m=2 batch_size=8
+2026/12/25 06:19:38 orchestrator listening with mTLS on :8080
+2026/12/25 06:19:38 orchestrator metrics listening on :9091
+2026/12/25 06:19:38 gradient received: round=25 len=128 node=node-agent-7 task=task-init
+2026/12/25 06:19:47 attestation backend not set; defaulting to software (MOHAWK_ATTESTATION_BACKEND=software). Hardware TPM attestation requires MOHAWK_ATTESTATION_BACKEND=hardware and TPM device integration; hasHardwareTPMBuild()=false in this build.
+2026/12/25 06:19:48 gradient received: round=1 len=128 node=node-agent-0 task=task-init
+2026/12/25 06:19:48 gradient received: round=1 len=128 node=node-agent-1 task=task-init
+2026/12/25 06:19:49 gradient received: round=1 len=128 node=node-agent-2 task=task-init
+2026/12/25 06:19:49 gradient received: round=1 len=128 node=node-agent-3 task=task-init
+2026/12/25 06:19:49 gradient received: round=1 len=128 node=node-agent-4 task=task-init
+2026/12/25 06:19:50 gradient received: round=1 len=128 node=node-agent-5 task=task-init
+2026/12/25 06:19:50 gradient received: round=1 len=128 node=node-agent-6 task=task-init
+2026/12/25 06:19:50 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-7,node-agent-0 filtered_nodes=node-agent-1,node-agent-2,node-agent-3,node-agent-4,node-agent-5,node-agent-6 result=success
+2026/12/25 06:19:51 gradient received: round=1 len=128 node=node-agent-7 task=task-init
+2026/12/25 06:19:51 gradient rejected: round=1 node=node-agent-7 task=task-init reason=stale_or_duplicate_round
+2026/12/25 06:19:56 gradient received: round=1 len=128 node=node-agent-0 task=task-init
+2026/12/25 06:19:56 gradient rejected: round=1 node=node-agent-0 task=task-init reason=stale_or_duplicate_round
+2026/12/25 06:19:56 gradient received: round=1 len=128 node=node-agent-1 task=task-init
+2026/12/25 06:19:56 gradient rejected: round=1 node=node-agent-1 task=task-init reason=stale_or_duplicate_round
+2026/12/25 06:19:57 gradient received: round=1 len=128 node=node-agent-2 task=task-init
+2026/12/25 06:19:57 gradient rejected: round=1 node=node-agent-2 task=task-init reason=stale_or_duplicate_round
+2026/12/25 06:19:57 gradient received: round=1 len=128 node=node-agent-3 task=task-init
+2026/12/25 06:19:57 gradient rejected: round=1 node=node-agent-3 task=task-init reason=stale_or_duplicate_round
+2026/12/25 06:19:58 gradient received: round=1 len=128 node=node-agent-4 task=task-init
+2026/12/25 06:19:58 gradient rejected: round=1 node=node-agent-4 task=task-init reason=stale_or_duplicate_round
+2026/12/25 06:19:58 gradient received: round=1 len=128 node=node-agent-5 task=task-init
+2026/12/25 06:19:58 gradient rejected: round=1 node=node-agent-5 task=task-init reason=stale_or_duplicate_round
+2026/12/25 06:19:59 gradient received: round=1 len=128 node=node-agent-6 task=task-init
+2026/12/25 06:19:59 gradient rejected: round=1 node=node-agent-6 task=task-init reason=stale_or_duplicate_round
+2026/12/25 06:19:59 gradient received: round=1 len=128 node=node-agent-7 task=task-init
+2026/12/25 06:19:59 gradient rejected: round=1 node=node-agent-7 task=task-init reason=stale_or_duplicate_round
+2026/12/25 06:20:26 gradient received: round=2 len=128 node=node-agent-0 task=task-init
+2026/12/25 06:20:26 gradient received: round=2 len=128 node=node-agent-1 task=task-init
+2026/12/25 06:20:27 gradient received: round=2 len=128 node=node-agent-2 task=task-init
+2026/12/25 06:20:27 gradient received: round=2 len=128 node=node-agent-3 task=task-init
+2026/12/25 06:20:28 gradient received: round=2 len=128 node=node-agent-4 task=task-init
+2026/12/25 06:20:28 gradient received: round=2 len=128 node=node-agent-5 task=task-init
+2026/12/25 06:20:29 gradient received: round=2 len=128 node=node-agent-6 task=task-init
+2026/12/25 06:20:29 gradient received: round=2 len=128 node=node-agent-7 task=task-init
+2026/12/25 06:20:29 gradient rejected: round=2 node=node-agent-7 task=task-init reason=stale_or_duplicate_round
+2026/12/25 06:20:56 gradient received: round=3 len=128 node=node-agent-0 task=task-init
+2026/12/25 06:20:56 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-0,node-agent-1 filtered_nodes=node-agent-2,node-agent-3,node-agent-4,node-agent-5,node-agent-6,node-agent-0 result=success
+2026/12/25 06:20:56 gradient received: round=3 len=128 node=node-agent-1 task=task-init
+2026/12/25 06:20:57 gradient received: round=3 len=128 node=node-agent-2 task=task-init
+2026/12/25 06:20:57 gradient received: round=3 len=128 node=node-agent-3 task=task-init
+2026/12/25 06:20:58 gradient received: round=3 len=128 node=node-agent-4 task=task-init
+2026/12/25 06:20:58 gradient received: round=3 len=128 node=node-agent-5 task=task-init
+2026/12/25 06:20:59 gradient received: round=3 len=128 node=node-agent-6 task=task-init
+2026/12/25 06:20:59 gradient received: round=3 len=128 node=node-agent-7 task=task-init
+2026/12/25 06:20:59 gradient rejected: round=3 node=node-agent-7 task=task-init reason=stale_or_duplicate_round
+2026/12/25 06:21:26 gradient received: round=4 len=128 node=node-agent-0 task=task-init
+2026/12/25 06:21:26 gradient received: round=4 len=128 node=node-agent-1 task=task-init
+2026/12/25 06:21:26 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-1,node-agent-2 filtered_nodes=node-agent-3,node-agent-4,node-agent-5,node-agent-6,node-agent-0,node-agent-1 result=success
+2026/12/25 06:21:27 gradient received: round=4 len=128 node=node-agent-2 task=task-init
+2026/12/25 06:21:27 gradient received: round=4 len=128 node=node-agent-3 task=task-init
+2026/12/25 06:21:28 gradient received: round=4 len=128 node=node-agent-4 task=task-init
+2026/12/25 06:21:28 gradient received: round=4 len=128 node=node-agent-5 task=task-init
+2026/12/25 06:21:29 gradient received: round=4 len=128 node=node-agent-6 task=task-init
+2026/12/25 06:21:29 gradient received: round=4 len=128 node=node-agent-7 task=task-init
+2026/12/25 06:21:29 gradient rejected: round=4 node=node-agent-7 task=task-init reason=stale_or_duplicate_round
+2026/12/25 06:21:56 gradient received: round=5 len=128 node=node-agent-0 task=task-init
+2026/12/25 06:21:56 gradient received: round=5 len=128 node=node-agent-1 task=task-init
+2026/12/25 06:21:57 gradient received: round=5 len=128 node=node-agent-2 task=task-init
+2026/12/25 06:21:57 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-2,node-agent-3 filtered_nodes=node-agent-4,node-agent-5,node-agent-6,node-agent-0,node-agent-1,node-agent-2 result=success
+2026/12/25 06:21:57 gradient received: round=5 len=128 node=node-agent-3 task=task-init
+2026/12/25 06:21:58 gradient received: round=5 len=128 node=node-agent-4 task=task-init
+2026/12/25 06:21:58 gradient received: round=5 len=128 node=node-agent-5 task=task-init
+2026/12/25 06:21:59 gradient received: round=5 len=128 node=node-agent-6 task=task-init
+2026/12/25 06:21:59 gradient received: round=5 len=128 node=node-agent-7 task=task-init
+2026/12/25 06:21:59 gradient rejected: round=5 node=node-agent-7 task=task-init reason=stale_or_duplicate_round
+2026/12/25 06:22:26 gradient received: round=6 len=128 node=node-agent-0 task=task-init
+2026/12/25 06:22:26 gradient received: round=6 len=128 node=node-agent-1 task=task-init
+2026/12/25 06:22:27 gradient received: round=6 len=128 node=node-agent-2 task=task-init
+2026/12/25 06:22:27 gradient received: round=6 len=128 node=node-agent-3 task=task-init
+2026/12/25 06:22:27 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-3,node-agent-4 filtered_nodes=node-agent-5,node-agent-6,node-agent-0,node-agent-1,node-agent-2,node-agent-3 result=success
+2026/12/25 06:22:28 gradient received: round=6 len=128 node=node-agent-4 task=task-init
+2026/12/25 06:22:28 gradient received: round=6 len=128 node=node-agent-5 task=task-init
+2026/12/25 06:22:29 gradient received: round=6 len=128 node=node-agent-6 task=task-init
+2026/12/25 06:22:29 gradient received: round=6 len=128 node=node-agent-7 task=task-init
+2026/12/25 06:22:29 gradient rejected: round=6 node=node-agent-7 task=task-init reason=stale_or_duplicate_round
+2026/12/25 06:22:56 gradient received: round=7 len=128 node=node-agent-0 task=task-init
+2026/12/25 06:22:56 gradient received: round=7 len=128 node=node-agent-1 task=task-init
+2026/12/25 06:22:57 gradient received: round=7 len=128 node=node-agent-2 task=task-init
+2026/12/25 06:22:57 gradient received: round=7 len=128 node=node-agent-3 task=task-init
+2026/12/25 06:22:58 gradient received: round=7 len=128 node=node-agent-4 task=task-init
+2026/12/25 06:22:58 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-4,node-agent-5 filtered_nodes=node-agent-6,node-agent-0,node-agent-1,node-agent-2,node-agent-3,node-agent-4 result=success
+2026/12/25 06:22:58 gradient received: round=7 len=128 node=node-agent-5 task=task-init
+2026/12/25 06:22:59 gradient received: round=7 len=128 node=node-agent-6 task=task-init
+2026/12/25 06:22:59 gradient received: round=7 len=128 node=node-agent-7 task=task-init
+2026/12/25 06:22:59 gradient rejected: round=7 node=node-agent-7 task=task-init reason=stale_or_duplicate_round
+2026/12/25 06:23:26 gradient received: round=8 len=128 node=node-agent-0 task=task-init
+2026/12/25 06:23:26 gradient received: round=8 len=128 node=node-agent-1 task=task-init
+2026/12/25 06:23:27 gradient received: round=8 len=128 node=node-agent-2 task=task-init
+2026/12/25 06:23:27 gradient received: round=8 len=128 node=node-agent-3 task=task-init
+2026/12/25 06:23:28 gradient received: round=8 len=128 node=node-agent-4 task=task-init
+2026/12/25 06:23:28 gradient received: round=8 len=128 node=node-agent-5 task=task-init
+2026/12/25 06:23:28 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-5,node-agent-6 filtered_nodes=node-agent-0,node-agent-1,node-agent-2,node-agent-3,node-agent-4,node-agent-5 result=success
+2026/12/25 06:23:29 gradient received: round=8 len=128 node=node-agent-6 task=task-init
+2026/12/25 06:23:29 gradient received: round=8 len=128 node=node-agent-7 task=task-init
+2026/12/25 06:23:29 gradient rejected: round=8 node=node-agent-7 task=task-init reason=stale_or_duplicate_round
+2026/12/25 06:23:56 gradient received: round=9 len=128 node=node-agent-0 task=task-init
+2026/12/25 06:23:56 gradient received: round=9 len=128 node=node-agent-1 task=task-init
+2026/12/25 06:23:57 gradient received: round=9 len=128 node=node-agent-2 task=task-init
+2026/12/25 06:23:57 gradient received: round=9 len=128 node=node-agent-3 task=task-init
+2026/12/25 06:23:58 gradient received: round=9 len=128 node=node-agent-4 task=task-init
+2026/12/25 06:23:58 gradient received: round=9 len=128 node=node-agent-5 task=task-init
+2026/12/25 06:23:59 gradient received: round=9 len=128 node=node-agent-6 task=task-init
+2026/12/25 06:23:59 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-6,node-agent-0 filtered_nodes=node-agent-1,node-agent-2,node-agent-3,node-agent-4,node-agent-5,node-agent-6 result=success
+2026/12/25 06:23:59 gradient received: round=9 len=128 node=node-agent-7 task=task-init
+2026/12/25 06:23:59 gradient rejected: round=9 node=node-agent-7 task=task-init reason=stale_or_duplicate_round
+2026/12/25 06:24:26 gradient received: round=10 len=128 node=node-agent-0 task=task-init
+2026/12/25 06:24:26 gradient received: round=10 len=128 node=node-agent-1 task=task-init
+2026/12/25 06:24:27 gradient received: round=10 len=128 node=node-agent-2 task=task-init
+2026/12/25 06:24:27 gradient received: round=10 len=128 node=node-agent-3 task=task-init
+2026/12/25 06:24:28 gradient received: round=10 len=128 node=node-agent-4 task=task-init
+2026/12/25 06:24:28 gradient received: round=10 len=128 node=node-agent-5 task=task-init
+2026/12/25 06:24:29 gradient received: round=10 len=128 node=node-agent-6 task=task-init
+2026/12/25 06:24:29 gradient received: round=10 len=128 node=node-agent-7 task=task-init
+2026/12/25 06:24:29 gradient rejected: round=10 node=node-agent-7 task=task-init reason=stale_or_duplicate_round

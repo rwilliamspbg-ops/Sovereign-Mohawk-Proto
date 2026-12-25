@@ -95,8 +95,17 @@ func xmssKeyMetaPath(nodeID string) string {
 	return filepath.Join(dir, hex.EncodeToString(sum[:])+xmssKeyMetaSuffix)
 }
 
+// xmssWatermarkPath returns the durable per-node replay high-water mark path.
+// The verifier's replay watermark must be separate from the shared issuer/
+// enrollment state: the issuer (agent) also keeps a local watermark there, and
+// reading that as the verifier's would reject the first quote as a replay.
+// MOHAWK_TPM_REPLAY_WATERMARK_DIR overrides the directory for verifiers; when
+// unset, the identity state dir is used (backwards compatible).
 func xmssWatermarkPath(nodeID string) string {
-	dir := strings.TrimSpace(os.Getenv("MOHAWK_TPM_IDENTITY_STATE_DIR"))
+	dir := strings.TrimSpace(os.Getenv("MOHAWK_TPM_REPLAY_WATERMARK_DIR"))
+	if dir == "" {
+		dir = strings.TrimSpace(os.Getenv("MOHAWK_TPM_IDENTITY_STATE_DIR"))
+	}
 	if dir == "" {
 		return ""
 	}
