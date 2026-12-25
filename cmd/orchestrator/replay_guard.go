@@ -28,17 +28,17 @@ const (
 type replayNodeState struct {
 	LastRound int64            `json:"last_round"`
 	LastSeen  time.Time        `json:"last_seen"`
-	Vectors   map[string]int64 `json:"vectors"` // vector hash -> last seen UnixNano
+	Vectors   map[string]int64 `json:"vectors"` // round-tagged vector hash -> last seen UnixNano
 }
 
 type replayStateFile struct {
 	Nodes map[string]replayNodeState `json:"nodes"`
 }
 
-// replayGuard rejects stale rounds and replayed vectors per (node, task). It is
-// monotonic: a node may only advance, and an exact vector may not be resubmitted
-// (including under a new round). State can be persisted so an orchestrator
-// restart does not reopen the replay window.
+// replayGuard rejects stale rounds and replays of the same (round, vector) per
+// (node, task). A new round that reuses a vector is a distinct gradient and is
+// accepted. State can be persisted so an orchestrator restart does not reopen
+// the replay window.
 type replayGuard struct {
 	mu          sync.Mutex
 	nodes       map[string]*replayNodeState
@@ -88,7 +88,11 @@ func (g *replayGuard) allow(node, task string, round int, vector []float64, now 
 		return replayDecision{false, "replay_state_unavailable"}
 	}
 	key := node + "\x00" + task
-	hash := gradientVectorHash(vector)
+	// Include the round in the replay key: a legitimate new round that reuses a
+	// gradient vector must not be rejected as a replay (this stalled the live
+	// FL loop when the demo reuses a fixed vector). A resubmission of the same
+	// (round, vector) is still rejected below.
+	hash := gradientVectorHashForRound(round, vector)
 
 	g.mu.Lock()
 	defer g.mu.Unlock()
@@ -156,6 +160,24 @@ func (g *replayGuard) pruneLocked(now time.Time) {
 func gradientVectorHash(vector []float64) string {
 	h := sha256.New()
 	_, _ = h.Write([]byte("mohawk-gradient-v1\x00"))
+	var buf [8]byte
+	for _, v := range vector {
+		binary.LittleEndian.PutUint64(buf[:], math.Float64bits(v))
+		_, _ = h.Write(buf[:])
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+// gradientVectorHashForRound hashes the round together with the vector. Without
+// the round, a legitimate new round that reuses a vector was rejected as a
+// replay and stalled aggregation; with it, same-round replays remain rejected
+// while a new round with a reused vector is a distinct gradient.
+func gradientVectorHashForRound(round int, vector []float64) string {
+	h := sha256.New()
+	_, _ = h.Write([]byte("mohawk-gradient-v2\x00"))
+	var rb [8]byte
+	binary.BigEndian.PutUint64(rb[:], uint64(round))
+	_, _ = h.Write(rb[:])
 	var buf [8]byte
 	for _, v := range vector {
 		binary.LittleEndian.PutUint64(buf[:], math.Float64bits(v))
