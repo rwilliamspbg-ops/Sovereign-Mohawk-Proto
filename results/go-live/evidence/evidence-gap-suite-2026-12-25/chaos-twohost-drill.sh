@@ -149,6 +149,21 @@ if [[ "$SCENARIO" == agent ]]; then
   fi
   echo "[chaos] killing agent $TARGET after $KILL_AT decisions"
   ssh deskmini "docker kill $TARGET" || true
+  # The agent's --restart unless-stopped policy should restart it; if the
+  # daemon/restart policy did not, start it explicitly and let the orchestrator
+  # filter the restarted Byzantine agent. The collector now replaces stale
+  # pending rounds per node, so the restart must not create duplicate entries.
+  restarted=0
+  for _ in $(seq 1 30); do
+    running=$(ssh deskmini "docker inspect -f '{{.State.Running}}' $TARGET 2>/dev/null || echo false")
+    if [[ "$running" == "true" ]]; then restarted=1; break; fi
+    sleep 1
+  done
+  if [[ "$restarted" != 1 ]]; then
+    echo "[chaos] auto-restart did not occur; starting $TARGET"
+    ssh deskmini "docker start $TARGET" || true
+    sleep 2
+  fi
   if wait_decisions "$ROUNDS"; then
     capture_all
     python3 "$(cygpath -w "$ROOT")/parse-run.py" "$(cygpath -w "$BASE")" "$F" "$M" "$BYZ" "$ROUNDS" | tee "$BASE/run-summary.json"

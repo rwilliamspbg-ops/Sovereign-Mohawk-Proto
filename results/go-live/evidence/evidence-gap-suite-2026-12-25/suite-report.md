@@ -82,7 +82,7 @@ clean Lean build from zero, no hardware TPM, and no external pentest.
 | T8 strict go-live gate | `--host-preflight-mode strict` | — | EXPECTED FAIL | Host UDP/sysctl tuning failed; unexpected public TCP listeners; strict GA gate false. Host-preflight failures, not code failures. JSON: `results/go-live/go-live-gate-report.json`. |
 | T9 TPM closure | 2026-12-25 matrix + production closure attestation + per-platform logs | — | PASS (software backend) | 3/3 platform logs present (linux/windows/macos); each PASS for RSA quote/verify and XMSS replay protection; validator `ok=true`; PCR policy gate `ALL_TPM_GATE_TESTS_PASS`. Logs state `MOHAWK_ATTESTATION_BACKEND=software` and `hasHardwareTPMBuild()=false`: software-backed quote/verify/replay, not hardware TPM. Old 2026-03-28 matrix still has windows/macOS pending. Workflow run `51803324679`. |
 | T10 strict auth smoke | glibc `libmohawk.so` + existing token on Desk-Mini | — | PASS | Desk-Mini at `347ffecf7`: mint/transfer/hybrid true; wrong role/token blocked; RC=0. JSON: `.../strict-auth-smoke-2026-12-25.json`. Built with gcc 15.2.0/Go 1.27.5 (glibc), not the node image musl lib. Internal auth smoke only, not an external pentest. |
-| T11 chaos/failure | custom two-host kill/recover | 10/10 + 10/10 | PARTIAL: agent kill FAIL, orchestrator restart PASS | Agent kill: 10/10 complete but `ok=false`, Byzantine 6–7 unfiltered rounds 4–5; killed agent did not auto-restart (manual start); filter regression under kill. Orchestrator restart: stop/start after 3 decisions, 7 after, 10/10 `ok=true`, all Byzantine filtered, persistent state/replay; log-only parser. Artifacts `chaos-agent/`, `chaos-orch/`; `chaos-twohost-drill.sh`. |
+| T11 chaos/failure | custom two-host kill/recover | 10/10 + 10/10 | PASS (after fix) | Agent kill: fixed4 rerun 10/10 complete, `ok=true`, Byzantine 6–7 filtered every round, 1 distinct selected set, last_round 12; killed node-agent-6 auto-restarted/started by the drill; filter regression fixed by per-node pending de-dup in the orchestrator collector. Orchestrator restart: stop/start after 3 decisions, 7 after, 10/10 `ok=true`, all Byzantine filtered, persistent state/replay; log-only parser. Artifacts `chaos-agent-fixed4/`, `chaos-orch/`; `chaos-twohost-drill.sh`. |
 
 ## Strongest justified claim
 
@@ -132,7 +132,9 @@ valid.
 - T8: expected host-preflight failure; T9: software closure pass; T10:
   strict auth smoke pass; T2b/T2c: large-bias adaptive/colluding LAN pass;
   T2d: live boundary failure 10/10 `ok=false` (both Byzantine selected);
-  unit boundary 64/64; T11: agent kill FAIL (10/10 complete but Byzantine unfiltered rounds 4–5; manual restart), orchestrator restart PASS (10/10, all Byzantine filtered).
+  unit boundary 64/64; T11: agent kill PASS after fix (fixed4 rerun 10/10,
+  `ok=true`, all Byzantine filtered, per-node pending de-dup, drill auto-start),
+  orchestrator restart PASS (10/10, all Byzantine filtered).
 
 ## Highest-risk overclaim if someone skimmed only the summary
 
