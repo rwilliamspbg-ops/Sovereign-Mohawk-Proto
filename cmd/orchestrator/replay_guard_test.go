@@ -18,13 +18,18 @@ func TestReplayGuardRejectsStaleRoundAndReplayedVector(t *testing.T) {
 	if d := g.allow("node-a", "task-init", 1, v, now.Add(time.Second)); d.accepted {
 		t.Fatal("duplicate round accepted")
 	}
-	if d := g.allow("node-a", "task-init", 2, v, now.Add(time.Second)); d.accepted {
-		t.Fatal("replayed vector under a new round accepted")
+	// F-1 fix: a new round that reuses a vector is a distinct gradient.
+	if d := g.allow("node-a", "task-init", 2, v, now.Add(time.Second)); !d.accepted {
+		t.Fatalf("new round reusing a vector rejected: %q", d.reason)
 	}
-	if d := g.allow("node-a", "task-init", 3, []float64{4, 5, 6}, now.Add(2*time.Second)); !d.accepted {
+	// ...but a same-round resubmission is still a replay.
+	if d := g.allow("node-a", "task-init", 2, v, now.Add(2*time.Second)); d.accepted {
+		t.Fatal("same-round replay accepted")
+	}
+	if d := g.allow("node-a", "task-init", 3, []float64{4, 5, 6}, now.Add(3*time.Second)); !d.accepted {
 		t.Fatalf("new vector/round rejected: %q", d.reason)
 	}
-	if d := g.allow("node-a", "task-init", 2, []float64{7}, now.Add(3*time.Second)); d.accepted {
+	if d := g.allow("node-a", "task-init", 2, []float64{7}, now.Add(4*time.Second)); d.accepted {
 		t.Fatal("round older than last accepted accepted")
 	}
 	// Per-node isolation: the same vector from a different node is a different client.
@@ -66,8 +71,21 @@ func TestReplayGuardPersistsAcrossReload(t *testing.T) {
 	if d := g2.allow("n", "t", 5, v, now.Add(time.Second)); d.accepted {
 		t.Fatal("rejected round accepted after reload (state not loaded)")
 	}
-	if d := g2.allow("n", "t", 6, []float64{3}, now.Add(time.Second)); !d.accepted {
-		t.Fatalf("new round rejected after reload: %q", d.reason)
+	// F-1 fix must survive a reload: a new round with the same vector is a
+	// distinct gradient, while the same (round, vector) remains a replay.
+	if d := g2.allow("n", "t", 5, v, now.Add(2*time.Second)); d.accepted {
+		t.Fatal("same-round replay accepted after reload")
+	}
+	if d := g2.allow("n", "t", 6, v, now.Add(3*time.Second)); !d.accepted {
+		t.Fatalf("new round reusing vector rejected after reload: %q", d.reason)
+	}
+	// One accepted gradient per (node, round): a second vector in round 6 is a
+	// duplicate/stale round, while round 7 with a new vector is accepted.
+	if d := g2.allow("n", "t", 6, []float64{3}, now.Add(4*time.Second)); d.accepted {
+		t.Fatal("second gradient in the same round accepted after reload")
+	}
+	if d := g2.allow("n", "t", 7, []float64{3}, now.Add(5*time.Second)); !d.accepted {
+		t.Fatalf("new round after reload rejected: %q", d.reason)
 	}
 }
 
