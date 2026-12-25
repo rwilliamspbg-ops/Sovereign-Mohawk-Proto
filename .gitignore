@@ -82,6 +82,7 @@ results/**
 !results/go-live/evidence/lan_multihost_2026-12-17-orchestrator-metrics.txt
 !results/go-live/evidence/lan_multihost_2026-12-17-tpm-metrics.txt
 !results/go-live/evidence/multihost_2026-12-17_addendum_2026-12-25.md
+!results/go-live/evidence/ga_readiness_report_2026-12-25.md
 !results/go-live/evidence/router_integration_published_images_2026-04-11.json
 !results/go-live/evidence/router_integration_published_images_2026-04-11.md
 !results/go-live/evidence/k8s_scale_deployment_test_2026-08-10.md
