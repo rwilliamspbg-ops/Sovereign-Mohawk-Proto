@@ -1,0 +1,1 @@
+{"name": "postkrum-clean-005-m6-r3", "f": 2, "m": 6, "byzantine": [], "rounds": 10, "aggregator": "multikrum", "post_krum_agg": "mean", "post_krum_trim_fraction": 0, "post_krum_bias_threshold": 0.05, "byz_mode": "clean", "bias": 0, "robust_bias_threshold": 0.05}

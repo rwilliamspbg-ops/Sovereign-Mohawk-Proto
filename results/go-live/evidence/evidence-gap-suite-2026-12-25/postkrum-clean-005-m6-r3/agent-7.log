@@ -1,0 +1,46 @@
+2026/12/25 19:07:37 Sovereign-Mohawk Node Agent starting...
+2026/12/25 19:07:37 Node node-agent-7 autotune selected backend=cpu workers=4 format=fp16
+2026/12/25 19:07:37 Node node-agent-7 metrics listening on :9100
+2026/12/25 19:07:37 Node node-agent-7 libp2p peer 12D3KooWFKPDMD4v7uZ3aeMAMwV62Vyr2ZVVqwkYXkTt8Evvcyp9 listening on [/ip4/127.0.0.1/tcp/4001 /ip4/172.17.0.9/tcp/4001]
+2026/12/25 19:07:37 Node node-agent-7 transport KEX mode=x25519-mlkem768-hybrid expected_key_bytes=1216
+2026/12/25 19:07:37 HVA plan active: 7 levels, branch factor 24
+2026/12/25 19:07:37 attestation xmss key epoch created node=node-agent-7 path=/identity-state/ecf4228e5b99b5df93ea3ecd66754a732ad4df9a71dd1dc43db1ed0b0ab29559.xmss-keymeta created_at=2026-12-25T19:07:37Z expires_at=2027-01-24T19:07:37Z max_signatures=100000
+2026/12/25 19:07:37 attestation backend not set; defaulting to software (MOHAWK_ATTESTATION_BACKEND=software). Hardware TPM attestation requires MOHAWK_ATTESTATION_BACKEND=hardware and TPM device integration; hasHardwareTPMBuild()=false in this build.
+2026/12/25 19:07:45 Attestation submission deferred: attestation endpoint returned 403 Forbidden
+2026/12/25 19:07:45 Router publish deferred: Post "http://federated-router:8087/router/publish": dial tcp: lookup federated-router on 75.75.75.75:53: no such host
+2026/12/25 19:07:45 Node node-agent-7 successfully initialized with zk-SNARK verifier and transport stack
+2026/12/25 19:07:45 Theorem 5 Verification Status: true (genesisVK=single_party_dev placeholder=true; circuit-bound verifier=weight-update-circuit-seeded setup_provenance=single_party_dev production_safe=false)
+2026/12/25 19:07:45 Gradient: sent round=1 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/25 19:07:45 Accelerator: backend=cpu name="CPU (amd64)" simd_width=256
+2026/12/25 19:07:45 Node Agent operational. Entering supervised runtime loop...
+2026/12/25 19:07:45 gradient round state: path=/identity-state/gradient-round-ecf4228e5b99b5df.txt start=1
+2026/12/25 19:07:53 Supervisor: attestation deferred: attestation endpoint returned 403 Forbidden
+2026/12/25 19:07:53 Supervisor: router publish deferred: Post "http://federated-router:8087/router/publish": dial tcp: lookup federated-router on 75.75.75.75:53: no such host
+2026/12/25 19:07:53 Gradient: sent round=1 len=128 -> accepted=false reason="stale_or_duplicate_round" negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/25 19:08:23 Supervisor: attestation deferred: attestation endpoint returned 403 Forbidden
+2026/12/25 19:08:23 Supervisor: router publish deferred: Post "http://federated-router:8087/router/publish": dial tcp: lookup federated-router on 75.75.75.75:53: no such host
+2026/12/25 19:08:23 Gradient: sent round=2 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/25 19:08:53 Supervisor: attestation deferred: attestation endpoint returned 403 Forbidden
+2026/12/25 19:08:53 Supervisor: router publish deferred: Post "http://federated-router:8087/router/publish": dial tcp: lookup federated-router on 75.75.75.75:53: no such host
+2026/12/25 19:08:53 Gradient: sent round=3 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/25 19:09:23 Supervisor: attestation deferred: attestation endpoint returned 403 Forbidden
+2026/12/25 19:09:23 Supervisor: router publish deferred: Post "http://federated-router:8087/router/publish": dial tcp: lookup federated-router on 75.75.75.75:53: no such host
+2026/12/25 19:09:23 Gradient: sent round=4 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/25 19:09:53 Supervisor: attestation deferred: attestation endpoint returned 403 Forbidden
+2026/12/25 19:09:53 Supervisor: router publish deferred: Post "http://federated-router:8087/router/publish": dial tcp: lookup federated-router on 75.75.75.75:53: no such host
+2026/12/25 19:09:53 Gradient: sent round=5 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/25 19:10:23 Supervisor: attestation deferred: attestation endpoint returned 403 Forbidden
+2026/12/25 19:10:23 Supervisor: router publish deferred: Post "http://federated-router:8087/router/publish": dial tcp: lookup federated-router on 75.75.75.75:53: no such host
+2026/12/25 19:10:23 Gradient: sent round=6 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/25 19:10:53 Supervisor: attestation deferred: attestation endpoint returned 403 Forbidden
+2026/12/25 19:10:53 Supervisor: router publish deferred: Post "http://federated-router:8087/router/publish": dial tcp: lookup federated-router on 75.75.75.75:53: no such host
+2026/12/25 19:10:53 Gradient: sent round=7 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/25 19:11:23 Supervisor: attestation deferred: attestation endpoint returned 403 Forbidden
+2026/12/25 19:11:23 Supervisor: router publish deferred: Post "http://federated-router:8087/router/publish": dial tcp: lookup federated-router on 75.75.75.75:53: no such host
+2026/12/25 19:11:23 Gradient: sent round=8 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/25 19:11:53 Supervisor: attestation deferred: attestation endpoint returned 403 Forbidden
+2026/12/25 19:11:53 Supervisor: router publish deferred: Post "http://federated-router:8087/router/publish": dial tcp: lookup federated-router on 75.75.75.75:53: no such host
+2026/12/25 19:11:53 Gradient: sent round=9 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/25 19:12:23 Supervisor: attestation deferred: attestation endpoint returned 403 Forbidden
+2026/12/25 19:12:23 Supervisor: router publish deferred: Post "http://federated-router:8087/router/publish": dial tcp: lookup federated-router on 75.75.75.75:53: no such host
+2026/12/25 19:12:23 Gradient: sent round=10 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216

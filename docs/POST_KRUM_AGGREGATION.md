@@ -121,9 +121,13 @@ adaptive bias label 0.05):
 - `mean`: `mean_max=0.099094`, `median_max=0.127023`; the 0.05 gate is also
   red on the median bias, but the mean post-stage was lower than median on
   this sample.
+- clean (0 Byzantine, `clean` mode): 10/10 batches, `ok=true`, no failures.
+- loud Byzantine (6,7, `byzantine` mode): 10/10 batches, `ok=true`, both
+  Byzantine nodes filtered every round, `filter_required=true`.
 
 These are separate runs, not a paired A/B; the median did not improve the 0.05
 replay. The adaptive value sits near the honest median in this non-IID/
 initial-gradient batch, so median/trim cannot separate it. This is the review's
 honest limit, not a quiet-adversary immunity claim; the low-bias gate remains
-red until a stronger stage or trusted reference is available.
+red until a stronger stage or trusted reference is available. Clean and loud
+Byzantine suites pass with the default mean/0 path.
