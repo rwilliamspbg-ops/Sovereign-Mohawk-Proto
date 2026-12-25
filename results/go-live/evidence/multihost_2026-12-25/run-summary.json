@@ -1,0 +1,67 @@
+{
+  "run_id": "multihost_2026-12-25",
+  "date": "2026-12-25",
+  "commit": "9f6d701c6c99f4d7dca60d6166ac71b8c06e6036",
+  "branch": "main",
+  "images": {
+    "orchestrator": "mohawk/orchestrator:main-certs@2c519b8db8fd",
+    "node_agent": "mohawk/node-agent:main@831d2740097a"
+  },
+  "topology": {
+    "host_a": {"ip": "10.0.0.87", "role": "orchestrator", "os": "Windows 11 / Docker Desktop 29.10.2 WSL2"},
+    "host_b": {"ip": "10.0.0.29", "role": "8 node agents", "os": "Ubuntu / rootless Docker"},
+    "agents": 8,
+    "cross_host": true,
+    "wan": false,
+    "scale_note": "modest lab scale; not 1M nodes"
+  },
+  "window_utc": {"start": "2026-12-25T04:33:23Z", "end": "2026-12-25T04:38:05Z"},
+  "config": {
+    "attestation": "xmss/software backend (hasHardwareTPMBuild=false)",
+    "live_multikrum_f": 2,
+    "live_multikrum_m": 2,
+    "live_batch_size": 8,
+    "kex": "x25519-mlkem768-hybrid",
+    "disable_quic": true,
+    "note": "f=3 invalid for n=8 (requires n > 2f+2)"
+  },
+  "results": {
+    "last_round": 10,
+    "gradients_received_per_node": 11,
+    "agents_initialized": 8,
+    "tpm_verifications": {"success": 80, "failure": 16},
+    "multikrum_decisions": 1,
+    "multikrum_last": {"batch": 8, "f": 2, "m": 2, "selected": 2, "filtered": 6, "result": "success"},
+    "duplicate_gradient_rejections": 72,
+    "attestation_failures": "8 nodes x index-0 startup rejection (logged twice each)"
+  },
+  "findings": [
+    {
+      "id": "F-1",
+      "title": "Replay guard dedups gradients without the round",
+      "impact": "Later rounds with identical vectors are rejected as duplicate_gradient; only one Multi-Krum batch completed.",
+      "evidence": "cmd/orchestrator/replay_guard.go:90,113-115; orchestrator.log duplicate_gradient lines; agent-*.log accepted=false duplicate_gradient",
+      "suggested_fix": "Include the round in the dedup key (node||task||round||hash) while retaining the stale-round check.",
+      "applied": false
+    },
+    {
+      "id": "F-2",
+      "title": "First attestation per node rejected at signature index 0",
+      "impact": "Fail-closed startup rejection; later attestations succeed.",
+      "evidence": "orchestrator.log 'replay index 0 <= 0'; internal/tpm/tpm.go replay check",
+      "suggested_fix": "Distinguish enrollment provisioning from signature replay so the enrolled index is accepted on first use.",
+      "applied": false
+    }
+  ],
+  "limitations": [
+    "LAN only; not WAN or geographic distribution",
+    "8 agents; not 1M-node scale",
+    "Software attestation backend, not hardware TPM",
+    "Not an external audit or penetration test",
+    "Federated router not running; router publish deferred (non-fatal)",
+    "Identity state copied with a foreground tar/ssh + docker cp loop; not a daemon",
+    "Certificates baked into the orchestrator image because Docker Desktop host bind mounts hung in this environment"
+  ],
+  "reproduction": "bash run-orchestrator.sh; bash run-agents.sh (Host B); run the identity-state sync loop; capture docker logs and :9091/metrics",
+  "status": "data plane proven across hosts; continuous multi-round aggregation not demonstrated due to F-1"
+}
