@@ -85,8 +85,8 @@ scale, 1M scale, or a claim that the 2026-12-25 run itself was valid.
   not an attestation-success run (agents log 403 attestation deferrals; the
   orchestrator logs enrollment/replay attestation rejections, but gradients are
   accepted and there is no CRITICAL).
-- The clean `m=2` control is expected to select only 2/8; that is under-selection,
-  not a healthy aggregation setting.
+- The clean `m=2` control selected only 2/8 (9/9 complete batches, 7 distinct
+  sets); that is under-selection, not a healthy aggregation setting.
 
 ## Evidence level
 
