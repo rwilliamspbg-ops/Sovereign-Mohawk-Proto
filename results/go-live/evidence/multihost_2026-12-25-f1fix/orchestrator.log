@@ -1,0 +1,133 @@
+2026/12/25 05:00:26 orchestrator runtime metadata version=dev commit=unknown build_date=unknown fips_enabled=false
+2026/12/25 05:00:26 orchestrator autotune selected backend=cpu workers=128
+2026/12/25 05:00:26 Starting 128 Async Attestation Workers...
+2026/12/25 05:00:26 attestation warning xmss key metadata is in-memory only (MOHAWK_TPM_XMSS_STATE_DIR unset): node=orchestrator expires_at=2027-01-24T05:00:26Z max_signatures=100000; set the state dir for durable key epochs and replay watermarks
+2026/12/25 05:00:26 orchestrator libp2p peer 12D3KooWGLUgLuVsWKS18mGutTNkiWXQAdBhaW5Bkr7bSDHeRbjz listening on [/ip4/10.0.0.87/tcp/4101]
+2026/12/25 05:00:26 orchestrator transport KEX mode=x25519-mlkem768-hybrid expected_key_bytes=1216
+2026/12/25 05:00:26 gradient replay guard: state=/tmp/orch-state/replay-state.json resync_after=0s
+2026/12/25 05:00:26 live Multi-Krum enabled: f=2 m=2 batch_size=8
+2026/12/25 05:00:26 orchestrator listening with mTLS on :8080
+2026/12/25 05:00:26 orchestrator metrics listening on :9091
+2026/12/25 05:00:35 attestation backend not set; defaulting to software (MOHAWK_ATTESTATION_BACKEND=software). Hardware TPM attestation requires MOHAWK_ATTESTATION_BACKEND=hardware and TPM device integration; hasHardwareTPMBuild()=false in this build.
+2026/12/25 05:00:35 attestation verification failed node=node-agent-0 backend=software reason=quote_replay err="attestation quote replay rejected (signature index not advancing): node=node-agent-0 replay index 0 <= 0 (no rekey epoch recorded for node)"
+2026/12/25 05:00:35 Attestation verification failed for node node-agent-0: attestation quote replay rejected (signature index not advancing): node=node-agent-0 replay index 0 <= 0 (no rekey epoch recorded for node)
+2026/12/25 05:00:35 gradient received: round=1 len=128 node=node-agent-0 task=task-init
+2026/12/25 05:00:36 attestation verification failed node=node-agent-1 backend=software reason=quote_replay err="attestation quote replay rejected (signature index not advancing): node=node-agent-1 replay index 0 <= 0 (no rekey epoch recorded for node)"
+2026/12/25 05:00:36 Attestation verification failed for node node-agent-1: attestation quote replay rejected (signature index not advancing): node=node-agent-1 replay index 0 <= 0 (no rekey epoch recorded for node)
+2026/12/25 05:00:36 gradient received: round=1 len=128 node=node-agent-1 task=task-init
+2026/12/25 05:00:36 attestation verification failed node=node-agent-2 backend=software reason=quote_replay err="attestation quote replay rejected (signature index not advancing): node=node-agent-2 replay index 0 <= 0 (no rekey epoch recorded for node)"
+2026/12/25 05:00:36 Attestation verification failed for node node-agent-2: attestation quote replay rejected (signature index not advancing): node=node-agent-2 replay index 0 <= 0 (no rekey epoch recorded for node)
+2026/12/25 05:00:36 gradient received: round=1 len=128 node=node-agent-2 task=task-init
+2026/12/25 05:00:36 http: TLS handshake error from 172.17.0.1:59760: read tcp 172.17.0.2:8080->172.17.0.1:59760: i/o timeout
+2026/12/25 05:00:36 attestation verification failed node=node-agent-3 backend=software reason=quote_replay err="attestation quote replay rejected (signature index not advancing): node=node-agent-3 replay index 0 <= 0 (no rekey epoch recorded for node)"
+2026/12/25 05:00:36 Attestation verification failed for node node-agent-3: attestation quote replay rejected (signature index not advancing): node=node-agent-3 replay index 0 <= 0 (no rekey epoch recorded for node)
+2026/12/25 05:00:37 gradient received: round=1 len=128 node=node-agent-3 task=task-init
+2026/12/25 05:00:37 http: TLS handshake error from 172.17.0.1:59770: read tcp 172.17.0.2:8080->172.17.0.1:59770: i/o timeout
+2026/12/25 05:00:37 attestation verification failed node=node-agent-4 backend=software reason=quote_replay err="attestation quote replay rejected (signature index not advancing): node=node-agent-4 replay index 0 <= 0 (no rekey epoch recorded for node)"
+2026/12/25 05:00:37 Attestation verification failed for node node-agent-4: attestation quote replay rejected (signature index not advancing): node=node-agent-4 replay index 0 <= 0 (no rekey epoch recorded for node)
+2026/12/25 05:00:37 gradient received: round=1 len=128 node=node-agent-4 task=task-init
+2026/12/25 05:00:37 http: TLS handshake error from 172.17.0.1:59778: read tcp 172.17.0.2:8080->172.17.0.1:59778: i/o timeout
+2026/12/25 05:00:37 http: TLS handshake error from 172.17.0.1:59788: read tcp 172.17.0.2:8080->172.17.0.1:59788: i/o timeout
+2026/12/25 05:00:37 attestation verification failed node=node-agent-5 backend=software reason=quote_replay err="attestation quote replay rejected (signature index not advancing): node=node-agent-5 replay index 0 <= 0 (no rekey epoch recorded for node)"
+2026/12/25 05:00:37 Attestation verification failed for node node-agent-5: attestation quote replay rejected (signature index not advancing): node=node-agent-5 replay index 0 <= 0 (no rekey epoch recorded for node)
+2026/12/25 05:00:38 gradient received: round=1 len=128 node=node-agent-5 task=task-init
+2026/12/25 05:00:38 attestation verification failed node=node-agent-6 backend=software reason=quote_replay err="attestation quote replay rejected (signature index not advancing): node=node-agent-6 replay index 0 <= 0 (no rekey epoch recorded for node)"
+2026/12/25 05:00:38 Attestation verification failed for node node-agent-6: attestation quote replay rejected (signature index not advancing): node=node-agent-6 replay index 0 <= 0 (no rekey epoch recorded for node)
+2026/12/25 05:00:38 http: TLS handshake error from 172.17.0.1:59796: read tcp 172.17.0.2:8080->172.17.0.1:59796: i/o timeout
+2026/12/25 05:00:38 gradient received: round=1 len=128 node=node-agent-6 task=task-init
+2026/12/25 05:00:38 attestation verification failed node=node-agent-7 backend=software reason=quote_replay err="attestation quote replay rejected (signature index not advancing): node=node-agent-7 replay index 0 <= 0 (no rekey epoch recorded for node)"
+2026/12/25 05:00:38 Attestation verification failed for node node-agent-7: attestation quote replay rejected (signature index not advancing): node=node-agent-7 replay index 0 <= 0 (no rekey epoch recorded for node)
+2026/12/25 05:00:38 http: TLS handshake error from 172.17.0.1:59812: read tcp 172.17.0.2:8080->172.17.0.1:59812: i/o timeout
+2026/12/25 05:00:38 gradient received: round=1 len=128 node=node-agent-7 task=task-init
+2026/12/25 05:00:38 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-0,node-agent-1 filtered_nodes=node-agent-2,node-agent-3,node-agent-4,node-agent-5,node-agent-6,node-agent-7 result=success
+2026/12/25 05:00:39 http: TLS handshake error from 172.17.0.1:59826: read tcp 172.17.0.2:8080->172.17.0.1:59826: i/o timeout
+2026/12/25 05:00:44 gradient received: round=1 len=128 node=node-agent-0 task=task-init
+2026/12/25 05:00:44 gradient rejected: round=1 node=node-agent-0 task=task-init reason=stale_or_duplicate_round
+2026/12/25 05:00:44 gradient received: round=1 len=128 node=node-agent-1 task=task-init
+2026/12/25 05:00:44 gradient rejected: round=1 node=node-agent-1 task=task-init reason=stale_or_duplicate_round
+2026/12/25 05:00:44 gradient received: round=1 len=128 node=node-agent-2 task=task-init
+2026/12/25 05:00:44 gradient rejected: round=1 node=node-agent-2 task=task-init reason=stale_or_duplicate_round
+2026/12/25 05:00:45 gradient received: round=1 len=128 node=node-agent-3 task=task-init
+2026/12/25 05:00:45 gradient rejected: round=1 node=node-agent-3 task=task-init reason=stale_or_duplicate_round
+2026/12/25 05:00:45 gradient received: round=1 len=128 node=node-agent-4 task=task-init
+2026/12/25 05:00:45 gradient rejected: round=1 node=node-agent-4 task=task-init reason=stale_or_duplicate_round
+2026/12/25 05:00:46 gradient received: round=1 len=128 node=node-agent-5 task=task-init
+2026/12/25 05:00:46 gradient rejected: round=1 node=node-agent-5 task=task-init reason=stale_or_duplicate_round
+2026/12/25 05:00:46 gradient received: round=1 len=128 node=node-agent-6 task=task-init
+2026/12/25 05:00:46 gradient rejected: round=1 node=node-agent-6 task=task-init reason=stale_or_duplicate_round
+2026/12/25 05:00:47 gradient received: round=1 len=128 node=node-agent-7 task=task-init
+2026/12/25 05:00:47 gradient rejected: round=1 node=node-agent-7 task=task-init reason=stale_or_duplicate_round
+2026/12/25 05:01:14 gradient received: round=2 len=128 node=node-agent-0 task=task-init
+2026/12/25 05:01:14 gradient received: round=2 len=128 node=node-agent-1 task=task-init
+2026/12/25 05:01:14 gradient received: round=2 len=128 node=node-agent-2 task=task-init
+2026/12/25 05:01:15 gradient received: round=2 len=128 node=node-agent-3 task=task-init
+2026/12/25 05:01:15 gradient received: round=2 len=128 node=node-agent-4 task=task-init
+2026/12/25 05:01:16 gradient received: round=2 len=128 node=node-agent-5 task=task-init
+2026/12/25 05:01:16 gradient received: round=2 len=128 node=node-agent-6 task=task-init
+2026/12/25 05:01:17 gradient received: round=2 len=128 node=node-agent-7 task=task-init
+2026/12/25 05:01:17 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-0,node-agent-1 filtered_nodes=node-agent-2,node-agent-3,node-agent-4,node-agent-5,node-agent-6,node-agent-7 result=success
+2026/12/25 05:01:44 gradient received: round=3 len=128 node=node-agent-0 task=task-init
+2026/12/25 05:01:44 gradient received: round=3 len=128 node=node-agent-1 task=task-init
+2026/12/25 05:01:44 gradient received: round=3 len=128 node=node-agent-2 task=task-init
+2026/12/25 05:01:45 gradient received: round=3 len=128 node=node-agent-3 task=task-init
+2026/12/25 05:01:45 gradient received: round=3 len=128 node=node-agent-4 task=task-init
+2026/12/25 05:01:46 gradient received: round=3 len=128 node=node-agent-5 task=task-init
+2026/12/25 05:01:46 gradient received: round=3 len=128 node=node-agent-6 task=task-init
+2026/12/25 05:01:47 gradient received: round=3 len=128 node=node-agent-7 task=task-init
+2026/12/25 05:01:47 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-0,node-agent-1 filtered_nodes=node-agent-2,node-agent-3,node-agent-4,node-agent-5,node-agent-6,node-agent-7 result=success
+2026/12/25 05:02:14 gradient received: round=4 len=128 node=node-agent-0 task=task-init
+2026/12/25 05:02:14 gradient received: round=4 len=128 node=node-agent-1 task=task-init
+2026/12/25 05:02:14 gradient received: round=4 len=128 node=node-agent-2 task=task-init
+2026/12/25 05:02:15 gradient received: round=4 len=128 node=node-agent-3 task=task-init
+2026/12/25 05:02:15 gradient received: round=4 len=128 node=node-agent-4 task=task-init
+2026/12/25 05:02:16 gradient received: round=4 len=128 node=node-agent-5 task=task-init
+2026/12/25 05:02:16 gradient received: round=4 len=128 node=node-agent-6 task=task-init
+2026/12/25 05:02:17 gradient received: round=4 len=128 node=node-agent-7 task=task-init
+2026/12/25 05:02:17 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-0,node-agent-1 filtered_nodes=node-agent-2,node-agent-3,node-agent-4,node-agent-5,node-agent-6,node-agent-7 result=success
+2026/12/25 05:02:44 gradient received: round=5 len=128 node=node-agent-0 task=task-init
+2026/12/25 05:02:44 gradient received: round=5 len=128 node=node-agent-1 task=task-init
+2026/12/25 05:02:44 gradient received: round=5 len=128 node=node-agent-2 task=task-init
+2026/12/25 05:02:45 gradient received: round=5 len=128 node=node-agent-3 task=task-init
+2026/12/25 05:02:45 gradient received: round=5 len=128 node=node-agent-4 task=task-init
+2026/12/25 05:02:46 gradient received: round=5 len=128 node=node-agent-5 task=task-init
+2026/12/25 05:02:46 gradient received: round=5 len=128 node=node-agent-6 task=task-init
+2026/12/25 05:02:47 gradient received: round=5 len=128 node=node-agent-7 task=task-init
+2026/12/25 05:02:47 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-0,node-agent-1 filtered_nodes=node-agent-2,node-agent-3,node-agent-4,node-agent-5,node-agent-6,node-agent-7 result=success
+2026/12/25 05:03:14 gradient received: round=6 len=128 node=node-agent-0 task=task-init
+2026/12/25 05:03:14 attestation verification failed node=node-agent-1 backend=software reason=verification_failed err="xmss verification failed: no enrollment record for node node-agent-1 signature index 6"
+2026/12/25 05:03:14 Attestation verification failed for node node-agent-1: xmss verification failed: no enrollment record for node node-agent-1 signature index 6
+2026/12/25 05:03:14 gradient received: round=6 len=128 node=node-agent-1 task=task-init
+2026/12/25 05:03:14 gradient received: round=6 len=128 node=node-agent-2 task=task-init
+2026/12/25 05:03:15 gradient received: round=6 len=128 node=node-agent-3 task=task-init
+2026/12/25 05:03:15 gradient received: round=6 len=128 node=node-agent-4 task=task-init
+2026/12/25 05:03:16 gradient received: round=6 len=128 node=node-agent-5 task=task-init
+2026/12/25 05:03:16 gradient received: round=6 len=128 node=node-agent-6 task=task-init
+2026/12/25 05:03:17 gradient received: round=6 len=128 node=node-agent-7 task=task-init
+2026/12/25 05:03:17 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-0,node-agent-1 filtered_nodes=node-agent-2,node-agent-3,node-agent-4,node-agent-5,node-agent-6,node-agent-7 result=success
+2026/12/25 05:03:44 gradient received: round=7 len=128 node=node-agent-0 task=task-init
+2026/12/25 05:03:44 gradient received: round=7 len=128 node=node-agent-1 task=task-init
+2026/12/25 05:03:44 gradient received: round=7 len=128 node=node-agent-2 task=task-init
+2026/12/25 05:03:45 gradient received: round=7 len=128 node=node-agent-3 task=task-init
+2026/12/25 05:03:45 gradient received: round=7 len=128 node=node-agent-4 task=task-init
+2026/12/25 05:03:46 gradient received: round=7 len=128 node=node-agent-5 task=task-init
+2026/12/25 05:03:46 gradient received: round=7 len=128 node=node-agent-6 task=task-init
+2026/12/25 05:03:47 gradient received: round=7 len=128 node=node-agent-7 task=task-init
+2026/12/25 05:03:47 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-0,node-agent-1 filtered_nodes=node-agent-2,node-agent-3,node-agent-4,node-agent-5,node-agent-6,node-agent-7 result=success
+2026/12/25 05:04:14 gradient received: round=8 len=128 node=node-agent-0 task=task-init
+2026/12/25 05:04:14 gradient received: round=8 len=128 node=node-agent-1 task=task-init
+2026/12/25 05:04:14 gradient received: round=8 len=128 node=node-agent-2 task=task-init
+2026/12/25 05:04:15 gradient received: round=8 len=128 node=node-agent-3 task=task-init
+2026/12/25 05:04:15 gradient received: round=8 len=128 node=node-agent-4 task=task-init
+2026/12/25 05:04:16 gradient received: round=8 len=128 node=node-agent-5 task=task-init
+2026/12/25 05:04:16 gradient received: round=8 len=128 node=node-agent-6 task=task-init
+2026/12/25 05:04:17 gradient received: round=8 len=128 node=node-agent-7 task=task-init
+2026/12/25 05:04:17 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-0,node-agent-1 filtered_nodes=node-agent-2,node-agent-3,node-agent-4,node-agent-5,node-agent-6,node-agent-7 result=success
+2026/12/25 05:04:44 gradient received: round=9 len=128 node=node-agent-0 task=task-init
+2026/12/25 05:04:44 gradient received: round=9 len=128 node=node-agent-1 task=task-init
+2026/12/25 05:04:44 gradient received: round=9 len=128 node=node-agent-2 task=task-init
+2026/12/25 05:04:45 gradient received: round=9 len=128 node=node-agent-3 task=task-init
+2026/12/25 05:04:45 gradient received: round=9 len=128 node=node-agent-4 task=task-init
+2026/12/25 05:04:46 gradient received: round=9 len=128 node=node-agent-5 task=task-init
+2026/12/25 05:04:46 gradient received: round=9 len=128 node=node-agent-6 task=task-init
+2026/12/25 05:04:47 gradient received: round=9 len=128 node=node-agent-7 task=task-init
+2026/12/25 05:04:47 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-0,node-agent-1 filtered_nodes=node-agent-2,node-agent-3,node-agent-4,node-agent-5,node-agent-6,node-agent-7 result=success

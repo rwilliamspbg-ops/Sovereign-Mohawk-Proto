@@ -1,5 +1,7 @@
 # Multi-host deployment evidence — 2026-12-25 (current main)
 
+> **Superseded for F-1** by `multihost_2026-12-25-f1fix` (fix `a2102af66`): that run shows 9 Multi-Krum batches and 0 duplicate-gradient rejections. This directory is the pre-fix before-record and remains accurate for the code at `9f6d701c6`.
+
 Real two-host deployment: 1 orchestrator on Host A (Windows/WSL2 Docker) and 8
 node agents on Host B (Ubuntu, rootless Docker) over the LAN, using images built
 from `main` at `9f6d701c6`. This is a **modest-scale lab run**, not WAN, not

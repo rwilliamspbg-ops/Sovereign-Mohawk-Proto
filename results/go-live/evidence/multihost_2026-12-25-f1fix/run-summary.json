@@ -1,0 +1,81 @@
+{
+  "run_id": "multihost_2026-12-25-f1fix",
+  "date": "2026-12-25",
+  "fix_commit": "a2102af66",
+  "branch": "fix/replay-guard-round-key",
+  "images": {
+    "orchestrator": "mohawk/orchestrator:main-certs@89c8812933d5",
+    "node_agent": "mohawk/node-agent:main@7905e18d2e22"
+  },
+  "topology": {
+    "host_a": {"ip": "10.0.0.87", "role": "orchestrator"},
+    "host_b": {"ip": "10.0.0.29", "role": "8 node agents"},
+    "agents": 8,
+    "cross_host": true,
+    "wan": false,
+    "scale_note": "modest lab scale; not 1M nodes"
+  },
+  "window_utc": {"start": "2026-12-25T05:00:26Z", "end": "2026-12-25T05:04:47Z"},
+  "config": {
+    "attestation": "xmss/software backend (hasHardwareTPMBuild=false)",
+    "live_multikrum_f": 2,
+    "live_multikrum_m": 2,
+    "live_batch_size": 8,
+    "kex": "x25519-mlkem768-hybrid",
+    "disable_quic": true,
+    "note": "f=3 invalid for n=8 (requires n > 2f+2)"
+  },
+  "results": {
+    "last_round": 9,
+    "gradients_received_per_node": 10,
+    "agents_initialized": 8,
+    "multikrum_decisions": 9,
+    "multikrum_last": {"batch": 8, "f": 2, "m": 2, "selected": 2, "filtered": 6, "result": "success"},
+    "duplicate_gradient_rejections": 0,
+    "critical_aggregation_failures": 0,
+    "agent_stale_or_duplicate_round": 8,
+    "attestation_failure_events": 9,
+    "attestation_failure_reasons": {
+      "index_0_startup_f2": 8,
+      "enrollment_sync_lag": 1
+    },
+    "tpm_metric": {"success": 71, "failure": 18}
+  },
+  "findings": [
+    {
+      "id": "F-1",
+      "title": "Replay guard dedups gradients without the round",
+      "status": "fixed",
+      "commit": "a2102af66",
+      "change": "gradientVectorHashForRound includes the round; same-round replays and stale rounds still rejected",
+      "tests": "go test ./cmd/orchestrator/ (replay guard + collector tests pass)",
+      "before": {"multikrum_decisions": 1, "duplicate_gradient": 72},
+      "after": {"multikrum_decisions": 9, "duplicate_gradient": 0},
+      "applied": true
+    },
+    {
+      "id": "F-2",
+      "title": "First attestation per node rejected at signature index 0",
+      "status": "open",
+      "impact": "Fail-closed startup rejection; nodes continue and later attestations succeed.",
+      "evidence": "orchestrator.log index-0 quote_replay lines; internal/tpm/tpm.go replay check",
+      "applied": false
+    }
+  ],
+  "notes": [
+    "8 round-1 agent rejections are same-round startup retries, not cross-round F-1 duplicates.",
+    "One enrollment sync lag (node-agent-1 index 6) from the foreground sync loop.",
+    "Pre-fix run: multihost_2026-12-25 (kept as the before record)."
+  ],
+  "limitations": [
+    "LAN only; not WAN or geographic distribution",
+    "8 agents; not 1M-node scale",
+    "Software attestation backend, not hardware TPM",
+    "Not an external audit or penetration test",
+    "Federated router not running; router publish deferred (non-fatal)",
+    "Foreground identity sync (tar/SSH + docker cp), not a daemon",
+    "Certificates baked into the orchestrator image (Docker Desktop bind mounts hung)"
+  ],
+  "reproduction": "bash run-orchestrator.sh; bash run-agents.sh (Host B); run the identity-state sync loop; capture docker logs and :9091/metrics",
+  "status": "F-1 fixed and verified: 9 Multi-Krum batches, 0 duplicate_gradient; F-2 remains open"
+}
