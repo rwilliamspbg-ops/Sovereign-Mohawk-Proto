@@ -74,8 +74,8 @@ clean Lean build from zero, no hardware TPM, and no external pentest.
 | T4 clean m=2 | 8 seeded; 10 expected | 9 | PASS (9-batch criterion) | `last_round=10`; 9 complete batches; 10th tail incomplete; selected=2/filtered=6; 7 distinct selected sets; 8/8; all `seeded`. `run-summary.json` `ok=true`, `tail_incomplete=true`. This is the under-selection control: m=2 uses 2 of 8 honest gradients. |
 | T2b adaptive large | 6 seeded + 2 adaptive, offset 2.0; 10 expected | 10 | PASS | 10/10 complete batches; selected 0–5, filtered 6–7 every round; modes 6 seeded + 2 adaptive; 8/8; `ok=true`, no tail. Artifact `adaptive-large-m6/`. |
 | T2c colluding large | 6 seeded + 2 colluding, offset 2.0; 10 expected | 10 | PASS | 10/10 complete batches; selected 0–5, filtered 6–7 every round; modes 6 seeded + 2 colluding; 8/8; `ok=true`, no tail. Artifact `colluding-large-m6/`. |
-| T2d adaptive low bias | 6 seeded + 2 adaptive, offset 0.01; 10 expected | 10 | FAIL (boundary) | 10/10 complete batches, `ok=false`: nodes 6–7 selected in every round; `selected_counts=[6]`, `byzantine_check.all_byzantine_filtered_every_round=false`; live boundary failure confirmed. Unit: bias 0/0.01 selects both Byzantine in 64/64 seeds, 0.05+ filters 0/192. Live 0.05+ passing side not run. |
-| T5 WAN/latency/loss | T2 with tc netem/proxy | 9 | PASS (WAN-emulated) | 9/9 complete batches, `ok=true`, nodes 6–7 filtered every round, `filtered_total=18`, 8/8 agents; 100ms/1% netem on Host B egress iface 1000 (one direction), Docker NET_ADMIN sidecar, no host sudo. WAN-emulated LAN path, not public internet. Artifact `byz-wan-m6/`; `wan-netem.sh`. |
+| T2d adaptive low bias | 6 seeded + 2 adaptive, offset 0.01 and 0.05; 10 expected each | 10 + 10 | FAIL (boundary; live 0.01 and 0.05+) | 0.01: 10/10 complete, `ok=false`, nodes 6–7 selected every round. 0.05: 10/10 complete, `ok=false`, Byzantine selected in 9/10 rounds (only round 5 filtered); `selected_counts=[6]`, `distinct_selected_sets=10`. The 0.05+ unit result (0/192) does not reproduce live; the live boundary is lower/intermittent. Unit: bias 0/0.01 selects both Byzantine in 64/64 seeds, 0.05+ filters 0/192. A robust aggregation/full BFT change is required; Multi-Krum alone is not enough live. |
+| T5 WAN/latency/loss | T2 with tc netem/proxy | 9 + 9 | PASS (bidirectional WAN-emulated) | 9/9 complete batches, `ok=true`, nodes 6–7 filtered every round, `filtered_total=18`, 8/8 agents; bidirectional 100ms/1% on Host B iface 1000 (B->A egress root netem + A->B ingress via ifb/redirect), Docker NET_ADMIN sidecar, no host sudo. WAN-emulated LAN path, not public internet. Artifacts `byz-wan-m6/` (one direction) and `byz-wan-m6-bidir/` (bidirectional); `wan-netem.sh ... bidir`. |
 
 | T6 1M scale | bftbench model | — | MODEL ONLY | `bftbench` fixed config: 486 nodes, 62,336 bytes/round, Chernoff 0.0288. Deterministic committee simulator, not a 1M deployment. The 10M Python script is a simulation with synthetic detection probabilities; not used as evidence. Real 1M blocked. |
 | T7 Lean clean build | `lake build` incremental | — | PASS incremental / clean NOT RUN | 8443 jobs built successfully; lint, placeholder, and native_decide checks pass. A true `lake clean && lake build` from empty `.lake` was not run (Mathlib rebuild prohibitive). Residual gap. |
@@ -125,8 +125,10 @@ valid.
 - T2b/T2c: large-bias adaptive/colluding fake clusters filtered over 10/10
   complete batches; L3 LAN only.
 - T2d: live boundary failure at small coherent bias (10/10 `ok=false`, both
-  Byzantine selected every round); unit boundary 64/64, 0.05+ unit 0/192; live
-  0.05+ passing side not run.
+  Byzantine selected every round); 0.05 live: 10/10 complete but Byzantine
+  selected in 9/10 rounds; 0.05+ unit 0/192 does not reproduce live; the live
+  boundary is lower/intermittent. A robust aggregation/full BFT change is
+  required; Multi-Krum alone is not enough live.
 - T6: model/simulation (L0/L1), not deployment.
 - T7: incremental build pass; clean build not run (partial).
 - T8: expected host-preflight failure; T9: software closure pass; T10:
