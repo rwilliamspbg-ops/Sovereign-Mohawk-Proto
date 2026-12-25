@@ -1,0 +1,6 @@
+# HELP mohawk_tpm_quotes_total Total TPM quote generation attempts.
+# TYPE mohawk_tpm_quotes_total counter
+mohawk_tpm_quotes_total{result="success"} 1
+# HELP mohawk_tpm_verifications_total Total TPM attestation verification attempts.
+# TYPE mohawk_tpm_verifications_total counter
+mohawk_tpm_verifications_total{result="success"} 138
