@@ -310,3 +310,13 @@ suites. The aggregator's own runner is small (git diff + API polling).
   on 2026-12-22; the disabled `Rule #1` was repaired (stale checks removed)
   and remains disabled. Advisory green is not a proof claim and does not
   substitute for a required gate.
+
+## 12. Merge waiver policy
+
+A red required gate blocks merge. The only exception is a written waiver in the
+PR body that names the failed gate, gives the run/commit/time, states why
+merging is still correct, lists the follow-up/owner/due date, and is approved
+by a maintainer. Waivers are per gate, per head SHA, per merge; admin bypass
+must also carry a waiver and audit note. See
+[CI_MERGE_GATE_POLICY.md](CI_MERGE_GATE_POLICY.md) for the full rule, PR-body
+template, and the PR #759 adoption record.
