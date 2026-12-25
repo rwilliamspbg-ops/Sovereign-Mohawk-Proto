@@ -389,8 +389,8 @@
                         <span class="text-blue-800 font-semibold">Proof Verify Mean</span>
                         <span class="px-2 py-1 bg-blue-200 text-blue-800 text-xs rounded-full">Measured</span>
                     </div>
-                    <div class="text-3xl font-bold text-blue-700">10.55ms</div>
-                    <div class="text-sm text-blue-600 mt-1">Measured BN254 Groth16 path; fixed genesis identity</div>
+                    <div class="text-3xl font-bold text-blue-700">1.703ms</div>
+                                        <div class="text-sm text-blue-600 mt-1">Measured legacy WeightUpdateCircuit verify; seeded 0.902ms; point-in-time</div>
                 </div>
 
                 <div class="bg-gradient-to-br from-purple-50 to-pink-50 p-6 rounded-xl border border-purple-200">
@@ -912,8 +912,9 @@
        Groth16/q-SDH formalization is out of scope. The Schnorr/Ed25519 identification reduction
        (<code>SchnorrReduction.lean</code>) is fully formalized algebra modulo an explicit forking step.</p>
                         <div class="mt-4 bg-purple-50 border-purple-200 text-purple-900 border rounded-lg p-4 text-sm">
-                            <strong>Status:</strong> <code>model_verified</code> &mdash; the 10.55&nbsp;ms verify figure is a measured runtime number, not a
-       formal constant.
+                            <strong>Status:</strong> <code>model_verified</code> &mdash; the 1.703&nbsp;ms verify figure (legacy
+                                   WeightUpdateCircuit; seeded 0.902&nbsp;ms) is a measured point-in-time runtime number, not a formal
+                                   constant and not a 10 ms verifier.
                         </div>
                     </div>
                 </div>

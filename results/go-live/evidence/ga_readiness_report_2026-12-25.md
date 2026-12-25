@@ -125,3 +125,49 @@ enforced by this report and human sign-off, not by that workflow.
   mechanism is not a Gaussian/Laplace mechanism.
 - TPM closure is self-attested software quote/verify across three OS/architectures,
   not independent review and not a specific TPM device/firmware attestation.
+
+---
+
+## 8. 2026-12-25 addendum — F-1/F-2 fixes, image build, 8-agent rerun, Pages/10ms correction
+
+This addendum updates the scorecard for work merged after the 2026-12-17 evidence row
+above. It does not close the audit/pentest, 1M-scale, or WAN items; the recommendation
+remains **NO-GO**.
+
+- **F-1 replay-key fix** (#753, `a2102af66`): the replay guard now hashes round+vector;
+  same-round replays and stale rounds are still rejected. Rerun: 9 decisions,
+  0 `duplicate_gradient`, 0 CRITICAL, 10 gradients/node.
+- **F-2 watermark isolation** (#754, `094f79fd2`): the verifier replay watermark is
+  isolated from the shared issuer state via `MOHAWK_TPM_REPLAY_WATERMARK_DIR`
+  (`/replay-state`); regression test proves isolation; existing replay-rejection tests
+  still pass. Rerun: 0 index-0 rejections, 0 attestation failures, 0 `duplicate_gradient`,
+  0 CRITICAL.
+- **Orchestrator image build** (#755): `scripts/build-orchestrator-image.sh` +
+  `make build-orchestrator` build `cmd/orchestrator/Dockerfile` (`./cmd/orchestrator`,
+  mTLS) plus an optional certs-baked variant; the root Dockerfile builds
+  `cmd/aggregator` and is not used for the orchestrator image. The 2026-12-25 rerun
+  used the proper image (log: `orchestrator listening with mTLS on :8080`).
+- **2026-12-25 2-host/8-agent rerun** (proper image, fresh agents): 0 index-0 F-2
+  rejections, 0 attestation failures, 0 `duplicate_gradient`, 0 CRITICAL; 10-11
+  Multi-Krum decisions (`batch=8 f=2 m=2 selected=2 filtered=6`, success);
+  last_round 10-25; 88 gradients; 8/8 agents. Evidence:
+  `results/go-live/evidence/multihost_2026-12-25-f2fix-image/` (supersedes the one-off
+  `f2fix/` for the image build). LAN modest-scale only (2 hosts, 8 agents) — not
+  WAN/1M; does not close R1/R2 or the open WAN item.
+- **TPM re-sign 3/3** on `aef182026` (workflow 51715113093); still self-attested,
+  not independently audited.
+- **Pages/10ms correction:** `index.html`'s "Proof Verify Mean 10.55ms" card and the
+  10.55 ms status note were replaced with the measured ZK verify figures from the ZK
+  artifacts: 1.703 ms verify / 55.5 ms prove (legacy `WeightUpdateCircuit`) and
+  0.902 ms verify / 80.19 ms prove (seeded `WeightUpdateCircuitSeeded`), point-in-time
+  on the stated circuit/machine; no 10 ms verifier is claimed. The live Pages site may
+  still serve a cached/older build with the old 10 ms abstract/Theorem 5 text until the
+  next Pages deploy; the repo source is corrected.
+- Updated rows: multi-host evidence (modest scale closed on current tip; WAN/1M open);
+  R4 (F-2 cross-role watermark contamination fixed; orchestrator replay state is
+  container-layer, so orchestrator recreation resets it — documented residual); R5
+  (2026-12-25 rerun on current tip; the 2026-12-17 run remains historical; no
+  WAN/1M/scaled aggregation batch).
+- Open/unchanged: external audit+pentest (R1), 1M-scale (R2), strict gate (R3),
+  trusted setup (R7), probe symbols (R8), self-attestation (R6/R9). Recommendation:
+  **NO-GO**.
