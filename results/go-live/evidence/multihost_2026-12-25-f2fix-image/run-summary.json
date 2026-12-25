@@ -24,10 +24,17 @@
     "index0_f2_rejections": 0,
     "attestation_failures": 0,
     "duplicate_gradient": 0,
+    "duplicate_gradient_note": "0 Multi-Krum duplicate_gradient events; 8 replay-guard stale_or_duplicate_round rejections",
     "critical": 0,
     "multikrum_decisions": 11,
-    "last_round": 10,
-    "gradients_received": 88,
+    "last_round": 11,
+    "gradients_received": 96,
+    "gradients_accepted_unique": 88,
+    "gradients_rejected": 8,
+    "rejection_reasons": {
+      "stale_or_duplicate_round": 8
+    },
+    "final_aggregated_model_artifact": false,
     "agents_initialized": "8/8"
   },
   "not_claimed": [
