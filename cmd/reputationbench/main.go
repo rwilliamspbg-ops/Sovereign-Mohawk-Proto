@@ -483,7 +483,7 @@ func runDefense(d defense, r *runData) (metrics, error) {
 
 	for ri, rd := range r.rounds {
 		weights := make([]float64, len(rd.vectors))
-		agg := make([]float64, len(rd.vectors[0]))
+		var agg []float64
 		var err error
 
 		switch d.Kind {
@@ -513,7 +513,7 @@ func runDefense(d defense, r *runData) (metrics, error) {
 			}
 		case "postkrum_median":
 			var kept []int
-			agg, kept, err = internal.RobustAggregate(rd.vectors, d.f(r))
+			_, kept, err = internal.RobustAggregate(rd.vectors, d.f(r))
 			if err != nil {
 				return m, err
 			}
@@ -900,7 +900,7 @@ func writeSummary(path string, rows []row, seeds, rounds, dim int) error {
 	groups := map[string]*agg{}
 	order := make([]string, 0)
 	for _, r := range rows {
-		if r.F != 2 || r.NonIID || r.HonestNoise != 0.577 || !key[r.Defense] || r.RecallValid == false {
+		if r.F != 2 || r.NonIID || r.HonestNoise != 0.577 || !key[r.Defense] || !r.RecallValid {
 			continue
 		}
 		family := r.Scenario

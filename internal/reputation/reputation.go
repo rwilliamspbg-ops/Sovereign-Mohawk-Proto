@@ -384,13 +384,14 @@ func (t *Tracker) Apply(nodes []string, vectors [][]float64, round int) (Result,
 			reason = "single-round residual outlier"
 		}
 
-		if action == ActionQuarantine {
+		switch action {
+		case ActionQuarantine:
 			d.Weight = 0
 			quarantined = append(quarantined, s.node)
-		} else if action == ActionDownweight {
+		case ActionDownweight:
 			d.Weight = t.cfg.DownweightWeight
 			downweighted = append(downweighted, s.node)
-		} else {
+		default:
 			d.Weight = 1
 			accepted = append(accepted, s.node)
 		}
@@ -403,9 +404,10 @@ func (t *Tracker) Apply(nodes []string, vectors [][]float64, round int) (Result,
 			d.Score -= 0.5 * math.Min(1, s.residual/t.cfg.MaxReferenceResidual)
 		}
 		d.Score -= 0.25 * math.Min(1, s.bias/0.5)
-		if action == ActionQuarantine {
+		switch action {
+		case ActionQuarantine:
 			d.Score = math.Min(d.Score, 0.25)
-		} else if action == ActionDownweight {
+		case ActionDownweight:
 			d.Score = math.Min(d.Score, 0.5)
 		}
 		decisions[i] = d

@@ -230,10 +230,6 @@ func analyze(name string, byz int, rounds int, reps []repLog, krums []krumLog, w
 		if st.AggregateError > 1e-9 {
 			s.FailReasons = append(s.FailReasons, fmt.Sprintf("round %d: aggregate != weighted Krum mean (err %g)", r.Round, st.AggregateError))
 		}
-		if st.ByzKrumFiltered {
-			// Krum removed the Byzantine before reputation; the layer cannot be
-			// credited for that round, but it is not an aggregate failure.
-		}
 		s.RoundsStats = append(s.RoundsStats, st)
 		if st.ByzAction == "quarantine" && s.FirstQuarantineRound == 0 {
 			s.FirstQuarantineRound = r.Round

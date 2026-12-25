@@ -333,7 +333,7 @@ func TestCollectorReputationQuarantinesQuietPersistentOffset(t *testing.T) {
 				t.Fatalf("round %d node %d rejected: %s", round, i, reason)
 			}
 		}
-		_, lastRep, lastAgg := c.snapshot()
+		_, lastRep, _ := c.snapshot()
 		if lastRep == nil {
 			t.Fatalf("round %d: no reputation decision recorded", round)
 		}
