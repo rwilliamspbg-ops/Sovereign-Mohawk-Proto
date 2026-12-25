@@ -84,6 +84,12 @@ python3 scripts/validate_go_live_gates.py
 
 ## TPM Attestation Closure Evidence
 
+Latest re-sign (2026-12-25, commit `aef182026`, workflow run 51715113093):
+`evidence/tpm_closure_signoff_2026-12-25.md`, 3/3 platforms, validator
+`ok: true` without `--allow-missing-platforms`. The workflow matrix now runs
+`windows-latest` and the bundle/validator steps no longer pass
+`--allow-missing-platforms`; the 2026-04-11 bundle is superseded.
+
 - `evidence/tpm_attestation_cross_platform_matrix_2026-03-28.json`
   - Machine-readable Linux/Windows/macOS closure matrix for TPM production mode
 - `evidence/tpm_attestation_cross_platform_matrix_2026-03-28.md`
@@ -134,3 +140,6 @@ python3 scripts/validate_go_live_gates.py
 Latest consolidated readiness report:
 
 - `captured_artifacts/ga_release_readiness_2026-04-17.md`
+- `evidence/ga_readiness_report_2026-12-25.md` — current NO-GO assessment:
+  TPM re-signed 3/3, formal gates green, modest multi-host evidence committed;
+  external audit and the 1M-scale criterion open, strict go-live gate failing.

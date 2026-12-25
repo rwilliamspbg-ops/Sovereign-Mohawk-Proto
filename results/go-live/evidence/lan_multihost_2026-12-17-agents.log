@@ -1,0 +1,180 @@
+=== node-agent-7 ===
+2026/12/17 19:01:24 Sovereign-Mohawk Node Agent starting...
+2026/12/17 19:01:24 Node node-agent-7 autotune selected backend=cpu workers=4 format=fp16
+2026/12/17 19:01:24 Node node-agent-7 metrics listening on :9100
+2026/12/17 19:01:24 Node node-agent-7 libp2p peer 12D3KooWNiBPie1NTi6arkZPH52T411UBLnXkw1hYEHutY3otfKF listening on [/ip4/127.0.0.1/tcp/4001 /ip4/127.0.0.1/udp/4001/quic-v1 /ip4/172.17.0.9/tcp/4001 /ip4/172.17.0.9/udp/4001/quic-v1]
+2026/12/17 19:01:24 Node node-agent-7 transport KEX mode=x25519-mlkem768-hybrid expected_key_bytes=1216
+2026/12/17 19:01:24 HVA plan active: 7 levels, branch factor 24
+2026/12/17 19:01:27 Attestation submission deferred: attestation endpoint returned 403 Forbidden
+2026/12/17 19:01:27 Node node-agent-7 successfully initialized with zk-SNARK verifier and transport stack
+2026/12/17 19:01:27 Theorem 5 Verification Status: true (genesisVK=single_party_dev placeholder=true; circuit-bound verifier=weight-update-circuit-seeded setup_provenance=single_party_dev production_safe=false)
+2026/12/17 19:01:27 Gradient: sent round=1 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:01:27 Accelerator: backend=cpu name="CPU (amd64)" simd_width=256
+2026/12/17 19:01:27 Node Agent operational. Entering supervised runtime loop...
+2026/12/17 19:01:30 Supervisor: attestation deferred: Post "https://10.0.0.87:8080/attest": EOF
+2026/12/17 19:01:31 Gradient: sent round=1 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:02:00 Gradient: sent round=2 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:02:30 Gradient: sent round=3 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:03:00 Gradient: sent round=4 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:03:30 Gradient: sent round=5 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:04:00 Gradient: sent round=6 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:04:30 Gradient: sent round=7 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:05:00 Gradient: sent round=8 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+=== node-agent-6 ===
+2026/12/17 19:01:22 Sovereign-Mohawk Node Agent starting...
+2026/12/17 19:01:22 Node node-agent-6 autotune selected backend=cpu workers=4 format=fp16
+2026/12/17 19:01:22 Node node-agent-6 metrics listening on :9100
+2026/12/17 19:01:22 Node node-agent-6 libp2p peer 12D3KooWMaSaeL7xcNsrHJGCzhZnmqtSvu3cCBJJXiz8dtT587B5 listening on [/ip4/127.0.0.1/tcp/4001 /ip4/127.0.0.1/udp/4001/quic-v1 /ip4/172.17.0.8/tcp/4001 /ip4/172.17.0.8/udp/4001/quic-v1]
+2026/12/17 19:01:22 Node node-agent-6 transport KEX mode=x25519-mlkem768-hybrid expected_key_bytes=1216
+2026/12/17 19:01:22 HVA plan active: 7 levels, branch factor 24
+2026/12/17 19:01:25 Attestation submission deferred: attestation endpoint returned 403 Forbidden
+2026/12/17 19:01:26 Node node-agent-6 successfully initialized with zk-SNARK verifier and transport stack
+2026/12/17 19:01:26 Theorem 5 Verification Status: true (genesisVK=single_party_dev placeholder=true; circuit-bound verifier=weight-update-circuit-seeded setup_provenance=single_party_dev production_safe=false)
+2026/12/17 19:01:26 Gradient: sent round=1 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:01:26 Accelerator: backend=cpu name="CPU (amd64)" simd_width=256
+2026/12/17 19:01:26 Node Agent operational. Entering supervised runtime loop...
+2026/12/17 19:01:29 Supervisor: attestation deferred: attestation endpoint returned 403 Forbidden
+2026/12/17 19:01:29 Gradient: sent round=1 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:01:59 Gradient: sent round=2 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:02:29 Gradient: sent round=3 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:02:59 Gradient: sent round=4 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:03:29 Gradient: sent round=5 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:03:59 Gradient: sent round=6 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:04:29 Gradient: sent round=7 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:04:59 Gradient: sent round=8 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+=== node-agent-5 ===
+2026/12/17 19:01:21 Sovereign-Mohawk Node Agent starting...
+2026/12/17 19:01:21 Node node-agent-5 autotune selected backend=cpu workers=4 format=fp16
+2026/12/17 19:01:21 Node node-agent-5 metrics listening on :9100
+2026/12/17 19:01:21 Node node-agent-5 libp2p peer 12D3KooWR1hRLcGss5W5ZmjqSYE8Jy4c2QLHNT7uFKBLFuVfP39Q listening on [/ip4/127.0.0.1/tcp/4001 /ip4/127.0.0.1/udp/4001/quic-v1 /ip4/172.17.0.7/tcp/4001 /ip4/172.17.0.7/udp/4001/quic-v1]
+2026/12/17 19:01:21 Node node-agent-5 transport KEX mode=x25519-mlkem768-hybrid expected_key_bytes=1216
+2026/12/17 19:01:21 HVA plan active: 7 levels, branch factor 24
+2026/12/17 19:01:24 Attestation submission deferred: attestation endpoint returned 403 Forbidden
+2026/12/17 19:01:24 Node node-agent-5 successfully initialized with zk-SNARK verifier and transport stack
+2026/12/17 19:01:24 Theorem 5 Verification Status: true (genesisVK=single_party_dev placeholder=true; circuit-bound verifier=weight-update-circuit-seeded setup_provenance=single_party_dev production_safe=false)
+2026/12/17 19:01:25 Gradient: sent round=1 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:01:25 Accelerator: backend=cpu name="CPU (amd64)" simd_width=256
+2026/12/17 19:01:25 Node Agent operational. Entering supervised runtime loop...
+2026/12/17 19:01:28 Supervisor: attestation deferred: attestation endpoint returned 403 Forbidden
+2026/12/17 19:01:28 Gradient: sent round=1 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:01:58 Gradient: sent round=2 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:02:28 Gradient: sent round=3 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:02:58 Gradient: sent round=4 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:03:28 Gradient: sent round=5 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:03:58 Gradient: sent round=6 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:04:28 Gradient: sent round=7 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:04:58 Gradient: sent round=8 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+=== node-agent-4 ===
+2026/12/17 19:01:20 Sovereign-Mohawk Node Agent starting...
+2026/12/17 19:01:20 Node node-agent-4 autotune selected backend=cpu workers=4 format=fp16
+2026/12/17 19:01:20 Node node-agent-4 metrics listening on :9100
+2026/12/17 19:01:20 Node node-agent-4 libp2p peer 12D3KooWRSaKF3P5JWwK8Q8uvq49mPB957Jw6FHYGh9so7UQdrkW listening on [/ip4/127.0.0.1/tcp/4001 /ip4/127.0.0.1/udp/4001/quic-v1 /ip4/172.17.0.6/tcp/4001 /ip4/172.17.0.6/udp/4001/quic-v1]
+2026/12/17 19:01:20 Node node-agent-4 transport KEX mode=x25519-mlkem768-hybrid expected_key_bytes=1216
+2026/12/17 19:01:20 HVA plan active: 7 levels, branch factor 24
+2026/12/17 19:01:23 Attestation submission deferred: attestation endpoint returned 403 Forbidden
+2026/12/17 19:01:23 Node node-agent-4 successfully initialized with zk-SNARK verifier and transport stack
+2026/12/17 19:01:23 Theorem 5 Verification Status: true (genesisVK=single_party_dev placeholder=true; circuit-bound verifier=weight-update-circuit-seeded setup_provenance=single_party_dev production_safe=false)
+2026/12/17 19:01:23 Gradient: sent round=1 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:01:23 Accelerator: backend=cpu name="CPU (amd64)" simd_width=256
+2026/12/17 19:01:23 Node Agent operational. Entering supervised runtime loop...
+2026/12/17 19:01:26 Supervisor: attestation deferred: attestation endpoint returned 403 Forbidden
+2026/12/17 19:01:26 Gradient: sent round=1 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:01:57 Gradient: sent round=2 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:02:26 Gradient: sent round=3 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:02:56 Gradient: sent round=4 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:03:26 Gradient: sent round=5 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:03:56 Gradient: sent round=6 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:04:26 Gradient: sent round=7 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:04:57 Gradient: sent round=8 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+=== node-agent-3 ===
+2026/12/17 19:01:19 Sovereign-Mohawk Node Agent starting...
+2026/12/17 19:01:19 Node node-agent-3 autotune selected backend=cpu workers=4 format=fp16
+2026/12/17 19:01:19 Node node-agent-3 metrics listening on :9100
+2026/12/17 19:01:19 Node node-agent-3 libp2p peer 12D3KooWCa3KQCxVdrXnjy9xB7r2PRDnLJUw7JQazLcuB1r4EKH8 listening on [/ip4/127.0.0.1/tcp/4001 /ip4/127.0.0.1/udp/4001/quic-v1 /ip4/172.17.0.5/tcp/4001 /ip4/172.17.0.5/udp/4001/quic-v1]
+2026/12/17 19:01:19 Node node-agent-3 transport KEX mode=x25519-mlkem768-hybrid expected_key_bytes=1216
+2026/12/17 19:01:19 HVA plan active: 7 levels, branch factor 24
+2026/12/17 19:01:22 Attestation submission deferred: attestation endpoint returned 403 Forbidden
+2026/12/17 19:01:22 Node node-agent-3 successfully initialized with zk-SNARK verifier and transport stack
+2026/12/17 19:01:22 Theorem 5 Verification Status: true (genesisVK=single_party_dev placeholder=true; circuit-bound verifier=weight-update-circuit-seeded setup_provenance=single_party_dev production_safe=false)
+2026/12/17 19:01:22 Gradient: sent round=1 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:01:22 Accelerator: backend=cpu name="CPU (amd64)" simd_width=256
+2026/12/17 19:01:22 Node Agent operational. Entering supervised runtime loop...
+2026/12/17 19:01:25 Supervisor: attestation deferred: attestation endpoint returned 403 Forbidden
+2026/12/17 19:01:25 Gradient: sent round=1 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:01:55 Gradient: sent round=2 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:02:25 Gradient: sent round=3 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:02:55 Gradient: sent round=4 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:03:25 Gradient: sent round=5 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:03:55 Gradient: sent round=6 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:04:25 Gradient: sent round=7 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:04:55 Gradient: sent round=8 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:05:25 Gradient: sent round=9 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+=== node-agent-2 ===
+2026/12/17 19:01:17 Sovereign-Mohawk Node Agent starting...
+2026/12/17 19:01:17 Node node-agent-2 autotune selected backend=cpu workers=4 format=fp16
+2026/12/17 19:01:17 Node node-agent-2 metrics listening on :9100
+2026/12/17 19:01:17 Node node-agent-2 libp2p peer 12D3KooWGYdgpdaB9DKY5BsQDPromDDMKxK73jXBYsXZtTrRTMmu listening on [/ip4/127.0.0.1/tcp/4001 /ip4/127.0.0.1/udp/4001/quic-v1 /ip4/172.17.0.4/tcp/4001 /ip4/172.17.0.4/udp/4001/quic-v1]
+2026/12/17 19:01:17 Node node-agent-2 transport KEX mode=x25519-mlkem768-hybrid expected_key_bytes=1216
+2026/12/17 19:01:17 HVA plan active: 7 levels, branch factor 24
+2026/12/17 19:01:20 Attestation submission deferred: attestation endpoint returned 403 Forbidden
+2026/12/17 19:01:21 Node node-agent-2 successfully initialized with zk-SNARK verifier and transport stack
+2026/12/17 19:01:21 Theorem 5 Verification Status: true (genesisVK=single_party_dev placeholder=true; circuit-bound verifier=weight-update-circuit-seeded setup_provenance=single_party_dev production_safe=false)
+2026/12/17 19:01:21 Gradient: sent round=1 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:01:21 Accelerator: backend=cpu name="CPU (amd64)" simd_width=256
+2026/12/17 19:01:21 Node Agent operational. Entering supervised runtime loop...
+2026/12/17 19:01:24 Supervisor: attestation deferred: attestation endpoint returned 403 Forbidden
+2026/12/17 19:01:24 Gradient: sent round=1 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:01:54 Gradient: sent round=2 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:02:24 Gradient: sent round=3 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:02:54 Gradient: sent round=4 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:03:24 Gradient: sent round=5 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:03:54 Gradient: sent round=6 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:04:24 Gradient: sent round=7 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:04:54 Gradient: sent round=8 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:05:24 Gradient: sent round=9 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+=== node-agent-1 ===
+2026/12/17 19:01:16 Sovereign-Mohawk Node Agent starting...
+2026/12/17 19:01:16 Node node-agent-1 autotune selected backend=cpu workers=4 format=fp16
+2026/12/17 19:01:16 Node node-agent-1 metrics listening on :9100
+2026/12/17 19:01:16 Node node-agent-1 libp2p peer 12D3KooWBndyi3YLFEwYsG55fSM5pEyfgwof7BvfDUqJoMZ23hvj listening on [/ip4/127.0.0.1/tcp/4001 /ip4/127.0.0.1/udp/4001/quic-v1 /ip4/172.17.0.3/tcp/4001 /ip4/172.17.0.3/udp/4001/quic-v1]
+2026/12/17 19:01:16 Node node-agent-1 transport KEX mode=x25519-mlkem768-hybrid expected_key_bytes=1216
+2026/12/17 19:01:16 HVA plan active: 7 levels, branch factor 24
+2026/12/17 19:01:19 Attestation submission deferred: attestation endpoint returned 403 Forbidden
+2026/12/17 19:01:19 Node node-agent-1 successfully initialized with zk-SNARK verifier and transport stack
+2026/12/17 19:01:19 Theorem 5 Verification Status: true (genesisVK=single_party_dev placeholder=true; circuit-bound verifier=weight-update-circuit-seeded setup_provenance=single_party_dev production_safe=false)
+2026/12/17 19:01:19 Gradient: sent round=1 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:01:19 Accelerator: backend=cpu name="CPU (amd64)" simd_width=256
+2026/12/17 19:01:19 Node Agent operational. Entering supervised runtime loop...
+2026/12/17 19:01:22 Supervisor: attestation deferred: attestation endpoint returned 403 Forbidden
+2026/12/17 19:01:23 Gradient: sent round=1 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:01:53 Gradient: sent round=2 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:02:23 Gradient: sent round=3 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:02:53 Gradient: sent round=4 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:03:23 Gradient: sent round=5 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:03:53 Gradient: sent round=6 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:04:23 Gradient: sent round=7 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:04:53 Gradient: sent round=8 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:05:23 Gradient: sent round=9 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+=== node-agent-0 ===
+2026/12/17 19:01:15 Sovereign-Mohawk Node Agent starting...
+2026/12/17 19:01:15 Node node-agent-0 autotune selected backend=cpu workers=4 format=fp16
+2026/12/17 19:01:15 Node node-agent-0 metrics listening on :9100
+2026/12/17 19:01:15 Node node-agent-0 libp2p peer 12D3KooWLupVPmx5DiDsAvGQSW9EATGFoAcm3FUqgUgHhinFv8dU listening on [/ip4/127.0.0.1/tcp/4001 /ip4/127.0.0.1/udp/4001/quic-v1 /ip4/172.17.0.2/tcp/4001 /ip4/172.17.0.2/udp/4001/quic-v1]
+2026/12/17 19:01:15 Node node-agent-0 transport KEX mode=x25519-mlkem768-hybrid expected_key_bytes=1216
+2026/12/17 19:01:15 HVA plan active: 7 levels, branch factor 24
+2026/12/17 19:01:18 Attestation submission deferred: attestation endpoint returned 403 Forbidden
+2026/12/17 19:01:18 Node node-agent-0 successfully initialized with zk-SNARK verifier and transport stack
+2026/12/17 19:01:18 Theorem 5 Verification Status: true (genesisVK=single_party_dev placeholder=true; circuit-bound verifier=weight-update-circuit-seeded setup_provenance=single_party_dev production_safe=false)
+2026/12/17 19:01:18 Gradient: sent round=1 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:01:18 Accelerator: backend=cpu name="CPU (amd64)" simd_width=256
+2026/12/17 19:01:18 Node Agent operational. Entering supervised runtime loop...
+2026/12/17 19:01:21 Supervisor: attestation deferred: attestation endpoint returned 403 Forbidden
+2026/12/17 19:01:21 Gradient: sent round=1 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:01:51 Gradient: sent round=2 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:02:21 Gradient: sent round=3 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:02:51 Gradient: sent round=4 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:03:21 Gradient: sent round=5 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:03:51 Gradient: sent round=6 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:04:21 Gradient: sent round=7 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:04:51 Gradient: sent round=8 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216
+2026/12/17 19:05:21 Gradient: sent round=9 len=128 -> accepted=true negotiated_kex="x25519-mlkem768-hybrid" kex_pubkey_len=1216

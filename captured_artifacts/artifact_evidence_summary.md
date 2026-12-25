@@ -12,7 +12,7 @@
 
 ## Curated Evidence Pointers
 
-- TPM closure summary: results/go-live/evidence/tpm_closure_summary_2026-04-11.md
+- TPM closure summary: results/go-live/evidence/tpm_closure_summary_2026-12-25.md
 - Router integration evidence: results/go-live/evidence/router_integration_published_images_2026-04-11.md
 - Scaling spotlight: results/metrics/scaling_evidence_spotlight_2026-04-11.md
 - Release performance index: results/metrics/release_performance_evidence.md

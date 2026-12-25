@@ -16,7 +16,7 @@
   },
   "evidence_categories": {
     "release": "results/metrics/release_performance_evidence.md",
-    "go_live": "results/go-live/evidence/tpm_closure_summary_2026-04-11.md",
+    "go_live": "results/go-live/evidence/tpm_closure_summary_2026-12-25.md",
     "router": "results/go-live/evidence/router_integration_published_images_2026-04-11.md",
     "scale": "results/metrics/scaling_evidence_spotlight_2026-04-11.md",
     "forensics": "results/forensics/byzantine_rejections_local.md",
