@@ -24,6 +24,8 @@ jobs:
             platform: linux
           - os: macos-latest
             platform: macos
+          - os: windows-latest
+            platform: windows
 
     steps:
       - name: Checkout code
@@ -145,7 +147,6 @@ jobs:
           DATESTAMP="$(date -u +%Y-%m-%d)"
           echo "datestamp=${DATESTAMP}" >> "$GITHUB_OUTPUT"
           python3 scripts/build_tpm_signoff_bundle.py \
-              --allow-missing-platforms \
             --rows-dir test-results/tpm-signoff/rows \
             --date-stamp "${DATESTAMP}"
 
@@ -153,7 +154,6 @@ jobs:
         run: |
           DATESTAMP="${{ steps.bundle.outputs.datestamp }}"
           python3 scripts/validate_tpm_attestation_closure.py \
-            --allow-missing-platforms \
             --matrix "results/go-live/evidence/tpm_attestation_cross_platform_matrix_${DATESTAMP}.json" \
             --attestation "results/go-live/attestations/tpm_attestation_production_closure.json" \
             --output-json "results/go-live/evidence/tpm_attestation_closure_validation_${DATESTAMP}.json" \
