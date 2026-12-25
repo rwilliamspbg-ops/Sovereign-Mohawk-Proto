@@ -347,9 +347,10 @@ These are the suite report’s remaining evidence gaps, not in the 25-item list:
    Multi-Krum’s assumptions fail. **Unit boundary + large-bias live LAN pass
    are done** (`adaptive-large-m6`, `colluding-large-m6`: 10/10 complete
    batches, honest 0–5 selected, 6–7 filtered, `ok=true`). The low-bias live
-   run is not completed; the unit test shows bias 0/0.01 selects both
-   Byzantine in 64/64 seeds and 0.05+ filters 0/192. Full BFT/consensus is
-   still blocked.
+   run completed 10/10 `ok=false`: both Byzantine selected every round; the
+   live boundary failure is confirmed. The unit test shows bias 0/0.01 selects
+   both Byzantine in 64/64 seeds and 0.05+ filters 0/192; the 0.05+ live
+   passing side is not run. Full BFT/consensus is still blocked.
 3. **Full BFT/consensus:** multi-round consensus/finality under Byzantine
    messages, partition/recovery, and liveness — not just aggregation filtering.
 4. **Real scale:** 100+ node swarm or a 1M deployment; a model is not a

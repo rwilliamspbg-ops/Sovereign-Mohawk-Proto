@@ -51,7 +51,7 @@ not production.
 |---|---|---:|---:|---|---|---|
 | `adaptive-large-m6` | adaptive, offset 2.0 (cluster center 3.0) | 10/10 | 6 (0–5 every round) | 6,7 every round | 6 seeded + 2 adaptive | PASS (`ok=true`) |
 | `colluding-large-m6` | colluding, offset 2.0 (center 3.0) | 10/10 | 6 (0–5 every round) | 6,7 every round | 6 seeded + 2 colluding | PASS (`ok=true`) |
-| `adaptive-lowbias-m6` | adaptive, offset 0.01 (center 1.01) | not completed in this pass | — | expected NOT filtered | 6 seeded + 2 adaptive | limitation; unit test above |
+| `adaptive-lowbias-m6` | adaptive, offset 0.01 (center 1.01) | 10/10 | 6 (both Byzantine selected every round) | expected NOT filtered; live failed | 6 seeded + 2 adaptive | FAIL (boundary; live) |
 
 `adaptive-large-m6/run-summary.json` reports `ok=true`, 10 complete batches,
 10/10 decisions with selected nodes 0–5 and filtered 6–7, `filtered_total=20`,
@@ -61,11 +61,13 @@ nodes 6–7, 8/8 agents. Both are LAN clear-separated adaptive/colluding-cluster
 passes, not WAN or adaptive-resilience proofs: the bias is large enough to
 separate the fake cluster.
 
-The live low-bias case is the unit-test boundary. The 10-round live run was
-not completed in this pass (it was still running when the queue was captured);
-the controlled boundary is the unit test: bias 0/0.01 selects both Byzantine
-in 64/64 seeds, bias 0.05+ filters 0/192. A completed live low-bias run is
-the remaining measurement.
+The live low-bias case completed 10/10 with `ok=false`: both Byzantine nodes
+6–7 were selected in every round (`selected_counts=[6]`,
+`byzantine_check.all_byzantine_filtered_every_round=false`), confirming the
+unit-test boundary live. A coherent bias of 0.01 is inside the honest spread,
+so Multi-Krum selects the fake cluster; the 0.05+ live passing side is not
+run, while the unit test filters 0/192 at 0.05+. This is a boundary failure,
+not a pass; the large-bias LAN passes (T2b/T2c) remain valid.
 
 ## What this raises / what it does not
 
@@ -75,6 +77,4 @@ The previous clear-outlier-only claim is extended to a coherent fake cluster
 at a separable bias.
 
 Does not raise: general Byzantine safety, WAN/partition/liveness, full
-BFT/consensus, 1M scale, hardware TPM, or external pentest. A small coherent
-bias (0.01) defeats the filter in the unit test; a live low-bias run is the
-remaining measurement. The live runs use test certs and a LAN, not production.
+BFT/consensus, 1M scale, hardware TPM, or external pentest. A small coherent bias (0.01) defeats the filter live (10/10 `ok=false`) and in the unit test (64/64); the 0.05+ live passing side is not run. The live runs use test certs and a LAN, not production.

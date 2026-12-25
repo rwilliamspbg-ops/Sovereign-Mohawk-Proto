@@ -714,9 +714,74 @@
       ]
     },
     "adaptive-lowbias-m6": {
-      "status": "not_completed_in_this_pass",
-      "expected": "limitation: coherent bias 0.01 is inside the honest spread; unit test selects both Byzantine in 64/64 seeds and filters 0/192 at 0.05+",
-      "artifact": "adaptive-lowbias-m6/ (partial; no final summary)"
+      "status": "live_boundary_failure",
+      "ok": false,
+      "fail_reasons": [
+        "Byzantine nodes selected in rounds [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]",
+        "Byzantine nodes not filtered in rounds [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]"
+      ],
+      "metrics": {
+        "last_round": 10,
+        "batches_success": 10,
+        "batches_error": null,
+        "filtered_total": 20
+      },
+      "decisions": 10,
+      "complete_batches": 10,
+      "tail_incomplete": false,
+      "selected_counts": [
+        6
+      ],
+      "distinct_selected_sets": 7,
+      "byzantine_check": {
+        "selected_rounds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "unfiltered_rounds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "all_byzantine_filtered_every_round": false
+      },
+      "gradient_modes": {
+        "node-agent-0": "seeded",
+        "node-agent-1": "seeded",
+        "node-agent-2": "seeded",
+        "node-agent-3": "seeded",
+        "node-agent-4": "seeded",
+        "node-agent-5": "seeded",
+        "node-agent-6": "adaptive",
+        "node-agent-7": "adaptive"
+      },
+      "agents_initialized": "8/8",
+      "agent_round_counts": {
+        "node-agent-0": 10,
+        "node-agent-1": 10,
+        "node-agent-2": 10,
+        "node-agent-3": 10,
+        "node-agent-4": 10,
+        "node-agent-5": 10,
+        "node-agent-6": 10,
+        "node-agent-7": 10
+      },
+      "artifact": "adaptive-lowbias-m6/run-summary.json"
     }
   }
 }

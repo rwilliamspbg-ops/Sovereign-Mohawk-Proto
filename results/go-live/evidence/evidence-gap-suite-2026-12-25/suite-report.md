@@ -49,8 +49,10 @@ clean Lean build from zero, no hardware TPM, and no external pentest.
     all Byzantine filtered, `ok=true`.
   - `bash run-config.sh colluding-large-m6 2 6 6,7 10 colluding 2.0` -> 10/10,
     all Byzantine filtered, `ok=true`.
-  - `bash run-config.sh adaptive-lowbias-m6 2 6 6,7 10 adaptive 0.01` -> low-bias
-    live run not completed; the unit test is the boundary.
+  - `bash run-config.sh adaptive-lowbias-m6 2 6 6,7 10 adaptive 0.01` -> 10/10,
+    `ok=false`: both Byzantine nodes selected every round; live boundary failure
+    confirmed. The 0.05+ live passing side is not run; the unit test is the
+    boundary.
 - Artifacts: `clean-m6/`, `byz-m6/`, `byz-m4/`, `clean-m2/` under
   `results/go-live/evidence/evidence-gap-suite-2026-12-25/`, each with
   `orchestrator.log`, `orchestrator-metrics.txt`, per-agent logs/env, and
@@ -72,7 +74,7 @@ clean Lean build from zero, no hardware TPM, and no external pentest.
 | T4 clean m=2 | 8 seeded; 10 expected | 9 | PASS (9-batch criterion) | `last_round=10`; 9 complete batches; 10th tail incomplete; selected=2/filtered=6; 7 distinct selected sets; 8/8; all `seeded`. `run-summary.json` `ok=true`, `tail_incomplete=true`. This is the under-selection control: m=2 uses 2 of 8 honest gradients. |
 | T2b adaptive large | 6 seeded + 2 adaptive, offset 2.0; 10 expected | 10 | PASS | 10/10 complete batches; selected 0–5, filtered 6–7 every round; modes 6 seeded + 2 adaptive; 8/8; `ok=true`, no tail. Artifact `adaptive-large-m6/`. |
 | T2c colluding large | 6 seeded + 2 colluding, offset 2.0; 10 expected | 10 | PASS | 10/10 complete batches; selected 0–5, filtered 6–7 every round; modes 6 seeded + 2 colluding; 8/8; `ok=true`, no tail. Artifact `colluding-large-m6/`. |
-| T2d adaptive low bias | 6 seeded + 2 adaptive, offset 0.01; 10 expected | not completed | LIMITATION (unit) | Live run not completed in this pass; the unit test selects both Byzantine in 64/64 seeds at bias 0/0.01 and filters 0/192 at 0.05+. This is the boundary where Multi-Krum fails; the live low-bias run is the remaining measurement. |
+| T2d adaptive low bias | 6 seeded + 2 adaptive, offset 0.01; 10 expected | 10 | FAIL (boundary) | 10/10 complete batches, `ok=false`: nodes 6–7 selected in every round; `selected_counts=[6]`, `byzantine_check.all_byzantine_filtered_every_round=false`; live boundary failure confirmed. Unit: bias 0/0.01 selects both Byzantine in 64/64 seeds, 0.05+ filters 0/192. Live 0.05+ passing side not run. |
 | T5 WAN/latency/loss | T2 with `tc netem`/proxy | — | BLOCKED | Host B has no passwordless sudo (`sudo -n true` -> interactive auth); Host A is Windows with no `tc`. Repo docs already note this. A loopback run would not be a WAN run. |
 | T6 1M scale | bftbench model | — | MODEL ONLY | `bftbench` fixed config: 486 nodes, 62,336 bytes/round, Chernoff 0.0288. Deterministic committee simulator, not a 1M deployment. The 10M Python script is a simulation with synthetic detection probabilities; not used as evidence. Real 1M blocked. |
 | T7 Lean clean build | `lake build` incremental | — | PASS incremental / clean NOT RUN | 8443 jobs built successfully; lint, placeholder, and native_decide checks pass. A true `lake clean && lake build` from empty `.lake` was not run (Mathlib rebuild prohibitive). Residual gap. |
@@ -99,7 +101,8 @@ valid.
   one fixed poisoned coordinate (`coordinate 0 = 1e6`). The large-bias adaptive/
   colluding runs filter a separable fake cluster at offset 2.0, but the unit
   test shows a small coherent bias (0.01) selects both Byzantine in 64/64 seeds;
-  the live low-bias run was not completed. That is the boundary where
+  the live low-bias run completed 10/10 `ok=false` (both Byzantine selected every
+  round). That is the boundary where
   Multi-Krum’s distance-based assumption fails.
 - Not full BFT/consensus: this is live Multi-Krum aggregation filtering, not
   multi-round consensus/finality under Byzantine messages.
@@ -120,12 +123,15 @@ valid.
   9-10 complete batches; not full-protocol BFT.
 - T2b/T2c: large-bias adaptive/colluding fake clusters filtered over 10/10
   complete batches; L3 LAN only.
-- T2d: L2 unit boundary at small coherent bias; live low-bias not completed.
+- T2d: live boundary failure at small coherent bias (10/10 `ok=false`, both
+  Byzantine selected every round); unit boundary 64/64, 0.05+ unit 0/192; live
+  0.05+ passing side not run.
 - T6: model/simulation (L0/L1), not deployment.
 - T7: incremental build pass; clean build not run (partial).
 - T8: expected host-preflight failure; T9: software closure pass; T10:
   strict auth smoke pass; T2b/T2c: large-bias adaptive/colluding LAN pass;
-  T2d: unit boundary/low-bias live not completed; T11: not run.
+  T2d: live boundary failure 10/10 `ok=false` (both Byzantine selected);
+  unit boundary 64/64; T11: not run.
 
 ## Highest-risk overclaim if someone skimmed only the summary
 
