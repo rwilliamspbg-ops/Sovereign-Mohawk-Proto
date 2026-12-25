@@ -1,0 +1,196 @@
+2026/12/25 04:33:14 orchestrator runtime metadata version=dev commit=unknown build_date=unknown fips_enabled=false
+2026/12/25 04:33:14 orchestrator autotune selected backend=cpu workers=128
+2026/12/25 04:33:14 Starting 128 Async Attestation Workers...
+2026/12/25 04:33:14 attestation warning xmss key metadata is in-memory only (MOHAWK_TPM_XMSS_STATE_DIR unset): node=orchestrator expires_at=2027-01-24T04:33:14Z max_signatures=100000; set the state dir for durable key epochs and replay watermarks
+2026/12/25 04:33:14 orchestrator libp2p peer 12D3KooWDZpeggJiTLU4smYkFWzrrzKrYM5Brvhp1PjqJSyjKhTF listening on [/ip4/10.0.0.87/tcp/4101]
+2026/12/25 04:33:14 orchestrator transport KEX mode=x25519-mlkem768-hybrid expected_key_bytes=1216
+2026/12/25 04:33:14 gradient replay guard: state=/tmp/orch-state/replay-state.json resync_after=0s
+2026/12/25 04:33:14 live Multi-Krum enabled: f=2 m=2 batch_size=8
+2026/12/25 04:33:14 orchestrator listening with mTLS on :8080
+2026/12/25 04:33:14 orchestrator metrics listening on :9091
+2026/12/25 04:33:23 attestation backend not set; defaulting to software (MOHAWK_ATTESTATION_BACKEND=software). Hardware TPM attestation requires MOHAWK_ATTESTATION_BACKEND=hardware and TPM device integration; hasHardwareTPMBuild()=false in this build.
+2026/12/25 04:33:23 attestation verification failed node=node-agent-0 backend=software reason=quote_replay err="attestation quote replay rejected (signature index not advancing): node=node-agent-0 replay index 0 <= 0 (no rekey epoch recorded for node)"
+2026/12/25 04:33:23 Attestation verification failed for node node-agent-0: attestation quote replay rejected (signature index not advancing): node=node-agent-0 replay index 0 <= 0 (no rekey epoch recorded for node)
+2026/12/25 04:33:24 gradient received: round=1 len=128 node=node-agent-0 task=task-init
+2026/12/25 04:33:24 attestation verification failed node=node-agent-1 backend=software reason=quote_replay err="attestation quote replay rejected (signature index not advancing): node=node-agent-1 replay index 0 <= 0 (no rekey epoch recorded for node)"
+2026/12/25 04:33:24 Attestation verification failed for node node-agent-1: attestation quote replay rejected (signature index not advancing): node=node-agent-1 replay index 0 <= 0 (no rekey epoch recorded for node)
+2026/12/25 04:33:24 gradient received: round=1 len=128 node=node-agent-1 task=task-init
+2026/12/25 04:33:24 attestation verification failed node=node-agent-2 backend=software reason=quote_replay err="attestation quote replay rejected (signature index not advancing): node=node-agent-2 replay index 0 <= 0 (no rekey epoch recorded for node)"
+2026/12/25 04:33:24 Attestation verification failed for node node-agent-2: attestation quote replay rejected (signature index not advancing): node=node-agent-2 replay index 0 <= 0 (no rekey epoch recorded for node)
+2026/12/25 04:33:24 gradient received: round=1 len=128 node=node-agent-2 task=task-init
+2026/12/25 04:33:24 attestation verification failed node=node-agent-3 backend=software reason=quote_replay err="attestation quote replay rejected (signature index not advancing): node=node-agent-3 replay index 0 <= 0 (no rekey epoch recorded for node)"
+2026/12/25 04:33:24 Attestation verification failed for node node-agent-3: attestation quote replay rejected (signature index not advancing): node=node-agent-3 replay index 0 <= 0 (no rekey epoch recorded for node)
+2026/12/25 04:33:25 gradient received: round=1 len=128 node=node-agent-3 task=task-init
+2026/12/25 04:33:25 attestation verification failed node=node-agent-4 backend=software reason=quote_replay err="attestation quote replay rejected (signature index not advancing): node=node-agent-4 replay index 0 <= 0 (no rekey epoch recorded for node)"
+2026/12/25 04:33:25 Attestation verification failed for node node-agent-4: attestation quote replay rejected (signature index not advancing): node=node-agent-4 replay index 0 <= 0 (no rekey epoch recorded for node)
+2026/12/25 04:33:25 gradient received: round=1 len=128 node=node-agent-4 task=task-init
+2026/12/25 04:33:25 attestation verification failed node=node-agent-5 backend=software reason=quote_replay err="attestation quote replay rejected (signature index not advancing): node=node-agent-5 replay index 0 <= 0 (no rekey epoch recorded for node)"
+2026/12/25 04:33:25 Attestation verification failed for node node-agent-5: attestation quote replay rejected (signature index not advancing): node=node-agent-5 replay index 0 <= 0 (no rekey epoch recorded for node)
+2026/12/25 04:33:26 gradient received: round=1 len=128 node=node-agent-5 task=task-init
+2026/12/25 04:33:26 attestation verification failed node=node-agent-6 backend=software reason=quote_replay err="attestation quote replay rejected (signature index not advancing): node=node-agent-6 replay index 0 <= 0 (no rekey epoch recorded for node)"
+2026/12/25 04:33:26 Attestation verification failed for node node-agent-6: attestation quote replay rejected (signature index not advancing): node=node-agent-6 replay index 0 <= 0 (no rekey epoch recorded for node)
+2026/12/25 04:33:26 gradient received: round=1 len=128 node=node-agent-6 task=task-init
+2026/12/25 04:33:26 attestation verification failed node=node-agent-7 backend=software reason=quote_replay err="attestation quote replay rejected (signature index not advancing): node=node-agent-7 replay index 0 <= 0 (no rekey epoch recorded for node)"
+2026/12/25 04:33:26 Attestation verification failed for node node-agent-7: attestation quote replay rejected (signature index not advancing): node=node-agent-7 replay index 0 <= 0 (no rekey epoch recorded for node)
+2026/12/25 04:33:26 gradient received: round=1 len=128 node=node-agent-7 task=task-init
+2026/12/25 04:33:26 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-0,node-agent-1 filtered_nodes=node-agent-2,node-agent-3,node-agent-4,node-agent-5,node-agent-6,node-agent-7 result=success
+2026/12/25 04:33:32 gradient received: round=1 len=128 node=node-agent-0 task=task-init
+2026/12/25 04:33:32 gradient rejected: round=1 node=node-agent-0 task=task-init reason=stale_or_duplicate_round
+2026/12/25 04:33:32 gradient received: round=1 len=128 node=node-agent-1 task=task-init
+2026/12/25 04:33:32 gradient rejected: round=1 node=node-agent-1 task=task-init reason=stale_or_duplicate_round
+2026/12/25 04:33:33 gradient received: round=1 len=128 node=node-agent-2 task=task-init
+2026/12/25 04:33:33 gradient rejected: round=1 node=node-agent-2 task=task-init reason=stale_or_duplicate_round
+2026/12/25 04:33:33 gradient received: round=1 len=128 node=node-agent-3 task=task-init
+2026/12/25 04:33:33 gradient rejected: round=1 node=node-agent-3 task=task-init reason=stale_or_duplicate_round
+2026/12/25 04:33:33 gradient received: round=1 len=128 node=node-agent-4 task=task-init
+2026/12/25 04:33:33 gradient rejected: round=1 node=node-agent-4 task=task-init reason=stale_or_duplicate_round
+2026/12/25 04:33:34 gradient received: round=1 len=128 node=node-agent-5 task=task-init
+2026/12/25 04:33:34 gradient rejected: round=1 node=node-agent-5 task=task-init reason=stale_or_duplicate_round
+2026/12/25 04:33:34 gradient received: round=1 len=128 node=node-agent-6 task=task-init
+2026/12/25 04:33:34 gradient rejected: round=1 node=node-agent-6 task=task-init reason=stale_or_duplicate_round
+2026/12/25 04:33:35 gradient received: round=1 len=128 node=node-agent-7 task=task-init
+2026/12/25 04:33:35 gradient rejected: round=1 node=node-agent-7 task=task-init reason=stale_or_duplicate_round
+2026/12/25 04:34:02 gradient received: round=2 len=128 node=node-agent-0 task=task-init
+2026/12/25 04:34:02 gradient rejected: round=2 node=node-agent-0 task=task-init reason=duplicate_gradient
+2026/12/25 04:34:02 gradient received: round=2 len=128 node=node-agent-1 task=task-init
+2026/12/25 04:34:02 gradient rejected: round=2 node=node-agent-1 task=task-init reason=duplicate_gradient
+2026/12/25 04:34:03 gradient received: round=2 len=128 node=node-agent-2 task=task-init
+2026/12/25 04:34:03 gradient rejected: round=2 node=node-agent-2 task=task-init reason=duplicate_gradient
+2026/12/25 04:34:03 gradient received: round=2 len=128 node=node-agent-3 task=task-init
+2026/12/25 04:34:03 gradient rejected: round=2 node=node-agent-3 task=task-init reason=duplicate_gradient
+2026/12/25 04:34:03 gradient received: round=2 len=128 node=node-agent-4 task=task-init
+2026/12/25 04:34:03 gradient rejected: round=2 node=node-agent-4 task=task-init reason=duplicate_gradient
+2026/12/25 04:34:04 gradient received: round=2 len=128 node=node-agent-5 task=task-init
+2026/12/25 04:34:04 gradient rejected: round=2 node=node-agent-5 task=task-init reason=duplicate_gradient
+2026/12/25 04:34:04 gradient received: round=2 len=128 node=node-agent-6 task=task-init
+2026/12/25 04:34:04 gradient rejected: round=2 node=node-agent-6 task=task-init reason=duplicate_gradient
+2026/12/25 04:34:05 gradient received: round=2 len=128 node=node-agent-7 task=task-init
+2026/12/25 04:34:05 gradient rejected: round=2 node=node-agent-7 task=task-init reason=duplicate_gradient
+2026/12/25 04:34:32 gradient received: round=3 len=128 node=node-agent-0 task=task-init
+2026/12/25 04:34:32 gradient rejected: round=3 node=node-agent-0 task=task-init reason=duplicate_gradient
+2026/12/25 04:34:32 gradient received: round=3 len=128 node=node-agent-1 task=task-init
+2026/12/25 04:34:32 gradient rejected: round=3 node=node-agent-1 task=task-init reason=duplicate_gradient
+2026/12/25 04:34:33 gradient received: round=3 len=128 node=node-agent-2 task=task-init
+2026/12/25 04:34:33 gradient rejected: round=3 node=node-agent-2 task=task-init reason=duplicate_gradient
+2026/12/25 04:34:33 gradient received: round=3 len=128 node=node-agent-3 task=task-init
+2026/12/25 04:34:33 gradient rejected: round=3 node=node-agent-3 task=task-init reason=duplicate_gradient
+2026/12/25 04:34:33 gradient received: round=3 len=128 node=node-agent-4 task=task-init
+2026/12/25 04:34:33 gradient rejected: round=3 node=node-agent-4 task=task-init reason=duplicate_gradient
+2026/12/25 04:34:34 gradient received: round=3 len=128 node=node-agent-5 task=task-init
+2026/12/25 04:34:34 gradient rejected: round=3 node=node-agent-5 task=task-init reason=duplicate_gradient
+2026/12/25 04:34:34 gradient received: round=3 len=128 node=node-agent-6 task=task-init
+2026/12/25 04:34:34 gradient rejected: round=3 node=node-agent-6 task=task-init reason=duplicate_gradient
+2026/12/25 04:34:35 gradient received: round=3 len=128 node=node-agent-7 task=task-init
+2026/12/25 04:34:35 gradient rejected: round=3 node=node-agent-7 task=task-init reason=duplicate_gradient
+2026/12/25 04:35:02 gradient received: round=4 len=128 node=node-agent-0 task=task-init
+2026/12/25 04:35:02 gradient rejected: round=4 node=node-agent-0 task=task-init reason=duplicate_gradient
+2026/12/25 04:35:02 gradient received: round=4 len=128 node=node-agent-1 task=task-init
+2026/12/25 04:35:02 gradient rejected: round=4 node=node-agent-1 task=task-init reason=duplicate_gradient
+2026/12/25 04:35:03 gradient received: round=4 len=128 node=node-agent-2 task=task-init
+2026/12/25 04:35:03 gradient rejected: round=4 node=node-agent-2 task=task-init reason=duplicate_gradient
+2026/12/25 04:35:03 gradient received: round=4 len=128 node=node-agent-3 task=task-init
+2026/12/25 04:35:03 gradient rejected: round=4 node=node-agent-3 task=task-init reason=duplicate_gradient
+2026/12/25 04:35:03 gradient received: round=4 len=128 node=node-agent-4 task=task-init
+2026/12/25 04:35:03 gradient rejected: round=4 node=node-agent-4 task=task-init reason=duplicate_gradient
+2026/12/25 04:35:04 gradient received: round=4 len=128 node=node-agent-5 task=task-init
+2026/12/25 04:35:04 gradient rejected: round=4 node=node-agent-5 task=task-init reason=duplicate_gradient
+2026/12/25 04:35:04 gradient received: round=4 len=128 node=node-agent-6 task=task-init
+2026/12/25 04:35:04 gradient rejected: round=4 node=node-agent-6 task=task-init reason=duplicate_gradient
+2026/12/25 04:35:05 gradient received: round=4 len=128 node=node-agent-7 task=task-init
+2026/12/25 04:35:05 gradient rejected: round=4 node=node-agent-7 task=task-init reason=duplicate_gradient
+2026/12/25 04:35:32 gradient received: round=5 len=128 node=node-agent-0 task=task-init
+2026/12/25 04:35:32 gradient rejected: round=5 node=node-agent-0 task=task-init reason=duplicate_gradient
+2026/12/25 04:35:32 gradient received: round=5 len=128 node=node-agent-1 task=task-init
+2026/12/25 04:35:32 gradient rejected: round=5 node=node-agent-1 task=task-init reason=duplicate_gradient
+2026/12/25 04:35:33 gradient received: round=5 len=128 node=node-agent-2 task=task-init
+2026/12/25 04:35:33 gradient rejected: round=5 node=node-agent-2 task=task-init reason=duplicate_gradient
+2026/12/25 04:35:33 gradient received: round=5 len=128 node=node-agent-3 task=task-init
+2026/12/25 04:35:33 gradient rejected: round=5 node=node-agent-3 task=task-init reason=duplicate_gradient
+2026/12/25 04:35:33 gradient received: round=5 len=128 node=node-agent-4 task=task-init
+2026/12/25 04:35:33 gradient rejected: round=5 node=node-agent-4 task=task-init reason=duplicate_gradient
+2026/12/25 04:35:34 gradient received: round=5 len=128 node=node-agent-5 task=task-init
+2026/12/25 04:35:34 gradient rejected: round=5 node=node-agent-5 task=task-init reason=duplicate_gradient
+2026/12/25 04:35:34 gradient received: round=5 len=128 node=node-agent-6 task=task-init
+2026/12/25 04:35:34 gradient rejected: round=5 node=node-agent-6 task=task-init reason=duplicate_gradient
+2026/12/25 04:35:35 gradient received: round=5 len=128 node=node-agent-7 task=task-init
+2026/12/25 04:35:35 gradient rejected: round=5 node=node-agent-7 task=task-init reason=duplicate_gradient
+2026/12/25 04:36:02 gradient received: round=6 len=128 node=node-agent-0 task=task-init
+2026/12/25 04:36:02 gradient rejected: round=6 node=node-agent-0 task=task-init reason=duplicate_gradient
+2026/12/25 04:36:02 gradient received: round=6 len=128 node=node-agent-1 task=task-init
+2026/12/25 04:36:02 gradient rejected: round=6 node=node-agent-1 task=task-init reason=duplicate_gradient
+2026/12/25 04:36:03 gradient received: round=6 len=128 node=node-agent-2 task=task-init
+2026/12/25 04:36:03 gradient rejected: round=6 node=node-agent-2 task=task-init reason=duplicate_gradient
+2026/12/25 04:36:03 gradient received: round=6 len=128 node=node-agent-3 task=task-init
+2026/12/25 04:36:03 gradient rejected: round=6 node=node-agent-3 task=task-init reason=duplicate_gradient
+2026/12/25 04:36:03 gradient received: round=6 len=128 node=node-agent-4 task=task-init
+2026/12/25 04:36:03 gradient rejected: round=6 node=node-agent-4 task=task-init reason=duplicate_gradient
+2026/12/25 04:36:04 gradient received: round=6 len=128 node=node-agent-5 task=task-init
+2026/12/25 04:36:04 gradient rejected: round=6 node=node-agent-5 task=task-init reason=duplicate_gradient
+2026/12/25 04:36:04 gradient received: round=6 len=128 node=node-agent-6 task=task-init
+2026/12/25 04:36:04 gradient rejected: round=6 node=node-agent-6 task=task-init reason=duplicate_gradient
+2026/12/25 04:36:05 gradient received: round=6 len=128 node=node-agent-7 task=task-init
+2026/12/25 04:36:05 gradient rejected: round=6 node=node-agent-7 task=task-init reason=duplicate_gradient
+2026/12/25 04:36:32 gradient received: round=7 len=128 node=node-agent-0 task=task-init
+2026/12/25 04:36:32 gradient rejected: round=7 node=node-agent-0 task=task-init reason=duplicate_gradient
+2026/12/25 04:36:32 gradient received: round=7 len=128 node=node-agent-1 task=task-init
+2026/12/25 04:36:32 gradient rejected: round=7 node=node-agent-1 task=task-init reason=duplicate_gradient
+2026/12/25 04:36:33 gradient received: round=7 len=128 node=node-agent-2 task=task-init
+2026/12/25 04:36:33 gradient rejected: round=7 node=node-agent-2 task=task-init reason=duplicate_gradient
+2026/12/25 04:36:33 gradient received: round=7 len=128 node=node-agent-3 task=task-init
+2026/12/25 04:36:33 gradient rejected: round=7 node=node-agent-3 task=task-init reason=duplicate_gradient
+2026/12/25 04:36:33 gradient received: round=7 len=128 node=node-agent-4 task=task-init
+2026/12/25 04:36:33 gradient rejected: round=7 node=node-agent-4 task=task-init reason=duplicate_gradient
+2026/12/25 04:36:34 gradient received: round=7 len=128 node=node-agent-5 task=task-init
+2026/12/25 04:36:34 gradient rejected: round=7 node=node-agent-5 task=task-init reason=duplicate_gradient
+2026/12/25 04:36:34 gradient received: round=7 len=128 node=node-agent-6 task=task-init
+2026/12/25 04:36:34 gradient rejected: round=7 node=node-agent-6 task=task-init reason=duplicate_gradient
+2026/12/25 04:36:35 gradient received: round=7 len=128 node=node-agent-7 task=task-init
+2026/12/25 04:36:35 gradient rejected: round=7 node=node-agent-7 task=task-init reason=duplicate_gradient
+2026/12/25 04:37:02 gradient received: round=8 len=128 node=node-agent-0 task=task-init
+2026/12/25 04:37:02 gradient rejected: round=8 node=node-agent-0 task=task-init reason=duplicate_gradient
+2026/12/25 04:37:02 gradient received: round=8 len=128 node=node-agent-1 task=task-init
+2026/12/25 04:37:02 gradient rejected: round=8 node=node-agent-1 task=task-init reason=duplicate_gradient
+2026/12/25 04:37:03 gradient received: round=8 len=128 node=node-agent-2 task=task-init
+2026/12/25 04:37:03 gradient rejected: round=8 node=node-agent-2 task=task-init reason=duplicate_gradient
+2026/12/25 04:37:03 gradient received: round=8 len=128 node=node-agent-3 task=task-init
+2026/12/25 04:37:03 gradient rejected: round=8 node=node-agent-3 task=task-init reason=duplicate_gradient
+2026/12/25 04:37:03 gradient received: round=8 len=128 node=node-agent-4 task=task-init
+2026/12/25 04:37:03 gradient rejected: round=8 node=node-agent-4 task=task-init reason=duplicate_gradient
+2026/12/25 04:37:04 gradient received: round=8 len=128 node=node-agent-5 task=task-init
+2026/12/25 04:37:04 gradient rejected: round=8 node=node-agent-5 task=task-init reason=duplicate_gradient
+2026/12/25 04:37:05 gradient received: round=8 len=128 node=node-agent-6 task=task-init
+2026/12/25 04:37:05 gradient rejected: round=8 node=node-agent-6 task=task-init reason=duplicate_gradient
+2026/12/25 04:37:05 gradient received: round=8 len=128 node=node-agent-7 task=task-init
+2026/12/25 04:37:05 gradient rejected: round=8 node=node-agent-7 task=task-init reason=duplicate_gradient
+2026/12/25 04:37:32 gradient received: round=9 len=128 node=node-agent-0 task=task-init
+2026/12/25 04:37:32 gradient rejected: round=9 node=node-agent-0 task=task-init reason=duplicate_gradient
+2026/12/25 04:37:32 gradient received: round=9 len=128 node=node-agent-1 task=task-init
+2026/12/25 04:37:32 gradient rejected: round=9 node=node-agent-1 task=task-init reason=duplicate_gradient
+2026/12/25 04:37:33 gradient received: round=9 len=128 node=node-agent-2 task=task-init
+2026/12/25 04:37:33 gradient rejected: round=9 node=node-agent-2 task=task-init reason=duplicate_gradient
+2026/12/25 04:37:33 gradient received: round=9 len=128 node=node-agent-3 task=task-init
+2026/12/25 04:37:33 gradient rejected: round=9 node=node-agent-3 task=task-init reason=duplicate_gradient
+2026/12/25 04:37:33 gradient received: round=9 len=128 node=node-agent-4 task=task-init
+2026/12/25 04:37:33 gradient rejected: round=9 node=node-agent-4 task=task-init reason=duplicate_gradient
+2026/12/25 04:37:34 gradient received: round=9 len=128 node=node-agent-5 task=task-init
+2026/12/25 04:37:34 gradient rejected: round=9 node=node-agent-5 task=task-init reason=duplicate_gradient
+2026/12/25 04:37:34 gradient received: round=9 len=128 node=node-agent-6 task=task-init
+2026/12/25 04:37:34 gradient rejected: round=9 node=node-agent-6 task=task-init reason=duplicate_gradient
+2026/12/25 04:37:35 gradient received: round=9 len=128 node=node-agent-7 task=task-init
+2026/12/25 04:37:35 gradient rejected: round=9 node=node-agent-7 task=task-init reason=duplicate_gradient
+2026/12/25 04:38:02 gradient received: round=10 len=128 node=node-agent-0 task=task-init
+2026/12/25 04:38:02 gradient rejected: round=10 node=node-agent-0 task=task-init reason=duplicate_gradient
+2026/12/25 04:38:02 gradient received: round=10 len=128 node=node-agent-1 task=task-init
+2026/12/25 04:38:02 gradient rejected: round=10 node=node-agent-1 task=task-init reason=duplicate_gradient
+2026/12/25 04:38:03 gradient received: round=10 len=128 node=node-agent-2 task=task-init
+2026/12/25 04:38:03 gradient rejected: round=10 node=node-agent-2 task=task-init reason=duplicate_gradient
+2026/12/25 04:38:03 gradient received: round=10 len=128 node=node-agent-3 task=task-init
+2026/12/25 04:38:03 gradient rejected: round=10 node=node-agent-3 task=task-init reason=duplicate_gradient
+2026/12/25 04:38:03 gradient received: round=10 len=128 node=node-agent-4 task=task-init
+2026/12/25 04:38:03 gradient rejected: round=10 node=node-agent-4 task=task-init reason=duplicate_gradient
+2026/12/25 04:38:04 gradient received: round=10 len=128 node=node-agent-5 task=task-init
+2026/12/25 04:38:04 gradient rejected: round=10 node=node-agent-5 task=task-init reason=duplicate_gradient
+2026/12/25 04:38:04 gradient received: round=10 len=128 node=node-agent-6 task=task-init
+2026/12/25 04:38:04 gradient rejected: round=10 node=node-agent-6 task=task-init reason=duplicate_gradient
+2026/12/25 04:38:05 gradient received: round=10 len=128 node=node-agent-7 task=task-init
+2026/12/25 04:38:05 gradient rejected: round=10 node=node-agent-7 task=task-init reason=duplicate_gradient
