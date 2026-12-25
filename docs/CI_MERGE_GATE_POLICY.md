@@ -175,3 +175,22 @@ actual history used fixes; no waiver was needed or used at the final merge.
 
 *Snapshot: 2026-12-25. This section is historical; do not edit it to hide a
 later red run.*
+
+## 9. Current-main snapshot (2026-12-25)
+
+Main head at this snapshot: `d794ce0ca21e1aa44877375d5499ec77f48cbc6a`.
+
+- `gh api repos/.../commits/main/status` returned `state=pending` with **zero**
+  status entries: GitHub does not expose a required-gate rollup for the bare
+  main commit through that endpoint. This is not evidence of a red gate.
+- The most recent main workflows were release-badge/coverage jobs; the observed
+  conclusions were `success` and `skipped` by design. No red required gate was
+  observed on those runs.
+- PR #760's `required-gates` check was green on its prior head. The post-Krum
+  commit `f5b095641` and this CI-policy commit re-run the required aggregator;
+  until those complete, do not claim a green badge for the new head. A green
+  badge requires a green main/head, not merely a green historical run.
+
+If a later main run is red, list the failing check, run URL, commit/time, and
+either fix it or add a compliant waiver here and in the PR body. Do not infer
+green from the absence of a status entry.
