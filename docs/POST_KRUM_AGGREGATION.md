@@ -1,0 +1,114 @@
+# Optional post-Krum Stage B
+
+**Status: opt-in, default zero behavior change. Runtime policy, empirical only; not a Lean theorem.**
+
+## Design
+
+The live aggregation path remains:
+
+```
+updates -> optional prefilters (clip/norm/history) -> Multi-Krum (unchanged)
+        -> optional post-Krum reduction on the Krum-selected set -> mean of selected
+```
+
+Multi-Krum keeps its current scores, selected indices, and semantics for loud
+outliers. The new stage runs only on the set Multi-Krum already selected; it
+does not re-rank the batch. `MultiKrumAggregate` and the default mean are
+unchanged.
+
+Stage B options:
+
+| `PostKrumAgg` | Behavior |
+|---|---|
+| `mean` (default) | Mean of the Krum-selected set; bit-for-bit the historical result. |
+| `trim` | Coordinate-wise trimmed mean; drops `ceil(n * PostKrumTrimFraction)` values from each tail and averages the rest. Fails closed if the window is empty (`2f >= n`). |
+| `median` | Coordinate-wise median (average of the two middle values for even n). Requires trim fraction 0. |
+
+`PostKrumTrimFraction` is the fraction of the selected set trimmed from each
+tail. `0` is a valid trim and equals the mean. The count is `ceil(n*f)`, not
+`floor`; a fraction too large for the selected count fails the batch rather
+than silently falling back to mean. Unknown mode names fail closed. The robust
+aggregator does not accept a non-default post-stage; use `multikrum` with the
+post-stage, because Stage B is defined on Multi-Krum's selected set.
+
+## Configuration
+
+Live orchestrator (environment variables):
+
+- `MOHAWK_LIVE_POST_KRUM_AGG=mean|trim|median` (default `mean`)
+- `MOHAWK_LIVE_POST_KRUM_TRIM_FRACTION=0.1` (default `0`; valid `[0,0.5)` for trim)
+- `MOHAWK_LIVE_AGGREGATOR=multikrum|robust` (default `multikrum`; post-stage is
+  rejected with `robust` plus a non-default post-stage)
+
+The orchestrator refuses to start on an invalid combination. The batch collector
+also rejects a batch if post-aggregation fails, so no unaggregated or
+fallback-mean update is published.
+
+Library/API (`BatchProcessingOptions`):
+
+- `PostKrumAgg string` (`"mean"`, `"trim"`, `"median"`; empty means mean)
+- `PostKrumTrimFraction float64`
+- `Aggregator.ProcessGradientBatchWithPost(...)` returns the post-stage aggregate.
+  `Aggregator.ProcessGradientBatch(...)` remains the historical metadata-only
+  entry point and returns the same result for default options.
+
+## DP and accounting
+
+The post-stage does not change `n_used`: it reduces the already-selected set, so
+the DP noise denominator remains the selected count used by the existing
+accountant. If a future change also changes `n_used`, recompute the noise
+denominator and re-run the DP boundary checks. The post-stage is a runtime
+robust-mean policy; it is not a DP mechanism and does not create a formal
+privacy guarantee.
+
+## Lean
+
+The Lean Multi-Krum models are unchanged. The post-stage is new runtime policy
+and is documented as empirical; it is not claimed as a Lean theorem or as a
+proof that a particular quiet adversary is detected.
+
+## Why this targets quiet adversaries
+
+Multi-Krum ranks by distance. An update near the honest cloud can score like an
+honest peer and survive. Once Multi-Krum's selected set is mostly honest, a few
+near-honest Byzantine updates still bias a mean. Coordinate-wise median/trim
+limits that bias without re-ranking the whole batch. This raises the bias needed
+to hurt the model; it is not perfect detection against an arbitrarily small
+bias with colluding peers that match the honest distribution.
+
+## Tests
+
+- `internal/post_krum_test.go`: default mean equals `Mean`; median/trim reduce a
+  synthetic quiet bias; trim fraction 0 equals mean; invalid mode/trim/mean+
+  trim fails closed; over-large trim fails closed; non-finite inputs rejected.
+- `internal/aggregator_test.go` / existing `ProcessGradientBatch` tests: the
+  historical metadata path still passes; `ProcessGradientBatchWithPost` returns
+  the expected median/trim.
+- `cmd/orchestrator/gradient_filter_test.go`: logged default mean is unchanged;
+  median/trim aggregation and fail-closed invalid configurations; robust rejects
+  a non-default post-stage.
+
+## Live replay
+
+Use the evidence-gap runner with the new orchestrator image and explicit post
+settings, for example:
+
+```bash
+POST_KRUM_AGG=mean \
+  results/go-live/evidence/evidence-gap-suite-2026-12-25/run-config.sh \
+  postkrum-mean-005-m6 2 6 6,7 10 adaptive 0.05
+
+POST_KRUM_AGG=median \
+  results/go-live/evidence/evidence-gap-suite-2026-12-25/run-config.sh \
+  postkrum-median-005-m6 2 6 6,7 10 adaptive 0.05
+```
+
+`run-config.sh` records `post_krum_agg`, `post_krum_trim_fraction`, and
+`post_krum_bias_threshold` in `meta.json`; `parse-run.py` parses the new
+`multikrum_decision_json` records and computes per-batch honest-vs-aggregate
+bias. Adaptive low-bias runs pass on the median bias threshold rather than
+requiring Multi-Krum to filter quiet updates. Clean and loud-Byzantine runs keep
+the filtering requirement.
+
+The orchestrator must be built from the branch that contains this code; the
+historical `main-certs` image predates it.

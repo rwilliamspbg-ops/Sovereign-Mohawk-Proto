@@ -3,6 +3,8 @@ package main
 import (
 	"fmt"
 	"testing"
+
+	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
 )
 
 func poisonedBatch() [][]float64 {
@@ -163,5 +165,70 @@ func TestCollectorRejectsBatchOnAggregationError(t *testing.T) {
 	}
 	if len(c.pending) != 0 {
 		t.Fatalf("pending = %d, want 0 after rejected batch", len(c.pending))
+	}
+}
+
+func postKrumTestVectors() [][]float64 {
+	rows := make([][]float64, 0, 8)
+	for i := 0; i < 6; i++ {
+		rows = append(rows, []float64{0, 0})
+	}
+	rows = append(rows, []float64{0.05, 0.05}, []float64{0.05, 0.05})
+	return rows
+}
+
+func TestVectorsToAggregatePostKrumMedian(t *testing.T) {
+	vectors := postKrumTestVectors()
+	kept := []int{0, 1, 2, 3, 4, 5, 6, 7}
+	got, err := vectorsToAggregate(vectors, kept, string(internal.PostKrumMedian), 0)
+	if err != nil {
+		t.Fatalf("vectorsToAggregate(median) error = %v", err)
+	}
+	want, err := internal.Median(vectors)
+	if err != nil {
+		t.Fatalf("Median error = %v", err)
+	}
+	for j := range want {
+		if got[j] != want[j] {
+			t.Fatalf("coordinate %d = %v, want %v", j, got[j], want[j])
+		}
+	}
+}
+
+func TestVectorsToAggregateDefaultMeanUnchanged(t *testing.T) {
+	vectors := postKrumTestVectors()
+	kept := []int{0, 1, 2, 3, 4, 5, 6, 7}
+	got, err := vectorsToAggregate(vectors, kept, "mean", 0)
+	if err != nil {
+		t.Fatalf("vectorsToAggregate(mean) error = %v", err)
+	}
+	want, err := internal.Mean(vectors)
+	if err != nil {
+		t.Fatalf("Mean error = %v", err)
+	}
+	for j := range want {
+		if got[j] != want[j] {
+			t.Fatalf("coordinate %d = %v, want mean %v", j, got[j], want[j])
+		}
+	}
+}
+
+func TestVectorsToAggregateInvalidConfigFailsClosed(t *testing.T) {
+	vectors := postKrumTestVectors()
+	kept := []int{0, 1, 2, 3, 4, 5, 6, 7}
+	if _, err := vectorsToAggregate(vectors, kept, "bogus", 0); err == nil {
+		t.Fatal("unknown post-Krum mode returned nil error")
+	}
+	if _, err := vectorsToAggregate(vectors, kept, string(internal.PostKrumMedian), 0.1); err == nil {
+		t.Fatal("median with non-zero trim fraction returned nil error")
+	}
+	if _, err := vectorsToAggregate(vectors, kept, string(internal.PostKrumTrim), 0.9); err == nil {
+		t.Fatal("trim fraction 0.9 for n=8 returned nil error")
+	}
+}
+
+func TestCollectorRejectsRobustWithPostReduction(t *testing.T) {
+	if _, err := newGradientBatchCollectorWithPostModeAndGuard(10, 1, 0, "robust", string(internal.PostKrumMedian), 0, newReplayGuard(0)); err == nil {
+		t.Fatal("robust aggregator accepted a non-default post-Krum reduction")
 	}
 }

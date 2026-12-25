@@ -20,12 +20,17 @@ ROUNDS=${5:-11}
 BYZ_MODE=${6:-byzantine}
 BIAS=${7:-0.5}
 AGENT_IMAGE=${AGENT_IMAGE:-mohawk/node-agent:main}
+AGGREGATOR=${AGGREGATOR:-multikrum}
+ROBUST_BIAS_MAX=${ROBUST_BIAS_MAX:-0.05}
+POST_KRUM_AGG=${POST_KRUM_AGG:-mean}
+POST_KRUM_TRIM_FRACTION=${POST_KRUM_TRIM_FRACTION:-0}
+POST_KRUM_BIAS_MAX=${POST_KRUM_BIAS_MAX:-0.05}
+ORCH_IMAGE=${ORCH_IMAGE:-mohawk/orchestrator:main-certs}
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BASE="$ROOT/$NAME"
 HOSTB=/home/ryan/multihost/evidence-gap-$NAME
 CERTS=/home/ryan/multihost/certs
-ORCH_IMAGE=mohawk/orchestrator:main-certs
 
 mkdir -p "$BASE"
 ssh deskmini "rm -rf '$HOSTB' && mkdir -p '$HOSTB'"
@@ -48,6 +53,9 @@ docker run -d --name mh-orchestrator --hostname orchestrator \
   -e MOHAWK_API_TOKEN_FILE=/certs/mohawk_api_token \
   -e MOHAWK_LIVE_MULTIKRUM_F="$F" \
   -e MOHAWK_LIVE_MULTIKRUM_M="$M" \
+  -e MOHAWK_LIVE_AGGREGATOR="$AGGREGATOR" \
+  -e MOHAWK_LIVE_POST_KRUM_AGG="$POST_KRUM_AGG" \
+  -e MOHAWK_LIVE_POST_KRUM_TRIM_FRACTION="$POST_KRUM_TRIM_FRACTION" \
   -e MOHAWK_LIVE_BATCH_SIZE=8 \
   -e MOHAWK_TRANSPORT_KEX_MODE=x25519-mlkem768-hybrid \
   -e MOHAWK_DISABLE_QUIC=true \
@@ -97,7 +105,7 @@ fi
 deadline=$((SECONDS + 1500))
 decisions=0
 while (( SECONDS < deadline )); do
-  decisions=$(docker logs mh-orchestrator 2>&1 | grep -c 'multikrum decision' || true)
+  decisions=$(docker logs mh-orchestrator 2>&1 | grep -cE 'multikrum decision: batch=|robust_decision ' || true)
   if [[ "${decisions:-0}" -ge "$ROUNDS" ]]; then break; fi
   sleep 5
 done
@@ -111,5 +119,9 @@ for i in $(seq 0 7); do
   ssh deskmini "docker logs node-agent-$i 2>&1" > "$BASE/agent-$i.log" || true
   ssh deskmini "docker inspect node-agent-$i --format '{{json .Config.Env}}'" > "$BASE/agent-$i.env.json" || true
 done
+
+cat > "$BASE/meta.json" <<EOF
+{"name": "$NAME", "f": $F, "m": $M, "byzantine": $(python3 -c 'import json,sys; print(json.dumps([int(x) for x in sys.argv[1].split(",") if x.strip() != ""]))' "$BYZ"), "rounds": $ROUNDS, "aggregator": "$AGGREGATOR", "post_krum_agg": "$POST_KRUM_AGG", "post_krum_trim_fraction": $POST_KRUM_TRIM_FRACTION, "post_krum_bias_threshold": $POST_KRUM_BIAS_MAX, "byz_mode": "$BYZ_MODE", "bias": $BIAS, "robust_bias_threshold": $ROBUST_BIAS_MAX}
+EOF
 
 python3 "$(cygpath -w "$ROOT")/parse-run.py" "$(cygpath -w "$BASE")" "$F" "$M" "$BYZ" "$ROUNDS" | tee "$BASE/run-summary.json"

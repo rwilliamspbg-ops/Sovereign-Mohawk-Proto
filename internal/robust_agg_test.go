@@ -317,3 +317,183 @@ func FuzzRobustAggregations(f *testing.F) {
 		check("Median", gotMedian, errMedian)
 	})
 }
+
+func robustTestLiveBatch(bias float64, seed int64) [][]float64 {
+	// Six honest gradients uniform in [0,2) and two Byzantine gradients at
+	// 1+bias with small jitter. The live honest cloud is broad, so the robust
+	// filter keeps the coherent low-bias Byzantine vectors (contributing their
+	// 2/8 weight) while still dropping separated Byzantine vectors; the test
+	// averages the aggregate over many seeds against the true center 1.
+	rng := rand.New(rand.NewSource(seed))
+	batch := make([][]float64, 8)
+	for i := 0; i < 6; i++ {
+		v := make([]float64, 128)
+		for j := range v {
+			v[j] = rng.Float64() * 2
+		}
+		batch[i] = v
+	}
+	for i := 0; i < 2; i++ {
+		v := make([]float64, 128)
+		for j := range v {
+			v[j] = 1 + bias + (rng.Float64()-0.5)*0.02
+		}
+		batch[6+i] = v
+	}
+	return batch
+}
+
+func robustTestMean(updates [][]float64) []float64 {
+	dim := len(updates[0])
+	out := make([]float64, dim)
+	for _, g := range updates {
+		for j := range g {
+			out[j] += g[j]
+		}
+	}
+	for j := range out {
+		out[j] /= float64(len(updates))
+	}
+	return out
+}
+
+func robustTestMaxAbs(a, b []float64) float64 {
+	m := 0.0
+	for i := range a {
+		if d := math.Abs(a[i] - b[i]); d > m {
+			m = d
+		}
+	}
+	return m
+}
+
+func TestRobustAggregateDropsGrossOutliers(t *testing.T) {
+	updates := make([][]float64, 8)
+	for i := 0; i < 6; i++ {
+		v := make([]float64, 8)
+		for j := range v {
+			v[j] = float64(i*8+j) / 100
+		}
+		updates[i] = v
+	}
+	for i := 0; i < 2; i++ {
+		v := make([]float64, 8)
+		for j := range v {
+			v[j] = 1e6 + float64(i)
+		}
+		updates[6+i] = v
+	}
+	agg, kept, err := RobustAggregate(updates, 2)
+	if err != nil {
+		t.Fatalf("RobustAggregate: %v", err)
+	}
+	if len(kept) != 6 {
+		t.Fatalf("kept = %v, want 6 honest updates", kept)
+	}
+	for _, idx := range kept {
+		if idx < 0 || idx > 5 {
+			t.Fatalf("kept includes Byzantine index %d: %v", idx, kept)
+		}
+	}
+	want := robustTestMean(updates[:6])
+	if got := robustTestMaxAbs(agg, want); got > 1e-12 {
+		t.Fatalf("aggregate = %v, want honest mean %v (max diff %g)", agg, want, got)
+	}
+}
+
+func TestRobustAggregateLowBiasBounded(t *testing.T) {
+	cases := []struct {
+		bias float64
+	}{
+		{bias: 0.01},
+		{bias: 0.05},
+	}
+	const seeds = 2000
+	for _, tc := range cases {
+		tc := tc
+		t.Run(fmt.Sprintf("bias_%.2f", tc.bias), func(t *testing.T) {
+			var sum []float64
+			for j := 0; j < 128; j++ {
+				sum = append(sum, 0)
+			}
+			seedRng := rand.New(rand.NewSource(0x5EED))
+			for s := 0; s < seeds; s++ {
+				batch := robustTestLiveBatch(tc.bias, seedRng.Int63())
+				agg, _, err := RobustAggregate(batch, 2)
+				if err != nil {
+					t.Fatalf("RobustAggregate: %v", err)
+				}
+				for j := range sum {
+					sum[j] += agg[j] - 1
+				}
+			}
+			maxBias := 0.0
+			for j := range sum {
+				if d := math.Abs(sum[j] / float64(seeds)); d > maxBias {
+					maxBias = d
+				}
+			}
+			wantBound := 2.0/8.0*tc.bias + 0.01
+			if maxBias > wantBound {
+				t.Fatalf("mean aggregate bias over %d seeds = %.6f, want <= %.6f (2/8*bias + tolerance)", seeds, maxBias, wantBound)
+			}
+		})
+	}
+}
+
+func TestRobustAggregateDropsSeparatedBias(t *testing.T) {
+	const seeds = 500
+	for s := 0; s < seeds; s++ {
+		batch := robustTestLiveBatch(2.0, int64(s)*1000003+3)
+		agg, kept, err := RobustAggregate(batch, 2)
+		if err != nil {
+			t.Fatalf("seed %d: RobustAggregate: %v", s, err)
+		}
+		for _, idx := range kept {
+			if idx >= 6 {
+				t.Fatalf("seed %d: kept Byzantine index %d in %v", s, idx, kept)
+			}
+		}
+		want := robustTestMean(batch[:6])
+		if got := robustTestMaxAbs(agg, want); got > 1e-12 {
+			t.Fatalf("seed %d: aggregate = %v, want honest mean %v (max diff %g)", s, agg, want, got)
+		}
+	}
+}
+
+func TestRobustAggregateKeepsIdenticalGradients(t *testing.T) {
+	updates := make([][]float64, 8)
+	for i := range updates {
+		updates[i] = []float64{1, 2, 3}
+	}
+	agg, kept, err := RobustAggregate(updates, 2)
+	if err != nil {
+		t.Fatalf("RobustAggregate: %v", err)
+	}
+	if len(kept) != 8 {
+		t.Fatalf("kept = %v, want all 8 identical updates", kept)
+	}
+	want := []float64{1, 2, 3}
+	if got := robustTestMaxAbs(agg, want); got > 1e-12 {
+		t.Fatalf("aggregate = %v, want %v", agg, want)
+	}
+}
+
+func TestRobustAggregateRejectsInvalidInputs(t *testing.T) {
+	cases := []struct {
+		name    string
+		updates [][]float64
+		f       int
+	}{
+		{"empty", nil, 0},
+		{"ragged", [][]float64{{1, 2}, {3}}, 0},
+		{"nan", [][]float64{{1, math.NaN()}, {3, 4}}, 0},
+		{"inf", [][]float64{{1, math.Inf(1)}, {3, 4}}, 0},
+		{"f-ge-n", [][]float64{{1}, {2}}, 2},
+	}
+	for _, tc := range cases {
+		if _, _, err := RobustAggregate(tc.updates, tc.f); err == nil {
+			t.Errorf("%s: expected an error", tc.name)
+		}
+	}
+}

@@ -128,19 +128,33 @@ func main() {
 	if err != nil {
 		log.Fatalf("MOHAWK_LIVE_MULTIKRUM_M=%q is not a valid integer; refusing to start", os.Getenv("MOHAWK_LIVE_MULTIKRUM_M"))
 	}
+	aggregator := defaultString(os.Getenv("MOHAWK_LIVE_AGGREGATOR"), "multikrum")
+	switch aggregator {
+	case "multikrum", "robust":
+	default:
+		log.Fatalf("MOHAWK_LIVE_AGGREGATOR=%q must be one of multikrum,robust", os.Getenv("MOHAWK_LIVE_AGGREGATOR"))
+	}
+	postAgg := defaultString(os.Getenv("MOHAWK_LIVE_POST_KRUM_AGG"), "mean")
+	postTrim, err := strconv.ParseFloat(defaultString(os.Getenv("MOHAWK_LIVE_POST_KRUM_TRIM_FRACTION"), "0"), 64)
+	if err != nil {
+		log.Fatalf("MOHAWK_LIVE_POST_KRUM_TRIM_FRACTION=%q is not a valid float; refusing to start (fail closed)", os.Getenv("MOHAWK_LIVE_POST_KRUM_TRIM_FRACTION"))
+	}
 	guard := newReplayGuardAt(replayStatePath(), parseReplayResync())
 	if err := guard.LoadError(); err != nil {
 		log.Fatalf("gradient replay guard state unavailable: %v", err)
 	}
 	log.Printf("gradient replay guard: state=%s resync_after=%s", replayStatePath(), parseReplayResync())
-	collector := newGradientBatchCollectorWithGuard(liveBatchSize, liveF, liveM, guard)
+	collector, err := newGradientBatchCollectorWithPostModeAndGuard(liveBatchSize, liveF, liveM, aggregator, postAgg, postTrim, guard)
+	if err != nil {
+		log.Fatalf("live aggregation configuration invalid: %v", err)
+	}
 	if liveF > 0 {
-		log.Printf("live Multi-Krum enabled: f=%d m=%d batch_size=%d", liveF, liveM, collector.size)
+		log.Printf("live aggregator=%s enabled: f=%d m=%d batch_size=%d post_krum=%s trim=%v", aggregator, liveF, liveM, collector.size, collector.postKrumAgg, collector.postKrumTrimFraction)
 	} else {
 		// Fail closed: do not start an unfiltered aggregation path that would
-		// ack gradients without Multi-Krum. Every submission is rejected until
+		// ack gradients without aggregation. Every submission is rejected until
 		// MOHAWK_LIVE_MULTIKRUM_F is set to a positive integer.
-		log.Printf("live Multi-Krum DISABLED (f<=0): gradient submissions will be rejected with accepted=false (fail closed); set MOHAWK_LIVE_MULTIKRUM_F>0 to enable aggregation")
+		log.Printf("live aggregator=%s DISABLED (f<=0): gradient submissions will be rejected with accepted=false (fail closed); set MOHAWK_LIVE_MULTIKRUM_F>0 to enable aggregation", aggregator)
 	}
 	server.UtilityLedger = utilityLedger
 	// Register the libp2p gradient-submission protocol so edge nodes can deliver

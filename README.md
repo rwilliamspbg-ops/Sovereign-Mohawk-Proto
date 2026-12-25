@@ -59,6 +59,7 @@
 | Area | What it does |
 |---|---|
 | Aggregation | Multi-Krum filtering, FedAvg, streaming chunk reassembly, Regional → Continental → Global federation |
+| Aggregation (optional) | Opt-in post-Krum trimmed mean/median on the selected set; default mean is unchanged (`docs/POST_KRUM_AGGREGATION.md`) |
 | Committee election | RFC 9381 VRF with beacon verification, available as an optional federation path |
 | Proofs | BN254 Groth16 bound to a weight-update statement; hybrid SNARK/STARK policy modes |
 | Transport and identity | libp2p, mTLS, `x25519-mlkem768` hybrid key exchange, XMSS attestation metadata |

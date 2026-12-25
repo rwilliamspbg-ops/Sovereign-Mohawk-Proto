@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - Optional post-Krum Stage B
+
+- **Opt-in post-Krum reduction on the live Multi-Krum path.** `MOHAWK_LIVE_POST_KRUM_AGG=mean|trim|median` and
+  `MOHAWK_LIVE_POST_KRUM_TRIM_FRACTION=<fraction>` apply a coordinate-wise trimmed mean or median to the
+  Multi-Krum-selected set only. The default `mean`/0 reproduces the historical aggregate exactly. Invalid
+  configurations fail closed; the robust aggregator rejects a non-default post-stage rather than mixing stages.
+- **Evidence and tests.** `internal/post_krum_test.go`, `ProcessGradientBatchWithPost`, collector tests, and a
+  `multikrum_decision_json` log record with per-batch entries/aggregate. `parse-run.py` now computes
+  honest-vs-aggregate bias for adaptive Multi-Krum replays, so quiet Byzantine updates that Multi-Krum retains
+  are judged on aggregate bias rather than an impossible filtering requirement. See
+  `docs/POST_KRUM_AGGREGATION.md`.
+
 ### Fixed - CI toolchain drift
 
 - **`fuzz.yml` was red regardless of the code.** `go.mod` requires `go >= 1.27.5`, but the
