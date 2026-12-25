@@ -4,6 +4,8 @@
 
 **Scope:** `internal/federation/rpc_handler.go`, `internal/streaming_aggregator.go`, `internal/aggregator.go`, `internal/pyapi/api.go`, `cmd/fl-aggregator/main.go`, `cmd/orchestrator/aggregator.go`, `internal/batch/aggregator.go`, plus the accounting helpers `internal/federation/dp_tier_tracking.go`, `internal/rdp_accountant.go`, `internal/dp_config.go`, and the mechanism library `internal/dpmechanism`.
 
+**DP accounting boundary (2026-12-25).** Any `achieved_epsilon` emitted by the r734 harness is a zCDP-derived total budget, not an exact `(epsilon, delta)` guarantee; q^2 is exact at q=1 and leading-order for small q, the budget uses an expected-n denominator while realized noise uses `n_used`, and Multi-Krum selection is data-dependent (the `2C/n` bound does not apply). See `docs/DP_ACCOUNTING_BOUNDARY.md`.
+
 **Non-claims.** Nothing in this document asserts that the existing aggregation paths are differentially private. The ZK circuit proves a deterministic relation and is not a DP mechanism; the seeded 16-bit noise is a deterministic PRF output, not Gaussian DP noise. No production path currently combines (a) per-update clipping to a configured bound, (b) calibrated Gaussian/sampled-Gaussian noise, and (c) an accounting record tied to the same released statistic. The recommended v1 path is the new `internal/dpwire` fixed-participation helper, which is wired into `cmd/fl-aggregator`'s `POST /fl/dp/release` endpoint behind `FL_DP_ENABLED=1` since PR #503 (2026-12-04) — the single authoritative v1 DP release path.
 
 ---
