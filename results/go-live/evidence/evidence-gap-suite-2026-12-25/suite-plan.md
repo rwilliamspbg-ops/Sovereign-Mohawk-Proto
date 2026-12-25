@@ -95,6 +95,27 @@ All runs use the repo's live orchestrator (`cmd/orchestrator`), 8 agents,
   of 8 honest gradients. The old 2026-12-25 run's 2/6 result is reproduced with
   meaningful gradients, isolating the cause as m=2, not Byzantine filtering.
 
+### T2b/T2c — adaptive/colluding large-bias live (DONE 2026-12-25)
+
+- `adaptive-large-m6 2 6 6,7 10 adaptive 2.0` and `colluding-large-m6 2 6 6,7 10
+  colluding 2.0` with `mohawk/node-agent:adaptive`: 10/10 complete batches,
+  selected 0–5, filtered 6–7 every round, 8/8 agents, `ok=true`, no tail.
+- Agent image built from the current tree with the new modes; loaded on
+  Desk-Mini. Orchestrator `main-certs`; LAN/test certs.
+- Boundary: `internal/hbft/multikrum_adaptive_test.go` shows coherent
+  collusion at bias 0/0.01 selects both Byzantine in 64/64 seeds; 0.05+
+  filters 0/192. Krum-targeting 2.0, equivocation 1.0, zero-slack 2.0 filter
+  0/192.
+
+### T2d — adaptive low-bias boundary (UNIT DONE; LIVE NOT COMPLETED)
+
+- Live `adaptive-lowbias-m6 ... adaptive 0.01` was not completed in this pass;
+  the run was still in progress when the queue was captured. The controlled
+  boundary is the unit test: both Byzantine selected in 64/64 seeds at
+  0.01, 0/192 at 0.05+. A completed live low-bias run is the remaining
+  measurement; it should be run with a short/complete-batch criterion and
+  recorded as a limitation, not a pass.
+
 ### T5 — WAN/latency/loss (blocked in this environment)
 
 - Intended: repeat T2 with `tc netem` delay/loss on Host B (or a Docker
@@ -138,12 +159,14 @@ All runs use the repo's live orchestrator (`cmd/orchestrator`), 8 agents,
 - Hardware TPM is not present in this environment; software/self-attested
   evidence only.
 
-### T10 — strict auth smoke (blocked/missing fixture)
+### T10 — strict auth smoke (DONE 2026-12-25)
 
-- `scripts/strict_auth_smoke.py` needs `libmohawk.so` and
-  `secrets/mohawk_api_token`; both are absent in the working tree. Build the
-  shared library and supply the test token, or mark blocked. This is an internal
-  auth smoke, not an external pentest.
+- Built a glibc `libmohawk.so` on Desk-Mini with gcc/Go and ran
+  `scripts/strict_auth_smoke.py` with the existing Desk-Mini token. Result:
+  `ok: true`; mint/transfer/hybrid succeeded; wrong role/token blocked.
+  Artifact: `strict-auth-smoke-2026-12-25.{json,md}`. This is an internal
+  auth smoke, not an external pentest. The node image's musl library is a
+  different artifact.
 
 ### T11 — chaos/failure (optional, custom)
 

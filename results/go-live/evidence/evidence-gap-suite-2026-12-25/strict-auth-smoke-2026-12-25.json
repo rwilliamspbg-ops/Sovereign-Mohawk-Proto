@@ -1,0 +1,1 @@
+{"ok": true, "results": {"mint": true, "transfer": true, "hybrid": true, "wrong_role_blocked": true, "wrong_token_blocked": true, "wrong_role_error": "unauthorized: role mismatch for token-bound principal", "wrong_token_error": "unauthorized: invalid API token"}}

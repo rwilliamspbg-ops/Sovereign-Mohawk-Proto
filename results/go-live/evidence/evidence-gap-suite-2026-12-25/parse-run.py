@@ -109,12 +109,11 @@ if not decisions:
     fail_reasons.append("no multikrum decision lines found")
 if last_round is None or int(last_round) < rounds_expected:
     fail_reasons.append(f"last_round {last_round} < expected {rounds_expected}")
-# The runner waits for last_round >= N, but the Nth batch can still be in
-# flight when it captures. N-1 complete batches over N observed rounds is a
-# partial tail, not a correctness failure; record it explicitly.
+# The runner waits for N complete decision lines. Require exactly N: a
+# trailing incomplete round is a capture defect, not a valid partial result.
 complete_batches = len(decisions)
-tail_incomplete = complete_batches < rounds_expected
-if complete_batches < rounds_expected - 1:
+tail_incomplete = complete_batches != rounds_expected
+if complete_batches != rounds_expected:
     fail_reasons.append(f"only {complete_batches} complete batches for {rounds_expected} expected rounds")
 if bad_m_rounds:
     fail_reasons.append(f"config f/m mismatch in decisions {bad_m_rounds}")
@@ -133,7 +132,7 @@ if len(byz) == 0 and distinct_selected_sets <= 1:
     fail_reasons.append("clean run had a single distinct selected set (zero/tied gradients?)")
 if len(byz) > 0 and m_expected != 6 and distinct_selected_sets <= 1:
     fail_reasons.append("Byzantine run had a single distinct selected set (suspicious)")
-if any(mode not in ("seeded", "byzantine") for mode in modes.values()):
+if any(mode not in ("seeded", "byzantine", "adaptive", "colluding", "krum-targeting", "equivocation") for mode in modes.values()):
     fail_reasons.append(f"gradient mode not explicitly seeded/byzantine: {modes}")
 if not all(initialized.values()):
     fail_reasons.append(f"agents without any gradient send: { [k for k,v in initialized.items() if not v] }")
