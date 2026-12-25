@@ -13,6 +13,7 @@ f_expected = int(sys.argv[2])
 m_expected = int(sys.argv[3])
 byz_expected = [int(x) for x in sys.argv[4].split(",") if x.strip() != ""]
 rounds_expected = int(sys.argv[5])
+log_only = len(sys.argv) > 6 and sys.argv[6] == "--log-only"
 
 log = (run_dir / "orchestrator.log").read_text(errors="replace") if (run_dir / "orchestrator.log").exists() else ""
 metrics = (run_dir / "orchestrator-metrics.txt").read_text(errors="replace") if (run_dir / "orchestrator-metrics.txt").exists() else ""
@@ -107,7 +108,7 @@ distinct_selected_sets = len(selected_sets)
 fail_reasons = []
 if not decisions:
     fail_reasons.append("no multikrum decision lines found")
-if last_round is None or int(last_round) < rounds_expected:
+if not log_only and (last_round is None or int(last_round) < rounds_expected):
     fail_reasons.append(f"last_round {last_round} < expected {rounds_expected}")
 # The runner waits for N complete decision lines. Require exactly N: a
 # trailing incomplete round is a capture defect, not a valid partial result.

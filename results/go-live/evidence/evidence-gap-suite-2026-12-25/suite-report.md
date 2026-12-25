@@ -75,13 +75,14 @@ clean Lean build from zero, no hardware TPM, and no external pentest.
 | T2b adaptive large | 6 seeded + 2 adaptive, offset 2.0; 10 expected | 10 | PASS | 10/10 complete batches; selected 0–5, filtered 6–7 every round; modes 6 seeded + 2 adaptive; 8/8; `ok=true`, no tail. Artifact `adaptive-large-m6/`. |
 | T2c colluding large | 6 seeded + 2 colluding, offset 2.0; 10 expected | 10 | PASS | 10/10 complete batches; selected 0–5, filtered 6–7 every round; modes 6 seeded + 2 colluding; 8/8; `ok=true`, no tail. Artifact `colluding-large-m6/`. |
 | T2d adaptive low bias | 6 seeded + 2 adaptive, offset 0.01; 10 expected | 10 | FAIL (boundary) | 10/10 complete batches, `ok=false`: nodes 6–7 selected in every round; `selected_counts=[6]`, `byzantine_check.all_byzantine_filtered_every_round=false`; live boundary failure confirmed. Unit: bias 0/0.01 selects both Byzantine in 64/64 seeds, 0.05+ filters 0/192. Live 0.05+ passing side not run. |
-| T5 WAN/latency/loss | T2 with `tc netem`/proxy | — | BLOCKED | Host B has no passwordless sudo (`sudo -n true` -> interactive auth); Host A is Windows with no `tc`. Repo docs already note this. A loopback run would not be a WAN run. |
+| T5 WAN/latency/loss | T2 with tc netem/proxy | 9 | PASS (WAN-emulated) | 9/9 complete batches, `ok=true`, nodes 6–7 filtered every round, `filtered_total=18`, 8/8 agents; 100ms/1% netem on Host B egress iface 1000 (one direction), Docker NET_ADMIN sidecar, no host sudo. WAN-emulated LAN path, not public internet. Artifact `byz-wan-m6/`; `wan-netem.sh`. |
+
 | T6 1M scale | bftbench model | — | MODEL ONLY | `bftbench` fixed config: 486 nodes, 62,336 bytes/round, Chernoff 0.0288. Deterministic committee simulator, not a 1M deployment. The 10M Python script is a simulation with synthetic detection probabilities; not used as evidence. Real 1M blocked. |
 | T7 Lean clean build | `lake build` incremental | — | PASS incremental / clean NOT RUN | 8443 jobs built successfully; lint, placeholder, and native_decide checks pass. A true `lake clean && lake build` from empty `.lake` was not run (Mathlib rebuild prohibitive). Residual gap. |
 | T8 strict go-live gate | `--host-preflight-mode strict` | — | EXPECTED FAIL | Host UDP/sysctl tuning failed; unexpected public TCP listeners; strict GA gate false. Host-preflight failures, not code failures. JSON: `results/go-live/go-live-gate-report.json`. |
 | T9 TPM closure | 2026-12-25 matrix + production closure attestation + per-platform logs | — | PASS (software backend) | 3/3 platform logs present (linux/windows/macos); each PASS for RSA quote/verify and XMSS replay protection; validator `ok=true`; PCR policy gate `ALL_TPM_GATE_TESTS_PASS`. Logs state `MOHAWK_ATTESTATION_BACKEND=software` and `hasHardwareTPMBuild()=false`: software-backed quote/verify/replay, not hardware TPM. Old 2026-03-28 matrix still has windows/macOS pending. Workflow run `51803324679`. |
 | T10 strict auth smoke | glibc `libmohawk.so` + existing token on Desk-Mini | — | PASS | Desk-Mini at `347ffecf7`: mint/transfer/hybrid true; wrong role/token blocked; RC=0. JSON: `.../strict-auth-smoke-2026-12-25.json`. Built with gcc 15.2.0/Go 1.27.5 (glibc), not the node image musl lib. Internal auth smoke only, not an external pentest. |
-| T11 chaos/failure | custom two-host kill/recover | — | NOT RUN | Optional; base suite is aggregation-only. Repo `chaos_readiness_drill.sh` targets a local Compose stack, not the two-host setup. Next measurement: kill one Byzantine/honest agent and the orchestrator, with a batch timeout, and verify continuation/filtering. |
+| T11 chaos/failure | custom two-host kill/recover | 10/10 + 10/10 | PARTIAL: agent kill FAIL, orchestrator restart PASS | Agent kill: 10/10 complete but `ok=false`, Byzantine 6–7 unfiltered rounds 4–5; killed agent did not auto-restart (manual start); filter regression under kill. Orchestrator restart: stop/start after 3 decisions, 7 after, 10/10 `ok=true`, all Byzantine filtered, persistent state/replay; log-only parser. Artifacts `chaos-agent/`, `chaos-orch/`; `chaos-twohost-drill.sh`. |
 
 ## Strongest justified claim
 
@@ -131,7 +132,7 @@ valid.
 - T8: expected host-preflight failure; T9: software closure pass; T10:
   strict auth smoke pass; T2b/T2c: large-bias adaptive/colluding LAN pass;
   T2d: live boundary failure 10/10 `ok=false` (both Byzantine selected);
-  unit boundary 64/64; T11: not run.
+  unit boundary 64/64; T11: agent kill FAIL (10/10 complete but Byzantine unfiltered rounds 4–5; manual restart), orchestrator restart PASS (10/10, all Byzantine filtered).
 
 ## Highest-risk overclaim if someone skimmed only the summary
 
