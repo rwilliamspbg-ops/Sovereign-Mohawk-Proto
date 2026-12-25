@@ -11,6 +11,7 @@ import (
 
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/metrics"
+	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/reputation"
 )
 
 // processLiveMultiKrumIndices runs the real Multi-Krum aggregator and returns
@@ -38,15 +39,20 @@ type liveGradientEntry struct {
 // gradientBatchCollector buffers live gradient submissions until a batch is
 // full, then emits one Multi-Krum decision with per-batch and per-node metrics.
 type gradientBatchCollector struct {
-	mu                   sync.Mutex
-	pending              []liveGradientEntry
-	size                 int
-	f                    int
-	m                    int
-	postKrumAgg          string
-	postKrumTrimFraction float64
-	guard                *replayGuard
-	aggregator           string
+	mu                      sync.Mutex
+	pending                 []liveGradientEntry
+	size                    int
+	f                       int
+	m                       int
+	postKrumAgg             string
+	postKrumTrimFraction    float64
+	guard                   *replayGuard
+	aggregator              string
+	reputation              *reputation.Tracker
+	lastReputation          *reputation.Result
+	lastReputationAggregate []float64
+	lastDecisionLog         *decisionLog
+	lastMu                  sync.Mutex
 }
 
 type robustEntryLog struct {
@@ -61,15 +67,17 @@ type robustEntryLog struct {
 // Multi-Krum and robust paths so a low-bias replay can audit the post-Krum
 // aggregate against the honest entries, not just the selected node names.
 type decisionLog struct {
-	Type          string           `json:"type"`
-	Batch         int              `json:"batch"`
-	F             int              `json:"f"`
-	M             int              `json:"m"`
-	SelectedNodes []string         `json:"selected_nodes"`
-	FilteredNodes []string         `json:"filtered_nodes"`
-	Aggregate     []float64        `json:"aggregate"`
-	Entries       []robustEntryLog `json:"entries"`
-	Result        string           `json:"result"`
+	Type          string             `json:"type"`
+	Batch         int                `json:"batch"`
+	F             int                `json:"f"`
+	M             int                `json:"m"`
+	SelectedNodes []string           `json:"selected_nodes"`
+	FilteredNodes []string           `json:"filtered_nodes"`
+	Aggregate     []float64          `json:"aggregate"`
+	KrumAggregate []float64          `json:"krum_aggregate"`
+	Entries       []robustEntryLog   `json:"entries"`
+	Reputation    *reputation.Result `json:"reputation,omitempty"`
+	Result        string             `json:"result"`
 }
 
 func newGradientBatchCollector(size, f, m int) *gradientBatchCollector {
@@ -86,6 +94,32 @@ func newGradientBatchCollectorWithModeAndGuard(size, f, m int, aggregator string
 		log.Fatalf("default post-Krum configuration invalid: %v", err)
 	}
 	return c
+}
+
+// newGradientBatchCollectorWithReputationAndGuard constructs the live batch
+// collector with the opt-in reputation layer. A nil tracker disables the layer
+// and preserves the exact Multi-Krum + post-Krum path and decision schema.
+func newGradientBatchCollectorWithReputationAndGuard(size, f, m int, aggregator, postAgg string, postTrim float64, rep *reputation.Tracker, guard *replayGuard) (*gradientBatchCollector, error) {
+	c, err := newGradientBatchCollectorWithPostModeAndGuard(size, f, m, aggregator, postAgg, postTrim, guard)
+	if err != nil {
+		return nil, err
+	}
+	c.reputation = rep
+	return c, nil
+}
+
+type reputationDecisionLog struct {
+	Type              string             `json:"type"`
+	Batch             int                `json:"batch"`
+	Round             int                `json:"round"`
+	Aggregator        string             `json:"aggregator"`
+	NUsed             int                `json:"n_used"`
+	SelectedNodes     []string           `json:"selected_nodes"`
+	KrumFilteredNodes []string           `json:"krum_filtered_nodes"`
+	Reputation        *reputation.Result `json:"reputation"`
+	KrumAggregate     []float64          `json:"krum_aggregate"`
+	Aggregate         []float64          `json:"aggregate"`
+	Result            string             `json:"result"`
 }
 
 // newGradientBatchCollectorWithPostModeAndGuard constructs the live batch
@@ -240,70 +274,199 @@ func (c *gradientBatchCollector) add(node, task string, round int, vector []floa
 		}
 	}
 	metrics.ObserveMultiKrumDecision(len(entries), len(kept), len(filteredNodes), true)
-	if c.aggregator == "robust" {
-		entryLogs := make([]robustEntryLog, 0, len(entries))
-		for _, e := range entries {
-			entryLogs = append(entryLogs, robustEntryLog{Node: e.node, Task: e.task, Round: e.round, Vector: e.vector})
-		}
-		aggregate, aggregateErr := vectorsToAggregate(vectors, kept, string(internal.PostKrumMean), 0)
-		if aggregateErr != nil {
-			log.Printf("CRITICAL: robust aggregate recomputation failed; rejecting batch=%d err=%v", len(entries), aggregateErr)
-			return false, "robust_aggregate_recompute_failed"
-		}
-		payload, marshalErr := json.Marshal(decisionLog{
-			Type:          "robust_decision",
-			Batch:         len(entries),
-			F:             c.f,
-			M:             c.m,
-			SelectedNodes: selectedNodes,
-			FilteredNodes: filteredNodes,
-			Aggregate:     aggregate,
-			Entries:       entryLogs,
-			Result:        "success",
-		})
-		if marshalErr != nil {
-			log.Printf("CRITICAL: robust decision marshal failed; rejecting batch=%d err=%v", len(entries), marshalErr)
-			return false, "robust_decision_marshal_failed"
-		}
-		log.Printf("robust_decision %s", payload)
-		return true, ""
-	}
-
-	aggregate, aggregateErr := vectorsToAggregate(vectors, kept, c.postKrumAgg, c.postKrumTrimFraction)
-	if aggregateErr != nil {
-		log.Printf("CRITICAL: post-Krum aggregation failed; rejecting batch=%d post=%s trim=%v err=%v", len(entries), c.postKrumAgg, c.postKrumTrimFraction, aggregateErr)
-		return false, "post_krum_aggregation_failed"
-	}
-	aggregateJSON, jsonErr := json.Marshal(aggregate)
-	if jsonErr != nil {
-		log.Printf("CRITICAL: post-Krum aggregate encode failed; rejecting batch=%d err=%v", len(entries), jsonErr)
-		return false, "post_krum_aggregate_encode_failed"
-	}
 	entryLogs := make([]robustEntryLog, 0, len(entries))
 	for _, e := range entries {
 		entryLogs = append(entryLogs, robustEntryLog{Node: e.node, Task: e.task, Round: e.round, Vector: e.vector})
 	}
-	payload, marshalErr := json.Marshal(decisionLog{
-		Type:          "multikrum_decision",
+
+	batchRound := entries[0].round
+	mixedRounds := false
+	for _, e := range entries[1:] {
+		if e.round != batchRound {
+			mixedRounds = true
+			break
+		}
+	}
+
+	var repResult *reputation.Result
+	var repAggregate []float64
+	if c.reputation != nil {
+		if mixedRounds {
+			log.Printf("CRITICAL: reputation layer requires a single round per batch; rejecting batch=%d rounds=%v...", len(entries), roundsIn(entries))
+			metrics.ObserveReputationDecision(0, 0, 1, false)
+			return false, "reputation_mixed_rounds_failclosed"
+		}
+		keptNodes := make([]string, len(kept))
+		keptVectors := make([][]float64, len(kept))
+		for i, idx := range kept {
+			keptNodes[i] = entries[idx].node
+			keptVectors[i] = entries[idx].vector
+		}
+		res, err := c.reputation.Apply(keptNodes, keptVectors, batchRound)
+		if err != nil {
+			log.Printf("CRITICAL: reputation apply failed; rejecting batch=%d round=%d err=%v", len(entries), batchRound, err)
+			metrics.ObserveReputationDecision(0, 0, 1, false)
+			return false, "reputation_apply_failed: " + err.Error()
+		}
+		if len(res.Decisions) != len(kept) {
+			log.Printf("CRITICAL: reputation returned %d decisions for %d kept gradients; rejecting batch=%d", len(res.Decisions), len(kept), len(entries))
+			metrics.ObserveReputationDecision(0, 0, 1, false)
+			return false, "reputation_decision_count_mismatch"
+		}
+		weights := make([]float64, len(kept))
+		weightSum := 0.0
+		for i, d := range res.Decisions {
+			weights[i] = d.Weight
+			weightSum += d.Weight
+		}
+		if weightSum <= 0 {
+			log.Printf("CRITICAL: reputation quarantined/downweighted every kept gradient; rejecting batch=%d round=%d", len(entries), batchRound)
+			metrics.ObserveReputationDecision(len(res.Quarantined), len(res.Downweighted), 1, false)
+			return false, "reputation_all_quarantined_failclosed"
+		}
+		agg, err := reputation.WeightedMean(keptVectors, weights)
+		if err != nil {
+			log.Printf("CRITICAL: reputation weighted aggregation failed; rejecting batch=%d round=%d err=%v", len(entries), batchRound, err)
+			metrics.ObserveReputationDecision(len(res.Quarantined), len(res.Downweighted), 1, false)
+			return false, "reputation_aggregation_failed: " + err.Error()
+		}
+		repResult = &res
+		repAggregate = agg
+		metrics.ObserveReputationDecision(len(res.Quarantined), len(res.Downweighted), 0, true)
+	}
+
+	plainAggregate, aggregateErr := vectorsToAggregate(vectors, kept, func() string {
+		if c.aggregator == "robust" {
+			return string(internal.PostKrumMean)
+		}
+		return c.postKrumAgg
+	}(), func() float64 {
+		if c.aggregator == "robust" {
+			return 0
+		}
+		return c.postKrumTrimFraction
+	}())
+	if aggregateErr != nil {
+		if c.aggregator == "robust" {
+			log.Printf("CRITICAL: robust aggregate recomputation failed; rejecting batch=%d err=%v", len(entries), aggregateErr)
+			return false, "robust_aggregate_recompute_failed"
+		}
+		log.Printf("CRITICAL: post-Krum aggregation failed; rejecting batch=%d post=%s trim=%v err=%v", len(entries), c.postKrumAgg, c.postKrumTrimFraction, aggregateErr)
+		return false, "post_krum_aggregation_failed"
+	}
+	aggregate := plainAggregate
+	if repAggregate != nil {
+		aggregate = repAggregate
+	}
+	if repResult != nil {
+		repLog := reputationDecisionLog{
+			Type:              "reputation_decision",
+			Batch:             len(entries),
+			Round:             batchRound,
+			Aggregator:        c.aggregator,
+			NUsed:             len(kept),
+			SelectedNodes:     selectedNodes,
+			KrumFilteredNodes: filteredNodes,
+			Reputation:        repResult,
+			KrumAggregate:     plainAggregate,
+			Aggregate:         aggregate,
+			Result:            "success",
+		}
+		payload, marshalErr := json.Marshal(repLog)
+		if marshalErr != nil {
+			log.Printf("CRITICAL: reputation decision marshal failed; rejecting batch=%d err=%v", len(entries), marshalErr)
+			return false, "reputation_decision_marshal_failed"
+		}
+		log.Printf("reputation_decision %s", payload)
+	}
+
+	decision := decisionLog{
+		Type:          decisionTypeName(c.aggregator),
 		Batch:         len(entries),
 		F:             c.f,
 		M:             c.m,
 		SelectedNodes: selectedNodes,
 		FilteredNodes: filteredNodes,
 		Aggregate:     aggregate,
+		KrumAggregate: plainAggregate,
 		Entries:       entryLogs,
+		Reputation:    repResult,
 		Result:        "success",
-	})
+	}
+	payload, marshalErr := json.Marshal(decision)
 	if marshalErr != nil {
+		if c.aggregator == "robust" {
+			log.Printf("CRITICAL: robust decision marshal failed; rejecting batch=%d err=%v", len(entries), marshalErr)
+			return false, "robust_decision_marshal_failed"
+		}
 		log.Printf("CRITICAL: multikrum decision encode failed; rejecting batch=%d err=%v", len(entries), marshalErr)
 		return false, "multikrum_decision_encode_failed"
 	}
-	log.Printf("multikrum_decision_json %s", payload)
-	log.Printf("multikrum decision: batch=%d f=%d m=%d selected=%d filtered=%d selected_nodes=%s filtered_nodes=%s post_krum=%s trim=%v aggregate_json=%s result=success",
-		len(entries), c.f, c.m, len(kept), len(filteredNodes),
-		strings.Join(selectedNodes, ","), strings.Join(filteredNodes, ","),
-		c.postKrumAgg, c.postKrumTrimFraction, aggregateJSON)
+	c.lastMu.Lock()
+	c.lastDecisionLog = &decision
+	c.lastReputation = repResult
+	if aggregate != nil {
+		c.lastReputationAggregate = append([]float64(nil), aggregate...)
+	} else {
+		c.lastReputationAggregate = nil
+	}
+	c.lastMu.Unlock()
+	if c.aggregator == "robust" {
+		log.Printf("robust_decision %s", payload)
+	} else {
+		log.Printf("multikrum_decision_json %s", payload)
+	}
+	suffix := ""
+	if repResult != nil {
+		suffix = fmt.Sprintf(" reputation=applied krum_aggregate_json=%s", mustJSON(plainAggregate))
+	}
+	if c.aggregator == "robust" {
+		// The robust decision line above is the machine-readable record; the
+		// human line carries the same post-reputation aggregate and the pre-
+		// reputation Krum aggregate for the live evidence parser.
+		log.Printf("robust_decision_summary: batch=%d f=%d m=%d selected=%d filtered=%d reputation=applied krum_aggregate_json=%s aggregate_json=%s",
+			len(entries), c.f, c.m, len(kept), len(filteredNodes), mustJSON(plainAggregate), mustJSON(aggregate))
+	} else {
+		log.Printf("multikrum decision: batch=%d f=%d m=%d selected=%d filtered=%d selected_nodes=%s filtered_nodes=%s post_krum=%s trim=%v aggregate_json=%s result=success%s",
+			len(entries), c.f, c.m, len(kept), len(filteredNodes),
+			strings.Join(selectedNodes, ","), strings.Join(filteredNodes, ","),
+			c.postKrumAgg, c.postKrumTrimFraction, mustJSON(aggregate), suffix)
+	}
 	return true, ""
+}
+
+func (c *gradientBatchCollector) snapshot() (*decisionLog, *reputation.Result, []float64) {
+	c.lastMu.Lock()
+	defer c.lastMu.Unlock()
+	aggregate := append([]float64(nil), c.lastReputationAggregate...)
+	return c.lastDecisionLog, c.lastReputation, aggregate
+}
+
+func decisionTypeName(aggregator string) string {
+	if aggregator == "robust" {
+		return "robust_decision"
+	}
+	return "multikrum_decision"
+}
+
+func roundsIn(entries []liveGradientEntry) []int {
+	seen := make(map[int]bool, len(entries))
+	out := make([]int, 0, len(entries))
+	for _, e := range entries {
+		if !seen[e.round] {
+			seen[e.round] = true
+			out = append(out, e.round)
+		}
+	}
+	return out
+}
+
+func mustJSON(v any) string {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return "null"
+	}
+	return string(b)
 }
 
 // robustKeptIndices runs the robust aggregator and returns the indices it kept.

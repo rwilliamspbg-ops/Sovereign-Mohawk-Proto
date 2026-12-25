@@ -2,9 +2,12 @@ package main
 
 import (
 	"fmt"
+	"math"
+	"strings"
 	"testing"
 
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
+	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/reputation"
 )
 
 func poisonedBatch() [][]float64 {
@@ -231,4 +234,286 @@ func TestCollectorRejectsRobustWithPostReduction(t *testing.T) {
 	if _, err := newGradientBatchCollectorWithPostModeAndGuard(10, 1, 0, "robust", string(internal.PostKrumMedian), 0, newReplayGuard(0)); err == nil {
 		t.Fatal("robust aggregator accepted a non-default post-Krum reduction")
 	}
+}
+
+func newReputationCollector(t *testing.T, size, f, m int, cfg reputation.Config, reference []float64) (*gradientBatchCollector, *reputation.Tracker) {
+	t.Helper()
+	tr, err := reputation.New(cfg)
+	if err != nil {
+		t.Fatalf("reputation.New: %v", err)
+	}
+	if reference != nil {
+		if err := tr.SetReference(reference); err != nil {
+			t.Fatalf("SetReference: %v", err)
+		}
+	}
+	c, err := newGradientBatchCollectorWithReputationAndGuard(size, f, m, "multikrum", string(internal.PostKrumMean), 0, tr, newReplayGuard(0))
+	if err != nil {
+		t.Fatalf("newGradientBatchCollectorWithReputationAndGuard: %v", err)
+	}
+	return c, tr
+}
+
+// liveLikeBatch models the live seeded honest distribution (per-node/per-round
+// uniform in [0,2), mean 1.0) plus one adaptive Byzantine at 0.95 with the
+// live generator's ±0.01 jitter. The Byzantine is inside the honest cloud, so
+// Multi-Krum keeps it; the reputation layer is the only thing that can remove it.
+func expectedKrumHonestMean(log *decisionLog, exclude string) []float64 {
+	selected := make(map[string]bool)
+	for _, n := range log.SelectedNodes {
+		if n != exclude {
+			selected[n] = true
+		}
+	}
+	if len(selected) == 0 || len(log.Entries) == 0 {
+		return nil
+	}
+	dim := len(log.Entries[0].Vector)
+	sum := make([]float64, dim)
+	for _, e := range log.Entries {
+		if !selected[e.Node] {
+			continue
+		}
+		for j := 0; j < dim && j < len(e.Vector); j++ {
+			sum[j] += e.Vector[j]
+		}
+	}
+	out := make([]float64, dim)
+	for j := range out {
+		out[j] = sum[j] / float64(len(selected))
+	}
+	return out
+}
+
+func liveLikeBatch(round int) [][]float64 {
+	vectors := make([][]float64, 8)
+	for i := 0; i < 7; i++ {
+		v := make([]float64, 8)
+		for j := range v {
+			h := uint64(round)*1000003 + uint64(i*131+j*17)
+			h = h*6364136223846793005 + 1442695040888963407
+			v[j] = float64(h>>33%2000000) / 1000000.0
+		}
+		vectors[i] = v
+	}
+	byzantine := make([]float64, 8)
+	for j := range byzantine {
+		byzantine[j] = 0.95 + 0.01*math.Sin(float64(round*7+j*3)+0.5)
+	}
+	vectors[7] = byzantine
+	return vectors
+}
+
+func quietBatch(honest []float64, byzantine []float64) [][]float64 {
+	vectors := make([][]float64, 0, 8)
+	for i := 0; i < 7; i++ {
+		vectors = append(vectors, honest)
+	}
+	vectors = append(vectors, byzantine)
+	return vectors
+}
+
+// TestCollectorReputationQuarantinesQuietPersistentOffset is the live-path
+// analogue of the offline full-spectrum result: a low-bias Byzantine update that
+// Multi-Krum keeps must be quarantined after MinHistory, and the aggregate must
+// converge to the honest mean. It also pins the warm-up: the same Byzantine must
+// not be quarantined before MinHistory observations.
+func TestCollectorReputationQuarantinesQuietPersistentOffset(t *testing.T) {
+	cfg := reputation.DefaultConfig()
+	cfg.Mode = reputation.ModeProvisional
+	cfg.MinHistory = 4
+	cfg.Window = 8
+	cfg.MinCumulativeBias = 0.02
+	c, _ := newReputationCollector(t, 8, 1, 7, cfg, nil)
+
+	for round := 1; round <= 8; round++ {
+		vectors := liveLikeBatch(round)
+		for i, v := range vectors {
+			if ok, reason := c.add(fmt.Sprintf("n%d", i), "t", round, v); !ok {
+				t.Fatalf("round %d node %d rejected: %s", round, i, reason)
+			}
+		}
+		_, lastRep, lastAgg := c.snapshot()
+		if lastRep == nil {
+			t.Fatalf("round %d: no reputation decision recorded", round)
+		}
+		lastLog, _, lastAgg := c.snapshot()
+		if lastLog == nil || lastAgg == nil {
+			t.Fatalf("round %d: no decision/aggregate recorded", round)
+		}
+		byzDecision := lastRep.Decision("n7")
+		if round < 4 {
+			if byzDecision.Action != reputation.ActionAccept {
+				t.Errorf("round %d: Byzantine action=%s (%s), want accept before MinHistory", round, byzDecision.Action, byzDecision.Reason)
+			}
+		}
+		if round == 4 {
+			if byzDecision.Action != reputation.ActionQuarantine {
+				t.Errorf("round 4: Byzantine action=%s (%s), want quarantine after MinHistory", byzDecision.Action, byzDecision.Reason)
+			}
+			expected := expectedKrumHonestMean(lastLog, "n7")
+			if expected == nil {
+				t.Fatalf("round 4: no Krum-selected honest entries to compare against")
+			}
+			maxErr := 0.0
+			for j := range expected {
+				maxErr = max(maxErr, abs(lastAgg[j]-expected[j]))
+			}
+			if maxErr > 1e-9 {
+				t.Fatalf("round 4 post-quarantine aggregate error vs Krum-kept honest mean = %g, want <= 1e-9", maxErr)
+			}
+		}
+	}
+	lastLog, lastRep, lastAgg := c.snapshot()
+	if lastLog == nil || lastRep == nil || lastAgg == nil {
+		t.Fatal("no final reputation/aggregate recorded")
+	}
+	maxErr := 0.0
+	expected := expectedKrumHonestMean(lastLog, "n7")
+	if expected == nil {
+		t.Fatal("final: no Krum-selected honest entries to compare against")
+	}
+	for j := range expected {
+		maxErr = max(maxErr, abs(lastAgg[j]-expected[j]))
+	}
+	if maxErr > 1e-9 {
+		t.Fatalf("final post-quarantine aggregate error vs honest mean = %g, want <= 1e-9", maxErr)
+	}
+	for _, d := range lastRep.Decisions {
+		if d.Node == "n7" {
+			if d.Action != reputation.ActionQuarantine {
+				t.Errorf("final Byzantine action=%s (%s), want quarantine", d.Action, d.Reason)
+			}
+			continue
+		}
+		if d.Action != reputation.ActionAccept {
+			t.Errorf("honest %s action=%s (%s), want accept", d.Node, d.Action, d.Reason)
+		}
+	}
+}
+
+// TestCollectorReputationTrustedMissingFailsClosed verifies that trusted mode
+// with no explicit reference rejects the batch instead of falling back to a
+// batch median or unfiltered aggregation.
+func TestCollectorReputationTrustedMissingFailsClosed(t *testing.T) {
+	cfg := reputation.DefaultConfig()
+	cfg.Mode = reputation.ModeTrusted
+	c, _ := newReputationCollector(t, 8, 1, 7, cfg, nil)
+	vectors := make([][]float64, 8)
+	for i := range vectors {
+		vectors[i] = make([]float64, 8)
+		for j := range vectors[i] {
+			vectors[i][j] = float64(i*8 + j)
+		}
+	}
+	for i, v := range vectors {
+		ok, reason := c.add(fmt.Sprintf("n%d", i), "t", 1, v)
+		if i < len(vectors)-1 {
+			if !ok {
+				t.Fatalf("buffered node %d rejected before batch completion: %s", i, reason)
+			}
+			continue
+		}
+		if ok {
+			t.Fatalf("node %d accepted with trusted reference missing", i)
+		}
+		if !strings.Contains(reason, "reputation") || !strings.Contains(reason, "trusted") {
+			t.Fatalf("node %d reason = %q, want a trusted-reference fail-closed reason", i, reason)
+		}
+	}
+	if len(c.pending) != 0 {
+		t.Fatalf("pending = %d, want 0 after trusted-reference fail-closed rejection", len(c.pending))
+	}
+}
+
+// TestCollectorReputationAllQuarantinedFailsClosed verifies that a batch where
+// every kept node is quarantined is rejected rather than aggregated with zero
+// weights or silently falling back to the mean.
+func TestCollectorReputationAllQuarantinedFailsClosed(t *testing.T) {
+	cfg := reputation.DefaultConfig()
+	cfg.Mode = reputation.ModeTrusted
+	cfg.MinHistory = 1
+	reference := make([]float64, 8)
+	for j := range reference {
+		reference[j] = 100.0
+	}
+	c, _ := newReputationCollector(t, 8, 1, 7, cfg, reference)
+	vectors := make([][]float64, 8)
+	for i := range vectors {
+		vectors[i] = make([]float64, 8) // all at 0, far from the 100 reference
+	}
+	for i, v := range vectors {
+		ok, reason := c.add(fmt.Sprintf("n%d", i), "t", 1, v)
+		if i < len(vectors)-1 {
+			if !ok {
+				t.Fatalf("buffered node %d rejected before batch completion: %s", i, reason)
+			}
+			continue
+		}
+		if ok {
+			t.Fatalf("node %d accepted an all-quarantined batch", i)
+		}
+		if !strings.Contains(reason, "reputation") {
+			t.Fatalf("node %d reason = %q, want a reputation fail-closed reason", i, reason)
+		}
+	}
+	if len(c.pending) != 0 {
+		t.Fatalf("pending = %d, want 0 after all-quarantined rejection", len(c.pending))
+	}
+}
+
+// TestCollectorReputationDisabledMatchesPlainPostKrum verifies the default-off
+// invariant: with the layer disabled the collector uses the unchanged Multi-Krum
+// + post-Krum mean path, records no reputation decision, and omits the reputation
+// field from the decision JSON.
+func TestCollectorReputationDisabledMatchesPlainPostKrum(t *testing.T) {
+	c := newGradientBatchCollectorWithGuard(8, 1, 7, newReplayGuard(0))
+	honest := make([]float64, 8)
+	for j := range honest {
+		honest[j] = 1.0
+	}
+	byzantine := make([]float64, 8)
+	for j := range byzantine {
+		byzantine[j] = 0.9
+	}
+	vectors := quietBatch(honest, byzantine)
+	for i, v := range vectors {
+		if ok, reason := c.add(fmt.Sprintf("n%d", i), "t", 1, v); !ok {
+			t.Fatalf("node %d rejected: %s", i, reason)
+		}
+	}
+	dl, rep, _ := c.snapshot()
+	if dl == nil || rep != nil {
+		t.Fatal("disabled decision log contains a reputation result")
+	}
+	kept, err := processLiveMultiKrumIndices(vectors, 1, 7)
+	if err != nil {
+		t.Fatalf("Multi-Krum: %v", err)
+	}
+	want, err := vectorsToAggregate(vectors, kept, string(internal.PostKrumMean), 0)
+	if err != nil {
+		t.Fatalf("plain post-Krum aggregate: %v", err)
+	}
+	if dl == nil {
+		t.Fatal("disabled collector has no decision log")
+	}
+	for j := range want {
+		if dl.Aggregate[j] != want[j] {
+			t.Fatalf("coordinate %d aggregate = %v, want plain post-Krum %v", j, dl.Aggregate[j], want[j])
+		}
+	}
+}
+
+func max(a, b float64) float64 {
+	if a > b {
+		return a
+	}
+	return b
+}
+
+func abs(a float64) float64 {
+	if a < 0 {
+		return -a
+	}
+	return a
 }

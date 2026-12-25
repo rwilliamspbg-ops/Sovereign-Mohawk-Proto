@@ -1,0 +1,193 @@
+# Computer Science > Machine Learning
+
+**arXiv:1903.07020** (cs)
+
+
+\[Submitted on 17 Mar 2019 ( [v1](https://arxiv.org/abs/1903.07020v1)), last revised 9 May 2021 (this version, v5)\]
+
+# Title:Zeno++: Robust Fully Asynchronous SGD
+
+Authors: [Cong Xie](https://arxiv.org/search/cs?searchtype=author&query=Xie,+C), [Sanmi Koyejo](https://arxiv.org/search/cs?searchtype=author&query=Koyejo,+S), [Indranil Gupta](https://arxiv.org/search/cs?searchtype=author&query=Gupta,+I)
+
+View a PDF of the paper titled Zeno++: Robust Fully Asynchronous SGD, by Cong Xie and 2 other authors
+
+[View PDF](https://arxiv.org/pdf/1903.07020) [HTML (experimental)](https://arxiv.org/html/1903.07020v5)
+
+> Abstract:We propose Zeno++, a new robust asynchronous Stochastic Gradient Descent~(SGD) procedure which tolerates Byzantine failures of the workers. In contrast to previous work, Zeno++ removes some unrealistic restrictions on worker-server communications, allowing for fully asynchronous updates from anonymous workers, arbitrarily stale worker updates, and the possibility of an unbounded number of Byzantine workers. The key idea is to estimate the descent of the loss value after the candidate gradient is applied, where large descent values indicate that the update results in optimization progress. We prove the convergence of Zeno++ for non-convex problems under Byzantine failures. Experimental results show that Zeno++ outperforms existing approaches.
+
+|     |     |
+| --- | --- |
+| Comments: | ICML version with some additional remarks related to the acceptance rate of Byzantine validation, and also with the full version of error bounds in the theorems |
+| Subjects: | Machine Learning (cs.LG); Distributed, Parallel, and Cluster Computing (cs.DC); Machine Learning (stat.ML) |
+| Cite as: | [arXiv:1903.07020](https://arxiv.org/abs/1903.07020) \[cs.LG\] |
+|  | (or [arXiv:1903.07020v5](https://arxiv.org/abs/1903.07020v5) \[cs.LG\] for this version) |
+|  | [https://doi.org/10.48550/arXiv.1903.07020](https://doi.org/10.48550/arXiv.1903.07020) |
+
+## Submission history
+
+From: Cong Xie \[ [view email](https://arxiv.org/show-email/aba5f4d0/1903.07020)\]
+
+**[\[v1\]](https://arxiv.org/abs/1903.07020v1)**
+Sun, 17 Mar 2019 03:02:32 UTC (13 KB)
+
+**[\[v2\]](https://arxiv.org/abs/1903.07020v2)**
+Mon, 27 May 2019 05:22:43 UTC (150 KB)
+
+**[\[v3\]](https://arxiv.org/abs/1903.07020v3)**
+Thu, 13 Jun 2019 08:19:39 UTC (150 KB)
+
+**[\[v4\]](https://arxiv.org/abs/1903.07020v4)**
+Thu, 26 Sep 2019 22:01:24 UTC (173 KB)
+
+**\[v5\]**
+Sun, 9 May 2021 17:42:44 UTC (284 KB)
+
+Full-text links:
+
+## Access Paper:
+
+View a PDF of the paper titled Zeno++: Robust Fully Asynchronous SGD, by Cong Xie and 2 other authors
+
+- [View PDF](https://arxiv.org/pdf/1903.07020)
+- [HTML (experimental)](https://arxiv.org/html/1903.07020v5)
+- [TeX Source](https://arxiv.org/src/1903.07020)
+
+[view license](http://arxiv.org/licenses/nonexclusive-distrib/1.0/ "Rights to this article")
+
+### Additional Features
+
+- [Audio Summary](https://arxiv.org/audio/1903.07020)
+
+### Current browse context:
+
+cs.LG
+
+[< prev](https://arxiv.org/prevnext?id=1903.07020&function=prev&context=cs.LG "previous in cs.LG (accesskey p)")  \|  [next >](https://arxiv.org/prevnext?id=1903.07020&function=next&context=cs.LG "next in cs.LG (accesskey n)")
+
+[new](https://arxiv.org/list/cs.LG/new) \| [recent](https://arxiv.org/list/cs.LG/recent) \| [2019-03](https://arxiv.org/list/cs.LG/2019-03)
+
+Change to browse by:
+
+
+[cs](https://arxiv.org/abs/1903.07020?context=cs)
+
+[cs.DC](https://arxiv.org/abs/1903.07020?context=cs.DC)
+
+[stat](https://arxiv.org/abs/1903.07020?context=stat)
+
+[stat.ML](https://arxiv.org/abs/1903.07020?context=stat.ML)
+
+### References & Citations
+
+- [SciX](https://scixplorer.org/abs/arXiv:1903.07020)
+- [Google Scholar](https://scholar.google.com/scholar_lookup?arxiv_id=1903.07020)
+- [Semantic Scholar](https://api.semanticscholar.org/arXiv:1903.07020)
+
+### [DBLP](https://dblp.uni-trier.de/) \- CS Bibliography
+
+[listing](https://dblp.uni-trier.de/db/journals/corr/corr1903.html#abs-1903-07020 "listing on DBLP") \| [bibtex](https://dblp.uni-trier.de/rec/bibtex/journals/corr/abs-1903-07020 "DBLP bibtex record")
+
+[Cong Xie](https://dblp.uni-trier.de/search/author?author=Cong%20Xie "DBLP author search")
+
+### Bookmark
+
+[![BibSonomy](https://arxiv.org/static/browse/0.3.4/images/icons/social/bibsonomy.png)](http://www.bibsonomy.org/BibtexHandler?requTask=upload&url=https://arxiv.org/abs/1903.07020&description=Zeno++:%20Robust%20Fully%20Asynchronous%20SGD "Bookmark on BibSonomy") [![Reddit](https://arxiv.org/static/browse/0.3.4/images/icons/social/reddit.png)](https://reddit.com/submit?url=https://arxiv.org/abs/1903.07020&title=Zeno++:%20Robust%20Fully%20Asynchronous%20SGD "Bookmark on Reddit")
+
+Bibliographic Tools
+
+# Bibliographic and Citation Tools
+
+Bibliographic Explorer Toggle
+
+Bibliographic Explorer _( [What is the Explorer?](https://info.arxiv.org/labs/showcase.html#arxiv-bibliographic-explorer))_
+
+Connected Papers Toggle
+
+Connected Papers _( [What is Connected Papers?](https://www.connectedpapers.com/about))_
+
+Litmaps Toggle
+
+Litmaps _( [What is Litmaps?](https://www.litmaps.co/))_
+
+scite.ai Toggle
+
+scite Smart Citations _( [What are Smart Citations?](https://www.scite.ai/))_
+
+Code, Data, Media
+
+# Code, Data and Media Associated with this Article
+
+alphaXiv Toggle
+
+alphaXiv _( [What is alphaXiv?](https://alphaxiv.org/))_
+
+Links to Code Toggle
+
+CatalyzeX Code Finder for Papers _( [What is CatalyzeX?](https://www.catalyzex.com/))_
+
+DagsHub Toggle
+
+DagsHub _( [What is DagsHub?](https://dagshub.com/))_
+
+GotitPub Toggle
+
+Gotit.pub _( [What is GotitPub?](http://gotit.pub/faq))_
+
+Huggingface Toggle
+
+Hugging Face _( [What is Huggingface?](https://huggingface.co/huggingface))_
+
+ScienceCast Toggle
+
+ScienceCast _( [What is ScienceCast?](https://sciencecast.org/welcome))_
+
+Demos
+
+# Demos
+
+Replicate Toggle
+
+Replicate _( [What is Replicate?](https://replicate.com/docs/arxiv/about))_
+
+Spaces Toggle
+
+Hugging Face Spaces _( [What is Spaces?](https://huggingface.co/docs/hub/spaces))_
+
+Spaces Toggle
+
+TXYZ.AI _( [What is TXYZ.AI?](https://txyz.ai/))_
+
+Related Papers
+
+# Recommenders and Search Tools
+
+Link to Influence Flower
+
+Influence Flower _( [What are Influence Flowers?](https://influencemap.cmlab.dev/))_
+
+Core recommender toggle
+
+CORE Recommender _( [What is CORE?](https://core.ac.uk/services/recommender))_
+
+IArxiv recommender toggle
+
+IArxiv Recommender _( [What is IArxiv?](https://iarxiv.org/about))_
+
+- Author
+- Venue
+- Institution
+- Topic
+
+About arXivLabs
+
+
+# arXivLabs: experimental projects with community collaborators
+
+arXivLabs is a framework that allows collaborators to develop and share new arXiv features directly on our website.
+
+Both individuals and organizations that work with arXivLabs have embraced and accepted our values of openness, community, excellence, and user data privacy. arXiv is committed to these values and only works with partners that adhere to them.
+
+Have an idea for a project that will add value for arXiv's community? [**Learn more about arXivLabs**](https://info.arxiv.org/labs/index.html).
+
+[Which authors of this paper are endorsers?](https://arxiv.org/auth/show-endorsers/1903.07020) \|
+Disable MathJax ( [What is MathJax?](https://info.arxiv.org/help/mathjax.html))

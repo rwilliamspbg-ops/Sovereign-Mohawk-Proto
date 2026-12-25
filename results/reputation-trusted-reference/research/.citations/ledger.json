@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": 1,
+      "url": "https://arxiv.org/abs/2012.13995",
+      "title": "FLTrust: Byzantine-robust Federated Learning via Trust Bootstrapping",
+      "accessed": "2026-12-25",
+      "quotes": [
+        {
+          "text": "The key idea of existing Byzantine-robust federated learning methods is that the service provider performs statistical analysis among the clients' local model updates and removes suspicious ones, before aggregating them to update the global model.",
+          "added": "2026-12-25"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "url": "https://arxiv.org/abs/1808.04866",
+      "title": "Mitigating Sybils in Federated Learning Poisoning (FoolsGold)",
+      "accessed": "2026-12-25",
+      "quotes": [
+        {
+          "text": "a novel defense to this problem that identifies poisoning sybils based on the diversity of client updates in the distributed learning process",
+          "added": "2026-12-25"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "url": "https://arxiv.org/abs/1903.07020",
+      "title": "Zeno++: Robust Fully Asynchronous SGD",
+      "accessed": "2026-12-25",
+      "quotes": [
+        {
+          "text": "The key idea is to estimate the descent of the loss value after the candidate gradient is applied, where large descent values indicate that the update results in optimization progress.",
+          "added": "2026-12-25"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "url": "https://arxiv.org/abs/1902.06156",
+      "title": "A Little Is Enough: Circumventing Defenses For Distributed Learning",
+      "accessed": "2026-12-25",
+      "quotes": [
+        {
+          "text": "We show that small but well-crafted changes are sufficient, leading to a novel non-omniscient attack on distributed learning that go undetected by all existing defenses.",
+          "added": "2026-12-25"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "url": "https://proceedings.neurips.cc/paper/2017/file/f4b9ec30ad9f68f89b29639786cb62ef-Paper.pdf",
+      "title": "Machine Learning with Adversaries: Byzantine Tolerant Gradient Descent (Krum)",
+      "accessed": "2026-12-25",
+      "quotes": [
+        {
+          "text": "We propose Krum, an aggregation rule that satisfies our resilience property, which we argue is the first provably Byzantine-resilient algorithm for distributed SGD.",
+          "added": "2026-12-25"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "url": "https://arxiv.org/pdf/1803.01498",
+      "title": "Byzantine-Robust Distributed Learning: Towards Optimal Statistical Rates",
+      "accessed": "2026-12-25",
+      "quotes": [
+        {
+          "text": "We propose two robust distributed gradient descent (GD) algorithms, one based on coordinate-wise median, and the other on coordinate-wise trimmed mean.",
+          "added": "2026-12-25"
+        }
+      ]
+    }
+  ]
+}

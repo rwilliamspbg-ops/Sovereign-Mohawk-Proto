@@ -1,0 +1,100 @@
+{
+  "name": "live-quiet-f1",
+  "byzantine_index": 7,
+  "byzantine_node": "node-agent-7",
+  "rounds": 5,
+  "byz_selected_in_first": true,
+  "byz_quarantined_by_round": 4,
+  "first_quarantine_round": 4,
+  "final_byz_action": "quarantine",
+  "final_honest_quarantined": 0,
+  "max_aggregate_weighted_mean_error": 2.220446049250313e-16,
+  "pass": true,
+  "fail_reasons": null,
+  "round_stats": [
+    {
+      "round": 1,
+      "batch": 8,
+      "byz_selected": true,
+      "byz_krum_filtered": false,
+      "byz_action": "accept",
+      "byz_weight": 1,
+      "quarantined": null,
+      "honest_quarantined": 0,
+      "downweighted": null,
+      "aggregate_weighted_mean_error": 4.440892098500626e-16,
+      "final": false
+    },
+    {
+      "round": 2,
+      "batch": 8,
+      "byz_selected": true,
+      "byz_krum_filtered": false,
+      "byz_action": "accept",
+      "byz_weight": 1,
+      "quarantined": null,
+      "honest_quarantined": 0,
+      "downweighted": null,
+      "aggregate_weighted_mean_error": 4.440892098500626e-16,
+      "final": false
+    },
+    {
+      "round": 3,
+      "batch": 8,
+      "byz_selected": true,
+      "byz_krum_filtered": false,
+      "byz_action": "accept",
+      "byz_weight": 1,
+      "quarantined": null,
+      "honest_quarantined": 0,
+      "downweighted": null,
+      "aggregate_weighted_mean_error": 4.440892098500626e-16,
+      "final": false
+    },
+    {
+      "round": 4,
+      "batch": 8,
+      "byz_selected": true,
+      "byz_krum_filtered": false,
+      "byz_action": "quarantine",
+      "byz_weight": 0,
+      "quarantined": [
+        "node-agent-7"
+      ],
+      "honest_quarantined": 0,
+      "downweighted": null,
+      "aggregate_weighted_mean_error": 3.3306690738754696e-16,
+      "final": false
+    },
+    {
+      "round": 5,
+      "batch": 8,
+      "byz_selected": true,
+      "byz_krum_filtered": false,
+      "byz_action": "quarantine",
+      "byz_weight": 0,
+      "quarantined": [
+        "node-agent-7"
+      ],
+      "honest_quarantined": 0,
+      "downweighted": null,
+      "aggregate_weighted_mean_error": 4.440892098500626e-16,
+      "final": false
+    },
+    {
+      "round": 6,
+      "batch": 8,
+      "byz_selected": true,
+      "byz_krum_filtered": false,
+      "byz_action": "quarantine",
+      "byz_weight": 0,
+      "quarantined": [
+        "node-agent-7"
+      ],
+      "honest_quarantined": 0,
+      "downweighted": null,
+      "aggregate_weighted_mean_error": 2.220446049250313e-16,
+      "final": true
+    }
+  ]
+}

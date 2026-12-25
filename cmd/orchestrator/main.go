@@ -37,6 +37,7 @@ import (
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/manifest"
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/metrics"
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/network"
+	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/reputation"
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/startup"
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/token"
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/tpm"
@@ -144,7 +145,47 @@ func main() {
 		log.Fatalf("gradient replay guard state unavailable: %v", err)
 	}
 	log.Printf("gradient replay guard: state=%s resync_after=%s", replayStatePath(), parseReplayResync())
-	collector, err := newGradientBatchCollectorWithPostModeAndGuard(liveBatchSize, liveF, liveM, aggregator, postAgg, postTrim, guard)
+
+	reputationEnabled := strings.EqualFold(defaultString(os.Getenv("MOHAWK_LIVE_REPUTATION_ENABLED"), "false"), "true")
+	var reputationTracker *reputation.Tracker
+	if reputationEnabled {
+		mode := reputation.Mode(defaultString(os.Getenv("MOHAWK_LIVE_REPUTATION_MODE"), "provisional"))
+		cfg := reputation.Config{
+			Mode:                   mode,
+			Window:                 envInt("MOHAWK_LIVE_REPUTATION_WINDOW", 8),
+			MinHistory:             envInt("MOHAWK_LIVE_REPUTATION_MIN_HISTORY", 4),
+			MaxReferenceResidual:   envFloat("MOHAWK_LIVE_REPUTATION_MAX_REFERENCE_RESIDUAL", 1.0),
+			MaxDispersion:          envFloat("MOHAWK_LIVE_REPUTATION_MAX_DISPERSION", 0.001),
+			MinCumulativeBias:      envFloat("MOHAWK_LIVE_REPUTATION_MIN_CUMULATIVE_BIAS", 0.02),
+			CollusionCosine:        envFloat("MOHAWK_LIVE_REPUTATION_COLLUSION_COSINE", 0.999),
+			DownweightWeight:       envFloat("MOHAWK_LIVE_REPUTATION_DOWNWEIGHT_WEIGHT", 0.1),
+			UpdateReferenceEvery:   envInt("MOHAWK_LIVE_REPUTATION_UPDATE_REFERENCE_EVERY", 0),
+			EnableReferenceOutlier: envBool("MOHAWK_LIVE_REPUTATION_ENABLE_REFERENCE_OUTLIER", true),
+			EnableLowVariance:      envBool("MOHAWK_LIVE_REPUTATION_ENABLE_LOW_VARIANCE", true),
+			EnableCollusion:        envBool("MOHAWK_LIVE_REPUTATION_ENABLE_COLLUSION", true),
+		}
+		tr, err := reputation.New(cfg)
+		if err != nil {
+			log.Fatalf("live reputation configuration invalid; refusing to start (fail closed): %v", err)
+		}
+		if cfg.Mode == reputation.ModeTrusted {
+			refPath := strings.TrimSpace(os.Getenv("MOHAWK_LIVE_REPUTATION_REFERENCE_FILE"))
+			if refPath == "" {
+				log.Fatalf("MOHAWK_LIVE_REPUTATION_MODE=trusted requires MOHAWK_LIVE_REPUTATION_REFERENCE_FILE; refusing to start without a trusted reference")
+			}
+			reference, err := loadReputationReference(refPath)
+			if err != nil {
+				log.Fatalf("load trusted reputation reference %q: %v (fail closed)", refPath, err)
+			}
+			if err := tr.SetReference(reference); err != nil {
+				log.Fatalf("set trusted reputation reference %q: %v (fail closed)", refPath, err)
+			}
+		}
+		reputationTracker = tr
+		log.Printf("live reputation layer enabled: mode=%s window=%d min_history=%d min_cumulative_bias=%v max_dispersion=%v max_reference_residual=%v downweight=%v update_reference_every=%d outlier=%v low_variance=%v collusion=%v",
+			cfg.Mode, cfg.Window, cfg.MinHistory, cfg.MinCumulativeBias, cfg.MaxDispersion, cfg.MaxReferenceResidual, cfg.DownweightWeight, cfg.UpdateReferenceEvery, cfg.EnableReferenceOutlier, cfg.EnableLowVariance, cfg.EnableCollusion)
+	}
+	collector, err := newGradientBatchCollectorWithReputationAndGuard(liveBatchSize, liveF, liveM, aggregator, postAgg, postTrim, reputationTracker, guard)
 	if err != nil {
 		log.Fatalf("live aggregation configuration invalid: %v", err)
 	}
