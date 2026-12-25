@@ -1,0 +1,179 @@
+{
+  "suite": "evidence-gap-suite-2026-12-25",
+  "generated_utc": "2026-12-25T14:39:57.689581+00:00",
+  "commit": "94aca386f",
+  "multihost_runs": {
+    "clean-m6": {
+      "ok": true,
+      "fail_reasons": [],
+      "f": 2,
+      "m": 6,
+      "byzantine_nodes": [],
+      "last_round": 11,
+      "complete_batches": 10,
+      "tail_incomplete": false,
+      "selected_counts": [
+        6
+      ],
+      "distinct_selected_sets": 10,
+      "byzantine_check": {
+        "selected_rounds": [],
+        "unfiltered_rounds": [],
+        "all_byzantine_filtered_every_round": false
+      },
+      "agents_initialized": "8/8",
+      "gradient_modes": {
+        "node-agent-0": "seeded",
+        "node-agent-1": "seeded",
+        "node-agent-2": "seeded",
+        "node-agent-3": "seeded",
+        "node-agent-4": "seeded",
+        "node-agent-5": "seeded",
+        "node-agent-6": "seeded",
+        "node-agent-7": "seeded"
+      }
+    },
+    "byz-m6": {
+      "ok": true,
+      "fail_reasons": [],
+      "f": 2,
+      "m": 6,
+      "byzantine_nodes": [
+        6,
+        7
+      ],
+      "last_round": 10,
+      "complete_batches": 9,
+      "tail_incomplete": true,
+      "selected_counts": [
+        6
+      ],
+      "distinct_selected_sets": 1,
+      "byzantine_check": {
+        "selected_rounds": [],
+        "unfiltered_rounds": [],
+        "all_byzantine_filtered_every_round": true
+      },
+      "agents_initialized": "8/8",
+      "gradient_modes": {
+        "node-agent-0": "seeded",
+        "node-agent-1": "seeded",
+        "node-agent-2": "seeded",
+        "node-agent-3": "seeded",
+        "node-agent-4": "seeded",
+        "node-agent-5": "seeded",
+        "node-agent-6": "byzantine",
+        "node-agent-7": "byzantine"
+      }
+    },
+    "byz-m4": {
+      "ok": true,
+      "fail_reasons": [],
+      "f": 2,
+      "m": 4,
+      "byzantine_nodes": [
+        6,
+        7
+      ],
+      "last_round": 10,
+      "complete_batches": 9,
+      "tail_incomplete": true,
+      "selected_counts": [
+        4
+      ],
+      "distinct_selected_sets": 6,
+      "byzantine_check": {
+        "selected_rounds": [],
+        "unfiltered_rounds": [],
+        "all_byzantine_filtered_every_round": true
+      },
+      "agents_initialized": "8/8",
+      "gradient_modes": {
+        "node-agent-0": "seeded",
+        "node-agent-1": "seeded",
+        "node-agent-2": "seeded",
+        "node-agent-3": "seeded",
+        "node-agent-4": "seeded",
+        "node-agent-5": "seeded",
+        "node-agent-6": "byzantine",
+        "node-agent-7": "byzantine"
+      }
+    },
+    "clean-m2": {
+      "ok": true,
+      "fail_reasons": [],
+      "f": 2,
+      "m": 2,
+      "byzantine_nodes": [],
+      "last_round": 10,
+      "complete_batches": 9,
+      "tail_incomplete": true,
+      "selected_counts": [
+        2
+      ],
+      "distinct_selected_sets": 7,
+      "byzantine_check": {
+        "selected_rounds": [],
+        "unfiltered_rounds": [],
+        "all_byzantine_filtered_every_round": false
+      },
+      "agents_initialized": "8/8",
+      "gradient_modes": {
+        "node-agent-0": "seeded",
+        "node-agent-1": "seeded",
+        "node-agent-2": "seeded",
+        "node-agent-3": "seeded",
+        "node-agent-4": "seeded",
+        "node-agent-5": "seeded",
+        "node-agent-6": "seeded",
+        "node-agent-7": "seeded"
+      }
+    }
+  },
+  "all_multihost_ok": true,
+  "t0_regression": {
+    "test": "internal/multikrum_selection_test.go",
+    "result": "pass",
+    "go_test_internal_packages": "pass"
+  },
+  "t6_bftbench_model": {
+    "result": "model_only",
+    "nodes": 486,
+    "bytes_per_round": 62336,
+    "chernoff_bound": 0.028806139580932533,
+    "note": "deterministic committee simulator; not a 1M deployment"
+  },
+  "t7_lean": {
+    "incremental_build": "pass",
+    "clean_build_from_empty_lake": "not_run"
+  },
+  "t8_strict_go_live_gate": {
+    "ok": false,
+    "failures": [
+      "host UDP/sysctl tuning preflight failed",
+      "host attack surface preflight failed (unexpected public TCP listeners)"
+    ],
+    "host_preflight_mode": "strict",
+    "report": "results\\go-live\\go-live-gate-report.json"
+  },
+  "t9_tpm": {
+    "closure_2026_12_25_matrix": "pass",
+    "pcr_policy_gate": "pass"
+  },
+  "t10_strict_auth_smoke": {
+    "result": "blocked",
+    "reason": "gcc missing; libmohawk.so not built; token file absent"
+  },
+  "t11_chaos": {
+    "result": "not_run"
+  },
+  "notes": [
+    "The runner waits for last_round >= N; the Nth batch can be in flight at capture.",
+    "complete_batches and tail_incomplete are reported per run; the pass criterion is complete batches, with the tail disclosed.",
+    "Agents log 403 attestation deferrals and the orchestrator logs enrollment/replay attestation rejections; gradients are accepted and there is no CRITICAL. This is not an attestation-success test.",
+    "No WAN, full BFT/consensus, 1M deployment, clean Lean build from zero, hardware TPM, or external pentest was run."
+  ],
+  "commit_run": "94aca386f",
+  "commit_base": "cc4a37403",
+  "commit_note": "run commit is docs-only on top of main; aggregation code is 094f79fd2"
+}

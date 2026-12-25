@@ -1,0 +1,201 @@
+2026/12/25 14:31:17 orchestrator runtime metadata version=dev commit=unknown build_date=unknown fips_enabled=false
+2026/12/25 14:31:17 orchestrator autotune selected backend=cpu workers=128
+2026/12/25 14:31:17 Starting 128 Async Attestation Workers...
+2026/12/25 14:31:17 attestation warning xmss key metadata is in-memory only (MOHAWK_TPM_XMSS_STATE_DIR unset): node=orchestrator expires_at=2027-01-24T14:31:17Z max_signatures=100000; set the state dir for durable key epochs and replay watermarks
+2026/12/25 14:31:17 orchestrator libp2p peer 12D3KooWDLjoKCUjtAfbqbRPC6rR7oFiCqqhMy8zAJdNCYM68uQF listening on [/ip4/10.0.0.87/tcp/4101]
+2026/12/25 14:31:17 orchestrator transport KEX mode=x25519-mlkem768-hybrid expected_key_bytes=1216
+2026/12/25 14:31:17 gradient replay guard: state=/tmp/orch-state/replay-state.json resync_after=0s
+2026/12/25 14:31:17 live Multi-Krum enabled: f=2 m=2 batch_size=8
+2026/12/25 14:31:17 orchestrator listening with mTLS on :8080
+2026/12/25 14:31:17 orchestrator metrics listening on :9091
+2026/12/25 14:31:26 attestation for node node-agent-0 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-0 signature index 0
+2026/12/25 14:31:26 gradient received: round=1 len=128 node=node-agent-0 task=task-init
+2026/12/25 14:31:27 attestation for node node-agent-1 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-1 signature index 0
+2026/12/25 14:31:27 gradient received: round=1 len=128 node=node-agent-1 task=task-init
+2026/12/25 14:31:27 attestation for node node-agent-2 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-2 signature index 0
+2026/12/25 14:31:27 gradient received: round=1 len=128 node=node-agent-2 task=task-init
+2026/12/25 14:31:28 attestation for node node-agent-3 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-3 signature index 0
+2026/12/25 14:31:28 gradient received: round=1 len=128 node=node-agent-3 task=task-init
+2026/12/25 14:31:29 attestation for node node-agent-4 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-4 signature index 0
+2026/12/25 14:31:29 gradient received: round=1 len=128 node=node-agent-4 task=task-init
+2026/12/25 14:31:29 attestation for node node-agent-5 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-5 signature index 0
+2026/12/25 14:31:29 gradient received: round=1 len=128 node=node-agent-5 task=task-init
+2026/12/25 14:31:30 attestation for node node-agent-6 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-6 signature index 0
+2026/12/25 14:31:30 gradient received: round=1 len=128 node=node-agent-6 task=task-init
+2026/12/25 14:31:31 attestation for node node-agent-7 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-7 signature index 0
+2026/12/25 14:31:31 gradient received: round=1 len=128 node=node-agent-7 task=task-init
+2026/12/25 14:31:31 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-1,node-agent-3 filtered_nodes=node-agent-0,node-agent-2,node-agent-4,node-agent-5,node-agent-6,node-agent-7 result=success
+2026/12/25 14:31:34 attestation for node node-agent-0 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-0 signature index 1
+2026/12/25 14:31:34 gradient received: round=1 len=128 node=node-agent-0 task=task-init
+2026/12/25 14:31:34 gradient rejected: round=1 node=node-agent-0 task=task-init reason=stale_or_duplicate_round
+2026/12/25 14:31:35 attestation for node node-agent-1 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-1 signature index 1
+2026/12/25 14:31:35 gradient received: round=1 len=128 node=node-agent-1 task=task-init
+2026/12/25 14:31:35 gradient rejected: round=1 node=node-agent-1 task=task-init reason=stale_or_duplicate_round
+2026/12/25 14:31:36 attestation for node node-agent-2 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-2 signature index 1
+2026/12/25 14:31:36 gradient received: round=1 len=128 node=node-agent-2 task=task-init
+2026/12/25 14:31:36 gradient rejected: round=1 node=node-agent-2 task=task-init reason=stale_or_duplicate_round
+2026/12/25 14:31:36 attestation for node node-agent-3 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-3 signature index 1
+2026/12/25 14:31:36 gradient received: round=1 len=128 node=node-agent-3 task=task-init
+2026/12/25 14:31:36 gradient rejected: round=1 node=node-agent-3 task=task-init reason=stale_or_duplicate_round
+2026/12/25 14:31:37 attestation for node node-agent-4 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-4 signature index 1
+2026/12/25 14:31:37 gradient received: round=1 len=128 node=node-agent-4 task=task-init
+2026/12/25 14:31:37 gradient rejected: round=1 node=node-agent-4 task=task-init reason=stale_or_duplicate_round
+2026/12/25 14:31:38 attestation for node node-agent-5 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-5 signature index 1
+2026/12/25 14:31:38 gradient received: round=1 len=128 node=node-agent-5 task=task-init
+2026/12/25 14:31:38 gradient rejected: round=1 node=node-agent-5 task=task-init reason=stale_or_duplicate_round
+2026/12/25 14:31:38 attestation for node node-agent-6 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-6 signature index 1
+2026/12/25 14:31:38 gradient received: round=1 len=128 node=node-agent-6 task=task-init
+2026/12/25 14:31:38 gradient rejected: round=1 node=node-agent-6 task=task-init reason=stale_or_duplicate_round
+2026/12/25 14:31:39 attestation for node node-agent-7 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-7 signature index 1
+2026/12/25 14:31:39 gradient received: round=1 len=128 node=node-agent-7 task=task-init
+2026/12/25 14:31:39 gradient rejected: round=1 node=node-agent-7 task=task-init reason=stale_or_duplicate_round
+2026/12/25 14:32:04 attestation for node node-agent-0 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-0 signature index 2
+2026/12/25 14:32:04 gradient received: round=2 len=128 node=node-agent-0 task=task-init
+2026/12/25 14:32:05 attestation for node node-agent-1 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-1 signature index 2
+2026/12/25 14:32:05 gradient received: round=2 len=128 node=node-agent-1 task=task-init
+2026/12/25 14:32:06 attestation for node node-agent-2 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-2 signature index 2
+2026/12/25 14:32:06 gradient received: round=2 len=128 node=node-agent-2 task=task-init
+2026/12/25 14:32:06 attestation for node node-agent-3 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-3 signature index 2
+2026/12/25 14:32:06 gradient received: round=2 len=128 node=node-agent-3 task=task-init
+2026/12/25 14:32:07 attestation for node node-agent-4 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-4 signature index 2
+2026/12/25 14:32:07 gradient received: round=2 len=128 node=node-agent-4 task=task-init
+2026/12/25 14:32:08 attestation for node node-agent-5 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-5 signature index 2
+2026/12/25 14:32:08 gradient received: round=2 len=128 node=node-agent-5 task=task-init
+2026/12/25 14:32:08 attestation for node node-agent-6 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-6 signature index 2
+2026/12/25 14:32:08 gradient received: round=2 len=128 node=node-agent-6 task=task-init
+2026/12/25 14:32:09 attestation for node node-agent-7 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-7 signature index 2
+2026/12/25 14:32:09 gradient received: round=2 len=128 node=node-agent-7 task=task-init
+2026/12/25 14:32:09 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-1,node-agent-2 filtered_nodes=node-agent-0,node-agent-3,node-agent-4,node-agent-5,node-agent-6,node-agent-7 result=success
+2026/12/25 14:32:34 attestation for node node-agent-0 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-0 signature index 3
+2026/12/25 14:32:34 gradient received: round=3 len=128 node=node-agent-0 task=task-init
+2026/12/25 14:32:35 attestation for node node-agent-1 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-1 signature index 3
+2026/12/25 14:32:35 gradient received: round=3 len=128 node=node-agent-1 task=task-init
+2026/12/25 14:32:36 attestation for node node-agent-2 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-2 signature index 3
+2026/12/25 14:32:36 gradient received: round=3 len=128 node=node-agent-2 task=task-init
+2026/12/25 14:32:36 attestation for node node-agent-3 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-3 signature index 3
+2026/12/25 14:32:36 gradient received: round=3 len=128 node=node-agent-3 task=task-init
+2026/12/25 14:32:37 attestation for node node-agent-4 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-4 signature index 3
+2026/12/25 14:32:37 gradient received: round=3 len=128 node=node-agent-4 task=task-init
+2026/12/25 14:32:38 attestation for node node-agent-5 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-5 signature index 3
+2026/12/25 14:32:38 gradient received: round=3 len=128 node=node-agent-5 task=task-init
+2026/12/25 14:32:38 attestation for node node-agent-6 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-6 signature index 3
+2026/12/25 14:32:39 gradient received: round=3 len=128 node=node-agent-6 task=task-init
+2026/12/25 14:32:39 attestation for node node-agent-7 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-7 signature index 3
+2026/12/25 14:32:39 gradient received: round=3 len=128 node=node-agent-7 task=task-init
+2026/12/25 14:32:39 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-2,node-agent-6 filtered_nodes=node-agent-0,node-agent-1,node-agent-3,node-agent-4,node-agent-5,node-agent-7 result=success
+2026/12/25 14:33:04 attestation for node node-agent-0 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-0 signature index 4
+2026/12/25 14:33:04 gradient received: round=4 len=128 node=node-agent-0 task=task-init
+2026/12/25 14:33:05 attestation for node node-agent-1 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-1 signature index 4
+2026/12/25 14:33:05 gradient received: round=4 len=128 node=node-agent-1 task=task-init
+2026/12/25 14:33:06 attestation for node node-agent-2 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-2 signature index 4
+2026/12/25 14:33:06 gradient received: round=4 len=128 node=node-agent-2 task=task-init
+2026/12/25 14:33:06 attestation for node node-agent-3 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-3 signature index 4
+2026/12/25 14:33:06 gradient received: round=4 len=128 node=node-agent-3 task=task-init
+2026/12/25 14:33:07 attestation for node node-agent-4 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-4 signature index 4
+2026/12/25 14:33:07 gradient received: round=4 len=128 node=node-agent-4 task=task-init
+2026/12/25 14:33:08 attestation for node node-agent-5 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-5 signature index 4
+2026/12/25 14:33:08 gradient received: round=4 len=128 node=node-agent-5 task=task-init
+2026/12/25 14:33:08 attestation for node node-agent-6 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-6 signature index 4
+2026/12/25 14:33:09 gradient received: round=4 len=128 node=node-agent-6 task=task-init
+2026/12/25 14:33:09 attestation for node node-agent-7 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-7 signature index 4
+2026/12/25 14:33:09 gradient received: round=4 len=128 node=node-agent-7 task=task-init
+2026/12/25 14:33:09 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-0,node-agent-1 filtered_nodes=node-agent-2,node-agent-3,node-agent-4,node-agent-5,node-agent-6,node-agent-7 result=success
+2026/12/25 14:33:34 attestation for node node-agent-0 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-0 signature index 5
+2026/12/25 14:33:34 gradient received: round=5 len=128 node=node-agent-0 task=task-init
+2026/12/25 14:33:35 attestation for node node-agent-1 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-1 signature index 5
+2026/12/25 14:33:35 gradient received: round=5 len=128 node=node-agent-1 task=task-init
+2026/12/25 14:33:36 attestation for node node-agent-2 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-2 signature index 5
+2026/12/25 14:33:36 gradient received: round=5 len=128 node=node-agent-2 task=task-init
+2026/12/25 14:33:36 attestation for node node-agent-3 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-3 signature index 5
+2026/12/25 14:33:37 gradient received: round=5 len=128 node=node-agent-3 task=task-init
+2026/12/25 14:33:37 attestation for node node-agent-4 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-4 signature index 5
+2026/12/25 14:33:37 gradient received: round=5 len=128 node=node-agent-4 task=task-init
+2026/12/25 14:33:38 attestation for node node-agent-5 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-5 signature index 5
+2026/12/25 14:33:38 gradient received: round=5 len=128 node=node-agent-5 task=task-init
+2026/12/25 14:33:38 attestation for node node-agent-6 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-6 signature index 5
+2026/12/25 14:33:38 gradient received: round=5 len=128 node=node-agent-6 task=task-init
+2026/12/25 14:33:39 attestation for node node-agent-7 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-7 signature index 5
+2026/12/25 14:33:39 gradient received: round=5 len=128 node=node-agent-7 task=task-init
+2026/12/25 14:33:39 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-1,node-agent-3 filtered_nodes=node-agent-0,node-agent-2,node-agent-4,node-agent-5,node-agent-6,node-agent-7 result=success
+2026/12/25 14:34:04 attestation for node node-agent-0 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-0 signature index 6
+2026/12/25 14:34:04 gradient received: round=6 len=128 node=node-agent-0 task=task-init
+2026/12/25 14:34:05 attestation for node node-agent-1 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-1 signature index 6
+2026/12/25 14:34:05 gradient received: round=6 len=128 node=node-agent-1 task=task-init
+2026/12/25 14:34:06 attestation for node node-agent-2 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-2 signature index 6
+2026/12/25 14:34:06 gradient received: round=6 len=128 node=node-agent-2 task=task-init
+2026/12/25 14:34:06 attestation for node node-agent-3 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-3 signature index 6
+2026/12/25 14:34:06 gradient received: round=6 len=128 node=node-agent-3 task=task-init
+2026/12/25 14:34:07 attestation for node node-agent-4 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-4 signature index 6
+2026/12/25 14:34:07 gradient received: round=6 len=128 node=node-agent-4 task=task-init
+2026/12/25 14:34:08 attestation for node node-agent-5 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-5 signature index 6
+2026/12/25 14:34:08 gradient received: round=6 len=128 node=node-agent-5 task=task-init
+2026/12/25 14:34:08 attestation for node node-agent-6 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-6 signature index 6
+2026/12/25 14:34:08 gradient received: round=6 len=128 node=node-agent-6 task=task-init
+2026/12/25 14:34:09 attestation for node node-agent-7 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-7 signature index 6
+2026/12/25 14:34:09 gradient received: round=6 len=128 node=node-agent-7 task=task-init
+2026/12/25 14:34:09 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-0,node-agent-7 filtered_nodes=node-agent-1,node-agent-2,node-agent-3,node-agent-4,node-agent-5,node-agent-6 result=success
+2026/12/25 14:34:34 attestation for node node-agent-0 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-0 signature index 7
+2026/12/25 14:34:34 gradient received: round=7 len=128 node=node-agent-0 task=task-init
+2026/12/25 14:34:35 attestation for node node-agent-1 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-1 signature index 7
+2026/12/25 14:34:35 gradient received: round=7 len=128 node=node-agent-1 task=task-init
+2026/12/25 14:34:36 attestation for node node-agent-2 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-2 signature index 7
+2026/12/25 14:34:36 gradient received: round=7 len=128 node=node-agent-2 task=task-init
+2026/12/25 14:34:36 attestation for node node-agent-3 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-3 signature index 7
+2026/12/25 14:34:36 gradient received: round=7 len=128 node=node-agent-3 task=task-init
+2026/12/25 14:34:37 attestation for node node-agent-4 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-4 signature index 7
+2026/12/25 14:34:37 gradient received: round=7 len=128 node=node-agent-4 task=task-init
+2026/12/25 14:34:38 attestation for node node-agent-5 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-5 signature index 7
+2026/12/25 14:34:38 gradient received: round=7 len=128 node=node-agent-5 task=task-init
+2026/12/25 14:34:38 attestation for node node-agent-6 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-6 signature index 7
+2026/12/25 14:34:38 gradient received: round=7 len=128 node=node-agent-6 task=task-init
+2026/12/25 14:34:39 attestation for node node-agent-7 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-7 signature index 7
+2026/12/25 14:34:39 gradient received: round=7 len=128 node=node-agent-7 task=task-init
+2026/12/25 14:34:39 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-3,node-agent-5 filtered_nodes=node-agent-0,node-agent-1,node-agent-2,node-agent-4,node-agent-6,node-agent-7 result=success
+2026/12/25 14:35:04 attestation for node node-agent-0 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-0 signature index 8
+2026/12/25 14:35:04 gradient received: round=8 len=128 node=node-agent-0 task=task-init
+2026/12/25 14:35:05 attestation for node node-agent-1 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-1 signature index 8
+2026/12/25 14:35:05 gradient received: round=8 len=128 node=node-agent-1 task=task-init
+2026/12/25 14:35:06 attestation for node node-agent-2 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-2 signature index 8
+2026/12/25 14:35:06 gradient received: round=8 len=128 node=node-agent-2 task=task-init
+2026/12/25 14:35:06 attestation for node node-agent-3 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-3 signature index 8
+2026/12/25 14:35:06 gradient received: round=8 len=128 node=node-agent-3 task=task-init
+2026/12/25 14:35:07 attestation for node node-agent-4 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-4 signature index 8
+2026/12/25 14:35:07 gradient received: round=8 len=128 node=node-agent-4 task=task-init
+2026/12/25 14:35:08 attestation for node node-agent-5 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-5 signature index 8
+2026/12/25 14:35:08 gradient received: round=8 len=128 node=node-agent-5 task=task-init
+2026/12/25 14:35:08 attestation for node node-agent-6 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-6 signature index 8
+2026/12/25 14:35:08 gradient received: round=8 len=128 node=node-agent-6 task=task-init
+2026/12/25 14:35:09 attestation for node node-agent-7 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-7 signature index 8
+2026/12/25 14:35:09 gradient received: round=8 len=128 node=node-agent-7 task=task-init
+2026/12/25 14:35:09 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-1,node-agent-3 filtered_nodes=node-agent-0,node-agent-2,node-agent-4,node-agent-5,node-agent-6,node-agent-7 result=success
+2026/12/25 14:35:34 attestation for node node-agent-0 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-0 signature index 9
+2026/12/25 14:35:34 gradient received: round=9 len=128 node=node-agent-0 task=task-init
+2026/12/25 14:35:35 attestation for node node-agent-1 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-1 signature index 9
+2026/12/25 14:35:35 gradient received: round=9 len=128 node=node-agent-1 task=task-init
+2026/12/25 14:35:36 attestation for node node-agent-2 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-2 signature index 9
+2026/12/25 14:35:36 gradient received: round=9 len=128 node=node-agent-2 task=task-init
+2026/12/25 14:35:36 attestation for node node-agent-3 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-3 signature index 9
+2026/12/25 14:35:36 gradient received: round=9 len=128 node=node-agent-3 task=task-init
+2026/12/25 14:35:37 attestation for node node-agent-4 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-4 signature index 9
+2026/12/25 14:35:37 gradient received: round=9 len=128 node=node-agent-4 task=task-init
+2026/12/25 14:35:38 attestation for node node-agent-5 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-5 signature index 9
+2026/12/25 14:35:38 gradient received: round=9 len=128 node=node-agent-5 task=task-init
+2026/12/25 14:35:38 attestation for node node-agent-6 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-6 signature index 9
+2026/12/25 14:35:38 gradient received: round=9 len=128 node=node-agent-6 task=task-init
+2026/12/25 14:35:39 attestation for node node-agent-7 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-7 signature index 9
+2026/12/25 14:35:39 gradient received: round=9 len=128 node=node-agent-7 task=task-init
+2026/12/25 14:35:39 multikrum decision: batch=8 f=2 m=2 selected=2 filtered=6 selected_nodes=node-agent-6,node-agent-7 filtered_nodes=node-agent-0,node-agent-1,node-agent-2,node-agent-3,node-agent-4,node-agent-5 result=success
+2026/12/25 14:36:04 attestation for node node-agent-0 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-0 signature index 10
+2026/12/25 14:36:04 gradient received: round=10 len=128 node=node-agent-0 task=task-init
+2026/12/25 14:36:05 attestation for node node-agent-1 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-1 signature index 10
+2026/12/25 14:36:05 gradient received: round=10 len=128 node=node-agent-1 task=task-init
+2026/12/25 14:36:06 attestation for node node-agent-2 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-2 signature index 10
+2026/12/25 14:36:06 gradient received: round=10 len=128 node=node-agent-2 task=task-init
+2026/12/25 14:36:06 attestation for node node-agent-3 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-3 signature index 10
+2026/12/25 14:36:06 gradient received: round=10 len=128 node=node-agent-3 task=task-init
+2026/12/25 14:36:07 attestation for node node-agent-4 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-4 signature index 10
+2026/12/25 14:36:07 gradient received: round=10 len=128 node=node-agent-4 task=task-init
+2026/12/25 14:36:08 attestation for node node-agent-5 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-5 signature index 10
+2026/12/25 14:36:08 gradient received: round=10 len=128 node=node-agent-5 task=task-init
+2026/12/25 14:36:08 attestation for node node-agent-6 rejected: enrollment not provisioned; the issuer must write the per-(nodeID, signature index) record to MOHAWK_TPM_IDENTITY_STATE_DIR before submitting this quote: xmss enrollment not provisioned for node node-agent-6 signature index 10
+2026/12/25 14:36:08 gradient received: round=10 len=128 node=node-agent-6 task=task-init
