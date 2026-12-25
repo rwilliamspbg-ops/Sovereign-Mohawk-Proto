@@ -120,6 +120,9 @@ test:
 build:
 	@docker-compose build
 
+build-orchestrator:
+	@bash scripts/build-orchestrator-image.sh
+
 build-python-lib:
 	@echo "Building MOHAWK Go C-shared library for Python SDK..."
 	@bash -c 'source scripts/ensure_go_toolchain.sh && go build -o libmohawk.so -buildmode=c-shared internal/pyapi/api.go'

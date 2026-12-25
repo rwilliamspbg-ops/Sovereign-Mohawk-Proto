@@ -1,0 +1,38 @@
+{
+  "evidence": "multihost_2026-12-25-f2fix-image",
+  "date": "2026-12-25",
+  "fix_commit": "094f79fd2",
+  "issue": "F-2 first attestation rejected at signature index 0",
+  "image_build": "cmd/orchestrator/Dockerfile (builds ./cmd/orchestrator, mTLS); root Dockerfile builds cmd/aggregator",
+  "images": {
+    "orchestrator": "mohawk/orchestrator:main 95d73dfbc3a2",
+    "orchestrator_certs": "mohawk/orchestrator:main-certs 70f6c248d276",
+    "node_agent": "mohawk/node-agent:main 831d2740097a"
+  },
+  "hosts": {
+    "a": "10.0.0.87",
+    "b": "10.0.0.29",
+    "agents": 8
+  },
+  "config": {
+    "f": 2,
+    "m": 2,
+    "batch": 8,
+    "quic": false
+  },
+  "results": {
+    "index0_f2_rejections": 0,
+    "attestation_failures": 0,
+    "duplicate_gradient": 0,
+    "critical": 0,
+    "multikrum_decisions": 11,
+    "last_round": 10,
+    "gradients_received": 88,
+    "agents_initialized": "8/8"
+  },
+  "not_claimed": [
+    "WAN/1M scale",
+    "hardware TPM",
+    "external audit/pentest"
+  ]
+}
