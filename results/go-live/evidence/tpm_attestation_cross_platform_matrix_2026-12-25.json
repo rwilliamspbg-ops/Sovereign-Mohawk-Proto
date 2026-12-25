@@ -1,13 +1,13 @@
 {
   "all_platforms_pass": true,
-  "generated_utc": "2026-12-25T03:15:27+00:00",
+  "generated_utc": "2026-12-25T14:59:17+00:00",
   "platforms": [
     {
       "evidence": [
         "test-results/tpm-signoff/linux/tpm_tests.log",
         "test-results/tpm-signoff/linux/go_version.txt"
       ],
-      "generated_utc": "2026-12-25T03:12:54+00:00",
+      "generated_utc": "2026-12-25T14:58:38+00:00",
       "go_version": "go version go1.27.5 linux/amd64",
       "platform": "linux",
       "runner": "linux",
@@ -18,7 +18,7 @@
         "test-results/tpm-signoff/windows/tpm_tests.log",
         "test-results/tpm-signoff/windows/go_version.txt"
       ],
-      "generated_utc": "2026-12-25T03:13:19.5800600Z",
+      "generated_utc": "2026-12-25T14:58:42.6868388Z",
       "go_version": "go version go1.27.5 windows/amd64",
       "platform": "windows",
       "runner": "windows",
@@ -29,7 +29,7 @@
         "test-results/tpm-signoff/macos/tpm_tests.log",
         "test-results/tpm-signoff/macos/go_version.txt"
       ],
-      "generated_utc": "2026-12-25T03:12:52+00:00",
+      "generated_utc": "2026-12-25T14:58:44+00:00",
       "go_version": "go version go1.27.5 darwin/arm64",
       "platform": "macos",
       "runner": "macos",

@@ -47,6 +47,9 @@ func MultiKrumSelect(updates [][]float64, f int, m int) ([]int, []float64, error
 		return nil, nil, fmt.Errorf("multi-krum requires n > 2f+2 (n=%d f=%d)", n, f)
 	}
 	dim := len(updates[0])
+	if dim == 0 {
+		return nil, nil, fmt.Errorf("multi-krum requires non-empty gradient dimensions")
+	}
 	for i := 1; i < n; i++ {
 		if len(updates[i]) != dim {
 			return nil, nil, fmt.Errorf("gradient %d dimension %d != %d", i, len(updates[i]), dim)

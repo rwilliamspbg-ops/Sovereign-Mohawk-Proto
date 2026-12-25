@@ -1,0 +1,268 @@
+{
+  "run": "adaptive-lowbias-m6",
+  "f": 2,
+  "m": 6,
+  "byzantine_nodes": [
+    6,
+    7
+  ],
+  "rounds_expected": 10,
+  "ok": false,
+  "fail_reasons": [
+    "Byzantine nodes not filtered in rounds [4, 5]"
+  ],
+  "metrics": {
+    "last_round": 11,
+    "batches_success": 10,
+    "batches_error": null,
+    "filtered_total": 20
+  },
+  "decisions": 10,
+  "complete_batches": 10,
+  "tail_incomplete": false,
+  "selected_counts": [
+    6
+  ],
+  "distinct_selected_sets": 2,
+  "byzantine_check": {
+    "selected_rounds": [],
+    "unfiltered_rounds": [
+      4,
+      5
+    ],
+    "all_byzantine_filtered_every_round": false
+  },
+  "gradient_modes": {
+    "node-agent-0": "seeded",
+    "node-agent-1": "seeded",
+    "node-agent-2": "seeded",
+    "node-agent-3": "seeded",
+    "node-agent-4": "seeded",
+    "node-agent-5": "seeded",
+    "node-agent-6": "byzantine",
+    "node-agent-7": "byzantine"
+  },
+  "agents_initialized": "8/8",
+  "agent_round_counts": {
+    "node-agent-0": 11,
+    "node-agent-1": 11,
+    "node-agent-2": 11,
+    "node-agent-3": 11,
+    "node-agent-4": 11,
+    "node-agent-5": 11,
+    "node-agent-6": 8,
+    "node-agent-7": 11
+  },
+  "decisions_detail": [
+    {
+      "batch": 8,
+      "f": 2,
+      "m": 6,
+      "selected": 6,
+      "filtered": 2,
+      "selected_nodes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "filtered_nodes": [
+        6,
+        7
+      ],
+      "result": "success",
+      "line": "2026/12/25 15:37:09 multikrum decision: batch=8 f=2 m=6 selected=6 filtered=2 selected_nodes=node-agent-0,node-agent-1,node-agent-2,node-agent-3,node-agent-4,node-agent-5 filtered_nodes=node-agent-6,node-agent-7 result=success"
+    },
+    {
+      "batch": 8,
+      "f": 2,
+      "m": 6,
+      "selected": 6,
+      "filtered": 2,
+      "selected_nodes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "filtered_nodes": [
+        6,
+        7
+      ],
+      "result": "success",
+      "line": "2026/12/25 15:37:48 multikrum decision: batch=8 f=2 m=6 selected=6 filtered=2 selected_nodes=node-agent-0,node-agent-1,node-agent-2,node-agent-3,node-agent-4,node-agent-5 filtered_nodes=node-agent-6,node-agent-7 result=success"
+    },
+    {
+      "batch": 8,
+      "f": 2,
+      "m": 6,
+      "selected": 6,
+      "filtered": 2,
+      "selected_nodes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "filtered_nodes": [
+        6,
+        7
+      ],
+      "result": "success",
+      "line": "2026/12/25 15:38:17 multikrum decision: batch=8 f=2 m=6 selected=6 filtered=2 selected_nodes=node-agent-0,node-agent-1,node-agent-2,node-agent-3,node-agent-4,node-agent-5 filtered_nodes=node-agent-6,node-agent-7 result=success"
+    },
+    {
+      "batch": 8,
+      "f": 2,
+      "m": 6,
+      "selected": 6,
+      "filtered": 2,
+      "selected_nodes": [
+        0,
+        1,
+        2,
+        4,
+        5,
+        0
+      ],
+      "filtered_nodes": [
+        3,
+        7
+      ],
+      "result": "success",
+      "line": "2026/12/25 15:39:12 multikrum decision: batch=8 f=2 m=6 selected=6 filtered=2 selected_nodes=node-agent-0,node-agent-1,node-agent-2,node-agent-4,node-agent-5,node-agent-0 filtered_nodes=node-agent-3,node-agent-7 result=success"
+    },
+    {
+      "batch": 8,
+      "f": 2,
+      "m": 6,
+      "selected": 6,
+      "filtered": 2,
+      "selected_nodes": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        0
+      ],
+      "filtered_nodes": [
+        7,
+        1
+      ],
+      "result": "success",
+      "line": "2026/12/25 15:39:43 multikrum decision: batch=8 f=2 m=6 selected=6 filtered=2 selected_nodes=node-agent-1,node-agent-2,node-agent-3,node-agent-4,node-agent-5,node-agent-0 filtered_nodes=node-agent-7,node-agent-1 result=success"
+    },
+    {
+      "batch": 8,
+      "f": 2,
+      "m": 6,
+      "selected": 6,
+      "filtered": 2,
+      "selected_nodes": [
+        2,
+        3,
+        4,
+        5,
+        0,
+        1
+      ],
+      "filtered_nodes": [
+        7,
+        6
+      ],
+      "result": "success",
+      "line": "2026/12/25 15:40:13 multikrum decision: batch=8 f=2 m=6 selected=6 filtered=2 selected_nodes=node-agent-2,node-agent-3,node-agent-4,node-agent-5,node-agent-0,node-agent-1 filtered_nodes=node-agent-7,node-agent-6 result=success"
+    },
+    {
+      "batch": 8,
+      "f": 2,
+      "m": 6,
+      "selected": 6,
+      "filtered": 2,
+      "selected_nodes": [
+        2,
+        3,
+        4,
+        5,
+        0,
+        1
+      ],
+      "filtered_nodes": [
+        7,
+        6
+      ],
+      "result": "success",
+      "line": "2026/12/25 15:40:43 multikrum decision: batch=8 f=2 m=6 selected=6 filtered=2 selected_nodes=node-agent-2,node-agent-3,node-agent-4,node-agent-5,node-agent-0,node-agent-1 filtered_nodes=node-agent-7,node-agent-6 result=success"
+    },
+    {
+      "batch": 8,
+      "f": 2,
+      "m": 6,
+      "selected": 6,
+      "filtered": 2,
+      "selected_nodes": [
+        2,
+        3,
+        4,
+        5,
+        0,
+        1
+      ],
+      "filtered_nodes": [
+        7,
+        6
+      ],
+      "result": "success",
+      "line": "2026/12/25 15:41:13 multikrum decision: batch=8 f=2 m=6 selected=6 filtered=2 selected_nodes=node-agent-2,node-agent-3,node-agent-4,node-agent-5,node-agent-0,node-agent-1 filtered_nodes=node-agent-7,node-agent-6 result=success"
+    },
+    {
+      "batch": 8,
+      "f": 2,
+      "m": 6,
+      "selected": 6,
+      "filtered": 2,
+      "selected_nodes": [
+        2,
+        3,
+        4,
+        5,
+        0,
+        1
+      ],
+      "filtered_nodes": [
+        7,
+        6
+      ],
+      "result": "success",
+      "line": "2026/12/25 15:41:43 multikrum decision: batch=8 f=2 m=6 selected=6 filtered=2 selected_nodes=node-agent-2,node-agent-3,node-agent-4,node-agent-5,node-agent-0,node-agent-1 filtered_nodes=node-agent-7,node-agent-6 result=success"
+    },
+    {
+      "batch": 8,
+      "f": 2,
+      "m": 6,
+      "selected": 6,
+      "filtered": 2,
+      "selected_nodes": [
+        2,
+        3,
+        4,
+        5,
+        0,
+        1
+      ],
+      "filtered_nodes": [
+        7,
+        6
+      ],
+      "result": "success",
+      "line": "2026/12/25 15:42:13 multikrum decision: batch=8 f=2 m=6 selected=6 filtered=2 selected_nodes=node-agent-2,node-agent-3,node-agent-4,node-agent-5,node-agent-0,node-agent-1 filtered_nodes=node-agent-7,node-agent-6 result=success"
+    }
+  ]
+}

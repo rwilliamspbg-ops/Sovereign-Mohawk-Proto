@@ -1,0 +1,9 @@
+=== RUN   TestGenerateAndVerifyQuoteRSA
+2026/12/25 14:58:42 attestation backend not set; defaulting to software (MOHAWK_ATTESTATION_BACKEND=software). Hardware TPM attestation requires MOHAWK_ATTESTATION_BACKEND=hardware and TPM device integration; hasHardwareTPMBuild()=false in this build.
+--- PASS: TestGenerateAndVerifyQuoteRSA (0.78s)
+=== RUN   TestGenerateAndVerifyQuoteXMSSReplayProtection
+2026/12/25 14:58:42 attestation warning xmss key metadata is in-memory only (MOHAWK_TPM_XMSS_STATE_DIR unset): node=tpm-xmss-node expires_at=2027-01-24T14:58:41Z max_signatures=100000; set the state dir for durable key epochs and replay watermarks
+2026/12/25 14:58:42 attestation verification failed node=tpm-xmss-node backend=software reason=quote_replay err="attestation quote replay rejected (signature index not advancing): node=tpm-xmss-node replay index 0 <= 0 (no rekey epoch recorded for node)"
+--- PASS: TestGenerateAndVerifyQuoteXMSSReplayProtection (0.19s)
+PASS
+ok  	github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/tpm	0.991s

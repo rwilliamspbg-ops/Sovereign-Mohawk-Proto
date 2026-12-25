@@ -1,0 +1,11 @@
+{
+  "evidence": [
+    "test-results/tpm-signoff/linux/tpm_tests.log",
+    "test-results/tpm-signoff/linux/go_version.txt"
+  ],
+  "generated_utc": "2026-12-25T14:58:38+00:00",
+  "go_version": "go version go1.27.5 linux/amd64",
+  "platform": "linux",
+  "runner": "linux",
+  "status": "pass"
+}

@@ -1,0 +1,11 @@
+{
+  "platform": "windows",
+  "status": "pass",
+  "runner": "windows",
+  "go_version": "go version go1.27.5 windows/amd64",
+  "generated_utc": "2026-12-25T14:58:42.6868388Z",
+  "evidence": [
+    "test-results/tpm-signoff/windows/tpm_tests.log",
+    "test-results/tpm-signoff/windows/go_version.txt"
+  ]
+}

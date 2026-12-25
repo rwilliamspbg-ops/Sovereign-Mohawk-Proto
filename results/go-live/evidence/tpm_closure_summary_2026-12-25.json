@@ -3,7 +3,7 @@
   "closure_ok": true,
   "closure_validation_artifact": "results/go-live/evidence/tpm_attestation_closure_validation_2026-12-25.json",
   "ga_ready": false,
-  "generated_utc": "2026-12-25T03:15:31+00:00",
+  "generated_utc": "2026-12-25T14:59:17+00:00",
   "go_live_advisory_ok": true,
   "go_live_gate_advisory_artifact": "results/go-live/evidence/go_live_gate_advisory_2026-03-28.json",
   "go_live_gate_strict_artifact": "results/go-live/evidence/go_live_gate_strict_2026-03-28.json",

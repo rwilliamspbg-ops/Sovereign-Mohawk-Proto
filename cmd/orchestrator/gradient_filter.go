@@ -98,7 +98,29 @@ func (c *gradientBatchCollector) add(node, task string, round int, vector []floa
 		return false, d.reason
 	}
 	c.mu.Lock()
-	c.pending = append(c.pending, liveGradientEntry{node: node, task: task, round: round, vector: vector})
+	// Keep only the newest pending round per node. Without this, a stale
+	// pending gradient from an earlier round and the current round for the
+	// same node both enter Multi-Krum; the filter can then select/filter the
+	// same node twice and mask a Byzantine node or drop an honest one from
+	// the batch. The replay guard rejects older rounds before this point;
+	// this is the final in-batch de-duplication.
+	replaced := false
+	for i := range c.pending {
+		if c.pending[i].node != node {
+			continue
+		}
+		if c.pending[i].round >= round {
+			c.mu.Unlock()
+			return false, "duplicate_or_stale_node"
+		}
+		c.pending[i] = liveGradientEntry{node: node, task: task, round: round, vector: vector}
+		replaced = true
+		break
+	}
+	if !replaced {
+		c.pending = append(c.pending, liveGradientEntry{node: node, task: task, round: round, vector: vector})
+	}
+
 	if len(c.pending) < c.size {
 		c.mu.Unlock()
 		return true, ""

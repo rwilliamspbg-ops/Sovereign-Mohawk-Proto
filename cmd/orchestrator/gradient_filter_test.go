@@ -100,6 +100,46 @@ func TestCollectorRejectsWhenMultiKrumDisabled(t *testing.T) {
 // TestCollectorRejectsBatchOnAggregationError verifies that a batch which
 // cannot be aggregated is not acknowledged: the completing submission returns
 // false and no entries remain staged.
+func TestCollectorReplacesStaleNodePending(t *testing.T) {
+	c := newGradientBatchCollectorWithGuard(10, 2, 6, newReplayGuard(0))
+	vec := func(i int) []float64 {
+		v := make([]float64, 8)
+		for j := range v {
+			v[j] = float64(i*8 + j)
+		}
+		return v
+	}
+	for i := 0; i < 9; i++ {
+		if ok, reason := c.add(fmt.Sprintf("n%d", i), "t", i+1, vec(i)); !ok {
+			t.Fatalf("buffered gradient %d rejected: %q", i, reason)
+		}
+	}
+	// A newer round for an already-pending node replaces the stale pending entry.
+	if ok, reason := c.add("n0", "t", 4, vec(0)); !ok {
+		t.Fatalf("newer round for pending n0 rejected: %q", reason)
+	}
+	if ok, reason := c.add("n0", "t", 5, vec(0)); !ok {
+		t.Fatalf("newer round for pending n0 rejected: %q", reason)
+	}
+	// An older round for n0 must be rejected by the replay guard.
+	if ok, reason := c.add("n0", "t", 3, vec(0)); ok {
+		t.Fatalf("stale n0 round 3 accepted (reason %q)", reason)
+	}
+	if len(c.pending) != 9 {
+		t.Fatalf("pending = %d, want 9 unique nodes", len(c.pending))
+	}
+	rounds := make(map[string]int, len(c.pending))
+	for _, e := range c.pending {
+		if _, exists := rounds[e.node]; exists {
+			t.Fatalf("duplicate pending node %s", e.node)
+		}
+		rounds[e.node] = e.round
+	}
+	if rounds["n0"] != 5 {
+		t.Fatalf("pending n0 round = %d, want 5", rounds["n0"])
+	}
+}
+
 func TestCollectorRejectsBatchOnAggregationError(t *testing.T) {
 	c := newGradientBatchCollectorWithGuard(5, 1, 0, newReplayGuard(0))
 	for i := 0; i < 4; i++ {

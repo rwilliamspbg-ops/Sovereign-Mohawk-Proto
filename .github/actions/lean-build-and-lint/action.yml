@@ -50,8 +50,29 @@ runs:
     - name: Install elan
       shell: bash
       run: |
-        curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y
+        # The elan-init script is fetched from GitHub raw. A 503 there used to
+        # fail this step and SKIP the Lean build/lint/placeholder scans, hiding
+        # the real gates behind a transient download. Retry the download with
+        # backoff; the FINAL attempt's exit code is re-raised (never swallowed).
+        elan_init="$(mktemp)"
+        delays=(10 30 60)
+        attempt=0
+        until curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$elan_init"; do
+          rc=$?
+          if [ "$attempt" -ge "${#delays[@]}" ]; then
+            echo "failed to download elan-init after $((attempt + 1)) attempts (last exit $rc)" >&2
+            rm -f "$elan_init"
+            exit "$rc"
+          fi
+          delay=${delays[$attempt]}
+          attempt=$((attempt + 1))
+          echo "elan-init download failed (exit $rc); retry $attempt/${#delays[@]} in ${delay}s..." >&2
+          sleep "$delay"
+        done
+        sh "$elan_init" -y
+        rm -f "$elan_init"
         echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
 
     - name: Fetch prebuilt Mathlib cache
       shell: bash
