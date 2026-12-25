@@ -1,0 +1,307 @@
+START_UTC=2026-12-25T18:34:10Z
+CMD=lake build
+PWD=/c/Users/rwill/AppData/Local/hermes/cache/scratch/smp-leanclean-20261225/proofs
+COMMIT=f8d1a29ff74d890a3a55cabbf53ccb3bf31252c1
+Fri, Dec 25, 2026  6:34:10 PM
+✔ [498/666] Built LeanFormalization.Anchor.Primitives (2.1s)
+⚠ [1267/1388] Built LeanFormalization.Anchor.Merkle (3.2s)
+warning: LeanFormalization/Anchor/Merkle.lean:307:10: try 'simp' instead of 'simpa'
+
+Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`
+warning: LeanFormalization/Anchor/Merkle.lean:405:29: This simp argument is unused:
+  ConsistentAnchors
+
+Hint: Omit it from the simp argument list.
+  simp only [derivedAnchors, C̵o̵n̵s̵i̵s̵t̵e̵n̵t̵A̵n̵c̵h̵o̵r̵s̵,̵ ̵List.mem_map] at hmem
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+✔ [2183/2678] Built LeanFormalization.Anchor.MerkleBalanced (3.9s)
+✔ [8315/8424] Built Specification.Cryptography (1.9s)
+✔ [8316/8424] Built Specification.Convergence (1.9s)
+✔ [8317/8424] Built Specification.System (1.9s)
+✔ [8318/8424] Built LeanFormalization.CommitteeElectionOracle (25s)
+✔ [8319/8424] Built LeanFormalization.Theorem5MiMCFormalization (49s)
+⚠ [8320/8424] Built LeanFormalization.RobbinsSiegmund (308s)
+warning: LeanFormalization/RobbinsSiegmund.lean:25:5: unused variable `hb`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanFormalization/RobbinsSiegmund.lean:47:5: unused variable `ha`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanFormalization/RobbinsSiegmund.lean:47:25: unused variable `ha1`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanFormalization/RobbinsSiegmund.lean:48:5: unused variable `hb`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+✔ [8321/8424] Built LeanFormalization.SchnorrReduction (310s)
+✔ [8322/8424] Built Specification.Liveness (310s)
+⚠ [8323/8424] Built LeanFormalization.Filtration (285s)
+warning: LeanFormalization/Filtration.lean:36:6: unused variable `a`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanFormalization/Filtration.lean:36:8: unused variable `b`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanFormalization/Filtration.lean:54:13: unused variable `hg`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [8324/8424] Built LeanFormalization.Measurability (309s)
+warning: LeanFormalization/Measurability.lean:28:0: automatically included section variable(s) unused in theorem `LeanFormalization.stochastic_gradient_measurable_fixed`:
+  [MeasurableSpace Θ]
+  [TopologicalSpace E]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasurableSpace Θ] [TopologicalSpace E] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/Measurability.lean:36:0: automatically included section variable(s) unused in theorem `LeanFormalization.stochastic_gradient_jointly_measurable`:
+  [TopologicalSpace E]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [TopologicalSpace E] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/Measurability.lean:53:0: automatically included section variable(s) unused in theorem `LeanFormalization.masked_gradient_jointly_measurable`:
+  [TopologicalSpace E]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [TopologicalSpace E] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/Measurability.lean:70:0: automatically included section variable(s) unused in theorem `LeanFormalization.masked_gradient_measurable_fixed`:
+  [MeasurableSpace Θ]
+  [TopologicalSpace E]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasurableSpace Θ] [TopologicalSpace E] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+✔ [8325/8424] Built LeanFormalization.CanonicalGroupLaws (310s)
+⚠ [8326/8424] Built LeanFormalization.UFCMAGame (262s)
+warning: LeanFormalization/UFCMAGame.lean:98:4: The namespace 'UFCMA' is duplicated in the declaration 'LeanFormalization.UFCMA.UFCMA'
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+✔ [8327/8424] Built LeanFormalization.RobbinsSiegmundDeterministic (309s)
+✔ [8328/8424] Built LeanFormalization.GoFloatSemantics (310s)
+✔ [8329/8424] Built LeanFormalization.FullInfoCounterexample (311s)
+⚠ [8330/8424] Built LeanFormalization.NoiseBundleDerivation (311s)
+warning: LeanFormalization/NoiseBundleDerivation.lean:111:0: automatically included section variable(s) unused in theorem `LeanFormalization.AdditiveNoiseModel.measurable_set`:
+  [MeasurableSpace Ω]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasurableSpace Ω] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/NoiseBundleDerivation.lean:117:0: automatically included section variable(s) unused in theorem `LeanFormalization.AdditiveNoiseModel.stronglyMeasurable_amb`:
+  [MeasurableSpace Ω]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasurableSpace Ω] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/NoiseBundleDerivation.lean:125:0: automatically included section variable(s) unused in theorem `LeanFormalization.AdditiveNoiseModel.stronglyMeasurable_noiseSigma`:
+  [MeasurableSpace Ω]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasurableSpace Ω] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/NoiseBundleDerivation.lean:133:0: automatically included section variable(s) unused in theorem `LeanFormalization.AdditiveNoiseModel.noiseSigma_le_ambient`:
+  [MeasurableSpace Ω]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasurableSpace Ω] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/NoiseBundleDerivation.lean:141:0: automatically included section variable(s) unused in theorem `LeanFormalization.AdditiveNoiseModel.integrable_of_bound`:
+  [MeasurableSpace Ω]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasurableSpace Ω] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/NoiseBundleDerivation.lean:143:35: unused variable `hB`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanFormalization/NoiseBundleDerivation.lean:154:0: automatically included section variable(s) unused in theorem `LeanFormalization.AdditiveNoiseModel.condExp_zero_of_indep`:
+  [MeasurableSpace Ω]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasurableSpace Ω] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/NoiseBundleDerivation.lean:170:0: automatically included section variable(s) unused in theorem `LeanFormalization.AdditiveNoiseModel.condExp_sq_le_bound_sq`:
+  [MeasurableSpace Ω]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasurableSpace Ω] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/NoiseBundleDerivation.lean:172:35: unused variable `hB`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanFormalization/NoiseBundleDerivation.lean:201:0: automatically included section variable(s) unused in theorem `LeanFormalization.AdditiveNoiseModel.condExp_collapse`:
+  [MeasurableSpace Ω]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasurableSpace Ω] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/NoiseBundleDerivation.lean:210:0: automatically included section variable(s) unused in theorem `LeanFormalization.AdditiveNoiseModel.condExp_mul_eq_zero`:
+  [MeasurableSpace Ω]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasurableSpace Ω] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/NoiseBundleDerivation.lean:241:0: automatically included section variable(s) unused in theorem `LeanFormalization.additiveGradient_integrable`:
+  [MeasurableSpace Ω]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasurableSpace Ω] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/NoiseBundleDerivation.lean:250:0: automatically included section variable(s) unused in theorem `LeanFormalization.additiveGradient_condExp_eq`:
+  [MeasurableSpace Ω]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasurableSpace Ω] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/NoiseBundleDerivation.lean:286:0: automatically included section variable(s) unused in theorem `LeanFormalization.additiveGradient_condExp_mul`:
+  [MeasurableSpace Ω]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasurableSpace Ω] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/NoiseBundleDerivation.lean:308:0: automatically included section variable(s) unused in theorem `LeanFormalization.additiveGradient_condExp_sq_le`:
+  [MeasurableSpace Ω]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasurableSpace Ω] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/NoiseBundleDerivation.lean:311:46: unused variable `hG`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanFormalization/NoiseBundleDerivation.lean:312:35: unused variable `hB`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+info: LeanFormalization/NoiseBundleDerivation.lean:409:0: 'LeanFormalization.AdditiveNoiseModel.condExp_zero_of_indep' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFormalization/NoiseBundleDerivation.lean:410:0: 'LeanFormalization.AdditiveNoiseModel.condExp_sq_le_bound_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFormalization/NoiseBundleDerivation.lean:411:0: 'LeanFormalization.AdditiveNoiseModel.condExp_collapse' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFormalization/NoiseBundleDerivation.lean:412:0: 'LeanFormalization.AdditiveNoiseModel.condExp_mul_eq_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFormalization/NoiseBundleDerivation.lean:413:0: 'LeanFormalization.additiveGradient_condExp_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFormalization/NoiseBundleDerivation.lean:414:0: 'LeanFormalization.additiveGradient_condExp_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFormalization/NoiseBundleDerivation.lean:415:0: 'LeanFormalization.additiveGradient_condExp_sq_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFormalization/NoiseBundleDerivation.lean:416:0: 'LeanFormalization.ConditionalExpectationBundle.ofAdditiveNoiseModel' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+✔ [8331/8424] Built LeanFormalization.CommitteeElectionOracleTheorems (22s)
+✔ [8333/8443] Built LeanFormalization.EdwardsWeierstrassBridge (384s)
+✔ [8334/8443] Built LeanFormalization.L2MartingaleConvergence (384s)
+ℹ [8335/8443] Built LeanFormalization.NoiseBundleL2 (384s)
+info: LeanFormalization/NoiseBundleL2.lean:372:0: 'LeanFormalization.L2NoiseModel.integrable_of_L2' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFormalization/NoiseBundleL2.lean:373:0: 'LeanFormalization.L2NoiseModel.condExp_zero_of_indep' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFormalization/NoiseBundleL2.lean:374:0: 'LeanFormalization.L2NoiseModel.condExp_sq_le_bound_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFormalization/NoiseBundleL2.lean:375:0: 'LeanFormalization.L2NoiseModel.condExp_collapse' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFormalization/NoiseBundleL2.lean:376:0: 'LeanFormalization.L2NoiseModel.condExp_mul_eq_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFormalization/NoiseBundleL2.lean:377:0: 'LeanFormalization.additiveGradientL2_integrable' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFormalization/NoiseBundleL2.lean:378:0: 'LeanFormalization.additiveGradientL2_condExp_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFormalization/NoiseBundleL2.lean:379:0: 'LeanFormalization.additiveGradientL2_condExp_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFormalization/NoiseBundleL2.lean:380:0: 'LeanFormalization.ConditionalExpectationBundleL2.ofL2NoiseModel' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+ℹ [8336/8443] Built LeanFormalization.SGDLimitL2 (384s)
+info: LeanFormalization/SGDLimitL2.lean:689:0: 'LeanFormalization.SGDLimitL2.sgdNoise_tendsto_l2_of_l2Bdd' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFormalization/SGDLimitL2.lean:690:0: 'LeanFormalization.SGDLimitL2.sgdNoise_uniformIntegrable_of_l2Bdd' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: LeanFormalization/SGDLimitL2.lean:691:0: 'LeanFormalization.SGDLimitL2.sgdNoise_tendsto_l2_of_uniformIntegrable' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: LeanFormalization/SGDLimitL2.lean:692:0: 'LeanFormalization.SGDLimitL2.sgdNoise_ae_tendsto_of_l2Bdd' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFormalization/SGDLimitL2.lean:693:0: 'LeanFormalization.SGDLimitL2.sgdNoise_l2Cauchy_of_summable_l2_norms' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: LeanFormalization/SGDLimitL2.lean:694:0: 'LeanFormalization.SGDLimitL2.sgdNoise_sub_eq_sum_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+⚠ [8337/8443] Built LeanFormalization.Ed25519PrimeCert (385s)
+warning: LeanFormalization/Ed25519PrimeCert.lean:918:10: exponent 16777216 exceeds the threshold 10000000, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold
+warning: LeanFormalization/Ed25519PrimeCert.lean:2222:10: exponent 16777216 exceeds the threshold 10000000, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold
+warning: LeanFormalization/Ed25519PrimeCert.lean:2536:10: exponent 16777216 exceeds the threshold 10000000, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold
+warning: LeanFormalization/Ed25519PrimeCert.lean:3291:10: exponent 16777216 exceeds the threshold 10000000, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold
+warning: LeanFormalization/Ed25519PrimeCert.lean:4276:10: exponent 16777216 exceeds the threshold 10000000, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold
+warning: LeanFormalization/Ed25519PrimeCert.lean:6132:10: exponent 16777216 exceeds the threshold 10000000, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold
+warning: LeanFormalization/Ed25519PrimeCert.lean:10510:10: exponent 16777216 exceeds the threshold 10000000, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold
+✔ [8338/8443] Built LeanFormalization.Common (125s)
+⚠ [8339/8443] Built LeanFormalization.StandardGaussianDensity (125s)
+warning: LeanFormalization/StandardGaussianDensity.lean:226:26: This simp argument is unused:
+  Fin.succAbove_zero_apply
+
+Hint: Omit it from the simp argument list.
+  simp [Fin.tail, F̵i̵n̵.̵s̵u̵c̵c̵A̵b̵o̵v̵e̵_̵z̵e̵r̵o̵_̵a̵p̵p̵l̵y̵,̵ ̵Fin.prod_univ_succ]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+✔ [8340/8443] Built Specification.Privacy (125s)
+✔ [8341/8443] Built Specification.Communication (125s)
+✔ [8342/8443] Built Refinement.CommitteeAdaptiveCorruption (51s)
+✔ [8343/8443] Built Refinement.BFT (51s)
+✔ [8344/8443] Built LeanFormalization.SchnorrForking (125s)
+ℹ [8345/8443] Built LeanFormalization.SelectionStochasticProcess (51s)
+info: LeanFormalization/SelectionStochasticProcess.lean:344:0: 'LeanFormalization.SelectionProcess.selectedValue_adapted' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFormalization/SelectionStochasticProcess.lean:345:0: 'LeanFormalization.SelectionProcess.selectedValue_integrable_of_adapted' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: LeanFormalization/SelectionStochasticProcess.lean:346:0: 'LeanFormalization.SelectionProcess.condExp_selectedValue_self' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: LeanFormalization/SelectionStochasticProcess.lean:347:0: 'LeanFormalization.selectionNoise_stronglyMeasurable' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFormalization/SelectionStochasticProcess.lean:348:0: 'LeanFormalization.selectionNoise_integrable' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFormalization/SelectionStochasticProcess.lean:349:0: 'LeanFormalization.selectionNoise_condExp' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFormalization/SelectionStochasticProcess.lean:350:0: 'LeanFormalization.selectionNoise_martingale' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFormalization/SelectionStochasticProcess.lean:351:0: 'LeanFormalization.selectionNoise_tendsto_ae_of_l2bdd' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFormalization/SelectionStochasticProcess.lean:352:0: 'LeanFormalization.selectionNoise_tendsto_ae_of_increment_l2bdd' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+✔ [8346/8443] Built Refinement.Ledger (51s)
+✔ [8347/8443] Built LeanFormalization.HypergeometricCommittee (125s)
+✔ [8348/8443] Built Refinement.CommitteeElectionPath (51s)
+⚠ [8349/8443] Built LeanFormalization.SupermartingaleConvergence (125s)
+warning: LeanFormalization/SupermartingaleConvergence.lean:61:12: `MeasureTheory.measureReal_univ_eq_one` has been deprecated: Use `MeasureTheory.probReal_univ` instead
+warning: LeanFormalization/SupermartingaleConvergence.lean:30:5: unused variable `hV_sa`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [8350/8443] Built LeanFormalization.CommitteeElectionRefinement (126s)
+warning: LeanFormalization/CommitteeElectionRefinement.lean:268:14: Try `simp at hx` instead of `simpa using hx`
+
+Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`
+warning: LeanFormalization/CommitteeElectionRefinement.lean:285:43: unused variable `hnodup`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanFormalization/CommitteeElectionRefinement.lean:300:6: unused variable `x`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanFormalization/CommitteeElectionRefinement.lean:300:11: unused variable `y`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanFormalization/CommitteeElectionRefinement.lean:553:19: Try `simp at h` instead of `simpa using h`
+
+Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`
+warning: LeanFormalization/CommitteeElectionRefinement.lean:556:13: Try `simp at h` instead of `simpa using h`
+
+Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`
+✔ [8351/8443] Built Refinement.MultiKrumAlgorithm (103s)
+✔ [8352/8443] Built LeanFormalization.Anchor.ShardQuorum (145s)
+✔ [8353/8443] Built LeanFormalization.SHA512 (145s)
+✔ [8354/8443] Built Specification (56s)
+✔ [8356/8443] Built Refinement.Transport (68s)
+✔ [8357/8443] Built Refinement.FederationCommitteeAggregation (48s)
+✔ [8358/8443] Built LeanFormalization.ProbabilityBoundedDLHardness (49s)
+✔ [8359/8443] Built Refinement.RDPAccountant (68s)
+✔ [8360/8443] Built LeanFormalization.Theorem6ConvergenceReals (69s)
+✔ [8361/8443] Built LeanFormalization.Theorem7PQCMigrationContinuity (68s)
+✔ [8362/8443] Built LeanFormalization.UFCMAMigrationSecurity (68s)
+✔ [8363/8443] Built LeanFormalization.ConditionalExpectationGradient (68s)
+✔ [8364/8443] Built LeanFormalization.Theorem5Cryptography (69s)
+⚠ [8365/8443] Built LeanFormalization.DescentInequalityFull (69s)
+warning: LeanFormalization/DescentInequalityFull.lean:27:0: automatically included section variable(s) unused in theorem `LeanFormalization.sgd_step_expand`:
+  [CompleteSpace E]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CompleteSpace E] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: LeanFormalization/DescentInequalityFull.lean:79:5: unused variable `hμsc`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanFormalization/DescentInequalityFull.lean:81:5: unused variable `hσ2`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [8366/8443] Built LeanFormalization.Theorem2RDP (70s)
+warning: LeanFormalization/Theorem2RDP.lean:516:5: unused variable `h_p_sum`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`

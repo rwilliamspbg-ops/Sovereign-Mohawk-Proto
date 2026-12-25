@@ -1,0 +1,11 @@
+START_UTC=2026-12-25T18:53:55Z
+CMD=make verify-formal-proofs
+COMMIT=f8d1a29ff74d890a3a55cabbf53ccb3bf31252c1
+Fri, Dec 25, 2026  6:53:55 PM
+bash: make: command not found
+
+real	0m0.054s
+user	0m0.000s
+sys	0m0.046s
+EXIT_MAKE_VERIFY_FORMAL_PROOFS=127
+Fri, Dec 25, 2026  6:53:56 PM
