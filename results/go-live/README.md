@@ -140,3 +140,6 @@ Latest re-sign (2026-12-25, commit `aef182026`, workflow run 51715113093):
 Latest consolidated readiness report:
 
 - `captured_artifacts/ga_release_readiness_2026-04-17.md`
+- `evidence/ga_readiness_report_2026-12-25.md` — current NO-GO assessment:
+  TPM re-signed 3/3, formal gates green, modest multi-host evidence committed;
+  external audit and the 1M-scale criterion open, strict go-live gate failing.
