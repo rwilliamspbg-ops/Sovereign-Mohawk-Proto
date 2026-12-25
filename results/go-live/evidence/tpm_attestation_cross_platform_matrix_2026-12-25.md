@@ -1,6 +1,6 @@
 # TPM Attestation Cross-Platform Matrix
 
-- Generated (UTC): `2026-12-25T03:15:27+00:00`
+- Generated (UTC): `2026-12-25T14:59:17+00:00`
 
 | Platform | Status | Evidence Count |
 | --- | --- | ---: |

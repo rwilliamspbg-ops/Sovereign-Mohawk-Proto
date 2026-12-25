@@ -7,7 +7,7 @@
     "attestation_self_attested": true
   },
   "failures": [],
-  "generated_utc": "2026-12-25T14:21:54+00:00",
+  "generated_utc": "2026-12-25T14:59:17+00:00",
   "matrix": "results/go-live/evidence/tpm_attestation_cross_platform_matrix_2026-12-25.json",
   "ok": true,
   "platform_status": {
