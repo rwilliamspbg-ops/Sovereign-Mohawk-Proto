@@ -1,0 +1,1 @@
+{"name": "postkrum-mean-005-m6-r3", "f": 2, "m": 6, "byzantine": [6, 7], "rounds": 10, "aggregator": "multikrum", "post_krum_agg": "mean", "post_krum_trim_fraction": 0, "post_krum_bias_threshold": 0.05, "byz_mode": "adaptive", "bias": 0.05, "robust_bias_threshold": 0.05}

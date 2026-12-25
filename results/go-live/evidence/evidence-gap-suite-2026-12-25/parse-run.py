@@ -124,14 +124,24 @@ for line in log.splitlines():
             }
         )
 
+multikrum_json_list = []
 for line in log.splitlines():
     prefix = "multikrum_decision_json "
-    if line.startswith(prefix):
-        try:
-            d = json.loads(line[len(prefix) :])
-        except Exception:
-            continue
-        multikrum_json_by_batch[int(d.get("batch", -1))] = d
+    idx = line.find(prefix)
+    if idx < 0:
+        continue
+    try:
+        d = json.loads(line[idx + len(prefix):])
+    except Exception:
+        continue
+    multikrum_json_list.append(d)
+
+for d, j in zip(multikrum_decisions, multikrum_json_list):
+    d["aggregate"] = j.get("aggregate") or []
+    d["entries"] = j.get("entries") or []
+    d["result"] = j.get("result", d["result"])
+    d["selected_nodes"] = [node_index(x) for x in (j.get("selected_nodes") or [])]
+    d["filtered_nodes"] = [node_index(x) for x in (j.get("filtered_nodes") or [])]
 
 for d in multikrum_decisions:
     j = multikrum_json_by_batch.get(d["batch"])

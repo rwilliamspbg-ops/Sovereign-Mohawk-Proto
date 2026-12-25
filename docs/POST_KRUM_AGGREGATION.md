@@ -112,3 +112,18 @@ the filtering requirement.
 
 The orchestrator must be built from the branch that contains this code; the
 historical `main-certs` image predates it.
+
+Observed 2026-12-25 replays (10 batches, `f=2`, `m=6`, Byzantine 6,7,
+adaptive bias label 0.05):
+
+- `median`: `mean_max=0.151190`, `median_max=0.163054`, `max_batch=0.537280`;
+  the 0.01 gate is red. The selected set was 6 with 2 filtered every round.
+- `mean`: `mean_max=0.099094`, `median_max=0.127023`; the 0.05 gate is also
+  red on the median bias, but the mean post-stage was lower than median on
+  this sample.
+
+These are separate runs, not a paired A/B; the median did not improve the 0.05
+replay. The adaptive value sits near the honest median in this non-IID/
+initial-gradient batch, so median/trim cannot separate it. This is the review's
+honest limit, not a quiet-adversary immunity claim; the low-bias gate remains
+red until a stronger stage or trusted reference is available.
