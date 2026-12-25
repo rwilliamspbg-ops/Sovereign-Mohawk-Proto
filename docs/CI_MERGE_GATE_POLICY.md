@@ -1,11 +1,8 @@
 # CI Merge Gate Policy — No Merge with Red Required Gates Without a Written Waiver
 
-**Status:** ADOPTED on branch `feat/remaining-evidence-gaps` (working tree, not
-committed or pushed). Effective for all PRs to `main` once the owner commits
-this file. This page is the rule; `docs/REQUIRED_GATES.md` is the gate
-inventory and branch-protection record.
+**Status:** ADOPTED on branch `feat/remaining-evidence-gaps` (committed and pushed). Effective for all PRs to `main`. This page is the rule; `docs/REQUIRED_GATES.md` is the gate inventory and branch-protection record.
 **Owner:** repository maintainers (`rwilliamspbg-ops`).
-**Related:** [docs/REQUIRED_GATES.md](../REQUIRED_GATES.md),
+**Related:** [REQUIRED_GATES.md](REQUIRED_GATES.md),
 [docs/ci/branch-protection.md](ci/branch-protection.md),
 `.github/workflows/required-gates.yml`,
 `.github/workflows/full-validation-pr-gate.yml`,
