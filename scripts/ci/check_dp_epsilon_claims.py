@@ -60,8 +60,10 @@ def main() -> int:
         )
         return 1
 
-    print(f"PASS: scanned {scanned} docs; no exact-epsilon claim language; "
-          f"boundary markers present ({', '.join(required)}).")
+    print(
+        f"PASS: scanned {scanned} docs; no exact-epsilon claim language; "
+        f"boundary markers present ({', '.join(required)})."
+    )
     return 0
 
 
