@@ -233,5 +233,8 @@
       "min_total_ms": 85.1844,
       "all_sla_pass": true
     }
-  }
+  },
+  "record_type": "model/synthetic",
+  "generator": "historical model; no committed generator",
+  "synthetic_note": "Recovery/fault model/synthetic record; not a live deployment."
 }
