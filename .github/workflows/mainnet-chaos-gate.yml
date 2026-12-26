@@ -76,6 +76,20 @@ jobs:
             fi
           done
 
+      - name: Refresh orchestrator DNS
+        run: |
+          docker compose up -d --force-recreate orchestrator
+          for i in $(seq 1 30); do
+            if docker compose exec -T prometheus getent hosts orchestrator >/dev/null 2>&1; then
+              echo "orchestrator resolves after recreate"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "orchestrator still does not resolve after recreate" >&2
+          docker compose exec -T prometheus getent hosts orchestrator >&2 || true
+          exit 1
+
       - name: Wait for Prometheus targets
         run: bash scripts/wait_for_prometheus_targets.sh
 
