@@ -483,7 +483,7 @@ Cross-source reading: [1] motivates a root of trust; [2] and [4] motivate simila
 * `.../full-40x20-v3.log` — progress log + headline table. [7]
 * `results/reputation-trusted-reference/research/sources/source-1.txt` … `source-6.txt` — the six literature extracts. [7]
 * `results/reputation-trusted-reference/research/.citations/ledger.json` — the earlier research ledger (same six URLs/ids). [7]
-* `results/reputation-trusted-reference/reports/.citations/` — this report's ledger/fragment (`offline-report`), created for this task; the report is uncommitted. [7]
+* `results/reputation-trusted-reference/reports/.citations/` — this report's ledger/fragment (`offline-report`), created for this task; the report was integrated in PR #761 (merge commit 5a9823e72) and is current on main. [7]
 
 ### 15.2 How to re-verify the report
 
@@ -509,7 +509,7 @@ python3 "$CITED" --report results/reputation-trusted-reference/reports \ --worke
 
 ### 15.3 Deviations and caveats for the parent
 
-* The report is uncommitted; no commit, push, or PR was created, and no code or benchmark output was modified. [7] Only files under `results/reputation-trusted-reference/reports/` were added. [7]
+* The report was produced by the worker as an uncommitted draft; it was integrated in PR #761 (merge commit 5a9823e72) and is current on main. The worker did not modify code or benchmark outputs; the parent integrated the report and other files. [7] Only files under `results/reputation-trusted-reference/reports/` were added by the worker. [7]
 * The `summary.md` family-average block is non-reproducing and is excluded; if the parent wants it "fixed", the underlying CLI aggregation should be inspected separately — this report does not edit benchmark outputs. [7]
 * The task brief's "provisional 0 in non-IID at b=0.01" is regime-specific; §8.3 gives the exact high-noise/low-noise split so the parent can choose the wording that matches the intended claim. [7]
 * The task brief's "f=3/8" is read as f=3 of 8 clients; the benchmark has n=8 and f∈{1,2,3}, and there is no f=8 scenario. [7]
