@@ -21,6 +21,16 @@ RUN go build -o main ./cmd/orchestrator
 FROM alpine:latest
 WORKDIR /root/
 RUN apk --no-cache add ca-certificates libgcc
+
+# PT-ROOT-01: drop root. The orchestrator writes its runtime state under
+# /tmp/orch-state; create/chown it and make the WORKDIR traversable so uid
+# 10001 can exec the binary copied into it.
+RUN adduser -D -u 10001 app \
+    && mkdir -p /tmp/orch-state \
+    && chown -R 10001:10001 /tmp/orch-state \
+    && chmod 755 /root
+
 COPY --from=builder /app/main .
 EXPOSE 8080 4101
+USER 10001
 CMD ["./main"]

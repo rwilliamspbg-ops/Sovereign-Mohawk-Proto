@@ -32,6 +32,14 @@ WORKDIR /root/
 
 RUN apk --no-cache add ca-certificates libgcc wget
 
+# PT-ROOT-01: drop root. The agent writes its state under /var/lib/mohawk and
+# uses /tmp (world-writable); create/chown the state dir and make the WORKDIR
+# traversable so uid 10001 can exec the binary copied into it.
+RUN adduser -D -u 10001 app \
+    && mkdir -p /var/lib/mohawk \
+    && chown -R 10001:10001 /var/lib/mohawk \
+    && chmod 755 /root
+
 COPY --from=builder /app/node-agent-bin .
 COPY --from=builder /app/libmohawk.so .
 
@@ -49,5 +57,7 @@ EXPOSE 8082 4001
 
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=5 \
 	CMD wget -q -O - http://localhost:9100/metrics >/dev/null 2>&1 || exit 1
+
+USER 10001
 
 CMD ["./node-agent-bin"]

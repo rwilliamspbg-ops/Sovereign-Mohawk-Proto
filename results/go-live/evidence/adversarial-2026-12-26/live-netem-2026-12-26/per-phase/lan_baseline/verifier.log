@@ -1,0 +1,19 @@
+[90m05:53:20[0m [32mINF[0m [1mcompiling circuit[0m
+[90m05:53:20[0m [32mINF[0m [1mparsed circuit inputs[0m [36mnbPublic=[0m9 [36mnbSecret=[0m11
+[90m05:53:20[0m [32mINF[0m [1mbuilding constraint builder[0m [36mnbConstraints=[0m18341
+{"event":"listening","listen":"0.0.0.0:54321","true_statement":{"dataset_commitment":"00000000000000000000000000000000000000000000000000000000deadbeef","dp_epsilon":"0000000000000000000000000000000000000000000000000000000300000000","grad_norm_bound":"0000000000000000000000000000000000000000000000000000000300000000","model_hash_after":"18c6ff955897ff6a597872bbcb220fdbb65c4796e085006e091eff94f530b54c","model_hash_before":"0000000000000000000000000000000000000000000000000000000012345607","noise_norm_bound":"0000000000000000000000000000000000000000000000000000000000418937","round_nonce":"0000000000000000000000000000000000000000000000000000000000007123","secret_commit":"2457bd457f3596f53587407fd55e86d327abb61af462fcd73793a85181131902","update_hash":"25ab81723ddf433a6ac09452399e30252cb72ab66fde9bed1e18c1d5bff43bd1"},"provenance":"single_party_dev"}
+{"error":"read: EOF","event":"verdict","got":"reject","ms":0}
+[90m05:53:24[0m DBG verifier done [36mbackend=[0mgroth16 [36mcurve=[0mbn254 [36mtook=[0m1.0528
+{"event":"verdict","got":"accept","ms":59.284,"remote":"198.51.100.29:47842","verify_error":""}
+[90m05:53:24[0m DBG verifier done [36mbackend=[0mgroth16 [36mcurve=[0mbn254 [36mtook=[0m1.0531
+{"event":"verdict","got":"accept","ms":2.575,"remote":"198.51.100.29:47850","verify_error":""}
+[90m05:53:24[0m DBG verifier done [36mbackend=[0mgroth16 [36mcurve=[0mbn254 [36mtook=[0m0.5074
+{"event":"verdict","got":"accept","ms":1.041,"remote":"198.51.100.29:47854","verify_error":""}
+[90m05:53:24[0m DBG verifier done [36mbackend=[0mgroth16 [36mcurve=[0mbn254 [36mtook=[0m1.0499
+{"event":"verdict","got":"accept","ms":1.049,"remote":"198.51.100.29:47860","verify_error":""}
+[90m05:53:24[0m DBG verifier done [36mbackend=[0mgroth16 [36mcurve=[0mbn254 [36mtook=[0m0.5094
+{"event":"verdict","got":"accept","ms":1.063,"remote":"198.51.100.29:47870","verify_error":""}
+{"event":"verdict","got":"reject","ms":0,"remote":"198.51.100.29:47872","verify_error":""}
+{"event":"verdict","got":"reject","ms":0,"remote":"198.51.100.29:47884","verify_error":"deserialize seeded proof: invalid infinity point encoding"}
+{"event":"verdict","got":"reject","ms":0,"remote":"198.51.100.29:47888","verify_error":"deserialize seeded proof: invalid infinity point encoding"}
+{"event":"verdict","got":"reject","ms":0,"remote":"198.51.100.29:47894","verify_error":"deserialize seeded proof: invalid infinity point encoding"}

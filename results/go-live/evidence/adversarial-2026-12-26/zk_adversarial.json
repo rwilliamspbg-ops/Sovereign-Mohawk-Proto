@@ -1,0 +1,56 @@
+{
+  "implementation": "sha256_hash_commitment_not_snark",
+  "generated_at": "2026-12-26T15:10:33Z",
+  "package": "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/proofs",
+  "verifier": "VerifyHashCommitment (alias VerifyZKProof; Verifier.VerifyProof)",
+  "cases": [
+    {
+      "case": "forged_proof",
+      "expected": "rejected (tampered proofData cannot reproduce the published root)",
+      "actual": "rejected: valid=false, err=\"integrity check failed: expected 4ed0084a25a003df589d4fa84a0f70be7be91c964449aa58ebbe8dc0c6a9184a, got 8b3f7d1247f33908c2e22635fa9527a79d4ac7cd7097c41804ffe5b247b3f05e\"",
+      "verdict": "rejected_as_expected",
+      "notes": "Valid root + single-byte-flipped proofData. SHA-256 avalanche =\u003e digest mismatch. Integrity check holds."
+    },
+    {
+      "case": "statement_proof_mismatch_reencoded",
+      "expected": "rejected for every re-encoded root/proof form (comparison is exact lowercase-hex equality)",
+      "actual": "rejected: uppercase_root=rejected, mixed_case_root=rejected, 0x_prefixed_root=rejected, hex_reencoded_proof=rejected",
+      "verdict": "rejected_as_expected",
+      "notes": "Constant-time compare against fmt.Sprintf(\"%x\") output: uppercase, mixed-case, 0x-prefixed roots and hex-string-re-encoded proof bytes all fail. Callers must pass raw proof bytes and canonical lowercase-hex roots."
+    },
+    {
+      "case": "batch_mixed_valid_invalid",
+      "expected": "the single valid item accepted; every invalid item rejected independently",
+      "actual": "valid=accepted, tampered_data=rejected, wrong_root=rejected, wrong_salt=rejected, uppercase_root=rejected",
+      "verdict": "batch_isolated_as_expected",
+      "notes": "No cross-contamination between entries; verification is per-call and independent."
+    },
+    {
+      "case": "cross_round_replay",
+      "expected": "accepted both times (documented: verifier is stateless)",
+      "actual": "accepted both times: first=true, second=true",
+      "verdict": "gap_stateless_replay_accepted",
+      "notes": "GAP: VerifyHashCommitment holds no per-round nonce/session/seen-set state, so the exact same (root, proofData, salt) tuple verifies indefinitely. Any protocol needing single-use commitments (anti-replay) must bind a round id / nonce into proofData or track seen commitments at a higher layer. This is a property of a stateless hash-commitment check, not a SNARK soundness claim."
+    },
+    {
+      "case": "commitment_collision_length_extension",
+      "expected": "appended/concatenated payload does NOT verify against the original root; no trivial collision",
+      "actual": "rejected: appended(valid=false, err=\"integrity check failed: expected 10bec32e6dac5a47612fcd19f7f03671f3fadf1dd9a0b066bb5b4b4238e6fb23, got 401aefdfd1b133c093b99044c5abe25d058f59763fee2270a9c77ff53fa2724f\"), concat(valid=false, err=\"integrity check failed: expected 10bec32e6dac5a47612fcd19f7f03671f3fadf1dd9a0b066bb5b4b4238e6fb23, got 401aefdfd1b133c093b99044c5abe25d058f59763fee2270a9c77ff53fa2724f\"), rootA != concatRoot",
+      "verdict": "rejected_as_expected",
+      "notes": "No SHA-256 collision/second-preimage was produced (none expected). The salt is a suffix (SHA-256(data || salt)), so the classic Merkle-Damgard length-extension construction does not directly apply, and proofData is public in current call paths. Trivial append/concat therefore yields a distinct digest and is rejected. This does not prove collision resistance; it only refutes trivial structural tampering."
+    },
+    {
+      "case": "empty_nil_and_salt",
+      "expected": "nil proofData == empty proofData (both verify empty digest); zero salt == no salt; wrong salt rejected",
+      "actual": "nil=true empty=true (equivalent); zeroSaltRoot==sha256(data) and != nonZeroSaltRoot; wrong-salt cross-checks rejected (\"integrity check failed: expected d84094f449ccef7b7df4ae200b1d540d748131fcf8b70aed256127cd286bfee5, got ab6871a0f1797bf561ccde975e44feade343cb1a1b3c959c11a4594dd3357d4a\", \"integrity check failed: expected ab6871a0f1797bf561ccde975e44feade343cb1a1b3c959c11a4594dd3357d4a, got d84094f449ccef7b7df4ae200b1d540d748131fcf8b70aed256127cd286bfee5\")",
+      "verdict": "accepted_as_documented",
+      "notes": "Documented equivalence: all-zero salt is treated as 'no salt' (not folded in), and sha256.Write treats nil and empty identically. Wrong (mismatched) salt is a rejection, confirming salt participates in the commitment."
+    }
+  ],
+  "summary": {
+    "accepted_as_documented": 1,
+    "batch_isolated_as_expected": 1,
+    "gap_stateless_replay_accepted": 1,
+    "rejected_as_expected": 3
+  }
+}

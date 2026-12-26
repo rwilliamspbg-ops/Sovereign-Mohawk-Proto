@@ -1,0 +1,127 @@
+Changing user to ipfs
+ipfs version 0.28.0
+generating ED25519 keypair...done
+peer identity: 12D3KooWPS2PjpKqN8ckkLoatYeEmY2zrX3ZH6h2ic7Zi4HzdSy5
+initializing IPFS node at /data/ipfs
+Initializing daemon...
+Kubo version: 0.28.0-e7f0f34
+Repo version: 15
+System version: amd64/linux
+Golang version: go1.22.2
+2026/12/26 05:21:28 websocket: failed to close network connection: close tcp 10.244.0.6:52024->84.32.48.211:4453: use of closed network connection
+2026/12/26 05:21:28 websocket: failed to close network connection: close tcp 10.244.0.6:58820->84.32.48.211:4443: use of closed network connection
+2026/12/26 05:21:28 websocket: failed to close network connection: close tcp 10.244.0.6:36556->46.166.169.131:4443: use of closed network connection
+Swarm listening on /ip4/10.244.0.6/tcp/4001
+Swarm listening on /ip4/10.244.0.6/udp/4001/quic-v1
+Swarm listening on /ip4/10.244.0.6/udp/4001/quic-v1/webtransport/certhash/uEiD_EeXB8pq0hpNlj9XZVfm9588x3gw6CARwmn9gf4-xzA/certhash/uEiD4x9s66WZLGfO3Mzwy7CWaMz9KhmT5c933lHV2cUfdsQ
+Swarm listening on /ip4/127.0.0.1/tcp/4001
+Swarm listening on /ip4/127.0.0.1/udp/4001/quic-v1
+Swarm listening on /ip4/127.0.0.1/udp/4001/quic-v1/webtransport/certhash/uEiD_EeXB8pq0hpNlj9XZVfm9588x3gw6CARwmn9gf4-xzA/certhash/uEiD4x9s66WZLGfO3Mzwy7CWaMz9KhmT5c933lHV2cUfdsQ
+Swarm listening on /ip6/::1/tcp/4001
+Swarm listening on /ip6/::1/udp/4001/quic-v1
+Swarm listening on /ip6/::1/udp/4001/quic-v1/webtransport/certhash/uEiD_EeXB8pq0hpNlj9XZVfm9588x3gw6CARwmn9gf4-xzA/certhash/uEiD4x9s66WZLGfO3Mzwy7CWaMz9KhmT5c933lHV2cUfdsQ
+Swarm listening on /p2p-circuit
+Swarm announcing /ip4/10.244.0.6/tcp/4001
+Swarm announcing /ip4/10.244.0.6/udp/4001/quic-v1
+Swarm announcing /ip4/10.244.0.6/udp/4001/quic-v1/webtransport/certhash/uEiD_EeXB8pq0hpNlj9XZVfm9588x3gw6CARwmn9gf4-xzA/certhash/uEiD4x9s66WZLGfO3Mzwy7CWaMz9KhmT5c933lHV2cUfdsQ
+Swarm announcing /ip4/127.0.0.1/tcp/4001
+Swarm announcing /ip4/127.0.0.1/udp/4001/quic-v1
+Swarm announcing /ip4/127.0.0.1/udp/4001/quic-v1/webtransport/certhash/uEiD_EeXB8pq0hpNlj9XZVfm9588x3gw6CARwmn9gf4-xzA/certhash/uEiD4x9s66WZLGfO3Mzwy7CWaMz9KhmT5c933lHV2cUfdsQ
+Swarm announcing /ip6/::1/tcp/4001
+Swarm announcing /ip6/::1/udp/4001/quic-v1
+Swarm announcing /ip6/::1/udp/4001/quic-v1/webtransport/certhash/uEiD_EeXB8pq0hpNlj9XZVfm9588x3gw6CARwmn9gf4-xzA/certhash/uEiD4x9s66WZLGfO3Mzwy7CWaMz9KhmT5c933lHV2cUfdsQ
+RPC API server listening on /ip4/0.0.0.0/tcp/5001
+WebUI: http://0.0.0.0:5001/webui
+Gateway server listening on /ip4/0.0.0.0/tcp/8080
+Daemon is ready
+2026/12/26 05:21:33 websocket: failed to close network connection: close tcp 10.244.0.6:59538->5.199.165.77:4443: use of closed network connection
+2026/12/26 05:22:04 websocket: failed to close network connection: close tcp 10.244.0.6:45772->54.38.46.129:443: use of closed network connection
+2026/12/26 05:22:34 websocket: failed to close network connection: close tcp 10.244.0.6:39748->5.255.99.247:4002: use of closed network connection
+2026/12/26 05:53:10 websocket: failed to close network connection: close tcp 10.244.0.6:46562->46.166.169.131:4443: use of closed network connection
+2026/12/26 05:55:23 websocket: failed to close network connection: close tcp 10.244.0.6:58162->159.195.72.228:443: use of closed network connection
+2026/12/26 05:56:10 websocket: failed to close network connection: close tcp 10.244.0.6:57094->57.129.88.114:443: use of closed network connection
+2026/12/26 05:56:26 websocket: failed to close network connection: close tcp 10.244.0.6:56090->84.32.48.211:4443: use of closed network connection
+2026/12/26 05:57:14 websocket: failed to close network connection: close tcp 10.244.0.6:32836->40.160.16.48:4001: use of closed network connection
+2026/12/26 05:57:18 websocket: failed to close network connection: close tcp 10.244.0.6:47360->57.129.88.114:443: use of closed network connection
+2026/12/26 05:57:18 websocket: failed to close network connection: close tcp 10.244.0.6:45308->46.166.169.131:4443: use of closed network connection
+2026/12/26 05:57:57 websocket: failed to close network connection: close tcp 10.244.0.6:58154->84.32.48.211:4453: use of closed network connection
+2026/12/26 05:59:25 websocket: failed to close network connection: close tcp 10.244.0.6:49734->84.32.48.211:4453: use of closed network connection
+2026/12/26 05:59:42 websocket: failed to close network connection: close tcp 10.244.0.6:53446->46.166.169.131:4443: use of closed network connection
+2026/12/26 05:59:48 websocket: failed to close network connection: close tcp 10.244.0.6:51032->57.129.88.114:443: use of closed network connection
+2026/12/26 06:00:44 websocket: failed to close network connection: close tcp 10.244.0.6:38274->57.129.88.114:443: use of closed network connection
+2026/12/26 06:00:50 websocket: failed to close network connection: close tcp 10.244.0.6:40322->84.32.48.211:4453: use of closed network connection
+2026/12/26 06:03:02 websocket: failed to close network connection: close tcp 10.244.0.6:60306->5.255.99.247:4002: use of closed network connection
+2026/12/26 06:03:08 websocket: failed to close network connection: close tcp 10.244.0.6:48588->46.166.169.131:4443: use of closed network connection
+2026/12/26 06:06:25 websocket: failed to close network connection: close tcp 10.244.0.6:40812->54.38.46.129:443: use of closed network connection
+2026/12/26 06:06:27 websocket: failed to close network connection: close tcp 10.244.0.6:49396->84.32.48.211:4443: use of closed network connection
+2026/12/26 06:07:00 websocket: failed to close network connection: close tcp 10.244.0.6:32914->57.129.145.210:443: use of closed network connection
+2026/12/26 06:07:19 websocket: failed to close network connection: close tcp 10.244.0.6:45078->40.160.16.48:4001: use of closed network connection
+2026/12/26 06:11:32 websocket: failed to close network connection: close tcp 10.244.0.6:45386->46.166.169.131:4443: use of closed network connection
+2026/12/26 06:11:44 websocket: failed to close network connection: close tcp 10.244.0.6:42108->57.129.88.114:443: use of closed network connection
+2026/12/26 06:11:51 websocket: failed to close network connection: close tcp 10.244.0.6:50954->84.32.48.211:4453: use of closed network connection
+2026/12/26 06:14:02 websocket: failed to close network connection: close tcp 10.244.0.6:43784->84.32.48.211:4453: use of closed network connection
+2026/12/26 06:14:06 websocket: failed to close network connection: close tcp 10.244.0.6:35108->46.166.169.131:4443: use of closed network connection
+2026/12/26 06:15:19 websocket: failed to close network connection: close tcp 10.244.0.6:45544->54.38.46.129:443: use of closed network connection
+2026/12/26 06:16:37 websocket: failed to close network connection: close tcp 10.244.0.6:48880->82.67.157.198:443: use of closed network connection
+2026/12/26 06:17:24 websocket: failed to close network connection: close tcp 10.244.0.6:37216->57.129.88.114:443: use of closed network connection
+2026/12/26 06:17:30 websocket: failed to close network connection: close tcp 10.244.0.6:53414->46.166.169.131:4443: use of closed network connection
+2026/12/26 06:41:48 websocket: failed to close network connection: close tcp 10.244.0.6:57100->57.129.88.114:443: use of closed network connection
+2026/12/26 07:02:06 websocket: failed to close network connection: close tcp 10.244.0.6:54538->5.255.99.247:4002: use of closed network connection
+2026/12/26 07:22:03 websocket: failed to close network connection: close tcp 10.244.0.6:43960->54.38.46.129:443: use of closed network connection
+2026/12/26 07:41:46 websocket: failed to close network connection: close tcp 10.244.0.6:59766->46.166.169.131:4443: use of closed network connection
+2026/12/26 08:01:40 websocket: failed to close network connection: close tcp 10.244.0.6:35796->57.129.88.114:443: use of closed network connection
+2026/12/26 08:01:41 websocket: failed to close network connection: close tcp 10.244.0.6:42174->46.166.169.131:4443: use of closed network connection
+2026/12/26 08:02:46 websocket: failed to close network connection: close tcp 10.244.0.6:34894->84.32.48.211:4443: use of closed network connection
+2026/12/26 08:21:54 websocket: failed to close network connection: close tcp 10.244.0.6:41074->27.123.245.96:4002: use of closed network connection
+2026/12/26 09:22:10 websocket: failed to close network connection: close tcp 10.244.0.6:35576->84.32.48.211:4453: use of closed network connection
+2026/12/26 09:22:15 websocket: failed to close network connection: close tcp 10.244.0.6:38260->46.166.169.131:4443: use of closed network connection
+2026/12/26 09:22:32 websocket: failed to close network connection: close tcp 10.244.0.6:55912->57.129.88.114:443: use of closed network connection
+2026/12/26 09:31:51 websocket: failed to close network connection: close tcp 10.244.0.6:51456->54.38.46.129:443: use of closed network connection
+2026/12/26 09:41:51 websocket: failed to close network connection: close tcp 10.244.0.6:60642->5.255.99.247:4002: use of closed network connection
+2026/12/26 10:20:46 websocket: failed to close network connection: close tcp 10.244.0.6:43844->5.255.99.247:4002: use of closed network connection
+2026/12/26 10:42:00 websocket: failed to close network connection: close tcp 10.244.0.6:53966->188.235.13.20:443: use of closed network connection
+2026/12/26 11:04:36 websocket: failed to close network connection: close tcp 10.244.0.6:43554->46.166.169.131:4443: use of closed network connection
+2026/12/26 11:12:34 websocket: failed to close network connection: close tcp 10.244.0.6:39436->54.38.46.129:443: use of closed network connection
+2026/12/26 11:21:43 websocket: failed to close network connection: close tcp 10.244.0.6:52436->57.129.88.114:443: use of closed network connection
+2026/12/26 11:21:43 websocket: failed to close network connection: close tcp 10.244.0.6:34020->46.166.169.131:4443: use of closed network connection
+2026/12/26 11:42:30 websocket: failed to close network connection: close tcp 10.244.0.6:33760->54.38.46.129:443: use of closed network connection
+2026/12/26 11:46:56 websocket: failed to close network connection: close tcp 10.244.0.6:43248->27.123.245.96:4002: use of closed network connection
+2026/12/26 11:47:02 websocket: failed to close network connection: close tcp 10.244.0.6:43274->27.123.245.96:4002: use of closed network connection
+2026/12/26 11:51:39 websocket: failed to close network connection: close tcp 10.244.0.6:55076->84.32.48.211:4453: use of closed network connection
+2026/12/26 11:51:49 websocket: failed to close network connection: close tcp 10.244.0.6:33956->5.255.99.247:4002: use of closed network connection
+2026/12/26 12:04:44 websocket: failed to close network connection: close tcp 10.244.0.6:49564->185.103.193.128:443: use of closed network connection
+2026/12/26 12:17:00 websocket: failed to close network connection: close tcp 10.244.0.6:42206->190.167.134.225:4001: use of closed network connection
+2026/12/26 12:17:10 websocket: failed to close network connection: close tcp 10.244.0.6:47538->54.38.46.129:443: use of closed network connection
+2026/12/26 12:17:20 websocket: failed to close network connection: close tcp 10.244.0.6:60118->5.255.99.247:4002: use of closed network connection
+2026/12/26 12:33:05 websocket: failed to close network connection: close tcp 10.244.0.6:51290->57.129.88.114:443: use of closed network connection
+2026/12/26 12:33:05 websocket: failed to close network connection: close tcp 10.244.0.6:39830->46.166.169.131:4443: use of closed network connection
+2026/12/26 12:41:46 websocket: failed to close network connection: close tcp 10.244.0.6:46588->84.32.48.211:4443: use of closed network connection
+2026/12/26 12:41:46 websocket: failed to close network connection: close tcp 10.244.0.6:46594->84.32.48.211:4443: use of closed network connection
+2026/12/26 12:48:29 websocket: failed to close network connection: close tcp 10.244.0.6:43236->57.129.88.114:443: use of closed network connection
+2026/12/26 12:48:29 websocket: failed to close network connection: close tcp 10.244.0.6:49792->46.166.169.131:4443: use of closed network connection
+2026/12/26 12:48:30 websocket: failed to close network connection: close tcp 10.244.0.6:50586->188.235.13.20:443: use of closed network connection
+2026/12/26 12:50:39 websocket: failed to close network connection: close tcp 10.244.0.6:39752->54.38.46.129:443: use of closed network connection
+2026/12/26 12:51:38 websocket: failed to close network connection: close tcp 10.244.0.6:44812->87.90.124.15:51647: use of closed network connection
+2026/12/26 12:51:49 websocket: failed to close network connection: close tcp 10.244.0.6:36168->84.32.48.211:4453: use of closed network connection
+2026/12/26 12:51:54 websocket: failed to close network connection: close tcp 10.244.0.6:50062->54.38.46.129:443: use of closed network connection
+2026/12/26 12:52:08 websocket: failed to close network connection: close tcp 10.244.0.6:40422->57.129.88.114:443: use of closed network connection
+2026/12/26 12:52:51 websocket: failed to close network connection: close tcp 10.244.0.6:48554->57.129.88.114:443: use of closed network connection
+2026/12/26 12:52:52 websocket: failed to close network connection: close tcp 10.244.0.6:48436->46.166.169.131:4443: use of closed network connection
+2026/12/26 12:53:18 websocket: failed to close network connection: close tcp 10.244.0.6:60328->57.129.88.114:443: use of closed network connection
+2026/12/26 12:54:32 websocket: failed to close network connection: close tcp 10.244.0.6:40352->57.129.88.114:443: use of closed network connection
+2026/12/26 12:54:35 websocket: failed to close network connection: close tcp 10.244.0.6:38386->27.123.245.96:4002: use of closed network connection
+2026/12/26 12:56:30 websocket: failed to close network connection: close tcp 10.244.0.6:47894->57.129.88.114:443: use of closed network connection
+2026/12/26 12:56:30 websocket: failed to close network connection: close tcp 10.244.0.6:39632->46.166.169.131:4443: use of closed network connection
+2026/12/26 12:57:41 websocket: failed to close network connection: close tcp 10.244.0.6:60852->2.31.100.138:443: use of closed network connection
+2026/12/26 13:02:02 websocket: failed to close network connection: close tcp 10.244.0.6:44590->46.166.169.131:4443: use of closed network connection
+2026/12/26 13:02:09 websocket: failed to close network connection: close tcp 10.244.0.6:51722->57.129.88.114:443: use of closed network connection
+2026/12/26 13:03:04 websocket: failed to close network connection: close tcp 10.244.0.6:53722->46.166.169.131:4443: use of closed network connection
+2026/12/26 13:03:10 websocket: failed to close network connection: close tcp 10.244.0.6:41258->84.32.48.211:4453: use of closed network connection
+2026/12/26 13:03:12 websocket: failed to close network connection: close tcp 10.244.0.6:55006->84.32.48.211:4443: use of closed network connection
+2026/12/26 13:03:24 websocket: failed to close network connection: close tcp 10.244.0.6:39986->54.38.46.129:443: use of closed network connection
+2026/12/26 13:03:42 websocket: failed to close network connection: close tcp 10.244.0.6:60790->46.166.169.131:4443: use of closed network connection
+2026/12/26 13:05:56 websocket: failed to close network connection: close tcp 10.244.0.6:50038->57.129.88.114:443: use of closed network connection
+2026/12/26 13:05:59 websocket: failed to close network connection: close tcp 10.244.0.6:38218->54.38.46.129:443: use of closed network connection
+2026/12/26 13:06:08 websocket: failed to close network connection: close tcp 10.244.0.6:33166->46.166.169.131:4443: use of closed network connection
+2026/12/26 13:07:08 websocket: failed to close network connection: close tcp 10.244.0.6:44482->54.38.46.129:443: use of closed network connection
+2026/12/26 13:09:59 websocket: failed to close network connection: close tcp 10.244.0.6:54872->57.129.145.210:443: use of closed network connection

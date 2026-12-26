@@ -67,7 +67,7 @@ desired = sys.argv[2]
 deadline = time.time() + 180
 while time.time() < deadline:
   try:
-    with urllib.request.urlopen("http://localhost:9090/api/v1/targets", timeout=4) as response:
+    with urllib.request.urlopen("http://127.0.0.1:9090/api/v1/targets", timeout=4) as response:
       payload = json.loads(response.read().decode("utf-8"))
     active = payload.get("data", {}).get("activeTargets", [])
     found = [
@@ -87,7 +87,7 @@ wait_prometheus_health() {
   local desired="$1"
   local deadline=$((SECONDS + 180))
   while (( SECONDS < deadline )); do
-    if curl -fsS http://localhost:9090/-/healthy >/dev/null 2>&1; then
+    if curl -fsS http://127.0.0.1:9090/-/healthy >/dev/null 2>&1; then
       if [[ "$desired" == "up" ]]; then
         return 0
       fi
@@ -105,7 +105,7 @@ wait_grafana_health() {
   local desired="$1"
   local deadline=$((SECONDS + 180))
   while (( SECONDS < deadline )); do
-    if curl -fsS http://localhost:3000/api/health >/dev/null 2>&1; then
+    if curl -fsS http://127.0.0.1:3000/api/health >/dev/null 2>&1; then
       if [[ "$desired" == "up" ]]; then
         return 0
       fi

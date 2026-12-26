@@ -84,21 +84,10 @@ jobs:
           python3 sdk/python/examples/wasm_hot_reload_async_demo.py --ci
 
       - name: Verify Docker Stack
-        run: docker compose config
+        run: bash scripts/ensure_runtime_secrets.sh >/dev/null && docker compose config
 
       - name: Prepare runtime secrets
-        run: |
-          mkdir -p runtime-secrets
-          if [ ! -s runtime-secrets/mohawk_api_token ]; then
-            python3 -c 'import os, secrets, pathlib; p = pathlib.Path("runtime-secrets/mohawk_api_token"); p.write_text(secrets.token_hex(24), encoding="utf-8"); os.chmod(p, 0o600)'
-          fi
-          if [ ! -s runtime-secrets/mohawk_tpm_ca_cert.pem ] || [ ! -s runtime-secrets/mohawk_tpm_ca_key.pem ]; then
-            openssl req -x509 -newkey rsa:3072 \
-              -keyout runtime-secrets/mohawk_tpm_ca_key.pem \
-              -out runtime-secrets/mohawk_tpm_ca_cert.pem \
-              -sha256 -days 365 -nodes \
-              -subj "/CN=Sovereign-Mohawk TPM Root/O=Sovereign-Mohawk" >/dev/null 2>&1
-          fi
+        run: bash scripts/ensure_runtime_secrets.sh
 
       # Docker Hub anonymous pulls share per-IP rate limits and intermittently
       # return HTTP 429 in CI. When DOCKERHUB_USERNAME and DOCKERHUB_TOKEN
@@ -128,7 +117,7 @@ jobs:
           # or transient registry errors. A retry keeps that from failing the
           # gate on its own; after three attempts the job fails as before.
           for attempt in 1 2 3; do
-            if docker compose up -d --build orchestrator prometheus tpm-metrics; then
+            if docker compose up -d --build  orchestrator prometheus tpm-metrics; then
               echo "stack started on attempt $attempt"
               break
             fi

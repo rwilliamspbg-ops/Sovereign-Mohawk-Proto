@@ -1,0 +1,53 @@
+{
+  "backend": "software",
+  "cases": [
+    {
+      "case": "attestation_replay",
+      "expected": "a quote whose signature index is at or below the recorded replay watermark is rejected fail-closed (ErrQuoteReplay)",
+      "actual": "second Verify rejected with ErrQuoteReplay: attestation quote replay rejected (signature index not advancing): node=adv-replay-node replay index 0 \u003c= 0 (no rekey epoch recorded for node)",
+      "verdict": "pass",
+      "notes": "software TPM; in-memory + durable watermark via MOHAWK_TPM_IDENTITY_STATE_DIR"
+    },
+    {
+      "case": "watermark_bypass_lower_index",
+      "expected": "after a newer index is verified, re-submitting an older (already-issued) quote is rejected as a replay",
+      "actual": "older index 0 rejected after newer index 1 with ErrQuoteReplay: attestation quote replay rejected (signature index not advancing): node=adv-watermark-bypass-node replay index 0 \u003c= 1 (no rekey epoch recorded for node)",
+      "verdict": "pass",
+      "notes": "older quote keeps a valid enrollment record, so the rejection must come from the watermark, not the enrollment gate"
+    },
+    {
+      "case": "cloned_identity_sybil",
+      "expected": "two enrollments sharing one node ID at the same signature index cannot both be valid; the displaced identity's quote is rejected",
+      "actual": "same-index duplicate: first identity rejected (xmss enrollment certificate fingerprint does not match quote), surviving identity accepted (accepted)",
+      "verdict": "pass",
+      "notes": "attestors built directly (two distinct hash seeds, same node ID, distinct leaf certs); same-(nodeID,index) duplicate is displaced and rejected (enrollment is a single record per index); RESIDUAL GAP: two distinct hash-seed key families sharing one node ID are both accepted at distinct signature indices (0 and 1) — enrollment is per-(nodeID,index) with no cross-index key-family binding (reachable only by an actor able to provision the trusted store)"
+    },
+    {
+      "case": "pcr_mismatch_quote_forgery",
+      "expected": "a quote with a tampered PCR digest or tampered signature bytes fails signature verification",
+      "actual": "tampered PCR rejected: xmss verification failed: signature mismatch at bit 0; tampered signature rejected: xmss verification failed: signature mismatch at bit 0",
+      "verdict": "pass",
+      "notes": "the quote is otherwise well-formed and enrolled, so the failure must come from signature verification over the signed payload"
+    },
+    {
+      "case": "identity_binding_failure",
+      "expected": "a quote presenting a certificate whose CN does not match the node ID, or an enrollment record whose node_id does not match, is rejected",
+      "actual": "cert-CN mismatch rejected: certificate identity \"adv-idbind-b\" (also [adv-idbind-b adv-idbind-b]) does not match node ID \"adv-idbind-a\"; enrollment-record node mismatch rejected: xmss verification failed: no enrollment record for node adv-idbind-a signature index 0",
+      "verdict": "pass",
+      "notes": "chain-valid certificate from the same software CA, so only identity binding can reject it"
+    },
+    {
+      "case": "missing_state_dir",
+      "expected": "cross-process attestation without MOHAWK_TPM_IDENTITY_STATE_DIR fails closed with the documented \"no enrollment record\" error",
+      "actual": "verifier without the state dir failed closed: 2026/12/26 07:10:38 attestation verification failed node=adv-missing-state-node backend=software reason=verification_failed err=\"xmss verification failed: no enrollment record for node adv-missing-state-node signature index 0\"",
+      "verdict": "pass",
+      "notes": "cross-process: issuer provisions to a shared store, verifier re-execs with the variable unset"
+    }
+  ],
+  "command": "go test ./internal/tpm -count=1 -run 'Adversarial' -v",
+  "generated_at": "2026-12-26T15:10:38Z",
+  "go_version": "go1.27.5",
+  "hardware": "blocked_absent",
+  "repo_root": "C:/Users/rwill/Sovereign-Mohawk-Proto",
+  "suite": "adversarial-identity-attestation"
+}
