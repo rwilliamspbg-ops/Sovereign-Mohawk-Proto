@@ -1265,7 +1265,7 @@ def main():
                 "DP uses a single-round Gaussian mechanism with no composition across rounds and no subsampling amplification; "
                 "an RDP-composed total budget over the recorded rounds would be strictly stronger (noisier) than the reported per-release epsilon."
                 if args.dp_composition != "zcdp"
-                else "DP budget is zCDP-composed across the recorded rounds with Poisson-subsampling amplification q^2 recorded per config; q^2 is the standard small-q subsampling bound (exact at q=1, leading order for small q)."
+                else "DP budget is a zCDP-derived total budget composed across the recorded rounds, not an exact (epsilon, delta) guarantee; q^2 Poisson-subsampling amplification is exact at q=1 and leading order for small q, the budget uses the expected selected count while realized noise uses n_used, and Multi-Krum selection is data-dependent so the fixed-participation 2C/n bound does not apply. The reduced r734 FEMNIST configuration has a ~5% clean-accuracy ceiling; see docs/DP_ACCOUNTING_BOUNDARY.md."
             ),
             "Multi-host aggregation uses an in-process Python Multi-Krum approximation, not the repository's Go helper; the non-multi-host Multi-Krum configs do use the Go helper, so absolute accuracy is not directly comparable across multi_host and non-multi_host Multi-Krum configs.",
             "CPU-only, single-thread torch; wall time is not comparable to a GPU/accelerated run.",

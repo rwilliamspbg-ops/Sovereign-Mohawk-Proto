@@ -80,4 +80,8 @@ of:
 - “Approximate/asymptotic accounting; not a formal (epsilon, delta) proof.”
 
 The claim lint `scripts/ci/check_dp_epsilon_claims.py` enforces the forbidden
-wording and requires this page next to DP claims.
+affirmative wording across root/docs/benchmark markdown and the emitting
+benchmark code, requires the markers above to stay in this page,
+`dp_composition.py`, and `harness.py`, and runs in CI through
+`check_claim_boundary_enforcement.py`. Historical captured artifacts keep
+their original fields; read them under this boundary, not as exact claims.
