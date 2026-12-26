@@ -79,16 +79,13 @@ jobs:
       - name: Refresh orchestrator DNS
         run: |
           docker compose up -d --force-recreate orchestrator
-          # Restart Prometheus first: a restart regenerates the container's
-          # /etc/hosts, so the pin must be written afterwards.
-          docker compose restart prometheus >/dev/null 2>&1 || true
-          sleep 10
           # The embedded Docker DNS returns SERVFAIL ("server misbehaving")
-          # for the orchestrator name in CI, so pin its IP in the Prometheus
-          # container's /etc/hosts; the resolver reads /etc/hosts before DNS.
+          # for the orchestrator name in CI and /etc/hosts is not consulted,
+          # so point the Prometheus orchestrator scrape at the container IP.
           ORCH_IP="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' orchestrator | awk '{print $1}')"
-          docker compose exec -T -u root prometheus sh -c "grep -q ' orchestrator\$' /etc/hosts || printf '%s orchestrator\n' '$ORCH_IP' >> /etc/hosts"
-          sleep 10
+          sed -i "s|\"orchestrator:9091\"|\"$ORCH_IP:9091\"|" monitoring/prometheus/prometheus.yml
+          docker compose restart prometheus >/dev/null 2>&1 || true
+          sleep 15
 
       - name: Wait for Prometheus targets
         run: bash scripts/wait_for_prometheus_targets.sh
