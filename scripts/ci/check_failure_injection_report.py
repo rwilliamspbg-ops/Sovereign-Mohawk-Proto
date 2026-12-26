@@ -25,7 +25,9 @@ def main() -> int:
     parser.add_argument("--repo-root", default=".")
     args = parser.parse_args()
     root = Path(args.repo_root).resolve()
-    report_path = root / "results/go-live/evidence/failure_injection_latency_validation_2026-03-28.json"
+    report_path = (
+        root / "results/go-live/evidence/failure_injection_latency_validation_2026-03-28.json"
+    )
     failures: list[str] = []
     if not report_path.exists():
         failures.append(f"missing report: {report_path}")
@@ -49,8 +51,7 @@ def main() -> int:
         by_name[name] = item
     if set(by_name) != set(EXPECTED_SCENARIOS):
         failures.append(
-            "scenario set mismatch: "
-            f"{sorted(by_name)} != {sorted(EXPECTED_SCENARIOS)}"
+            "scenario set mismatch: " f"{sorted(by_name)} != {sorted(EXPECTED_SCENARIOS)}"
         )
     for name, (artifact, threshold) in EXPECTED_SCENARIOS.items():
         item = by_name.get(name)
@@ -62,9 +63,7 @@ def main() -> int:
                 f"!= expected {threshold}"
             )
         if item.get("artifact") != artifact:
-            failures.append(
-                f"{name}: artifact={item.get('artifact')!r} != expected {artifact!r}"
-            )
+            failures.append(f"{name}: artifact={item.get('artifact')!r} != expected {artifact!r}")
         if not (root / artifact).exists():
             failures.append(f"{name}: missing artifact {artifact}")
         if item.get("latency_seconds") is None:
@@ -74,7 +73,9 @@ def main() -> int:
         for failure in failures:
             print(f"- {failure}")
         return 1
-    print(f"PASS: {len(scenarios)} scenarios, one threshold/artifact each; report remains a dated historical capture.")
+    print(
+        f"PASS: {len(scenarios)} scenarios, one threshold/artifact each; report remains a dated historical capture."
+    )
     return 0
 
 
