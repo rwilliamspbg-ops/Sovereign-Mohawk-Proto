@@ -169,6 +169,6 @@ def as_dict(budget: ZcdpBudget) -> dict:
         "note": (
             "The target epsilon is the total composed budget; the per-release epsilon is larger "
             "(noisier per round). q=1 reproduces the full-participation sigma; q<1 applies the "
-            "standard Poisson-subsampling zCDP bound q^2 (exact at q=1, leading order for small q). achieved_epsilon is a derived budget, not an exact guarantee."
+            "standard Poisson-subsampling zCDP bound q^2 (exact at q=1, leading order for small q). achieved_epsilon is a zCDP-derived total budget, not an exact (epsilon, delta) guarantee: the budget uses the expected selected count while realized noise uses n_used, Multi-Krum selection is data-dependent, and the reduced r734 FEMNIST configuration has a ~5% clean-accuracy ceiling. See docs/DP_ACCOUNTING_BOUNDARY.md."
         ),
     }
