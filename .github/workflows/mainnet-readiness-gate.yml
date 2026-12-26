@@ -62,7 +62,7 @@ jobs:
       - name: Start monitoring stack
         run: |
           for attempt in 1 2 3; do
-            if docker compose up -d --build orchestrator prometheus tpm-metrics pyapi-metrics-exporter grafana; then
+            if docker compose up -d --build --wait --wait-timeout 180 orchestrator prometheus tpm-metrics pyapi-metrics-exporter grafana; then
               echo "stack started on attempt $attempt"
               break
             fi

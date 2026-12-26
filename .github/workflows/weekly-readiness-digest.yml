@@ -62,7 +62,7 @@ jobs:
           # or transient registry errors. A retry keeps that from failing the
           # gate on its own; after three attempts the job fails as before.
           for attempt in 1 2 3; do
-            if docker compose up -d --build orchestrator prometheus tpm-metrics pyapi-metrics-exporter grafana; then
+            if docker compose up -d --build --wait --wait-timeout 180 orchestrator prometheus tpm-metrics pyapi-metrics-exporter grafana; then
               echo "stack started on attempt $attempt"
               break
             fi
