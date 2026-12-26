@@ -225,8 +225,13 @@ services:
     image: grafana/grafana:11.5.2
     container_name: grafana-phase3
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in your .env file}
+      # PT-GRAFANA-01: file-only admin password, same as docker-compose.yml.
+      - GF_SECURITY_ADMIN_PASSWORD__FILE=/run/secrets/grafana_admin_password
       - GF_ANALYTICS_REPORTING_ENABLED=false
+    secrets:
+      - source: grafana_admin_password
+        target: grafana_admin_password
+        mode: 0444
     ports:
       - "3001:3000"
     volumes:
@@ -256,3 +261,7 @@ volumes:
     driver: local
   grafana-phase3-data:
     driver: local
+
+secrets:
+  grafana_admin_password:
+    file: ./runtime-secrets/grafana_admin_password

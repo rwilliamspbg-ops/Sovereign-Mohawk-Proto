@@ -8,9 +8,6 @@ on:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
-  # CI-only placeholder; docker-compose.yml requires this to be set (no
-  # insecure default) and CI never exposes the Grafana UI to anything.
-  GRAFANA_ADMIN_PASSWORD: ci-runner-not-a-real-secret
 
 jobs:
   monitoring-smoke:
@@ -24,9 +21,8 @@ jobs:
       - name: Prepare runtime secrets
         run: bash scripts/ensure_runtime_secrets.sh
 
-      # The compose grafana entrypoint prefers the generated secret file over
-      # the env fallback, so the smoke must authenticate with the file's value,
-      # not the placeholder job env (otherwise Grafana returns 401).
+      # The compose grafana service is file-only (PT-GRAFANA-01), so the smoke
+      # authenticates with the generated secret file's value.
       - name: Export Grafana admin password
         run: |
           python3 - <<'PY'

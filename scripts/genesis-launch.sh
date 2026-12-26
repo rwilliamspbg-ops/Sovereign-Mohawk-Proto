@@ -78,12 +78,9 @@ if ! docker info >/dev/null 2>&1; then
   exit 1
 fi
 
-# docker-compose.yml requires GRAFANA_ADMIN_PASSWORD with no default (on
-# purpose -- no insecure default). Previously nothing here created .env, so
-# the very first docker compose command below would fail immediately with
-# "required variable GRAFANA_ADMIN_PASSWORD is missing a value", with no
-# indication that the fix is "create a .env file". Auto-create one from
-# .env.example with a generated local password instead.
+# Compose reads optional local overrides from .env (the Grafana admin password
+# is NOT one of them any more -- it is file-only, see below). Auto-create one
+# from .env.example so a clean checkout has the file the docs refer to.
 ENV_PATH="$ROOT_DIR/.env"
 ENV_EXAMPLE_PATH="$ROOT_DIR/.env.example"
 if [[ ! -f "$ENV_PATH" ]]; then
@@ -91,19 +88,18 @@ if [[ ! -f "$ENV_PATH" ]]; then
     echo ".env is missing and .env.example was not found; cannot proceed" >&2
     exit 1
   fi
-  echo "No .env found -- creating one from .env.example with a generated local Grafana admin password." >&2
+  echo "No .env found -- creating one from .env.example." >&2
   cp "$ENV_EXAMPLE_PATH" "$ENV_PATH"
-  if command -v openssl >/dev/null 2>&1; then
-    GENERATED_GRAFANA_PW="$(openssl rand -hex 16)"
-  else
-    GENERATED_GRAFANA_PW="local-dev-$(date +%s)-$$"
-  fi
-  sed -i.bak "s/^GRAFANA_ADMIN_PASSWORD=.*/GRAFANA_ADMIN_PASSWORD=${GENERATED_GRAFANA_PW}/" "$ENV_PATH"
-  rm -f "${ENV_PATH}.bak"
-  echo "Generated local Grafana admin password -- see GRAFANA_ADMIN_PASSWORD in $ENV_PATH." >&2
 fi
 
 mkdir -p runtime-secrets
+
+# Generate the gitignored runtime secrets (Grafana admin password, API token,
+# TPM CA, bind-mounted state dirs) BEFORE any compose command. The compose
+# `secrets:` file form is materialised at `up` time, so a missing
+# runtime-secrets/grafana_admin_password fails the start closed -- idempotent,
+# so an existing file is left untouched.
+bash "$SCRIPT_DIR/ensure_runtime_secrets.sh"
 
 TOKEN_PATH="runtime-secrets/mohawk_api_token"
 TPM_CERT_PATH="runtime-secrets/mohawk_tpm_ca_cert.pem"
@@ -281,7 +277,7 @@ get_env_value() {
 # requires Grafana to already be up, so it can't be done ahead of time; do
 # it now, once, if it hasn't already been set.
 if [[ -z "$(get_env_value GRAFANA_API_TOKEN)" ]] && command -v curl >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
-  GRAFANA_ADMIN_PW="$(get_env_value GRAFANA_ADMIN_PASSWORD)"
+  GRAFANA_ADMIN_PW="$(tr -d "\r\n" < "$ROOT_DIR/runtime-secrets/grafana_admin_password" 2>/dev/null || true)"
   if [[ -n "$GRAFANA_ADMIN_PW" ]]; then
     echo "No GRAFANA_API_TOKEN set -- bootstrapping one from the running Grafana instance..." >&2
     for i in {1..30}; do
@@ -339,7 +335,7 @@ echo ""
 echo "Core Services:"
 echo "  • Orchestrator:        https://localhost:8080"
 echo "  • Federated Router:    http://localhost:8087"
-echo "  • Grafana:             http://localhost:3000 (admin / see GRAFANA_ADMIN_PASSWORD in .env)"
+echo "  • Grafana:             http://localhost:3000 (admin / password in runtime-secrets/grafana_admin_password)"
 echo "  • Prometheus:          http://localhost:9090"
 echo "  • IPFS:                http://localhost:5001"
 echo ""
