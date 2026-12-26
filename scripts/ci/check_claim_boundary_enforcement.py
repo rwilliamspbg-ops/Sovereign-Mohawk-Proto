@@ -21,8 +21,9 @@ This gate is the composition guard and checks:
   still hold against the current tree;
 * generated freshness -- ``docs/FORMAL_CLAIM_BOUNDARY.md`` equals a fresh
   generation from the matrix and ``proofs/theorem_claims.json``;
-* composition -- ``check_theorem_claims.py``, ``check_claim_counts.py`` and
-  ``check_claim_scope_citations.py`` still pass, so a claimed theorem/symbol
+* composition -- ``check_theorem_claims.py``, ``check_claim_counts.py``,
+  ``check_claim_scope_citations.py`` and ``check_dp_epsilon_claims.py``
+  (r734 achieved_epsilon stays a zCDP-derived budget, never exact) still pass, so a claimed theorem/symbol
   target, a hand-written count marker, or a deployment-scale citation cannot
   silently exceed the matrix/boundary;
 * artifact fidelity -- the ZK point-in-time figures and the 8-row float boundary
@@ -541,6 +542,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     check_subprocess(report, root, "count_pins_gate", "check_claim_counts.py")
     check_subprocess(report, root, "citation_gate", "check_claim_scope_citations.py")
+    check_subprocess(
+        report,
+        root,
+        "dp_epsilon_claims_gate",
+        "check_dp_epsilon_claims.py",
+        ("--repo-root", str(root)),
+    )
 
     v1 = _read(root, V1_REL)
     check_zk_artifacts(root, v1, report)
