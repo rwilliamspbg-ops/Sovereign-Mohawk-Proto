@@ -4,4 +4,4 @@
 === RUN   TestAdversarialArtifactRoundTrips
 --- PASS: TestAdversarialArtifactRoundTrips (0.01s)
 PASS
-ok  	github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/proofs	0.754s
+ok  	github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/proofs	1.013s

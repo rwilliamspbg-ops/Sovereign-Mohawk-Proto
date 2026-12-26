@@ -24,6 +24,7 @@ run_pkg() {
 run_pkg ./internal aggregation
 run_pkg ./internal/proofs zk
 run_pkg ./internal/tpm identity
+run_pkg ./internal/hbft liveness
 
 python3 "$ROOT_DIR_NATIVE/scripts/aggregate_adversarial_report.py"
 

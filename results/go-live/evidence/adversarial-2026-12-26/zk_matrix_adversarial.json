@@ -1,0 +1,104 @@
+{
+  "generated_at": "2026-12-26T14:19:12Z",
+  "suite": "zkweight adversarial matrix (gnark/Groth16 seeded circuit)",
+  "circuit": "WeightUpdateCircuitSeeded",
+  "verifier": "weight-update-circuit-seeded",
+  "setup_provenance": "single_party_dev",
+  "constraint_count": 18341,
+  "constraint_digest": "c373d121d3a1fea95102bc3390c91b97104945846b6dcc3bf840ae14b0f7e752",
+  "valid_proof_hash": "fd98c4808de2110a0c413baba572b38b622daf40b6aca2027df803353a3e4907",
+  "cases": [
+    {
+      "case": "forged_proof",
+      "expected": "rejected",
+      "actual": "rejected:error",
+      "verdict": "rejected",
+      "passed": true,
+      "notes": "flipped the last proof byte after the public-input header; embedded statement intact, so this isolates proof forgery"
+    },
+    {
+      "case": "tampered_statement_digest",
+      "expected": "rejected",
+      "actual": "rejected:false_nil",
+      "verdict": "rejected",
+      "passed": true,
+      "notes": "flipped the LSB of the embedded UpdateHash public input; the pairing no longer matches the mutated statement"
+    },
+    {
+      "case": "tampered_constraint_digest",
+      "expected": "rejected",
+      "actual": "rejected:pairing_error",
+      "verdict": "rejected",
+      "passed": true,
+      "notes": "the seeded envelope carries no explicit constraint/circuit digest field; the binding is the pinned VK. A VK from a different constraint system (same 9 public inputs) rejects the real proof."
+    },
+    {
+      "case": "wrong_pinned_vk",
+      "expected": "rejected",
+      "actual": "rejected:pairing_error",
+      "verdict": "rejected",
+      "passed": true,
+      "notes": "a second independent setup of the same circuit yields a different VK (fresh toxic waste); the valid proof is rejected under it, confirming the proof is bound to the exact pinned VK"
+    },
+    {
+      "case": "embedded_or_prover_vk",
+      "expected": "rejected or gap",
+      "actual": "rejected:error",
+      "verdict": "rejected",
+      "passed": true,
+      "residual_gap": "gap_no_embedded_vk_api",
+      "notes": "the verifier API takes no VK argument and the seeded envelope carries no VK field; appending a would-be embedded VK is rejected as trailing bytes. No API path accepts a prover/embedded VK, so the attack surface does not exist."
+    },
+    {
+      "case": "wrong_commitment_or_public_input",
+      "expected": "rejected",
+      "actual": "commitment:rejected:statement_mismatch dataset:rejected:statement_mismatch",
+      "verdict": "rejected",
+      "passed": true,
+      "notes": "a mismatched SecretCommit and a mismatched DatasetCommitment each produce ErrWeightStatementMismatch"
+    },
+    {
+      "case": "replay_across_context",
+      "expected": "rejected across context; identical replay residual labelled",
+      "actual": "other_round:rejected:statement_mismatch other_commitment:rejected:statement_mismatch identical_replay:accepted",
+      "verdict": "rejected",
+      "passed": true,
+      "residual_gap": "gap_stateless_replay",
+      "notes": "the proof is bound to its public statement (round/commitment), so cross-context replay is rejected. The Groth16 verifier is stateless: there is no nonce/nullifier, so replaying the byte-identical (proof, statement) is accepted. That is the residual gap_stateless_replay, mitigated only by out-of-band round tracking."
+    },
+    {
+      "case": "batch_mixed_valid_invalid",
+      "expected": "one valid accepted, every invalid rejected",
+      "actual": "valid:accepted;forged_proof:rejected:error;tampered_statement:rejected:false_nil;garbage_proof:rejected:error;",
+      "verdict": "rejected",
+      "passed": true,
+      "notes": "batch of 4: 1 valid + 3 invalid (forged, tampered statement, garbage). The valid one verifies and every invalid one is rejected."
+    },
+    {
+      "case": "scheme_or_circuit_mismatch",
+      "expected": "rejected",
+      "actual": "legacy_scheme_envelope_via_seeded:rejected:malformed_envelope seeded_proof_vs_other_circuit_vk:rejected:pairing_error",
+      "verdict": "rejected",
+      "passed": true,
+      "notes": "a legacy WeightUpdateCircuit envelope (scheme magic SMWP vs the seeded SMSD) is rejected by the seeded decoder as malformed, and a seeded proof does not verify under a different circuit's VK: scheme and circuit identifiers are both bound."
+    },
+    {
+      "case": "legacy_or_embedded_vk_format",
+      "expected": "rejected fail-closed",
+      "actual": "seeded_v1:rejected:malformed_envelope genesis_default_deny:rejected:genesis_placeholder genesis_production:rejected:error",
+      "verdict": "rejected",
+      "passed": true,
+      "residual_gap": "gap_no_embedded_vk_format",
+      "notes": "the seeded version-1 legacy envelope is rejected fail-closed; the legacy genesis path is default-deny and FAIL CLOSED in production mode. No legacy envelope format embeds a VK (the 128-byte genesis proof has no VK field and genesisVK is a fixed in-code constant), so there is no embedded-VK legacy format to accept."
+    }
+  ],
+  "residual_gaps": [
+    "gap_no_embedded_vk_api",
+    "gap_stateless_replay",
+    "gap_no_embedded_vk_format"
+  ],
+  "total": 10,
+  "passed": 10,
+  "failed": 0,
+  "all_passed": true
+}

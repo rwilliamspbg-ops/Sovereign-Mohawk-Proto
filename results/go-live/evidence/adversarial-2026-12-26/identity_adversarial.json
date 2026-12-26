@@ -25,7 +25,7 @@
     {
       "case": "pcr_mismatch_quote_forgery",
       "expected": "a quote with a tampered PCR digest or tampered signature bytes fails signature verification",
-      "actual": "tampered PCR rejected: xmss verification failed: signature mismatch at bit 1; tampered signature rejected: xmss verification failed: signature mismatch at bit 0",
+      "actual": "tampered PCR rejected: xmss verification failed: signature mismatch at bit 0; tampered signature rejected: xmss verification failed: signature mismatch at bit 0",
       "verdict": "pass",
       "notes": "the quote is otherwise well-formed and enrolled, so the failure must come from signature verification over the signed payload"
     },
@@ -39,13 +39,13 @@
     {
       "case": "missing_state_dir",
       "expected": "cross-process attestation without MOHAWK_TPM_IDENTITY_STATE_DIR fails closed with the documented \"no enrollment record\" error",
-      "actual": "verifier without the state dir failed closed: 2026/12/26 05:45:25 attestation verification failed node=adv-missing-state-node backend=software reason=verification_failed err=\"xmss verification failed: no enrollment record for node adv-missing-state-node signature index 0\"",
+      "actual": "verifier without the state dir failed closed: 2026/12/26 06:19:23 attestation verification failed node=adv-missing-state-node backend=software reason=verification_failed err=\"xmss verification failed: no enrollment record for node adv-missing-state-node signature index 0\"",
       "verdict": "pass",
       "notes": "cross-process: issuer provisions to a shared store, verifier re-execs with the variable unset"
     }
   ],
   "command": "go test ./internal/tpm -count=1 -run 'Adversarial' -v",
-  "generated_at": "2026-12-26T13:45:25Z",
+  "generated_at": "2026-12-26T14:19:23Z",
   "go_version": "go1.27.5",
   "hardware": "blocked_absent",
   "repo_root": "C:/Users/rwill/Sovereign-Mohawk-Proto",

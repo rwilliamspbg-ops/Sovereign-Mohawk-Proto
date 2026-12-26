@@ -4,7 +4,7 @@
 === RUN   TestAdversarialLowBias
     adversarial_aggregation_test.go:348: low_bias_0.01: rate=1 verdict=gap_low_bias_selected
     adversarial_aggregation_test.go:348: low_bias_0.05: rate=1 verdict=gap_low_bias_selected
---- PASS: TestAdversarialLowBias (0.00s)
+--- PASS: TestAdversarialLowBias (0.01s)
 === RUN   TestAdversarialColludingConvexHull
     adversarial_aggregation_test.go:372: colluding_convex_hull: rate=1 verdict=gap_colluding_selected
 --- PASS: TestAdversarialColludingConvexHull (0.00s)
@@ -27,18 +27,107 @@
     adversarial_aggregation_test.go:432: fm_boundary_sweep f=6 m=14: rate=1 verdict=gap_low_bias_selected
     adversarial_aggregation_test.go:432: fm_boundary_sweep f=6 m=12: rate=1 verdict=gap_low_bias_selected
     adversarial_aggregation_test.go:432: fm_boundary_sweep f=6 m=10: rate=1 verdict=gap_low_bias_selected
---- PASS: TestAdversarialFMBoundarySweep (0.03s)
+--- PASS: TestAdversarialFMBoundarySweep (0.04s)
 === RUN   TestAdversarialTargetedBackdoor
     adversarial_aggregation_test.go:457: targeted_backdoor: rate=0 verdict=backdoor_rejected
 --- PASS: TestAdversarialTargetedBackdoor (0.00s)
 === RUN   TestAdversarialArtifactEmitted
     adversarial_aggregation_test.go:497: wrote C:\Users\rwill\Sovereign-Mohawk-Proto\results\go-live\evidence\adversarial-2026-12-26\aggregation_adversarial.json (21 scenario rows, 8942 bytes)
 --- PASS: TestAdversarialArtifactEmitted (0.01s)
+=== RUN   TestAdversarialMetricsLeakageScan
+    leakage_and_differential_adversarial_test.go:328: adversarial artifact: C:\Users\rwill\Sovereign-Mohawk-Proto\results\go-live\evidence\adversarial-2026-12-26\leakage_and_differential_adversarial.json (84 cases)
+    leakage_and_differential_adversarial_test.go:361: adversarial artifact: C:\Users\rwill\Sovereign-Mohawk-Proto\results\go-live\evidence\adversarial-2026-12-26\leakage_and_differential_adversarial.json (84 cases)
+    leakage_and_differential_adversarial_test.go:362: metrics leakage scan recorded 8 identity-label gap(s): [endpoint node policy scenario scope task tier verifier]
+--- PASS: TestAdversarialMetricsLeakageScan (0.02s)
+=== RUN   TestAdversarialLogLeakageScan
+    leakage_and_differential_adversarial_test.go:466: adversarial artifact: C:\Users\rwill\Sovereign-Mohawk-Proto\results\go-live\evidence\adversarial-2026-12-26\leakage_and_differential_adversarial.json (84 cases)
+    leakage_and_differential_adversarial_test.go:467: log leakage scan: 7 representative lines, 0 failures, 7 identity-bearing
+--- PASS: TestAdversarialLogLeakageScan (0.01s)
+=== RUN   TestAdversarialPinnedVectorDifferential
+    leakage_and_differential_adversarial_test.go:876: adversarial artifact: C:\Users\rwill\Sovereign-Mohawk-Proto\results\go-live\evidence\adversarial-2026-12-26\leakage_and_differential_adversarial.json (84 cases)
+    leakage_and_differential_adversarial_test.go:877: pinned vector differential: 19 vectors, 0 failures
+--- PASS: TestAdversarialPinnedVectorDifferential (0.01s)
+=== RUN   TestAdversarialMutatedInputConsistency
+    leakage_and_differential_adversarial_test.go:1107: adversarial artifact: C:\Users\rwill\Sovereign-Mohawk-Proto\results\go-live\evidence\adversarial-2026-12-26\leakage_and_differential_adversarial.json (84 cases)
+    leakage_and_differential_adversarial_test.go:1108: mutated input consistency: 48 mutated inputs, 0 failures
+--- PASS: TestAdversarialMutatedInputConsistency (0.01s)
 === RUN   TestKrumAdversarialSeparationNegativeControl
 --- PASS: TestKrumAdversarialSeparationNegativeControl (0.00s)
 === RUN   TestKrumAdversarialSeparationPositive
 --- PASS: TestKrumAdversarialSeparationPositive (0.00s)
+=== RUN   TestAdversarial
+=== RUN   TestAdversarial/adaptive_participation_composition
+    rdp_adversarial_test.go:159: composed global epsilon=7.847269 (sum(RDP)=6.568056 + conversion=1.279214); per-tier sum=10.405697 (non-additive)
+=== RUN   TestAdversarial/per_round_budget_guard
+    rdp_adversarial_test.go:226: rejected round: budget 10808639105689191/18014398509481984 unchanged, steps=3; accepted round: steps=4, RDP total=25220157913274779/36028797018963968
+=== RUN   TestAdversarial/membership_inference_probe
+    rdp_adversarial_test.go:277: model_level_bound epsilon=2.529214 at alpha=10 delta=1e-05 (sum RDP=1.250000 + conversion=1.279214)
+=== RUN   TestAdversarial/property_inference_boundary
+    rdp_adversarial_test.go:322: zCDP-derived epsilon=3.966922 vs RDP-conversion epsilon=8.445662 at alpha=32 delta=1e-06 (rho_total=0.2500)
+=== RUN   TestAdversarial/invalid_parameters_fail_closed
+    rdp_adversarial_test.go:398: invalid alpha/delta/sensitivity all failed closed; ledger TotalEpsilon=0
+=== NAME  TestAdversarial
+    rdp_adversarial_test.go:90: wrote privacy adversarial artifact: C:\Users\rwill\Sovereign-Mohawk-Proto\results\go-live\evidence\adversarial-2026-12-26\privacy_adversarial.json (5 cases)
+--- PASS: TestAdversarial (0.00s)
+    --- PASS: TestAdversarial/adaptive_participation_composition (0.00s)
+    --- PASS: TestAdversarial/per_round_budget_guard (0.00s)
+    --- PASS: TestAdversarial/membership_inference_probe (0.00s)
+    --- PASS: TestAdversarial/property_inference_boundary (0.00s)
+    --- PASS: TestAdversarial/invalid_parameters_fail_closed (0.00s)
 === RUN   TestStraggler_Property_AdversarialBound
 --- PASS: TestStraggler_Property_AdversarialBound (0.00s)
+=== RUN   TestAdversarialSeededZKMatrix
+    zkweight_adversarial_matrix_test.go:341: valid seeded prove: 101.1419ms
+    zkweight_adversarial_matrix_test.go:359: alt-constraint setup: 47.9503ms
+    zkweight_adversarial_matrix_test.go:418: regenerated same-circuit setup: 1m36.7763193s
+    zkweight_adversarial_matrix_test.go:649: adversarial ZK matrix: 10/10 cases passed, residual gaps [gap_no_embedded_vk_api gap_stateless_replay gap_no_embedded_vk_format], artifact=C:\Users\rwill\Sovereign-Mohawk-Proto\results\go-live\evidence\adversarial-2026-12-26\zk_matrix_adversarial.json
+--- PASS: TestAdversarialSeededZKMatrix (234.11s)
+=== RUN   FuzzAdversarialMultiKrumDifferential
+    leakage_and_differential_adversarial_test.go:897: adversarial artifact: C:\Users\rwill\Sovereign-Mohawk-Proto\results\go-live\evidence\adversarial-2026-12-26\leakage_and_differential_adversarial.json (84 cases)
+=== RUN   FuzzAdversarialMultiKrumDifferential/seed#0
+=== RUN   FuzzAdversarialMultiKrumDifferential/seed#1
+=== RUN   FuzzAdversarialMultiKrumDifferential/seed#2
+=== RUN   FuzzAdversarialMultiKrumDifferential/seed#3
+=== RUN   FuzzAdversarialMultiKrumDifferential/seed#4
+=== RUN   FuzzAdversarialMultiKrumDifferential/seed#5
+=== RUN   FuzzAdversarialMultiKrumDifferential/seed#6
+=== RUN   FuzzAdversarialMultiKrumDifferential/seed#7
+=== RUN   FuzzAdversarialMultiKrumDifferential/seed#8
+=== RUN   FuzzAdversarialMultiKrumDifferential/seed#9
+=== RUN   FuzzAdversarialMultiKrumDifferential/seed#10
+=== RUN   FuzzAdversarialMultiKrumDifferential/seed#11
+=== RUN   FuzzAdversarialMultiKrumDifferential/seed#12
+=== RUN   FuzzAdversarialMultiKrumDifferential/seed#13
+=== RUN   FuzzAdversarialMultiKrumDifferential/seed#14
+=== RUN   FuzzAdversarialMultiKrumDifferential/seed#15
+=== RUN   FuzzAdversarialMultiKrumDifferential/seed#16
+=== RUN   FuzzAdversarialMultiKrumDifferential/seed#17
+=== RUN   FuzzAdversarialMultiKrumDifferential/seed#18
+--- PASS: FuzzAdversarialMultiKrumDifferential (0.00s)
+    --- PASS: FuzzAdversarialMultiKrumDifferential/seed#0 (0.00s)
+    --- PASS: FuzzAdversarialMultiKrumDifferential/seed#1 (0.00s)
+    --- PASS: FuzzAdversarialMultiKrumDifferential/seed#2 (0.00s)
+    --- PASS: FuzzAdversarialMultiKrumDifferential/seed#3 (0.00s)
+    --- PASS: FuzzAdversarialMultiKrumDifferential/seed#4 (0.00s)
+    --- PASS: FuzzAdversarialMultiKrumDifferential/seed#5 (0.00s)
+    --- PASS: FuzzAdversarialMultiKrumDifferential/seed#6 (0.00s)
+    --- PASS: FuzzAdversarialMultiKrumDifferential/seed#7 (0.00s)
+    --- PASS: FuzzAdversarialMultiKrumDifferential/seed#8 (0.00s)
+    --- PASS: FuzzAdversarialMultiKrumDifferential/seed#9 (0.00s)
+    --- PASS: FuzzAdversarialMultiKrumDifferential/seed#10 (0.00s)
+    --- PASS: FuzzAdversarialMultiKrumDifferential/seed#11 (0.00s)
+    --- PASS: FuzzAdversarialMultiKrumDifferential/seed#12 (0.00s)
+    --- PASS: FuzzAdversarialMultiKrumDifferential/seed#13 (0.00s)
+    --- PASS: FuzzAdversarialMultiKrumDifferential/seed#14 (0.00s)
+    --- PASS: FuzzAdversarialMultiKrumDifferential/seed#15 (0.00s)
+    --- PASS: FuzzAdversarialMultiKrumDifferential/seed#16 (0.00s)
+    --- PASS: FuzzAdversarialMultiKrumDifferential/seed#17 (0.00s)
+    --- PASS: FuzzAdversarialMultiKrumDifferential/seed#18 (0.00s)
+=== RUN   FuzzAdversarialSampledCheckDifferential
+=== RUN   FuzzAdversarialSampledCheckDifferential/seed#0
+=== RUN   FuzzAdversarialSampledCheckDifferential/seed#1
+--- PASS: FuzzAdversarialSampledCheckDifferential (0.00s)
+    --- PASS: FuzzAdversarialSampledCheckDifferential/seed#0 (0.00s)
+    --- PASS: FuzzAdversarialSampledCheckDifferential/seed#1 (0.00s)
 PASS
-ok  	github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal	0.224s
+ok  	github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal	234.465s

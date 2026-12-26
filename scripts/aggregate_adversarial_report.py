@@ -18,7 +18,11 @@ from pathlib import Path
 CATEGORIES = [
     ("aggregation_adversarial.json", "Aggregation / Byzantine"),
     ("zk_adversarial.json", "ZK / commitment verifier"),
+    ("zk_matrix_adversarial.json", "ZK full adversarial matrix (gnark)"),
     ("identity_adversarial.json", "TPM / identity attestation"),
+    ("privacy_adversarial.json", "Privacy / RDP composition"),
+    ("liveness_committee_adversarial.json", "Liveness / committee / orchestrator trust"),
+    ("leakage_and_differential_adversarial.json", "Leakage / Go-Lean differential"),
 ]
 
 

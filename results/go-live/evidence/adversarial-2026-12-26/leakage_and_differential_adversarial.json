@@ -1,0 +1,597 @@
+{
+  "schema_version": "1",
+  "issue": "700",
+  "suite": "leakage_and_differential_adversarial",
+  "date": "2026-12-26",
+  "generated_at": "2026-12-26T14:19:12Z",
+  "cases": [
+    {
+      "case": "go_lean_differential_fuzz.seed_corpus",
+      "expected": "for every accepted (finite) Multi-Krum input the Go selection equals the Lean-spec transcription; documented strictness gaps recorded, not failed",
+      "actual": "FuzzAdversarialMultiKrumDifferential seeded with 19 pinned Lean-derived vectors",
+      "verdict": "pass",
+      "notes": "Issue #700 vertical-slice differential; inputs that fail to parse are skipped"
+    },
+    {
+      "case": "log_leakage_scan.aggregation_complete",
+      "expected": "no secret material (key material, raw certificate, 40+ hex/base64 blob) in the rendered line",
+      "actual": "Tier 3 aggregation verified and complete",
+      "verdict": "pass",
+      "notes": "no identity-bearing field"
+    },
+    {
+      "case": "log_leakage_scan.aggregation_divergence",
+      "expected": "no secret material (key material, raw certificate, 40+ hex/base64 blob) in the rendered line",
+      "actual": "Warning: Non-IID divergence detected at ...",
+      "verdict": "pass",
+      "notes": "no identity-bearing field"
+    },
+    {
+      "case": "log_leakage_scan.nonce_release_failed",
+      "expected": "no secret material (key material, raw certificate, 40+ hex/base64 blob) in the rendered line",
+      "actual": "WARN: nonce release failed client=b3059f...",
+      "verdict": "gap",
+      "notes": "identity-bearing field present (hashed/truncated identifier or node id/path); not secret material but correlates a log line to a node/client"
+    },
+    {
+      "case": "log_leakage_scan.tpm_identity_record_remove",
+      "expected": "no secret material (key material, raw certificate, 40+ hex/base64 blob) in the rendered line",
+      "actual": "attestation warning: remove enrollment r...",
+      "verdict": "gap",
+      "notes": "identity-bearing field present (hashed/truncated identifier or node id/path); not secret material but correlates a log line to a node/client"
+    },
+    {
+      "case": "log_leakage_scan.tpm_rekey_complete",
+      "expected": "no secret material (key material, raw certificate, 40+ hex/base64 blob) in the rendered line",
+      "actual": "attestation rekey complete node=node-abc...",
+      "verdict": "gap",
+      "notes": "identity-bearing field present (hashed/truncated identifier or node id/path); not secret material but correlates a log line to a node/client"
+    },
+    {
+      "case": "log_leakage_scan.tpm_rekey_failed",
+      "expected": "no secret material (key material, raw certificate, 40+ hex/base64 blob) in the rendered line",
+      "actual": "attestation rekey failed stage=issue nod...",
+      "verdict": "gap",
+      "notes": "identity-bearing field present (hashed/truncated identifier or node id/path); not secret material but correlates a log line to a node/client"
+    },
+    {
+      "case": "log_leakage_scan.tpm_xmss_key_epoch_created",
+      "expected": "no secret material (key material, raw certificate, 40+ hex/base64 blob) in the rendered line",
+      "actual": "attestation xmss key epoch created node=...",
+      "verdict": "gap",
+      "notes": "identity-bearing field present (hashed/truncated identifier or node id/path); not secret material but correlates a log line to a node/client"
+    },
+    {
+      "case": "metrics_leakage_scan",
+      "expected": "no secret-shaped value (key material, raw certificate, 40+ hex/base64 blob) in any metric name, help string, label name or label value",
+      "actual": "families=103 series=108 labelValues=103 secretFindings=0",
+      "verdict": "pass",
+      "notes": "scanned 103 families, 108 series, 103 label values; 8 identity label name(s) present"
+    },
+    {
+      "case": "metrics_leakage_scan.identity_label.endpoint",
+      "expected": "identity/cardinality-bearing label absent",
+      "actual": "label \"endpoint\" present on 4 family(ies): mohawk_authz_denials_total, mohawk_migration_request_latency_ms, mohawk_migration_requests_total, mohawk_router_requests_total",
+      "verdict": "gap",
+      "notes": "endpoint identity; not secret material, but series cardinality grows with the number of entities"
+    },
+    {
+      "case": "metrics_leakage_scan.identity_label.node",
+      "expected": "identity/cardinality-bearing label absent",
+      "actual": "label \"node\" present on 2 family(ies): mohawk_orchestrator_gradients_received_total, mohawk_orchestrator_multikrum_node_decisions_total",
+      "verdict": "gap",
+      "notes": "node identity (one series per node; unbounded cardinality); not secret material, but series cardinality grows with the number of entities"
+    },
+    {
+      "case": "metrics_leakage_scan.identity_label.policy",
+      "expected": "identity/cardinality-bearing label absent",
+      "actual": "label \"policy\" present on 3 family(ies): mohawk_pqc_policy_enabled, mohawk_pqc_policy_epoch_unix, mohawk_pqc_policy_mode_info",
+      "verdict": "gap",
+      "notes": "policy identity; not secret material, but series cardinality grows with the number of entities"
+    },
+    {
+      "case": "metrics_leakage_scan.identity_label.scenario",
+      "expected": "identity/cardinality-bearing label absent",
+      "actual": "label \"scenario\" present on 12 family(ies): mohawk_fedavg_byzantine_filtered_total, mohawk_fedavg_gradient_norm_quantile, mohawk_fedavg_gradient_throughput_per_sec, mohawk_fedavg_gradients_aggregated_total, mohawk_fedavg_gradients_received_total, mohawk_fedavg_model_accuracy, mohawk_fedavg_model_loss, mohawk_fedavg_participation_ratio, mohawk_fedavg_round_duration_seconds, mohawk_fedavg_round_latency_quantile_ms, mohawk_fedavg_straggler_count, mohawk_fedavg_straggler_fraction",
+      "verdict": "gap",
+      "notes": "scenario identity; not secret material, but series cardinality grows with the number of entities"
+    },
+    {
+      "case": "metrics_leakage_scan.identity_label.scope",
+      "expected": "identity/cardinality-bearing label absent",
+      "actual": "label \"scope\" present on 13 family(ies): mohawk_bft_resilience_estimate, mohawk_communication_cost_observed, mohawk_consensus_honest_ratio, mohawk_dp_epsilon_budget, mohawk_dp_epsilon_remaining, mohawk_dp_epsilon_used, mohawk_dp_noise_multiplier, mohawk_dp_sampling_rate, mohawk_dp_sensitivity, mohawk_dp_steps_total, mohawk_hva_levels, mohawk_liveness_success_prob, mohawk_rdp_composition_current",
+      "verdict": "gap",
+      "notes": "scope identity (shard/round; can be high cardinality); not secret material, but series cardinality grows with the number of entities"
+    },
+    {
+      "case": "metrics_leakage_scan.identity_label.task",
+      "expected": "identity/cardinality-bearing label absent",
+      "actual": "label \"task\" present on 1 family(ies): mohawk_orchestrator_gradients_received_total",
+      "verdict": "gap",
+      "notes": "task identity (one series per task; unbounded cardinality); not secret material, but series cardinality grows with the number of entities"
+    },
+    {
+      "case": "metrics_leakage_scan.identity_label.tier",
+      "expected": "identity/cardinality-bearing label absent",
+      "actual": "label \"tier\" present on 16 family(ies): mohawk_dp_epsilon_budget, mohawk_dp_epsilon_remaining, mohawk_dp_epsilon_used, mohawk_dp_steps_total, mohawk_fedavg_byzantine_filtered_total, mohawk_fedavg_gradient_norm_quantile, mohawk_fedavg_gradient_throughput_per_sec, mohawk_fedavg_gradients_aggregated_total, mohawk_fedavg_gradients_received_total, mohawk_fedavg_model_accuracy, mohawk_fedavg_model_loss, mohawk_fedavg_participation_ratio, mohawk_fedavg_round_duration_seconds, mohawk_fedavg_round_latency_quantile_ms, mohawk_fedavg_straggler_count, mohawk_fedavg_straggler_fraction",
+      "verdict": "gap",
+      "notes": "tier identity; not secret material, but series cardinality grows with the number of entities"
+    },
+    {
+      "case": "metrics_leakage_scan.identity_label.verifier",
+      "expected": "identity/cardinality-bearing label absent",
+      "actual": "label \"verifier\" present on 1 family(ies): mohawk_zk_setup_provenance_info",
+      "verdict": "gap",
+      "notes": "verifier identity; not secret material, but series cardinality grows with the number of entities"
+    },
+    {
+      "case": "mutated_input_consistency.b0_m0",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[6] meanBits=[0 0 13830554455654793216] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=9 d=3 f=3 m=1"
+    },
+    {
+      "case": "mutated_input_consistency.b0_m1",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[6] meanBits=[0 0 13830554455654793216] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=9 d=3 f=3 m=1"
+    },
+    {
+      "case": "mutated_input_consistency.b0_m2",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[6] meanBits=[0 0 0] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=9 d=3 f=3 m=1"
+    },
+    {
+      "case": "mutated_input_consistency.b0_m3",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[6] meanBits=[0 0 13830554455654793216] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=9 d=3 f=3 m=1"
+    },
+    {
+      "case": "mutated_input_consistency.b0_m4",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[1] meanBits=[4607182418800017408 13830554455654793216 0] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=9 d=3 f=3 m=1"
+    },
+    {
+      "case": "mutated_input_consistency.b0_m5",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[6] meanBits=[0 0 13830554455654793216] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=9 d=3 f=3 m=1"
+    },
+    {
+      "case": "mutated_input_consistency.b0_m6",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[6] meanBits=[4607182418800017408 4607182418800017408 0] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=9 d=3 f=3 m=1"
+    },
+    {
+      "case": "mutated_input_consistency.b0_m7",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[6] meanBits=[0 0 13830554455654793216] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=9 d=3 f=3 m=1"
+    },
+    {
+      "case": "mutated_input_consistency.b1_m0",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[0 1] meanBits=[4607182418800017408 4607182418800017408] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=5 d=2 f=0 m=2"
+    },
+    {
+      "case": "mutated_input_consistency.b1_m1",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[2 0] meanBits=[4602678819172646912 4607182418800017408] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=5 d=2 f=0 m=2"
+    },
+    {
+      "case": "mutated_input_consistency.b1_m2",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[0 3] meanBits=[4607182418800017408 4607182418800017408] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=5 d=2 f=0 m=2"
+    },
+    {
+      "case": "mutated_input_consistency.b1_m3",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[0 3] meanBits=[0 0] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=5 d=2 f=0 m=2"
+    },
+    {
+      "case": "mutated_input_consistency.b1_m4",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[0 2] meanBits=[4602678819172646912 4607182418800017408] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=5 d=2 f=0 m=2"
+    },
+    {
+      "case": "mutated_input_consistency.b1_m5",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[0 3] meanBits=[4607182418800017408 4607182418800017408] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=5 d=2 f=0 m=2"
+    },
+    {
+      "case": "mutated_input_consistency.b1_m6",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[0 3] meanBits=[4611686018427387904 4611686018427387904] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=5 d=2 f=0 m=2"
+    },
+    {
+      "case": "mutated_input_consistency.b1_m7",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[0 2] meanBits=[4602678819172646912 4607182418800017408] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=5 d=2 f=0 m=2"
+    },
+    {
+      "case": "mutated_input_consistency.b2_m0",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[4 3 1] meanBits=[13833556855406373546 13830554455654793216] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=7 d=2 f=1 m=3"
+    },
+    {
+      "case": "mutated_input_consistency.b2_m1",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[3 0 4] meanBits=[4599676419421066581 13827552055903212885] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=7 d=2 f=1 m=3"
+    },
+    {
+      "case": "mutated_input_consistency.b2_m2",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[4 3 1] meanBits=[13839561654909534208 13837309855095848960] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=7 d=2 f=1 m=3"
+    },
+    {
+      "case": "mutated_input_consistency.b2_m3",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[4 3 1] meanBits=[13832055655530583381 13830554455654793216] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=7 d=2 f=1 m=3"
+    },
+    {
+      "case": "mutated_input_consistency.b2_m4",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[4 3 1] meanBits=[13832055655530583381 13830554455654793216] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=7 d=2 f=1 m=3"
+    },
+    {
+      "case": "mutated_input_consistency.b2_m5",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[4 3 1] meanBits=[13832055655530583381 13830554455654793216] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=7 d=2 f=1 m=3"
+    },
+    {
+      "case": "mutated_input_consistency.b2_m6",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[4 3 1] meanBits=[13839561654909534208 13837309855095848960] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=7 d=2 f=1 m=3"
+    },
+    {
+      "case": "mutated_input_consistency.b2_m7",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[4 3 1] meanBits=[13832055655530583381 13830554455654793216] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=7 d=2 f=1 m=3"
+    },
+    {
+      "case": "mutated_input_consistency.b3_m0",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[1 2 5 6 8 0 3] meanBits=[13822190627775390866] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=9 d=1 f=2 m=8"
+    },
+    {
+      "case": "mutated_input_consistency.b3_m1",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[0 2 4 7 8 3 5] meanBits=[13822190627775390866] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=9 d=1 f=2 m=8"
+    },
+    {
+      "case": "mutated_input_consistency.b3_m2",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[0 2 4 7 8 3 5] meanBits=[13822190627775390866] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=9 d=1 f=2 m=8"
+    },
+    {
+      "case": "mutated_input_consistency.b3_m3",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[0 2 4 7 8 1 3] meanBits=[13822190627775390866] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=9 d=1 f=2 m=8"
+    },
+    {
+      "case": "mutated_input_consistency.b3_m4",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[0 2 4 7 8 3 5] meanBits=[13822190627775390866] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=9 d=1 f=2 m=8"
+    },
+    {
+      "case": "mutated_input_consistency.b3_m5",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[0 2 4 7 8 3 5] meanBits=[13822190627775390866] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=9 d=1 f=2 m=8"
+    },
+    {
+      "case": "mutated_input_consistency.b3_m6",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[0 2 4 7 8 3 5] meanBits=[13822190627775390866] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=9 d=1 f=2 m=8"
+    },
+    {
+      "case": "mutated_input_consistency.b3_m7",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[0 2 4 7 8 1 3] meanBits=[4598818590920615058] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=9 d=1 f=2 m=8"
+    },
+    {
+      "case": "mutated_input_consistency.b4_m0",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[5 3 0 4 6 1 2] meanBits=[13834414683906825069] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=7 d=1 f=0 m=7"
+    },
+    {
+      "case": "mutated_input_consistency.b4_m1",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[5 3 0 2 4 1 6] meanBits=[4594314991293244562] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=7 d=1 f=0 m=7"
+    },
+    {
+      "case": "mutated_input_consistency.b4_m2",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[5 1 4 6 0 3 2] meanBits=[13824764113276745435] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=7 d=1 f=0 m=7"
+    },
+    {
+      "case": "mutated_input_consistency.b4_m3",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[5 3 0 4 6 1 2] meanBits=[13834414683906825069] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=7 d=1 f=0 m=7"
+    },
+    {
+      "case": "mutated_input_consistency.b4_m4",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[5 3 0 4 6 1 2] meanBits=[4598818590920615058] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=7 d=1 f=0 m=7"
+    },
+    {
+      "case": "mutated_input_consistency.b4_m5",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[3 5 0 4 6 1 2] meanBits=[4605895676049340123] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=7 d=1 f=0 m=7"
+    },
+    {
+      "case": "mutated_input_consistency.b4_m6",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[5 3 0 4 6 1 2] meanBits=[4594314991293244562] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=7 d=1 f=0 m=7"
+    },
+    {
+      "case": "mutated_input_consistency.b4_m7",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[5 1 2 4 0 3 6] meanBits=[4601392076421969627] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=7 d=1 f=0 m=7"
+    },
+    {
+      "case": "mutated_input_consistency.b5_m0",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[0 2 6 1 4] meanBits=[4608083138725491508 4605380978949069210 4603579539098121012] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=7 d=3 f=2 m=7"
+    },
+    {
+      "case": "mutated_input_consistency.b5_m1",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[5 2 6 4 1] meanBits=[4608083138725491508 4607182418800017408 4596373779694328218] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=7 d=3 f=2 m=7"
+    },
+    {
+      "case": "mutated_input_consistency.b5_m2",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[0 2 6 1 4] meanBits=[4608083138725491508 4605380978949069210 4603579539098121012] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=7 d=3 f=2 m=7"
+    },
+    {
+      "case": "mutated_input_consistency.b5_m3",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[0 2 6 1 4] meanBits=[4608083138725491508 4605380978949069210 4603579539098121012] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=7 d=3 f=2 m=7"
+    },
+    {
+      "case": "mutated_input_consistency.b5_m4",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[0 2 6 1 4] meanBits=[4608083138725491508 4605380978949069210 4603579539098121012] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=7 d=3 f=2 m=7"
+    },
+    {
+      "case": "mutated_input_consistency.b5_m5",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[0 2 6 1 4] meanBits=[4608083138725491508 4605380978949069210 4603579539098121012] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=7 d=3 f=2 m=7"
+    },
+    {
+      "case": "mutated_input_consistency.b5_m6",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[6 1 5 4 0] meanBits=[4608083138725491508 4605380978949069210 4603579539098121012] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=7 d=3 f=2 m=7"
+    },
+    {
+      "case": "mutated_input_consistency.b5_m7",
+      "expected": "deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean",
+      "actual": "sel=[2 3 0 1 4] meanBits=[4609884578576439706 4600877379321698714 4603579539098121012] (matches reference)",
+      "verdict": "pass",
+      "notes": "n=7 d=3 f=2 m=7"
+    },
+    {
+      "case": "pinned_vector_differential.committee_frac000_n3_d1_m4_default_m",
+      "expected": "OK meanBits=[0] sel=[0]",
+      "actual": "OK meanBits=[0] sel=[0]",
+      "verdict": "pass",
+      "notes": "Go core matches the pinned Lean-derived RESULT"
+    },
+    {
+      "case": "pinned_vector_differential.committee_frac033_n10_d3",
+      "expected": "OK meanBits=[4607182418800017408 4607182418800017408 4607182418800017408] sel=[0 1 2 3 4]",
+      "actual": "OK meanBits=[4607182418800017408 4607182418800017408 4607182418800017408] sel=[0 1 2 3 4]",
+      "verdict": "pass",
+      "notes": "Go core matches the pinned Lean-derived RESULT"
+    },
+    {
+      "case": "pinned_vector_differential.committee_frac033_n6_d2",
+      "expected": "OK meanBits=[4607182418800017408 4611686018427387904] sel=[0 1 2]",
+      "actual": "OK meanBits=[4607182418800017408 4611686018427387904] sel=[0 1 2]",
+      "verdict": "pass",
+      "notes": "Go core matches the pinned Lean-derived RESULT"
+    },
+    {
+      "case": "pinned_vector_differential.committee_frac05_n5_d2",
+      "expected": "ERR fAdjusted 1",
+      "actual": "ERR fAdjusted 1",
+      "verdict": "pass",
+      "notes": "Go core matches the pinned Lean-derived RESULT"
+    },
+    {
+      "case": "pinned_vector_differential.mdkrum_dimension_mismatch_n6_f1_d2",
+      "expected": "ERR dimensionMismatch",
+      "actual": "ERR dimensionMismatch",
+      "verdict": "pass",
+      "notes": "Go core matches the pinned Lean-derived RESULT"
+    },
+    {
+      "case": "pinned_vector_differential.mdkrum_distance_overflow_n6_f1_d2",
+      "expected": "ERR distanceOverflow",
+      "actual": "ERR distanceOverflow",
+      "verdict": "pass",
+      "notes": "Go core matches the pinned Lean-derived RESULT"
+    },
+    {
+      "case": "pinned_vector_differential.mdkrum_explicit_m_n6_f1_m2_d3",
+      "expected": "OK meanBits=[4607182418800017408 4611686018427387904 4613937818241073152] sel=[0 1]",
+      "actual": "OK meanBits=[4607182418800017408 4611686018427387904 4613937818241073152] sel=[0 1]",
+      "verdict": "pass",
+      "notes": "Go core matches the pinned Lean-derived RESULT"
+    },
+    {
+      "case": "pinned_vector_differential.mdkrum_f0_n4_f0_d2",
+      "expected": "OK meanBits=[4607182418800017408 4611686018427387904] sel=[0 1]",
+      "actual": "OK meanBits=[4607182418800017408 4611686018427387904] sel=[0 1]",
+      "verdict": "pass",
+      "notes": "Go core matches the pinned Lean-derived RESULT"
+    },
+    {
+      "case": "pinned_vector_differential.mdkrum_m_clamped_n6_f1_m99_d3",
+      "expected": "OK meanBits=[4603579539098121012 4608083138725491508 4610785298501913805] sel=[0 1 2 3 4]",
+      "actual": "OK meanBits=[4603579539098121012 4608083138725491508 4610785298501913805] sel=[0 1 2 3 4]",
+      "verdict": "pass",
+      "notes": "Go core matches the pinned Lean-derived RESULT"
+    },
+    {
+      "case": "pinned_vector_differential.mdkrum_nonfinite_input_n6_f1_d2",
+      "expected": "ERR nonFiniteInput",
+      "actual": "ERR nonFiniteInput",
+      "verdict": "pass",
+      "notes": "Go core matches the pinned Lean-derived RESULT"
+    },
+    {
+      "case": "pinned_vector_differential.mdkrum_outliers_n6_f1_d3",
+      "expected": "OK meanBits=[4607182418800017408 4607182418800017408 4607182418800017408] sel=[0 1 2]",
+      "actual": "OK meanBits=[4607182418800017408 4607182418800017408 4607182418800017408] sel=[0 1 2]",
+      "verdict": "pass",
+      "notes": "Go core matches the pinned Lean-derived RESULT"
+    },
+    {
+      "case": "pinned_vector_differential.mdkrum_precondition_n5_f2_d2",
+      "expected": "ERR precondition",
+      "actual": "ERR precondition",
+      "verdict": "pass",
+      "notes": "Go core matches the pinned Lean-derived RESULT"
+    },
+    {
+      "case": "pinned_vector_differential.mdkrum_tie_n5_f1_d2",
+      "expected": "OK meanBits=[13826050856027422720 0] sel=[4 0]",
+      "actual": "OK meanBits=[13826050856027422720 0] sel=[4 0]",
+      "verdict": "pass",
+      "notes": "Go core matches the pinned Lean-derived RESULT"
+    },
+    {
+      "case": "pinned_vector_differential.mean_fractions_n5_d3",
+      "expected": "OK meanBits=[4599676419421066581 4607182418800017408 4611686018427387904] sel=[]",
+      "actual": "OK meanBits=[4599676419421066581 4607182418800017408 4611686018427387904] sel=[]",
+      "verdict": "pass",
+      "notes": "Go core matches the pinned Lean-derived RESULT"
+    },
+    {
+      "case": "pinned_vector_differential.mean_large_magnitudes_n3_d2",
+      "expected": "OK meanBits=[9094988921128908188 9094988921128908188] sel=[]",
+      "actual": "OK meanBits=[9094988921128908188 9094988921128908188] sel=[]",
+      "verdict": "pass",
+      "notes": "Go core matches the pinned Lean-derived RESULT"
+    },
+    {
+      "case": "pinned_vector_differential.mean_nonfinite_input_n3_d2",
+      "expected": "ERR nonFiniteInput",
+      "actual": "ERR nonFiniteInput",
+      "verdict": "pass",
+      "notes": "Go core matches the pinned Lean-derived RESULT"
+    },
+    {
+      "case": "pinned_vector_differential.mean_pair_n2_d3",
+      "expected": "OK meanBits=[0 0 0] sel=[]",
+      "actual": "OK meanBits=[0 0 0] sel=[]",
+      "verdict": "pass",
+      "notes": "Go core matches the pinned Lean-derived RESULT"
+    },
+    {
+      "case": "pinned_vector_differential.mean_single_n1_d3",
+      "expected": "OK meanBits=[4607182418800017408 4611686018427387904 4613937818241073152] sel=[]",
+      "actual": "OK meanBits=[4607182418800017408 4611686018427387904 4613937818241073152] sel=[]",
+      "verdict": "pass",
+      "notes": "Go core matches the pinned Lean-derived RESULT"
+    },
+    {
+      "case": "pinned_vector_differential.mean_tiny_subnormals_n4_d2",
+      "expected": "OK meanBits=[0 0] sel=[]",
+      "actual": "OK meanBits=[0 0] sel=[]",
+      "verdict": "pass",
+      "notes": "Go core matches the pinned Lean-derived RESULT"
+    }
+  ]
+}

@@ -44,6 +44,21 @@ or an environment that is not present.
 | commitment_collision_length_extension | appended/concatenated payload does NOT verify against the original root; no trivial collision | rejected: appended(valid=false, err="integrity check failed: expected 10bec32e6dac5a47612fcd19f7f03671f3fadf1dd9a0b066bb5b4b4238e6fb23, got 401aefdfd1b133c093b99044c5abe25d058f59763fee2270a9c77ff53fa2724f"), concat(valid=false, err="integrity check failed: expected 10bec32e6dac5a47612fcd19f7f03671f3fadf1dd9a0b066bb5b4b4238e6fb23, got 401aefdfd1b133c093b99044c5abe25d058f59763fee2270a9c77ff53fa2724f"), rootA != concatRoot | rejected_as_expected |
 | empty_nil_and_salt | nil proofData == empty proofData (both verify empty digest); zero salt == no salt; wrong salt rejected | nil=true empty=true (equivalent); zeroSaltRoot==sha256(data) and != nonZeroSaltRoot; wrong-salt cross-checks rejected ("integrity check failed: expected d84094f449ccef7b7df4ae200b1d540d748131fcf8b70aed256127cd286bfee5, got ab6871a0f1797bf561ccde975e44feade343cb1a1b3c959c11a4594dd3357d4a", "integrity check failed: expected ab6871a0f1797bf561ccde975e44feade343cb1a1b3c959c11a4594dd3357d4a, got d84094f449ccef7b7df4ae200b1d540d748131fcf8b70aed256127cd286bfee5") | accepted_as_documented |
 
+## ZK full adversarial matrix (gnark)
+
+| Case | Expected | Actual | Verdict |
+|---|---|---|---|
+| forged_proof | rejected | rejected:error | rejected |
+| tampered_statement_digest | rejected | rejected:false_nil | rejected |
+| tampered_constraint_digest | rejected | rejected:pairing_error | rejected |
+| wrong_pinned_vk | rejected | rejected:pairing_error | rejected |
+| embedded_or_prover_vk | rejected or gap | rejected:error | rejected |
+| wrong_commitment_or_public_input | rejected | commitment:rejected:statement_mismatch dataset:rejected:statement_mismatch | rejected |
+| replay_across_context | rejected across context; identical replay residual labelled | other_round:rejected:statement_mismatch other_commitment:rejected:statement_mismatch identical_replay:accepted | rejected |
+| batch_mixed_valid_invalid | one valid accepted, every invalid rejected | valid:accepted;forged_proof:rejected:error;tampered_statement:rejected:false_nil;garbage_proof:rejected:error; | rejected |
+| scheme_or_circuit_mismatch | rejected | legacy_scheme_envelope_via_seeded:rejected:malformed_envelope seeded_proof_vs_other_circuit_vk:rejected:pairing_error | rejected |
+| legacy_or_embedded_vk_format | rejected fail-closed | seeded_v1:rejected:malformed_envelope genesis_default_deny:rejected:genesis_placeholder genesis_production:rejected:error | rejected |
+
 ## TPM / identity attestation
 
 - backend: software
@@ -56,12 +71,121 @@ or an environment that is not present.
 | cloned_identity_sybil | two enrollments sharing one node ID at the same signature index cannot both be valid; the displaced identity's quote is rejected | same-index duplicate: first identity rejected (xmss enrollment certificate fingerprint does not match quote), surviving identity accepted (accepted) | pass |
 | pcr_mismatch_quote_forgery | a quote with a tampered PCR digest or tampered signature bytes fails signature verification | tampered PCR rejected: xmss verification failed: signature mismatch at bit 0; tampered signature rejected: xmss verification failed: signature mismatch at bit 0 | pass |
 | identity_binding_failure | a quote presenting a certificate whose CN does not match the node ID, or an enrollment record whose node_id does not match, is rejected | cert-CN mismatch rejected: certificate identity "adv-idbind-b" (also [adv-idbind-b adv-idbind-b]) does not match node ID "adv-idbind-a"; enrollment-record node mismatch rejected: xmss verification failed: no enrollment record for node adv-idbind-a signature index 0 | pass |
-| missing_state_dir | cross-process attestation without MOHAWK_TPM_IDENTITY_STATE_DIR fails closed with the documented "no enrollment record" error | verifier without the state dir failed closed: 2026/12/26 05:45:02 attestation verification failed node=adv-missing-state-node backend=software reason=verification_failed err="xmss verification failed: no enrollment record for node adv-missing-state-node signature index 0" | pass |
+| missing_state_dir | cross-process attestation without MOHAWK_TPM_IDENTITY_STATE_DIR fails closed with the documented "no enrollment record" error | verifier without the state dir failed closed: 2026/12/26 06:19:23 attestation verification failed node=adv-missing-state-node backend=software reason=verification_failed err="xmss verification failed: no enrollment record for node adv-missing-state-node signature index 0" | pass |
+
+## Privacy / RDP composition
+
+| Case | Expected | Actual | Verdict |
+|---|---|---|---|
+| adaptive_participation_composition | composed budget == sum(per-round RDP steps) + log(1/delta)/(alpha-1); per-tier epsilons reported independently, not summed | global epsilon matched the closed form within 1e-9; global epsilon was strictly below the sum of per-tier converted epsilons | pass |
+| per_round_budget_guard | a rejected round consumes no budget and does not advance the step count; an accepted round does both | rejected round left the rational ledger unchanged and steps=3; the accepted smaller round advanced steps to 4 and increased the RDP total | pass |
+| membership_inference_probe | accountant yields a finite model-level RDP->(epsilon,delta) bound at the configured alpha, and the conversion term decreases in alpha | bound matched sum(RDP)+log(1/delta)/(alpha-1) within 1e-9; conversion term finite, positive and strictly decreasing over alpha in {2,4,8,16,32,64} | model_level_bound |
+| property_inference_boundary | at a second (alpha=32, delta=1e-6) the accountant's derived epsilon equals alpha*rho_total + log(1/delta)/(alpha-1); a zCDP-derived epsilon is also finite and positive | accountant epsilon matched the closed form within 1e-9; the zCDP-derived epsilon (rho + 2*sqrt(rho*ln(1/delta))) was finite and positive and tighter than the RDP conversion | zCDP-derived |
+| invalid_parameters_fail_closed | NaN/negative/invalid alpha, delta, or sensitivity produce an error (or fail-closed guard) and leave the ledger unchanged | all 8 invalid Gaussian parameter combinations errored; NaN/Inf/negative/nil steps were rejected with TotalEpsilon still 0; CanRecordRDP returned (false,+Inf) for alpha in {1,0.5,NaN}; CheckBudget errored for delta=0 | pass |
+
+## Liveness / committee / orchestrator trust
+
+| Case | Expected | Actual | Verdict |
+|---|---|---|---|
+| straggler_plus_byzantine | real aggregation+liveness path (Aggregator.ProcessGradientBatchWithPost, f=2) produces a decision in all 40 rounds despite straggler dropouts and 2 poison updates; poison is filtered; affected rounds measured | decisions=40/40; liveness guard passed=40/40; poison filtered=40/40; affected (deviation>1e-9 from all-honest mean)=26/40; total straggler dropouts=39 | PASS: decision produced every round; Multi-Krum f=2 filtered all poison; the liveness guard passed at the modeled scale |
+| committee_election_grinding | fixed 4-key VRF pool across 150 epochs captures ~stake seats; padding/pruning the candidate set raises capture only in proportion to the padded/pruned stake (admission, not sortition) | base capture=0.2040 (stake=0.2000, 153/750); padded capture=0.5093 (stake=0.5000, 382/750); pruned capture=0.3307 (stake=0.3333, 248/750); tol=0.05 | NO GAP: measured capture tracks the adversary's effective stake under padding/pruning; the fixed VRF pool confers no capture beyond stake |
+| adaptive_corruption | re-election between 600 epochs resamples the committee every epoch; a fixed 3-key pool averages ~0.75 seats and reaches a >=3/5 majority only at the hypergeometric rate | avgPoolSeats=0.8017 (stake=0.7500); majorityEpochs=7/600 (reference hypergeometric P=0.008772, expected~5.3); committee rotations=599/599 | PASS: committees rotate every epoch; adversary seat share matches its stake; majority capture is at the hypergeometric rate (no adaptive advantage from conditioning between epochs) |
+| byzantine_orchestrator | a malicious aggregator on the trust path can select/drop which authenticated inputs feed Multi-Krum and can publish an arbitrary (forged) output vector; no client-side check verifies the aggregate's content | DROP changed the aggregate ([3.5 3.5 3.5] -> [2.5 2.5 2.5]); FORGE publishes [999 -999 999] unchecked; per-input identity binding accepts a signed forged vector (err=<nil>) and rejects only an unsigned one (err=federation: node "node-00" gradient has 0-byte signature, want 64 (unsigned gradients are not accepted by committee-bounded tiers)) | TRUST GAP (expected): the aggregator can select/drop/forge; the only client-side check is per-input identity binding, which is not an output/content check; no aggregate-verification exists on the path |
+| identity_binding_failure | a submission whose vector is indistinguishable (passes Multi-Krum) but whose signature is forged/foreign is rejected by committee identity binding and excluded from the round | Multi-Krum over raw vectors succeeded (err=<nil>, selected 4/7); identity binding excluded the forged node (true) and rejected its signature (err=federation: invalid signature for node "node-06"); authenticated participants=6/7 | PASS: identity binding rejects the forged submission that Multi-Krum alone would accept; the round is reduced to the authenticated committee |
+
+## Leakage / Go-Lean differential
+
+| Case | Expected | Actual | Verdict |
+|---|---|---|---|
+| go_lean_differential_fuzz.seed_corpus | for every accepted (finite) Multi-Krum input the Go selection equals the Lean-spec transcription; documented strictness gaps recorded, not failed | FuzzAdversarialMultiKrumDifferential seeded with 19 pinned Lean-derived vectors | pass |
+| log_leakage_scan.aggregation_complete | no secret material (key material, raw certificate, 40+ hex/base64 blob) in the rendered line | Tier 3 aggregation verified and complete | pass |
+| log_leakage_scan.aggregation_divergence | no secret material (key material, raw certificate, 40+ hex/base64 blob) in the rendered line | Warning: Non-IID divergence detected at ... | pass |
+| log_leakage_scan.nonce_release_failed | no secret material (key material, raw certificate, 40+ hex/base64 blob) in the rendered line | WARN: nonce release failed client=b3059f... | gap |
+| log_leakage_scan.tpm_identity_record_remove | no secret material (key material, raw certificate, 40+ hex/base64 blob) in the rendered line | attestation warning: remove enrollment r... | gap |
+| log_leakage_scan.tpm_rekey_complete | no secret material (key material, raw certificate, 40+ hex/base64 blob) in the rendered line | attestation rekey complete node=node-abc... | gap |
+| log_leakage_scan.tpm_rekey_failed | no secret material (key material, raw certificate, 40+ hex/base64 blob) in the rendered line | attestation rekey failed stage=issue nod... | gap |
+| log_leakage_scan.tpm_xmss_key_epoch_created | no secret material (key material, raw certificate, 40+ hex/base64 blob) in the rendered line | attestation xmss key epoch created node=... | gap |
+| metrics_leakage_scan | no secret-shaped value (key material, raw certificate, 40+ hex/base64 blob) in any metric name, help string, label name or label value | families=103 series=108 labelValues=103 secretFindings=0 | pass |
+| metrics_leakage_scan.identity_label.endpoint | identity/cardinality-bearing label absent | label "endpoint" present on 4 family(ies): mohawk_authz_denials_total, mohawk_migration_request_latency_ms, mohawk_migration_requests_total, mohawk_router_requests_total | gap |
+| metrics_leakage_scan.identity_label.node | identity/cardinality-bearing label absent | label "node" present on 2 family(ies): mohawk_orchestrator_gradients_received_total, mohawk_orchestrator_multikrum_node_decisions_total | gap |
+| metrics_leakage_scan.identity_label.policy | identity/cardinality-bearing label absent | label "policy" present on 3 family(ies): mohawk_pqc_policy_enabled, mohawk_pqc_policy_epoch_unix, mohawk_pqc_policy_mode_info | gap |
+| metrics_leakage_scan.identity_label.scenario | identity/cardinality-bearing label absent | label "scenario" present on 12 family(ies): mohawk_fedavg_byzantine_filtered_total, mohawk_fedavg_gradient_norm_quantile, mohawk_fedavg_gradient_throughput_per_sec, mohawk_fedavg_gradients_aggregated_total, mohawk_fedavg_gradients_received_total, mohawk_fedavg_model_accuracy, mohawk_fedavg_model_loss, mohawk_fedavg_participation_ratio, mohawk_fedavg_round_duration_seconds, mohawk_fedavg_round_latency_quantile_ms, mohawk_fedavg_straggler_count, mohawk_fedavg_straggler_fraction | gap |
+| metrics_leakage_scan.identity_label.scope | identity/cardinality-bearing label absent | label "scope" present on 13 family(ies): mohawk_bft_resilience_estimate, mohawk_communication_cost_observed, mohawk_consensus_honest_ratio, mohawk_dp_epsilon_budget, mohawk_dp_epsilon_remaining, mohawk_dp_epsilon_used, mohawk_dp_noise_multiplier, mohawk_dp_sampling_rate, mohawk_dp_sensitivity, mohawk_dp_steps_total, mohawk_hva_levels, mohawk_liveness_success_prob, mohawk_rdp_composition_current | gap |
+| metrics_leakage_scan.identity_label.task | identity/cardinality-bearing label absent | label "task" present on 1 family(ies): mohawk_orchestrator_gradients_received_total | gap |
+| metrics_leakage_scan.identity_label.tier | identity/cardinality-bearing label absent | label "tier" present on 16 family(ies): mohawk_dp_epsilon_budget, mohawk_dp_epsilon_remaining, mohawk_dp_epsilon_used, mohawk_dp_steps_total, mohawk_fedavg_byzantine_filtered_total, mohawk_fedavg_gradient_norm_quantile, mohawk_fedavg_gradient_throughput_per_sec, mohawk_fedavg_gradients_aggregated_total, mohawk_fedavg_gradients_received_total, mohawk_fedavg_model_accuracy, mohawk_fedavg_model_loss, mohawk_fedavg_participation_ratio, mohawk_fedavg_round_duration_seconds, mohawk_fedavg_round_latency_quantile_ms, mohawk_fedavg_straggler_count, mohawk_fedavg_straggler_fraction | gap |
+| metrics_leakage_scan.identity_label.verifier | identity/cardinality-bearing label absent | label "verifier" present on 1 family(ies): mohawk_zk_setup_provenance_info | gap |
+| mutated_input_consistency.b0_m0 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[6] meanBits=[0 0 13830554455654793216] (matches reference) | pass |
+| mutated_input_consistency.b0_m1 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[6] meanBits=[0 0 13830554455654793216] (matches reference) | pass |
+| mutated_input_consistency.b0_m2 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[6] meanBits=[0 0 0] (matches reference) | pass |
+| mutated_input_consistency.b0_m3 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[6] meanBits=[0 0 13830554455654793216] (matches reference) | pass |
+| mutated_input_consistency.b0_m4 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[1] meanBits=[4607182418800017408 13830554455654793216 0] (matches reference) | pass |
+| mutated_input_consistency.b0_m5 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[6] meanBits=[0 0 13830554455654793216] (matches reference) | pass |
+| mutated_input_consistency.b0_m6 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[6] meanBits=[4607182418800017408 4607182418800017408 0] (matches reference) | pass |
+| mutated_input_consistency.b0_m7 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[6] meanBits=[0 0 13830554455654793216] (matches reference) | pass |
+| mutated_input_consistency.b1_m0 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[0 1] meanBits=[4607182418800017408 4607182418800017408] (matches reference) | pass |
+| mutated_input_consistency.b1_m1 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[2 0] meanBits=[4602678819172646912 4607182418800017408] (matches reference) | pass |
+| mutated_input_consistency.b1_m2 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[0 3] meanBits=[4607182418800017408 4607182418800017408] (matches reference) | pass |
+| mutated_input_consistency.b1_m3 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[0 3] meanBits=[0 0] (matches reference) | pass |
+| mutated_input_consistency.b1_m4 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[0 2] meanBits=[4602678819172646912 4607182418800017408] (matches reference) | pass |
+| mutated_input_consistency.b1_m5 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[0 3] meanBits=[4607182418800017408 4607182418800017408] (matches reference) | pass |
+| mutated_input_consistency.b1_m6 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[0 3] meanBits=[4611686018427387904 4611686018427387904] (matches reference) | pass |
+| mutated_input_consistency.b1_m7 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[0 2] meanBits=[4602678819172646912 4607182418800017408] (matches reference) | pass |
+| mutated_input_consistency.b2_m0 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[4 3 1] meanBits=[13833556855406373546 13830554455654793216] (matches reference) | pass |
+| mutated_input_consistency.b2_m1 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[3 0 4] meanBits=[4599676419421066581 13827552055903212885] (matches reference) | pass |
+| mutated_input_consistency.b2_m2 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[4 3 1] meanBits=[13839561654909534208 13837309855095848960] (matches reference) | pass |
+| mutated_input_consistency.b2_m3 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[4 3 1] meanBits=[13832055655530583381 13830554455654793216] (matches reference) | pass |
+| mutated_input_consistency.b2_m4 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[4 3 1] meanBits=[13832055655530583381 13830554455654793216] (matches reference) | pass |
+| mutated_input_consistency.b2_m5 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[4 3 1] meanBits=[13832055655530583381 13830554455654793216] (matches reference) | pass |
+| mutated_input_consistency.b2_m6 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[4 3 1] meanBits=[13839561654909534208 13837309855095848960] (matches reference) | pass |
+| mutated_input_consistency.b2_m7 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[4 3 1] meanBits=[13832055655530583381 13830554455654793216] (matches reference) | pass |
+| mutated_input_consistency.b3_m0 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[1 2 5 6 8 0 3] meanBits=[13822190627775390866] (matches reference) | pass |
+| mutated_input_consistency.b3_m1 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[0 2 4 7 8 3 5] meanBits=[13822190627775390866] (matches reference) | pass |
+| mutated_input_consistency.b3_m2 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[0 2 4 7 8 3 5] meanBits=[13822190627775390866] (matches reference) | pass |
+| mutated_input_consistency.b3_m3 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[0 2 4 7 8 1 3] meanBits=[13822190627775390866] (matches reference) | pass |
+| mutated_input_consistency.b3_m4 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[0 2 4 7 8 3 5] meanBits=[13822190627775390866] (matches reference) | pass |
+| mutated_input_consistency.b3_m5 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[0 2 4 7 8 3 5] meanBits=[13822190627775390866] (matches reference) | pass |
+| mutated_input_consistency.b3_m6 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[0 2 4 7 8 3 5] meanBits=[13822190627775390866] (matches reference) | pass |
+| mutated_input_consistency.b3_m7 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[0 2 4 7 8 1 3] meanBits=[4598818590920615058] (matches reference) | pass |
+| mutated_input_consistency.b4_m0 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[5 3 0 4 6 1 2] meanBits=[13834414683906825069] (matches reference) | pass |
+| mutated_input_consistency.b4_m1 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[5 3 0 2 4 1 6] meanBits=[4594314991293244562] (matches reference) | pass |
+| mutated_input_consistency.b4_m2 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[5 1 4 6 0 3 2] meanBits=[13824764113276745435] (matches reference) | pass |
+| mutated_input_consistency.b4_m3 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[5 3 0 4 6 1 2] meanBits=[13834414683906825069] (matches reference) | pass |
+| mutated_input_consistency.b4_m4 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[5 3 0 4 6 1 2] meanBits=[4598818590920615058] (matches reference) | pass |
+| mutated_input_consistency.b4_m5 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[3 5 0 4 6 1 2] meanBits=[4605895676049340123] (matches reference) | pass |
+| mutated_input_consistency.b4_m6 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[5 3 0 4 6 1 2] meanBits=[4594314991293244562] (matches reference) | pass |
+| mutated_input_consistency.b4_m7 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[5 1 2 4 0 3 6] meanBits=[4601392076421969627] (matches reference) | pass |
+| mutated_input_consistency.b5_m0 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[0 2 6 1 4] meanBits=[4608083138725491508 4605380978949069210 4603579539098121012] (matches reference) | pass |
+| mutated_input_consistency.b5_m1 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[5 2 6 4 1] meanBits=[4608083138725491508 4607182418800017408 4596373779694328218] (matches reference) | pass |
+| mutated_input_consistency.b5_m2 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[0 2 6 1 4] meanBits=[4608083138725491508 4605380978949069210 4603579539098121012] (matches reference) | pass |
+| mutated_input_consistency.b5_m3 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[0 2 6 1 4] meanBits=[4608083138725491508 4605380978949069210 4603579539098121012] (matches reference) | pass |
+| mutated_input_consistency.b5_m4 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[0 2 6 1 4] meanBits=[4608083138725491508 4605380978949069210 4603579539098121012] (matches reference) | pass |
+| mutated_input_consistency.b5_m5 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[0 2 6 1 4] meanBits=[4608083138725491508 4605380978949069210 4603579539098121012] (matches reference) | pass |
+| mutated_input_consistency.b5_m6 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[6 1 5 4 0] meanBits=[4608083138725491508 4605380978949069210 4603579539098121012] (matches reference) | pass |
+| mutated_input_consistency.b5_m7 | deterministic selection/aggregate matching the Lean-spec selection and the independent reference mean | sel=[2 3 0 1 4] meanBits=[4609884578576439706 4600877379321698714 4603579539098121012] (matches reference) | pass |
+| pinned_vector_differential.committee_frac000_n3_d1_m4_default_m | OK meanBits=[0] sel=[0] | OK meanBits=[0] sel=[0] | pass |
+| pinned_vector_differential.committee_frac033_n10_d3 | OK meanBits=[4607182418800017408 4607182418800017408 4607182418800017408] sel=[0 1 2 3 4] | OK meanBits=[4607182418800017408 4607182418800017408 4607182418800017408] sel=[0 1 2 3 4] | pass |
+| pinned_vector_differential.committee_frac033_n6_d2 | OK meanBits=[4607182418800017408 4611686018427387904] sel=[0 1 2] | OK meanBits=[4607182418800017408 4611686018427387904] sel=[0 1 2] | pass |
+| pinned_vector_differential.committee_frac05_n5_d2 | ERR fAdjusted 1 | ERR fAdjusted 1 | pass |
+| pinned_vector_differential.mdkrum_dimension_mismatch_n6_f1_d2 | ERR dimensionMismatch | ERR dimensionMismatch | pass |
+| pinned_vector_differential.mdkrum_distance_overflow_n6_f1_d2 | ERR distanceOverflow | ERR distanceOverflow | pass |
+| pinned_vector_differential.mdkrum_explicit_m_n6_f1_m2_d3 | OK meanBits=[4607182418800017408 4611686018427387904 4613937818241073152] sel=[0 1] | OK meanBits=[4607182418800017408 4611686018427387904 4613937818241073152] sel=[0 1] | pass |
+| pinned_vector_differential.mdkrum_f0_n4_f0_d2 | OK meanBits=[4607182418800017408 4611686018427387904] sel=[0 1] | OK meanBits=[4607182418800017408 4611686018427387904] sel=[0 1] | pass |
+| pinned_vector_differential.mdkrum_m_clamped_n6_f1_m99_d3 | OK meanBits=[4603579539098121012 4608083138725491508 4610785298501913805] sel=[0 1 2 3 4] | OK meanBits=[4603579539098121012 4608083138725491508 4610785298501913805] sel=[0 1 2 3 4] | pass |
+| pinned_vector_differential.mdkrum_nonfinite_input_n6_f1_d2 | ERR nonFiniteInput | ERR nonFiniteInput | pass |
+| pinned_vector_differential.mdkrum_outliers_n6_f1_d3 | OK meanBits=[4607182418800017408 4607182418800017408 4607182418800017408] sel=[0 1 2] | OK meanBits=[4607182418800017408 4607182418800017408 4607182418800017408] sel=[0 1 2] | pass |
+| pinned_vector_differential.mdkrum_precondition_n5_f2_d2 | ERR precondition | ERR precondition | pass |
+| pinned_vector_differential.mdkrum_tie_n5_f1_d2 | OK meanBits=[13826050856027422720 0] sel=[4 0] | OK meanBits=[13826050856027422720 0] sel=[4 0] | pass |
+| pinned_vector_differential.mean_fractions_n5_d3 | OK meanBits=[4599676419421066581 4607182418800017408 4611686018427387904] sel=[] | OK meanBits=[4599676419421066581 4607182418800017408 4611686018427387904] sel=[] | pass |
+| pinned_vector_differential.mean_large_magnitudes_n3_d2 | OK meanBits=[9094988921128908188 9094988921128908188] sel=[] | OK meanBits=[9094988921128908188 9094988921128908188] sel=[] | pass |
+| pinned_vector_differential.mean_nonfinite_input_n3_d2 | ERR nonFiniteInput | ERR nonFiniteInput | pass |
+| pinned_vector_differential.mean_pair_n2_d3 | OK meanBits=[0 0 0] sel=[] | OK meanBits=[0 0 0] sel=[] | pass |
+| pinned_vector_differential.mean_single_n1_d3 | OK meanBits=[4607182418800017408 4611686018427387904 4613937818241073152] sel=[] | OK meanBits=[4607182418800017408 4611686018427387904 4613937818241073152] sel=[] | pass |
+| pinned_vector_differential.mean_tiny_subnormals_n4_d2 | OK meanBits=[0 0] sel=[] | OK meanBits=[0 0] sel=[] | pass |
 
 ## Totals
 
-- pass: 13
-- gap: 20
+- pass: 100
+- gap: 35
 - blocked: 0
 - fail: 0
-- recorded: 0
+- recorded: 2
