@@ -81,7 +81,10 @@ jobs:
           docker compose up -d --force-recreate orchestrator
           # getent is not present in the prom/prometheus image; the target
           # wait below verifies via the Prometheus API with per-job diagnostics.
-          sleep 20
+          # Restart Prometheus to re-establish its resolver connection: the
+          # orchestrator force-recreate alone did not clear the DNS error.
+          docker compose restart prometheus >/dev/null 2>&1 || true
+          sleep 25
 
       - name: Wait for Prometheus targets
         run: bash scripts/wait_for_prometheus_targets.sh
