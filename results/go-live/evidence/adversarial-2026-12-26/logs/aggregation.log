@@ -1,0 +1,44 @@
+=== RUN   TestAdversarialClearOutlier
+    adversarial_aggregation_test.go:321: clear_outlier: rate=0 verdict=pass_clear_outlier_rejected
+--- PASS: TestAdversarialClearOutlier (0.00s)
+=== RUN   TestAdversarialLowBias
+    adversarial_aggregation_test.go:348: low_bias_0.01: rate=1 verdict=gap_low_bias_selected
+    adversarial_aggregation_test.go:348: low_bias_0.05: rate=1 verdict=gap_low_bias_selected
+--- PASS: TestAdversarialLowBias (0.00s)
+=== RUN   TestAdversarialColludingConvexHull
+    adversarial_aggregation_test.go:372: colluding_convex_hull: rate=1 verdict=gap_colluding_selected
+--- PASS: TestAdversarialColludingConvexHull (0.00s)
+=== RUN   TestAdversarialNearClusterInfiltration
+    adversarial_aggregation_test.go:395: near_cluster_infiltration: rate=1 verdict=gap_infiltration_selected
+--- PASS: TestAdversarialNearClusterInfiltration (0.00s)
+=== RUN   TestAdversarialFMBoundarySweep
+    adversarial_aggregation_test.go:432: fm_boundary_sweep f=2 m=18: rate=1 verdict=gap_low_bias_selected
+    adversarial_aggregation_test.go:432: fm_boundary_sweep f=2 m=16: rate=1 verdict=gap_low_bias_selected
+    adversarial_aggregation_test.go:432: fm_boundary_sweep f=2 m=14: rate=1 verdict=gap_low_bias_selected
+    adversarial_aggregation_test.go:432: fm_boundary_sweep f=3 m=17: rate=1 verdict=gap_low_bias_selected
+    adversarial_aggregation_test.go:432: fm_boundary_sweep f=3 m=15: rate=1 verdict=gap_low_bias_selected
+    adversarial_aggregation_test.go:432: fm_boundary_sweep f=3 m=13: rate=1 verdict=gap_low_bias_selected
+    adversarial_aggregation_test.go:432: fm_boundary_sweep f=4 m=16: rate=1 verdict=gap_low_bias_selected
+    adversarial_aggregation_test.go:432: fm_boundary_sweep f=4 m=14: rate=1 verdict=gap_low_bias_selected
+    adversarial_aggregation_test.go:432: fm_boundary_sweep f=4 m=12: rate=1 verdict=gap_low_bias_selected
+    adversarial_aggregation_test.go:432: fm_boundary_sweep f=5 m=15: rate=1 verdict=gap_low_bias_selected
+    adversarial_aggregation_test.go:432: fm_boundary_sweep f=5 m=13: rate=1 verdict=gap_low_bias_selected
+    adversarial_aggregation_test.go:432: fm_boundary_sweep f=5 m=11: rate=1 verdict=gap_low_bias_selected
+    adversarial_aggregation_test.go:432: fm_boundary_sweep f=6 m=14: rate=1 verdict=gap_low_bias_selected
+    adversarial_aggregation_test.go:432: fm_boundary_sweep f=6 m=12: rate=1 verdict=gap_low_bias_selected
+    adversarial_aggregation_test.go:432: fm_boundary_sweep f=6 m=10: rate=1 verdict=gap_low_bias_selected
+--- PASS: TestAdversarialFMBoundarySweep (0.03s)
+=== RUN   TestAdversarialTargetedBackdoor
+    adversarial_aggregation_test.go:457: targeted_backdoor: rate=0 verdict=backdoor_rejected
+--- PASS: TestAdversarialTargetedBackdoor (0.00s)
+=== RUN   TestAdversarialArtifactEmitted
+    adversarial_aggregation_test.go:497: wrote C:\Users\rwill\Sovereign-Mohawk-Proto\results\go-live\evidence\adversarial-2026-12-26\aggregation_adversarial.json (21 scenario rows, 8942 bytes)
+--- PASS: TestAdversarialArtifactEmitted (0.01s)
+=== RUN   TestKrumAdversarialSeparationNegativeControl
+--- PASS: TestKrumAdversarialSeparationNegativeControl (0.00s)
+=== RUN   TestKrumAdversarialSeparationPositive
+--- PASS: TestKrumAdversarialSeparationPositive (0.00s)
+=== RUN   TestStraggler_Property_AdversarialBound
+--- PASS: TestStraggler_Property_AdversarialBound (0.00s)
+PASS
+ok  	github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal	0.224s

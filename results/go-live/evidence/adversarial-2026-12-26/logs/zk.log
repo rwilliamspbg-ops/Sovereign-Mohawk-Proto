@@ -1,0 +1,7 @@
+=== RUN   TestAdversarialHashCommitment
+    adversarial_verifier_test.go:373: adversarial artifact written: C:\Users\rwill\Sovereign-Mohawk-Proto\results\go-live\evidence\adversarial-2026-12-26\zk_adversarial.json (6 cases)
+--- PASS: TestAdversarialHashCommitment (0.00s)
+=== RUN   TestAdversarialArtifactRoundTrips
+--- PASS: TestAdversarialArtifactRoundTrips (0.01s)
+PASS
+ok  	github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/proofs	0.754s
