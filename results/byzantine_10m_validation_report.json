@@ -67364,5 +67364,17 @@
         "[WARN] Proof forgeries detected - verify zk-SNARK verifier"
       ]
     }
-  ]
+  ],
+  "metadata": {
+    "record_type": "historical model/synthetic",
+    "host": null,
+    "python": null,
+    "runtime": null,
+    "toolchain": null,
+    "shard_assumptions": [
+      "Historical archived report; host/runtime/toolchain were not recorded.",
+      "Results are a model/synthetic record, not a live 10M-node deployment."
+    ],
+    "note": "No full generator or host/runtime provenance is available for this historical artifact; label it explicitly rather than presenting it as a measured deployment."
+  }
 }

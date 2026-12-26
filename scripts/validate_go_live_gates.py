@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 import argparse
+import datetime
 import json
+import os
+import platform
 import subprocess
 from pathlib import Path
 
@@ -182,7 +185,32 @@ def check_capability_dashboard_matrix(
         failures.append(f"missing capability-to-dashboard matrix artifact: {path}")
 
 
+def collect_metadata(repo_root: Path) -> dict:
+    """Record provenance for the gate report; does not change any gate result."""
+    commit = ""
+    try:
+        commit = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=repo_root,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            check=False,
+        ).stdout.strip()
+    except OSError:
+        pass
+    return {
+        "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "runner": os.environ.get("GITHUB_ACTOR", "local"),
+        "host": platform.node(),
+        "os": platform.platform(),
+        "toolchain": f"python {platform.python_version()}",
+        "commit": commit,
+    }
+
+
 def write_report(repo_root: Path, report: dict) -> Path:
+    report["metadata"] = collect_metadata(repo_root)
     out = repo_root / "results/go-live/go-live-gate-report.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")

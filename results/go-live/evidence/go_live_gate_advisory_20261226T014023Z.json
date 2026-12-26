@@ -1,0 +1,36 @@
+{
+  "checks": {
+    "all_attestations_self_attested": true,
+    "attestation_backup_restore_drill_self_attested": true,
+    "attestation_dependency_sla_baseline_self_attested": true,
+    "attestation_fips_evidence_bundle_self_attested": true,
+    "attestation_incident_escalation_drill_self_attested": true,
+    "attestation_penetration_test_self_attested": true,
+    "attestation_runbook_published_self_attested": true,
+    "attestation_security_audit_self_attested": true,
+    "attestation_soak_scale_rehearsal_self_attested": true,
+    "attestation_threat_model_refresh_self_attested": true,
+    "capability_dashboard_matrix_present": true,
+    "chaos_summary_ok": true,
+    "host_attack_surface_enforced": false,
+    "host_attack_surface_ok": false,
+    "host_network_tuning_enforced": false,
+    "host_network_tuning_ok": false,
+    "readiness_report_ok": true
+  },
+  "failures": [],
+  "host_preflight_mode": "advisory",
+  "metadata": {
+    "commit": "4c097f0dad8d67099ae70669720eefbd1d2bfebb",
+    "generated_at": "2026-12-26T01:40:15.355942+00:00",
+    "host": "Sovereign1",
+    "os": "Windows-11-10.0.26300-SP0",
+    "runner": "local",
+    "toolchain": "python 3.14.9"
+  },
+  "ok": true,
+  "warnings": [
+    "host UDP/sysctl tuning preflight failed",
+    "host attack surface preflight failed (unexpected public TCP listeners)"
+  ]
+}
