@@ -20,7 +20,9 @@ fi
 
 if [ ! -s "$base/grafana_admin_password" ]; then
   python3 -c 'import secrets; print(secrets.token_urlsafe(32))' > "$base/grafana_admin_password"
-  chmod 600 "$base/grafana_admin_password"
+  # 0644: the compose secret is mounted into Grafana (uid 472); 0600 owned by
+  # the runner/user causes "Permission denied" and a crash-loop in CI.
+  chmod 644 "$base/grafana_admin_password"
 fi
 
 if [ ! -s "$base/grafana_api_token" ]; then

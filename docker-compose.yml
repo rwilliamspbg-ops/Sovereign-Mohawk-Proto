@@ -400,7 +400,9 @@ services:
       - GF_ANALYTICS_REPORTING_ENABLED=false
       - GF_LOG_FILTERS=dashboard-service:warn live:warn
     secrets:
-      - grafana_admin_password
+      - source: grafana_admin_password
+        target: grafana_admin_password
+        mode: 0444
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
