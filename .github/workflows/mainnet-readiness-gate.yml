@@ -102,6 +102,18 @@ jobs:
         run: |
           docker compose ps -a || true
           docker compose logs --tail=120 orchestrator || true
+          curl -s http://localhost:9090/api/v1/targets > /tmp/prom_targets.json 2>/dev/null || true
+          python3 - <<'PY' || true
+          import json, pathlib
+          try:
+              d = json.loads(pathlib.Path("/tmp/prom_targets.json").read_text())
+          except Exception:
+              d = {}
+          for t in d.get("data", {}).get("activeTargets", []):
+              if t.get("labels", {}).get("job") == "orchestrator":
+                  print("orchestrator target health=", t.get("health"), "lastScrape=", t.get("lastScrape"), "lastError=", (t.get("lastError") or "")[:400])
+          PY
+          docker compose logs --tail=40 prometheus || true
 
       - name: Run mainnet readiness checks
         run: |
