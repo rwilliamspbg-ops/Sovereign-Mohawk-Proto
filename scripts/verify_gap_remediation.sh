@@ -8,6 +8,9 @@ set -uo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
+# Ensure gitignored runtime secrets exist (idempotent).
+bash scripts/ensure_runtime_secrets.sh >/dev/null
+
 declare -a RESULTS=()
 run() {
   local name="$1"

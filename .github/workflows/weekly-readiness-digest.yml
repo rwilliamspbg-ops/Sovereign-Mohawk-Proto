@@ -53,6 +53,9 @@ jobs:
           else
             echo "::warning::DOCKERHUB_USERNAME/DOCKERHUB_TOKEN are not set; Docker Hub images will be pulled anonymously and may hit HTTP 429 rate limits. Add both repository secrets (Docker Hub access token with Read scope) to enable authenticated pulls."
           fi
+      - name: Prepare runtime secrets
+        run: bash scripts/ensure_runtime_secrets.sh
+
       - name: Start monitoring stack
         run: |
           # Retry the stack start: Docker Hub image pulls can fail with HTTP 429

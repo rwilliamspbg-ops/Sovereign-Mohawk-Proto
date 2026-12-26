@@ -22,16 +22,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Prepare runtime secrets
-        run: |
-          mkdir -p runtime-secrets
-          python3 -c 'import os, pathlib, secrets; base = pathlib.Path("runtime-secrets"); base.mkdir(parents=True, exist_ok=True); api = base / "mohawk_api_token"; grafana = base / "grafana_api_token"; token = api.read_text(encoding="utf-8").strip() if api.exists() and api.stat().st_size > 0 else secrets.token_hex(24); api.write_text(token + "\n", encoding="utf-8"); grafana.write_text(token + "\n", encoding="utf-8"); os.chmod(api, 0o600); os.chmod(grafana, 0o600)'
-          if [ ! -s runtime-secrets/mohawk_tpm_ca_cert.pem ] || [ ! -s runtime-secrets/mohawk_tpm_ca_key.pem ]; then
-            openssl req -x509 -newkey rsa:3072 \
-              -keyout runtime-secrets/mohawk_tpm_ca_key.pem \
-              -out runtime-secrets/mohawk_tpm_ca_cert.pem \
-              -sha256 -days 365 -nodes \
-              -subj "/CN=Sovereign-Mohawk TPM Root/O=Sovereign-Mohawk" >/dev/null 2>&1
-          fi
+        run: bash scripts/ensure_runtime_secrets.sh
 
       # Docker Hub anonymous pulls share per-IP rate limits and intermittently
       # return HTTP 429 in CI. When DOCKERHUB_USERNAME and DOCKERHUB_TOKEN
