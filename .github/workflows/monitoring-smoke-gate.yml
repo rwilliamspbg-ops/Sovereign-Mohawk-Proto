@@ -184,6 +184,9 @@ jobs:
           print('ops-assistant latency ms avg/max:', f'{summary_avg_ms:.1f}', f'{summary_max_ms:.1f}')
           PY
 
+      - name: Wait for Prometheus targets
+        run: bash scripts/wait_for_prometheus_targets.sh
+
       - name: Verify Prometheus targets
         run: |
           python3 - <<'PY'
