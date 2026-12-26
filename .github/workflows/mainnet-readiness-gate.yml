@@ -82,8 +82,15 @@ jobs:
           # The embedded Docker DNS returns SERVFAIL ("server misbehaving")
           # for the orchestrator name in CI and /etc/hosts is not consulted,
           # so point the Prometheus orchestrator scrape at the container IP.
-          ORCH_IP="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' orchestrator | awk '{print $1}')"
+          ORCH_CID="$(docker compose ps -q orchestrator)"
+          ORCH_IP="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' "$ORCH_CID" | awk '{print $1}')"
+          if [ -z "$ORCH_IP" ]; then
+            echo "could not determine orchestrator IP (cid=$ORCH_CID)" >&2
+            exit 1
+          fi
+          echo "orchestrator IP: $ORCH_IP"
           sed -i "s|\"orchestrator:9091\"|\"$ORCH_IP:9091\"|" monitoring/prometheus/prometheus.yml
+          grep -n 'orchestrator:9091' monitoring/prometheus/prometheus.yml || true
           docker compose restart prometheus >/dev/null 2>&1 || true
           sleep 15
 
