@@ -78,6 +78,7 @@ ensure_images() {
 }
 
 ensure_deployment() {
+  docker exec "${CLUSTER_NAME}-control-plane" mkdir -p /mnt/scale-test-identity
   kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
 
   kubectl -n "$NAMESPACE" create secret generic mohawk-shared-secrets \
@@ -96,22 +97,35 @@ ensure_deployment() {
 }
 
 collect_result() {
-  local replicas="$1"
-  echo "[matrix] running scale check at ${replicas} replicas"
-  kubectl -n "$NAMESPACE" scale statefulset node-agent --replicas="$replicas"
-  kubectl -n "$NAMESPACE" rollout status statefulset/node-agent --timeout=600s
-  READY_REPLICAS="$(kubectl -n "$NAMESPACE" get statefulset node-agent -o jsonpath='{.status.readyReplicas}')"
-  if [[ "$READY_REPLICAS" != "$replicas" ]]; then
-    echo "error: expected $replicas ready replicas, got $READY_REPLICAS" >&2
-    return 1
-  fi
+  local target="$1"
+  local step="${STEP:-50}"
+  local current=0
+  local next
+  echo "[matrix] running scale check at ${target} replicas (step ${step})"
+  while (( current < target )); do
+    next=$(( current + step > target ? target : current + step ))
+    kubectl -n "$NAMESPACE" scale statefulset node-agent --replicas="$next"
+    kubectl -n "$NAMESPACE" rollout status statefulset/node-agent --timeout=900s
+    READY_REPLICAS="$(kubectl -n "$NAMESPACE" get statefulset node-agent -o jsonpath='{.status.readyReplicas}')"
+    if [[ "$READY_REPLICAS" != "$next" ]]; then
+      echo "error: expected $next ready replicas, got $READY_REPLICAS" >&2
+      local out="$ROOT_DIR/results/go-live/evidence/kind-scale-matrix"
+      mkdir -p "$out"
+      kubectl -n "$NAMESPACE" get pods -o wide > "$out/pods_${next}_failed.txt" 2>&1 || true
+      kubectl -n "$NAMESPACE" get statefulset node-agent -o yaml > "$out/statefulset_${next}_failed.yaml" 2>&1 || true
+      printf '%s,FAILED (ready=%s)\n' "$next" "$READY_REPLICAS" >> "$out/summary.csv"
+      return 1
+    fi
+    current=$next
+    echo "[matrix] ${current}/${target} replicas ready"
+  done
 
   local out="$ROOT_DIR/results/go-live/evidence/kind-scale-matrix"
   mkdir -p "$out"
-  kubectl -n "$NAMESPACE" get pods -o wide > "$out/pods_${replicas}.txt"
-  kubectl -n "$NAMESPACE" get statefulset node-agent -o yaml > "$out/statefulset_${replicas}.yaml"
-  printf '%s,%s\n' "$replicas" "$READY_REPLICAS" >> "$out/summary.csv"
-  echo "[matrix] ${replicas} replicas ready"
+  kubectl -n "$NAMESPACE" get pods -o wide > "$out/pods_${target}.txt"
+  kubectl -n "$NAMESPACE" get statefulset node-agent -o yaml > "$out/statefulset_${target}.yaml"
+  printf '%s,%s\n' "$target" "$READY_REPLICAS" >> "$out/summary.csv"
+  echo "[matrix] ${target} replicas ready"
 }
 
 max_replicas=0
@@ -133,7 +147,10 @@ mkdir -p "$ROOT_DIR/results/go-live/evidence/kind-scale-matrix"
 
 while IFS= read -r count; do
   [[ -n "$count" ]] || continue
-  collect_result "$count"
+  if ! collect_result "$count"; then
+    echo "[matrix] FAILED at $count replicas" >&2
+    exit 1
+  fi
 done < <(parse_list "$REPLICAS_LIST")
 
 echo "[matrix] complete. Summary in $ROOT_DIR/results/go-live/evidence/kind-scale-matrix/"

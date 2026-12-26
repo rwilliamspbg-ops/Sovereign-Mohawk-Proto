@@ -89,6 +89,12 @@ spec:
               value: "admin"
             - name: MOHAWK_PRECISION
               value: "fp32"
+            - name: MOHAWK_TPM_IDENTITY_STATE_DIR
+              value: "/var/lib/mohawk/node-agent-state"
+            - name: MOHAWK_TPM_XMSS_STATE_DIR
+              value: "/var/lib/mohawk/xmss-state"
+            - name: MOHAWK_ATTESTATION_IDEMPOTENT_QUOTES
+              value: "true"
           # Sized to the ~8.6MB RSS observed in the 2026-08-10 evidence run --
           # far below the production internal.aggregator.go defaults, which
           # are for the real multi-tier stack, not a laptop scale test.
@@ -111,6 +117,9 @@ spec:
             - name: node-agent-certs
               mountPath: /run/secrets/node-agent-certs
               readOnly: true
+            - name: mohawk-identity
+              mountPath: /var/lib/mohawk
+              readOnly: false
       volumes:
         - name: shared-secrets
           secret:
@@ -118,4 +127,8 @@ spec:
         - name: node-agent-certs
           hostPath:
             path: /mnt/scale-test-certs
+            type: Directory
+        - name: mohawk-identity
+          hostPath:
+            path: /mnt/scale-test-identity
             type: Directory

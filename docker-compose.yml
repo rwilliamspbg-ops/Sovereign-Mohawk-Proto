@@ -173,7 +173,12 @@ services:
       - MOHAWK_TRANSPORT_KEX_MODE=${MOHAWK_TRANSPORT_KEX_MODE:-x25519-mlkem768-hybrid}
       - MOHAWK_DISABLE_QUIC=true
       - MOHAWK_TPM_IDENTITY_SIG_MODE=${MOHAWK_TPM_IDENTITY_SIG_MODE:-xmss}
+      - MOHAWK_TPM_IDENTITY_STATE_DIR=/var/lib/mohawk/node-agent-state
+      - MOHAWK_ATTESTATION_IDEMPOTENT_QUOTES=true
+      - MOHAWK_TPM_XMSS_STATE_DIR=/var/lib/mohawk/xmss-state
       - MOHAWK_TPM_CA_CERT_FILE=/run/secrets/mohawk_tpm_ca_cert.pem
+      - MOHAWK_TPM_IDENTITY_STATE_DIR=/var/lib/mohawk/node-agent-state
+      - MOHAWK_TPM_XMSS_STATE_DIR=/var/lib/mohawk/xmss-state
       - MOHAWK_TPM_CERT_FILE=/run/secrets/mohawk_tpm_orchestrator_cert.pem
       - MOHAWK_TPM_KEY_FILE=/run/secrets/mohawk_tpm_orchestrator_key.pem
       - MOHAWK_ADMIN_TOKEN_FILE=/run/secrets/mohawk_api_token
@@ -198,8 +203,12 @@ services:
     volumes:
       - ./data/utility-ledger:/var/lib/mohawk/utility-ledger
       - ./data/orchestrator-state:/var/lib/mohawk/orchestrator-state
+      - ./runtime-secrets/node-agent-state:/var/lib/mohawk/node-agent-state
+      - ./runtime-secrets/xmss-state:/var/lib/mohawk/xmss-state
       - ./runtime-secrets/mohawk_api_token:/run/secrets/mohawk_api_token:ro
       - ./runtime-secrets/mohawk_tpm_ca_cert.pem:/run/secrets/mohawk_tpm_ca_cert.pem:ro
+      - ./runtime-secrets/node-agent-state:/var/lib/mohawk/node-agent-state
+      - ./runtime-secrets/xmss-state:/var/lib/mohawk/xmss-state
       - ./runtime-secrets/mohawk_tpm_orchestrator_cert.pem:/run/secrets/mohawk_tpm_orchestrator_cert.pem:ro
       - ./runtime-secrets/mohawk_tpm_orchestrator_key.pem:/run/secrets/mohawk_tpm_orchestrator_key.pem:ro
     depends_on:
