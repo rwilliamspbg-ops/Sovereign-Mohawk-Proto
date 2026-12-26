@@ -42,7 +42,7 @@
     leakage_and_differential_adversarial_test.go:332: adversarial artifact: C:\Users\rwill\Sovereign-Mohawk-Proto\results\go-live\evidence\adversarial-2026-12-26\leakage_and_differential_adversarial.json (88 cases)
     leakage_and_differential_adversarial_test.go:365: adversarial artifact: C:\Users\rwill\Sovereign-Mohawk-Proto\results\go-live\evidence\adversarial-2026-12-26\leakage_and_differential_adversarial.json (88 cases)
     leakage_and_differential_adversarial_test.go:366: metrics leakage scan recorded 8 identity-label gap(s): [endpoint node policy scenario scope task tier verifier]
---- PASS: TestAdversarialMetricsLeakageScan (0.02s)
+--- PASS: TestAdversarialMetricsLeakageScan (0.01s)
 === RUN   TestAdversarialLogLeakageScan
     leakage_and_differential_adversarial_test.go:470: adversarial artifact: C:\Users\rwill\Sovereign-Mohawk-Proto\results\go-live\evidence\adversarial-2026-12-26\leakage_and_differential_adversarial.json (88 cases)
     leakage_and_differential_adversarial_test.go:471: log leakage scan: 7 representative lines, 0 failures, 7 identity-bearing
@@ -94,16 +94,16 @@
     --- PASS: TestAdversarialRDPRoundGuard/accepted_round_advances (0.00s)
 === RUN   TestAdversarialSidechannelTiming
     sidechannel_timing_adversarial_test.go:341: side-channel timing artifact: C:\Users\rwill\Sovereign-Mohawk-Proto\results\go-live\evidence\adversarial-2026-12-26\sidechannel_timing_adversarial.json (2 cases)
-    sidechannel_timing_adversarial_test.go:342: side-channel timing: 2 comparison(s) recorded; Multi-Krum sink=7.32e+03 commitment sink=false
---- PASS: TestAdversarialSidechannelTiming (8.35s)
+    sidechannel_timing_adversarial_test.go:342: side-channel timing: 2 comparison(s) recorded; Multi-Krum sink=7.6e+03 commitment sink=false
+--- PASS: TestAdversarialSidechannelTiming (8.41s)
 === RUN   TestStraggler_Property_AdversarialBound
 --- PASS: TestStraggler_Property_AdversarialBound (0.00s)
 === RUN   TestAdversarialSeededZKMatrix
-    zkweight_adversarial_matrix_test.go:342: valid seeded prove: 60.2548ms
-    zkweight_adversarial_matrix_test.go:360: alt-constraint setup: 32.6283ms
-    zkweight_adversarial_matrix_test.go:419: regenerated same-circuit setup: 1m7.9173933s
+    zkweight_adversarial_matrix_test.go:342: valid seeded prove: 66.8005ms
+    zkweight_adversarial_matrix_test.go:360: alt-constraint setup: 32.4289ms
+    zkweight_adversarial_matrix_test.go:419: regenerated same-circuit setup: 1m12.0443125s
     zkweight_adversarial_matrix_test.go:650: adversarial ZK matrix: 10/10 cases passed, residual gaps [gap_no_embedded_vk_api gap_stateless_replay gap_no_embedded_vk_format], artifact=C:\Users\rwill\Sovereign-Mohawk-Proto\results\go-live\evidence\adversarial-2026-12-26\zk_matrix_adversarial.json
---- PASS: TestAdversarialSeededZKMatrix (164.68s)
+--- PASS: TestAdversarialSeededZKMatrix (179.81s)
 === RUN   TestAdversarialVKFreeEnvelope
     zkweight_adversarial_matrix_test.go:815: AG-03 VK-free envelope: 4/4 cases passed, artifact=C:\Users\rwill\Sovereign-Mohawk-Proto\results\go-live\evidence\adversarial-2026-12-26\zk_vkfree_envelope_adversarial.json
 --- PASS: TestAdversarialVKFreeEnvelope (0.00s)
@@ -155,4 +155,4 @@
     --- PASS: FuzzAdversarialSampledCheckDifferential/seed#0 (0.00s)
     --- PASS: FuzzAdversarialSampledCheckDifferential/seed#1 (0.00s)
 PASS
-ok  	github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal	173.321s
+ok  	github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal	188.492s

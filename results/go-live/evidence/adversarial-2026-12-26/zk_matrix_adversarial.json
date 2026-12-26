@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-26T15:10:32Z",
+  "generated_at": "2026-12-26T22:13:37Z",
   "suite": "zkweight adversarial matrix (gnark/Groth16 seeded circuit)",
   "circuit": "WeightUpdateCircuitSeeded",
   "verifier": "weight-update-circuit-seeded",
   "setup_provenance": "single_party_dev",
   "constraint_count": 18341,
   "constraint_digest": "c373d121d3a1fea95102bc3390c91b97104945846b6dcc3bf840ae14b0f7e752",
-  "valid_proof_hash": "13ca9a81e0820d26803f9ca12547c18b3f6d48bc13b3439f37202f5f64d4a881",
+  "valid_proof_hash": "0813ccbc3b6df6eb822b201622ccd178743db1c37b51db7a859fc054edbcce67",
   "cases": [
     {
       "case": "forged_proof",

@@ -1,6 +1,6 @@
 {
   "artifact_kind": "rdp-round-guard-adversarial",
-  "generated_at": "2026-12-26T15:07:39Z",
+  "generated_at": "2026-12-26T22:24:25Z",
   "package": "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal",
   "subject": "RDPAccountant.Validate/RecordRound (internal/rdp_accountant.go)",
   "command": "go test ./internal -run 'Adversarial' -count=1 -v",

@@ -1,6 +1,6 @@
 {
   "implementation": "sha256_hash_commitment_not_snark",
-  "generated_at": "2026-12-26T15:10:33Z",
+  "generated_at": "2026-12-26T22:24:27Z",
   "package": "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/proofs",
   "verifier": "VerifyHashCommitment (alias VerifyZKProof; Verifier.VerifyProof)",
   "cases": [
