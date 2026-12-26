@@ -15,7 +15,9 @@ hex_token() {
 
 if [ ! -s "$base/mohawk_api_token" ]; then
   hex_token 24 > "$base/mohawk_api_token"
-  chmod 600 "$base/mohawk_api_token"
+  # 0644: the orchestrator/node-agent run as uid 10001 and must read this
+  # bind-mounted file; 0600 owned by the runner caused exit/crash-loops in CI.
+  chmod 644 "$base/mohawk_api_token"
 fi
 
 if [ ! -s "$base/grafana_admin_password" ]; then

@@ -43,7 +43,7 @@ services:
           fi
         done
         if [ ! -s /run/secrets/mohawk_api_token ]; then
-          umask 077
+          umask 022
           openssl rand -hex 24 > /run/secrets/mohawk_api_token
         fi
         # Regenerate the CA if missing OR expired/about to expire, not just
@@ -125,7 +125,7 @@ services:
               -sha256 \
               $${san:+-extfile "$$ext"} >/dev/null 2>&1
             rm -f "$$csr" "$$ext"
-            chmod 600 "$$cert" "$$key"
+            chmod 644 "$$cert" "$$key"
           fi
         }
         issue_leaf orchestrator /run/secrets/mohawk_tpm_orchestrator_cert.pem /run/secrets/mohawk_tpm_orchestrator_key.pem "DNS:orchestrator,DNS:localhost,IP:127.0.0.1"
