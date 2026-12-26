@@ -1,0 +1,196 @@
+# Machine Learning with Adversaries: Byzantine Tolerant Gradient Descent
+
+**Peva Blanchard El Mahdi El Mhamdi<sup>∗</sup>** EPFL, Switzerland EPFL, Switzerland peva.blanchard@epfl.ch elmahdi.elmhamdi@epfl.ch
+
+### Rachid Guerraoui Julien Stainer
+
+EPFL, Switzerland EPFL, Switzerland rachid.guerraoui@epfl.ch julien.stainer@epfl.ch
+
+## Abstract
+
+We study the resilience to Byzantine failures of distributed implementations of Stochastic Gradient Descent (SGD). So far, distributed machine learning frame- works have largely ignored the possibility of failures, especially arbitrary (i.e., Byzantine) ones. Causes of failures include software bugs, network asynchrony, biases in local datasets, as well as attackers trying to compromise the entire system. Assuming a set of *n* workers, up to *f* being Byzantine, we ask how resilient can SGD be, without limiting the dimension, nor the size of the parameter space. We first show that no gradient aggregation rule based on a linear combination of the vectors proposed by the workers (i.e, current approaches) tolerates a single Byzantine failure. We then formulate a resilience property of the aggregation rule capturing the basic requirements to guarantee convergence despite *f* Byzantine workers. We propose *Krum*, an aggregation rule that satisfies our resilience property, which we argue is the first provably Byzantine-resilient algorithm for distributed SGD. We also report on experimental evaluations of Krum.
+
+## 1 Introduction
+
+The increasing amount of data available [6], together with the growing complexity of machine learning models [27], has led to learning schemes that require a lot of computational resources. As a consequence, most industry-grade machine-learning implementations are now distributed [1]. For example, as of 2012, Google reportedly used 16.000 processors to train an image classifier [22]. More recently, attention has been given to federated learning and federated optimization settings [15, 16, 23] with a focus on communication efficiency. However, distributing a computation over several machines (worker processes) induces a higher risk of failures. These include crashes and computation errors, stalled processes, biases in the way the data samples are distributed among the processes, but also, in the worst case, attackers trying to compromise the entire system. The most robust system is one that tolerates *Byzantine* failures [17], i.e., completely arbitrary behaviors of some of the processes.
+
+A classical approach to mask failures in distributed systems is to use a state machine replication protocol [26], which requires however state transitions to be applied by all worker processes. In the case of distributed machine learning, this constraint can be translated in two ways: either *(a)* the processes agree on a sample of data based on which they update their local parameter vectors, or *(b)* they agree on how the parameter vector should be updated. In case *(a)*, the sample of data has to be transmitted to each process, which then has to perform a heavyweight computation to update its local
+
+<sup>∗</sup>contact author
+
+31st Conference on Neural Information Processing Systems (NIPS 2017), Long Beach, CA, USA.
+
+parameter vector. This entails communication and computational costs that defeat the entire purpose of distributing the work. In case *(b)*, the processes have no way to check if the chosen update for the parameter vector has indeed been computed correctly on real data: a Byzantine process could have proposed the update and may easily prevent the convergence of the learning algorithm. Neither of these solutions is satisfactory in a realistic distributed machine learning setting.
+
+In fact, most learning algorithms today rely on a core component, namely *stochastic gradient descent* (SGD) [4, 13], whether for training neural networks [13], regression [34], matrix factorization [12] or support vector machines [34]. In all those cases, a cost function – depending on the parameter vector – is minimized based on stochastic estimates of its gradient. Distributed implementations of SGD [33] typically take the following form: a single parameter server is in charge of updating the parameter vector, while worker processes perform the actual update estimation, based on the share of data they have access to. More specifically, the parameter server executes learning rounds, during each of which, the parameter vector is broadcast to the workers. In turn, each worker computes an estimate of the update to apply (an estimate of the *gradient*), and the parameter server aggregates their results to finally update the parameter vector. Today, this aggregation is typically implemented through averaging [25], or variants of it [33, 18, 31].
+
+This paper addresses the fundamental question of how a distributed SGD can be devised to tolerate *f* Byzantine processes among the *n* workers.
+
+**Contributions.** We first show in this paper that no linear combination (current approaches) of the updates proposed by the workers can tolerate a *single* Byzantine worker. Basically, a single Byzantine worker can force the parameter server to choose any arbitrary vector, even one that is too large in amplitude or too far in direction from the other vectors. Clearly, the Byzantine worker can prevent any classic averaging-based approach to converge. Choosing the appropriate aggregation of the vectors proposed by the workers turns out to be challenging. A non-linear, *squared-distance-based* aggregation rule, that selects, among the proposed vectors, the vector “closest to the barycenter” (for example by taking the vector that minimizes the sum of the squared distances to every other vector), might look appealing. Yet, such a squared-distance-based aggregation rule tolerates only a single Byzantine worker. Two Byzantine workers can collude, one helping the other to be selected, by moving the barycenter of all the vectors farther from the “correct area”.
+
+We formulate a Byzantine resilience property capturing sufficient conditions for the parameter server’s aggregation rule to tolerate *f* Byzantine workers. Essentially, to guarantee that the cost will decrease despite Byzantine workers, we require the vector output chosen by the parameter server *(a)* to point, on average, to the same direction as the gradient and *(b)* to have statistical moments (up to the fourth moment) bounded above by a homogeneous polynomial in the moments of a correct estimator of the gradient. One way to ensure such a resilience property is to consider a *majority-based* approach, looking at every subset of *n − f* vectors, and considering the subset with the smallest diameter. While this approach is more robust to Byzantine workers that propose vectors far from the correct area, its exponential computational cost is prohibitive. Interestingly, combining the intuitions of the *majority-based* and *squared-distance <sup>2</sup>-based* methods, we can choose the vector that is somehow the closest to its *n − f* neighbors. Namely, the one that minimizes the sum of squared distances to its *n − f* closest vectors. This is the main idea behind our aggregation rule, we call *Krum³*. Assuming 2*f* + 2 *< n*, we show that Krum satisfies the resilience property aforementioned and the corresponding machine learning scheme converges. An important advantage of Krum is its (local) time complexity (*O*(*n² · d*)), linear in the dimension of the gradient, where *d* is the dimension of the parameter vector. (In modern machine learning, the dimension *d* of the parameter vector may take values in the hundreds of billions [30].) For simplicity of presentation, the version of Krum we first consider selects only one vector. We also discuss other variants.
+
+We evaluate Krum experimentally, and compare it to classical averaging. We confirm the very fact that averaging does not stand Byzantine attacks, while Krum does. In particular, we report on attacks by omniscient adversaries – aware of a good estimate of the gradient – that send the opposite vector multiplied by a large factor, as well as attacks by adversaries that send random vectors drawn from a Gaussian distribution (the larger the variance of the distribution, the stronger the attack). We also
+
+²In all this paper, distances are computed with the Euclidean norm. ³Krum, in Greek Κρούμος, was a Bulgarian Khan of the end of the eighth century, who undertook offensive attacks against the Byzantine empire. Bulgaria doubled in size during his reign.
+
+evaluate the extent to which Krum might slow down learning (compared to averaging) when there are no Byzantine failures. Interestingly, as we show experimentally, this slow down occurs only when the mini-batch size is close to 1. In fact, the slowdown can be drastically reduced by choosing a reasonable mini-batch size. We also evaluate *Multi-Krum*, a variant of Krum, which, intuitively, interpolates between Krum and averaging, thereby allowing to mix the resilience properties of Krum with the convergence speed of averaging. Multi-Krum outperforms other aggregation rules like the medoid, inspired by the geometric median.
+
+**Paper Organization.** Section 2 recalls the classical model of distributed SGD. Section 3 proves that linear combinations (solutions used today) are not resilient even to a single Byzantine worker, then introduces our new concept of (*α,f*)-Byzantine resilience. Section 4 introduces our Krum function, computes its computational cost and proves its (*α,f*)-Byzantine resilience. Section 5 analyzes the convergence of a distributed SGD using Krum. Section 6 presents our experimental evaluation of Krum. We discuss related work and open problems in Section 7. Due to space limitations, some proofs and complementary experimental results are given as supplementary material.
+
+## 2 Model
+
+We consider the general distributed system model of [1], consisting of a parameter server⁴, and *n* workers, *f* of them possibly Byzantine (behaving arbitrarily). Computation is divided into (in- finitely many) synchronous rounds. During round *t*, the parameter server broadcasts its parameter vector *x<sub>t</sub> ∈* R<sup>d</sup> to all the workers. Each correct worker *p* computes an estimate *V<sub>pt</sub>* = *G*(*x<sub>t</sub>,ξ<sub>p</sub><sup>t</sup>*) of the gradient *∇Q*(*x<sub>t</sub>*) of the cost function *Q*, where *ξ<sub>p</sub><sup>t</sup>* is a random variable representing, e.g., the sample (or a mini-batch of samples) drawn from the dataset. A Byzantine worker *b* proposes a vector *V<sub>bt</sub>* which can deviate arbitrarily from the vector it is supposed to send if it was correct, i.e., according to the algorithm assigned to it by the system developer (see Figure 1). Since the communication is synchronous, if the parameter server does not receive a vector value *V<sub>bt</sub>* from a given Byzantine worker *b*, then the parameter server acts as if it had received the default value *V<sub>bt</sub>* = 0 instead.
+
+The parameter server computes a vector *F* (*V₁<sup>t</sup>,...,V<sub>nt</sub>*) by applying a deterministic function *F* (aggregation rule) to the vectors received. We refer to *F* as the *aggregation rule* of Figure 1: The gradient estimates computed by cor- the parameter server. The parameter server up-rect workers (black dashed arrows) are distributed dates the parameter vector using the following around the actual gradient (solid arrow) of the cost SGD equation function (thin black curve). A Byzantine worker *x<sub>t+1</sub>* = *x<sub>t</sub> − γ<sub>t</sub> · F*(*V₁<sup>t</sup>,...,V<sub>nt</sub>*)*.* can propose an arbitrary vector (red dotted arrow).
+
+The correct (non-Byzantine) workers are assumed to compute unbiased estimates of the gradient *∇Q*(*x<sub>t</sub>*). More precisely, in every round *t*, the vectors *V<sub>it</sub>*’s proposed by the correct workers are independent identically distributed random vectors, *V<sub>it</sub> ∼ G*(*x<sub>t</sub>,ξ<sub>it</sub>*) with E<sub>ξ</sub><sub>it</sub>*G*(*x<sub>t</sub>,ξ<sub>it</sub>*) = *∇Q*(*x<sub>t</sub>*). This can be achieved by ensuring that each sample of data used for computing the gradient is drawn uniformly and independently, as classically assumed in the literature of machine learning [3].
+
+The Byzantine workers have full knowledge of the system, including the aggregation rule *F* as well as the vectors proposed by the workers. They can furthermore collaborate with each other [21].
+
+## 3 Byzantine Resilience
+
+In most SGD-based learning algorithms used today [4, 13, 12], the aggregation rule consists in computing the average⁵ of the input vectors. Lemma 1 below states that no linear combination of the vectors can tolerate a single Byzantine worker. In particular, averaging is not Byzantine resilient.
+
+⁴The parameter server is assumed to be reliable. Classical techniques of state-machine replication can be used to ensure this. ⁵Or a closely related rule.
+
+∑<sub>n</sub> **Lemma 1.** *Consider an aggregation rule F<sub>lin</sub> of the form F<sub>lin</sub>*(*V₁,...,V<sub>n</sub>*) =*i*=1*λ<sub>i</sub> · V<sub>i</sub>, where* *the λ<sub>i</sub>’s are non-zero scalars. Let U be any vector in* R<sup>d</sup>*. A single Byzantine worker can make F* *always select U. In particular, a single Byzantine worker can prevent convergence.*
+
+<u>1</u> ∑<sub>n−1</sub> <u>λ<sub>i</sub></u> *Proof.* Immediate: if the Byzantine worker proposes *V<sub>n</sub>* = *λ<sub>n</sub>* *· U −i*=1 *λ<sub>n</sub>* *V<sub>i</sub>*, then *F* = *U*.⁶
+
+In the following, we define basic requirements on an appropriate Byzantine-resilient aggregation rule. Intuitively, the aggregation rule should output a vector *F* that is not too far from the “real” gradient *g*, more precisely, the vector that points to the steepest direction of the cost function being optimized. This is expressed as a lower bound (condition *(i)*) on the scalar product of the (expected) vector *F* and *g*. Figure 2 illustrates the situation geometrically. If E*F* belongs to the ball centered at *g* with radius *r*, then the scalar product is bounded below by a term involving sin*α* = *r/‖g‖*.
+
+Condition *(ii)* is more technical, and states that the moments of *F* should be controlled by the moments of the (correct) gradient estimator *G*. The bounds on the moments of *G* are classically used to control the effects of the discrete nature of the SGD dynamics [3]. Condition *(ii)* allows to transfer this control to the aggregation rule.
+
+**Definition 1** ((*α,f*)-Byzantine Resilience)**.** *Let* 0 *≤ α < π/*2 *be any angular value, and any* *integer* 0 *≤ f ≤ n. Let V₁,...,V<sub>n</sub> be any independent identically distributed random vectors in* R<sup>d</sup>*,* *V<sub>i</sub> ∼ G, with* E*G* = *g. Let B₁,...,B<sub>f</sub> be any random vectors in* R<sup>d</sup>*, possibly dependent on the V<sub>i</sub>’s.* *aggregation rule F is said to be* (*α,f*)*-Byzantine resilient if, for any* 1 *≤ j₁ < ··· < j<sub>f</sub> ≤ n, vector*
+
+*F* = *F* (*V₁,..., B₁,..., B<sub>f</sub>,...,V<sub>n</sub>*)
+︸︷︷︸ ︸︷︷︸ *j₁ j<sub>f</sub>*
+
+*satisfies* (i) *〈*E*F,g〉≥* (1 *−* sin*α*) *·‖g‖<sup>2</sup> >* 0 *and* (ii) *for r* = 2*,*3*,*4*,* E*‖F ‖<sup>r</sup> is bounded above by a* *linear combination of terms* E*‖G‖<sup>r</sup><sup>1</sup>...*E*‖G‖<sup>r</sup><sup>n−1</sup> with r₁* + *···* + *r<sub>n−1</sub>* = *r.*
+
+## 4 The Krum Function
+
+We now introduce *Krum*, our aggregation rule, which, we show, satisfies the (*α,f*)- Byzantine resilience condition. The barycen- ∑ tric aggregation rule *F* = <u>1</u> <sub>n</sub> <sub>bary</sub> *V* can *n i*=1 <sub>i</sub> *g* be defined as the vector in R<sup>d</sup> that mini-<u>α</u> *r* mizes the sum of squared distances 7 to the ∑<sub>n</sub> *V<sub>i</sub>*’s*i*=1*‖F<sub>bary</sub> − V<sub>i</sub>‖<sup>2</sup>*. Lemma 1, however, Figure 2: If *‖*E*F − g‖ ≤ r* then *〈*E*F,g〉* is states that this approach does not tolerate even a bounded below by (1*−*sin*α*)*‖g‖<sup>2</sup>* where sin*α* = single Byzantine failure. One could try to select *r/‖g‖*. the vector *U among* the *V<sub>i</sub>*’s which minimizes ∑ the sum <sub>i</sub> *‖U − V<sub>i</sub>‖<sup>2</sup>*, i.e., which is “closest to all vectors”. However, because such a sum involves all the vectors, even those which are very far, this approach does not tolerate Byzantine workers: by proposing large enough vectors, a Byzantine worker can force the total barycenter to get closer to the vector proposed by another Byzantine worker.
+
+Our approach to circumvent this issue is to preclude the vectors that are too far away. More precisely, we define our *Krum* aggregation rule KR(*V₁,...,V<sub>n</sub>*) as follows. For any *i 6*= *j*, we denote by *i → j* the fact that *V<sub>j</sub>* belongs to the *n − f −* 2 closest vectors to *V<sub>i</sub>*. Then, we define for each worker *i*, the ∑ *score s*(*i*) =*i→j‖V<sub>i</sub> − V<sub>j</sub>‖<sup>2</sup>* where the sum runs over the *n − f −* 2 closest vectors to *V<sub>i</sub>*. Finally, KR(*V₁,...,V<sub>n</sub>*) = *V<sub>i</sub><sub>∗</sub>* where *i<sub>∗</sub>* refers to the worker minimizing the score, *s*(*i<sub>∗</sub>*) *≤ s*(*i*) for all *i*.⁸
+
+**Lemma 2.** *The expected time complexity of the Krum Function* KR(*V₁,...,V<sub>n</sub>*)*, where V₁,...,V<sub>n</sub>*
+*are d-dimensional vectors, is O*(*n² · d*)
+
+⁶Note that the parameter server could cancel the effects of the Byzantine behavior by setting, for example, *λ<sub>n</sub>* to 0. This however requires means to detect which worker is Byzantine. ⁷Removing the square of the distances leads to the geometric median, we discuss this when optimizing Krum. ⁸If two or more workers have the minimal score, we choose the one with the smallest identifier.
+
+*Proof.* For each *V<sub>i</sub>*, the parameter server computes the *n* squared distances *‖V<sub>i</sub> − V<sub>j</sub>‖<sup>2</sup>* (time *O*(*n·d*)). Then the parameter server selects the first *n − f −* 1 of these distances (expected time *O*(*n*) with Quickselect) and sums their values (time *O*(*n · d*)). Thus, computing the score of all the *V<sub>i</sub>*’s takes *O*(*n² · d*). An additional term *O*(*n*) is required to find the minimum score, but is negligible relatively to *O*(*n² · d*).
+
+Proposition 1 below states that, if 2*f* + 2 *< n* and the gradient estimator is accurate enough, (its standard deviation is relatively small compared to the norm of the gradient), then the Krum function is (*α,f*)-Byzantine-resilient, where angle *α* depends on the ratio of the deviation over the gradient.
+
+**Proposition 1.** *Let V₁,...,V<sub>n</sub> be any independent and identically distributed random d-dimensional* *vectors s.t V<sub>i</sub> ∼ G, with* E*G* = *g and* E*‖G − g‖<sup>2</sup>* = *dσ². Let* *√* *B₁,...,B<sub>f</sub> be any f random vectors,* *possibly dependent on the V<sub>i</sub>’s. If* 2*f* + 2 *< n and η*(*n,f*) *d · σ < ‖g‖, where* √ () { <u>f · (n − f − 2) + f² · (n − f − 1)</u> *O* *√*
+
+(*n*<u>)</u> *if f* = *O*(*n*)
+*η*(*n,f*) = 2 *n − f* + =*,* *def n −* 2*f −* 2 *O*( *n*) *if f* = *O*(1)
+
+*then the Krum function* KR *is* (*α,f*)*-Byzantine resilient where* 0 *≤ α < π/*2 *is defined by* *√* <u>η(n,f) · d · σ</u> sin*α* =*.* *‖g‖* *√* The condition on the norm of the gradient, *η*(*n,f*) *· d · σ < ‖g‖*, can be satisfied, to a certain extent, by having the (correct) workers compute their gradient estimates on mini-batches [3]. Indeed, averaging the gradient estimates over a mini-batch divides the deviation *σ* by the squared root of the size of the mini-batch. For the sake of concision, we only give here the sketch of the proof. (We give the detailed proof in the supplementary material.)
+
+*Proof.* (Sketch) Without loss of generality, we assume that the Byzantine vectors *B₁,...,B<sub>f</sub>* occupy
+the last *f* positions in the list of arguments of KR, i.e., KR = KR(*V₁,...,V<sub>n−f</sub>,B₁,...,B<sub>f</sub>*).
+Let *i<sub>∗</sub>* be the index of the vector chosen by the Krum function. We focus on the condition *(i)* of (*α,f*)-Byzantine resilience (Definition 1).
+
+Consider first the case where *V<sub>i</sub><sub>∗</sub>* = *V<sub>i</sub> ∈{V₁,...,V<sub>n−f</sub>}* is a vector proposed by a correct process. The first step is to compare the vector *V<sub>i</sub>* with the average of the correct vectors *V<sub>j</sub>* such that *i → j*. Let *δ<sub>c</sub>*(*i*) be the number of such *V<sub>j</sub>*’s. ∥ ∥ ∥ <sup>2</sup> ∑ ∥ ∑ ∥ <u>1</u> ∥ <u>1</u> E ∥ <sup>2</sup> ∥ *V<sub>i</sub> − V<sub>j</sub>*∥ ∥ *≤* E*‖V<sub>i</sub> − V<sub>j</sub>‖ ≤* 2*dσ².* (1) ∥ *δ<sub>c</sub>*(*i*)*i→* correct *j*∥ *δ<sub>c</sub>*(*i*)*i→* correct *j*
+
+The last inequality holds because the right-hand side of the first inequality involves only vectors proposed by correct processes, which are mutually independent and follow the distribution of *G*.
+
+Now, consider the case where *V<sub>i</sub><sub>∗</sub>* = *B<sub>k</sub> ∈ {B₁,...,B<sub>f</sub>}* is a vector proposed by a Byzantine process. The fact that *k* minimizes the score implies that for all indices *i* of vectors proposed by correct processes ∑ <sup>2</sup> ∑ <sup>2</sup> ∑ <sup>2</sup> ∑ *‖B<sub>k</sub> − V<sub>j</sub>‖* + *‖B<sub>k</sub> − B<sub>l</sub>‖ ≤ ‖V<sub>i</sub> − V<sub>j</sub>‖* + *‖V<sub>i</sub> − B<sub>l</sub>‖<sup>2</sup>.* *k→* correct *j k→* byz *l i→* correct *j i→* byz *l*
+
+Then, for all indices *i* of vectors proposed by correct processes ∥ ∥ ∥ <sup>2</sup> ∑ ∥ ∑ ∑ ∥ 1 ∥ 1 <sup>2</sup> 1 <sup>2</sup> ∥*B<sub>k</sub> − V<sub>j</sub>*∥ *≤ ‖V<sub>i</sub> − V<sub>j</sub>‖* + *‖V<sub>i</sub> − B<sub>l</sub>‖.* ∥ *δ<sub>c</sub>*(*k*) ∥ *δ<sub>c</sub>*(*k*) *δ<sub>c</sub>*(*k*) ∥*k→* correct *j*∥*i→* correct *j i→* byz *l* ︸ ︷︷ ︸ *D²*(*i*)
+
+The term *D²*(*i*) is the only term involving vectors proposed by Byzantine processes. However, the correct process *i* has *n − f −* 2 neighbors and *f* + 1 non-neighbors. Therefore, there exists a correct
+
+
+[... middle omitted — see footer ...]
+
+
+**Acknowledgment.** The authors would like to thank Georgios Damaskinos and Rhicheek Patra from the Distributed Computing group at EPFL for kindly providing their distributed machine learning framework, on top of which we could test our algorithm, *Krum*, and its variants described in this work. Further implementation details and additional experiments will be posted in the lab’s Github repository [20]. The authors would also like to thank Saad Benjelloun, Lê Nguyen Hoang and Sébastien Rouault for fruitful comments. This work has been supported in part by the European ERC (Grant 339539 - AOC) and by the Swiss National Science Foundation (Grant 200021_ 169588 TARBDA). A preliminary version of this work appeared as a brief announcement during the 36<sup>st</sup> ACM Symposium on Principles of Distributed Computing [2].
+
+## References
+
+[1] M. Abadi, P. Barham, J. Chen, Z. Chen, A. Davis, J. Dean, M. Devin, S. Ghemawat, G. Irving,
+
+M. Isard, et al. Tensorflow: A system for large-scale machine learning. In *Proceedings of the* *12th USENIX Symposium on Operating Systems Design and Implementation (OSDI). Savannah,* *Georgia, USA*, 2016.
+[2] P. Blanchard, E. M. El Mhamdi, R. Guerraoui, and J. Stainer. Brief announcement: Byzantine-tolerant machine learning. In *Proceedings of the ACM Symposium on Principles of Distributed* *Computing*, PODC ’17, pages 455–457, New York, NY, USA, 2017. ACM.
+
+[3] L. Bottou. Online learning and stochastic approximations. *Online learning in neural networks*, 17(9):142, 1998.
+
+[4] L. Bottou. Large-scale machine learning with stochastic gradient descent. In *Proceedings of* *COMPSTAT’2010*, pages 177–186. Springer, 2010.
+
+[5] M. B. Cohen, Y. T. Lee, G. Miller, J. Pachocki, and A. Sidford. Geometric median in nearly linear time. In *Proceedings of the 48th Annual ACM SIGACT Symposium on Theory of Computing*, pages 9–21. ACM, 2016.
+
+[6] J. Dean, G. Corrado, R. Monga, K. Chen, M. Devin, M. Mao, A. Senior, P. Tucker, K. Yang,
+
+Q. V. Le, et al. Large scale distributed deep networks. In *Advances in neural information* *processing systems*, pages 1223–1231, 2012.
+[7] D. L. Donoho and P. J. Huber. The notion of breakdown point. *A festschrift for Erich L.* *Lehmann*, 157184, 1983.
+
+[8] E. M. El Mhamdi and R. Guerraoui. When neurons fail. In *2017 IEEE International Parallel* *and Distributed Processing Symposium (IPDPS)*, pages 1028–1037, May 2017.
+
+[9] E. M. El Mhamdi, R. Guerraoui, and S. Rouault. On the robustness of a neural network. In *2017 IEEE 36th Symposium on Reliable Distributed Systems (SRDS)*, pages 84–93, Sept 2017.
+
+[10] A. Fawzi, S.-M. Moosavi-Dezfooli, and P. Frossard. Robustness of classifiers: from adversarial to random noise. In *Advances in Neural Information Processing Systems*, pages 1624–1632,
+
+2016.
+[11] J. Feng, H. Xu, and S. Mannor. Outlier robust online learning. *arXiv preprint arXiv:1701.00251*,
+
+2017.
+[12] R. Gemulla, E. Nijkamp, P. J. Haas, and Y. Sismanis. Large-scale matrix factorization with distributed stochastic gradient descent. In *Proceedings of the 17th ACM SIGKDD international* *conference on Knowledge discovery and data mining*, pages 69–77. ACM, 2011.
+
+[13] S. S. Haykin. *Neural networks and learning machines*, volume 3. Pearson Upper Saddle River, NJ, USA:, 2009.
+
+[14] M. Herlihy, S. Rajsbaum, M. Raynal, and J. Stainer. Computing in the presence of concurrent solo executions. In *Latin American Symposium on Theoretical Informatics*, pages 214–225. Springer, 2014.
+
+[15] J. Konečnỳ, B. McMahan, and D. Ramage. Federated optimization: Distributed optimization beyond the datacenter. *arXiv preprint arXiv:1511.03575*, 2015.
+
+[16] J. Konečnỳ, H. B. McMahan, F. X. Yu, P. Richtárik, A. T. Suresh, and D. Bacon. Federated learning: Strategies for improving communication efficiency. *arXiv preprint arXiv:1610.05492*,
+
+2016.
+[17] L. Lamport, R. Shostak, and M. Pease. The byzantine generals problem. *ACM Transactions on* *Programming Languages and Systems (TOPLAS)*, 4(3):382–401, 1982.
+
+[18] X. Lian, Y. Huang, Y. Li, and J. Liu. Asynchronous parallel stochastic gradient for nonconvex optimization. In *Advances in Neural Information Processing Systems*, pages 2737–2745, 2015.
+
+[19] M. Lichman. UCI machine learning repository, 2013.
+
+[20] LPD-EPFL. The implementation is part of a larger distributed framework to run sgd in a reliable distributed fashion and will be released in the github repository of the distributed computing group at epfl, [https://github.com/lpd-epfl](https://github.com/lpd-epfl).
+
+[21] N. A. Lynch. *Distributed algorithms*. Morgan Kaufmann, 1996.
+
+[22] J. Markoff. How many computers to identify a cat? 16,000. *New York Times*, pages 06–25,
+
+2012.
+[23] B. McMahan, E. Moore, D. Ramage, S. Hampson, and B. A. y Arcas. Communication-efficient learning of deep networks from decentralized data. In *Artificial Intelligence and Statistics*, pages 1273–1282, 2017.
+
+[24] H. Mendes and M. Herlihy. Multidimensional approximate agreement in byzantine asynchronous systems. In *Proceedings of the forty-fifth annual ACM symposium on Theory of* *computing*, pages 391–400. ACM, 2013.
+
+[25] B. T. Polyak and A. B. Juditsky. Acceleration of stochastic approximation by averaging. *SIAM* *Journal on Control and Optimization*, 30(4):838–855, 1992.
+
+[26] F. B. Schneider. Implementing fault-tolerant services using the state machine approach: A tutorial. *ACM Computing Surveys (CSUR)*, 22(4):299–319, 1990.
+
+[27] R. K. Srivastava, K. Greff, and J. Schmidhuber. Training very deep networks. In *Advances in* *neural information processing systems*, pages 2377–2385, 2015.
+
+[28] L. Su and N. H. Vaidya. Fault-tolerant multi-agent optimization: optimal iterative distributed algorithms. In *Proceedings of the 2016 ACM Symposium on Principles of Distributed Computing*, pages 425–434. ACM, 2016.
+
+[29] L. Su and N. H. Vaidya. Non-bayesian learning in the presence of byzantine agents. In *International Symposium on Distributed Computing*, pages 414–427. Springer, 2016.
+
+[30] A. Trask, D. Gilmore, and M. Russell. Modeling order in neural word embeddings at scale. In *ICML*, pages 2266–2275, 2015.
+
+[31] J. Tsitsiklis, D. Bertsekas, and M. Athans. Distributed asynchronous deterministic and stochastic gradient optimization algorithms. *IEEE transactions on automatic control*, 31(9):803–812,
+
+1986.
+[32] B. Wang, J. Gao, and Y. Qi. A theoretical framework for robustness of (deep) classifiers under adversarial noise. *arXiv preprint arXiv:1612.00334*, 2016.
+
+[33] S. Zhang, A. E. Choromanska, and Y. LeCun. Deep learning with elastic averaging sgd. In *Advances in Neural Information Processing Systems*, pages 685–693, 2015.
+
+[34] T. Zhang. Solving large scale linear prediction problems using stochastic gradient descent algorithms. In *Proceedings of the twenty-first international conference on Machine learning*, page 116. ACM, 2004.
+
+
+──────── [TRUNCATED] ────────
+Showing 21,948 chars (head) + 6,878 chars (tail) of 44,121 total clean characters.
+Full text saved to: C:\Users\rwill\AppData\Local\hermes\cache\web\proceedings.neurips.cc-a52865f51e.md
+To read the omitted middle: read_file path="C:\Users\rwill\AppData\Local\hermes\cache\web\proceedings.neurips.cc-a52865f51e.md" offset=108 limit=200  (the file is the complete page; raise/lower offset to page through it).
+─────────────────────────────

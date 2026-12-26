@@ -1,0 +1,187 @@
+# Computer Science > Machine Learning
+
+**arXiv:1902.06156** (cs)
+
+
+\[Submitted on 16 Feb 2019\]
+
+# Title:A Little Is Enough: Circumventing Defenses For Distributed Learning
+
+Authors: [Moran Baruch](https://arxiv.org/search/cs?searchtype=author&query=Baruch,+M), [Gilad Baruch](https://arxiv.org/search/cs?searchtype=author&query=Baruch,+G), [Yoav Goldberg](https://arxiv.org/search/cs?searchtype=author&query=Goldberg,+Y)
+
+View a PDF of the paper titled A Little Is Enough: Circumventing Defenses For Distributed Learning, by Moran Baruch and 2 other authors
+
+[View PDF](https://arxiv.org/pdf/1902.06156) [HTML (experimental)](https://arxiv.org/html/1902.06156v1)
+
+> Abstract:Distributed learning is central for large-scale training of deep-learning models. However, they are exposed to a security threat in which Byzantine participants can interrupt or control the learning process. Previous attack models and their corresponding defenses assume that the rogue participants are (a) omniscient (know the data of all other participants), and (b) introduce large change to the parameters. We show that small but well-crafted changes are sufficient, leading to a novel non-omniscient attack on distributed learning that go undetected by all existing defenses. We demonstrate our attack method works not only for preventing convergence but also for repurposing of the model behavior (backdooring). We show that 20% of corrupt workers are sufficient to degrade a CIFAR10 model accuracy by 50%, as well as to introduce backdoors into MNIST and CIFAR10 models without hurting their accuracy
+
+|     |     |
+| --- | --- |
+| Subjects: | Machine Learning (cs.LG); Cryptography and Security (cs.CR); Distributed, Parallel, and Cluster Computing (cs.DC); Machine Learning (stat.ML) |
+| Cite as: | [arXiv:1902.06156](https://arxiv.org/abs/1902.06156) \[cs.LG\] |
+|  | (or [arXiv:1902.06156v1](https://arxiv.org/abs/1902.06156v1) \[cs.LG\] for this version) |
+|  | [https://doi.org/10.48550/arXiv.1902.06156](https://doi.org/10.48550/arXiv.1902.06156) |
+| Journal reference: | https://papers.nips.cc/paper/2019/hash/ec1c59141046cd1866bbbcdfb6ae31d4-Abstract.html |
+
+## Submission history
+
+From: Moran Baruch \[ [view email](https://arxiv.org/show-email/7c7fa134/1902.06156)\]
+
+**\[v1\]**
+Sat, 16 Feb 2019 21:05:29 UTC (943 KB)
+
+Full-text links:
+
+## Access Paper:
+
+View a PDF of the paper titled A Little Is Enough: Circumventing Defenses For Distributed Learning, by Moran Baruch and 2 other authors
+
+- [View PDF](https://arxiv.org/pdf/1902.06156)
+- [HTML (experimental)](https://arxiv.org/html/1902.06156v1)
+- [TeX Source](https://arxiv.org/src/1902.06156)
+
+[view license](http://arxiv.org/licenses/nonexclusive-distrib/1.0/ "Rights to this article")
+
+### Additional Features
+
+- [Audio Summary](https://arxiv.org/audio/1902.06156)
+
+### Current browse context:
+
+cs.LG
+
+[< prev](https://arxiv.org/prevnext?id=1902.06156&function=prev&context=cs.LG "previous in cs.LG (accesskey p)")  \|  [next >](https://arxiv.org/prevnext?id=1902.06156&function=next&context=cs.LG "next in cs.LG (accesskey n)")
+
+[new](https://arxiv.org/list/cs.LG/new) \| [recent](https://arxiv.org/list/cs.LG/recent) \| [2019-02](https://arxiv.org/list/cs.LG/2019-02)
+
+Change to browse by:
+
+
+[cs](https://arxiv.org/abs/1902.06156?context=cs)
+
+[cs.CR](https://arxiv.org/abs/1902.06156?context=cs.CR)
+
+[cs.DC](https://arxiv.org/abs/1902.06156?context=cs.DC)
+
+[stat](https://arxiv.org/abs/1902.06156?context=stat)
+
+[stat.ML](https://arxiv.org/abs/1902.06156?context=stat.ML)
+
+### References & Citations
+
+- [SciX](https://scixplorer.org/abs/arXiv:1902.06156)
+- [Google Scholar](https://scholar.google.com/scholar_lookup?arxiv_id=1902.06156)
+- [Semantic Scholar](https://api.semanticscholar.org/arXiv:1902.06156)
+
+### [DBLP](https://dblp.uni-trier.de/) \- CS Bibliography
+
+[listing](https://dblp.uni-trier.de/db/journals/corr/corr1902.html#abs-1902-06156 "listing on DBLP") \| [bibtex](https://dblp.uni-trier.de/rec/bibtex/journals/corr/abs-1902-06156 "DBLP bibtex record")
+
+[Moran Baruch](https://dblp.uni-trier.de/search/author?author=Moran%20Baruch "DBLP author search")
+
+[Gilad Baruch](https://dblp.uni-trier.de/search/author?author=Gilad%20Baruch "DBLP author search")
+
+[Yoav Goldberg](https://dblp.uni-trier.de/search/author?author=Yoav%20Goldberg "DBLP author search")
+
+### Bookmark
+
+[![BibSonomy](https://arxiv.org/static/browse/0.3.4/images/icons/social/bibsonomy.png)](http://www.bibsonomy.org/BibtexHandler?requTask=upload&url=https://arxiv.org/abs/1902.06156&description=A%20Little%20Is%20Enough:%20Circumventing%20Defenses%20For%20Distributed%20Learning "Bookmark on BibSonomy") [![Reddit](https://arxiv.org/static/browse/0.3.4/images/icons/social/reddit.png)](https://reddit.com/submit?url=https://arxiv.org/abs/1902.06156&title=A%20Little%20Is%20Enough:%20Circumventing%20Defenses%20For%20Distributed%20Learning "Bookmark on Reddit")
+
+Bibliographic Tools
+
+# Bibliographic and Citation Tools
+
+Bibliographic Explorer Toggle
+
+Bibliographic Explorer _( [What is the Explorer?](https://info.arxiv.org/labs/showcase.html#arxiv-bibliographic-explorer))_
+
+Connected Papers Toggle
+
+Connected Papers _( [What is Connected Papers?](https://www.connectedpapers.com/about))_
+
+Litmaps Toggle
+
+Litmaps _( [What is Litmaps?](https://www.litmaps.co/))_
+
+scite.ai Toggle
+
+scite Smart Citations _( [What are Smart Citations?](https://www.scite.ai/))_
+
+Code, Data, Media
+
+# Code, Data and Media Associated with this Article
+
+alphaXiv Toggle
+
+alphaXiv _( [What is alphaXiv?](https://alphaxiv.org/))_
+
+Links to Code Toggle
+
+CatalyzeX Code Finder for Papers _( [What is CatalyzeX?](https://www.catalyzex.com/))_
+
+DagsHub Toggle
+
+DagsHub _( [What is DagsHub?](https://dagshub.com/))_
+
+GotitPub Toggle
+
+Gotit.pub _( [What is GotitPub?](http://gotit.pub/faq))_
+
+Huggingface Toggle
+
+Hugging Face _( [What is Huggingface?](https://huggingface.co/huggingface))_
+
+ScienceCast Toggle
+
+ScienceCast _( [What is ScienceCast?](https://sciencecast.org/welcome))_
+
+Demos
+
+# Demos
+
+Replicate Toggle
+
+Replicate _( [What is Replicate?](https://replicate.com/docs/arxiv/about))_
+
+Spaces Toggle
+
+Hugging Face Spaces _( [What is Spaces?](https://huggingface.co/docs/hub/spaces))_
+
+Spaces Toggle
+
+TXYZ.AI _( [What is TXYZ.AI?](https://txyz.ai/))_
+
+Related Papers
+
+# Recommenders and Search Tools
+
+Link to Influence Flower
+
+Influence Flower _( [What are Influence Flowers?](https://influencemap.cmlab.dev/))_
+
+Core recommender toggle
+
+CORE Recommender _( [What is CORE?](https://core.ac.uk/services/recommender))_
+
+IArxiv recommender toggle
+
+IArxiv Recommender _( [What is IArxiv?](https://iarxiv.org/about))_
+
+- Author
+- Venue
+- Institution
+- Topic
+
+About arXivLabs
+
+
+# arXivLabs: experimental projects with community collaborators
+
+arXivLabs is a framework that allows collaborators to develop and share new arXiv features directly on our website.
+
+Both individuals and organizations that work with arXivLabs have embraced and accepted our values of openness, community, excellence, and user data privacy. arXiv is committed to these values and only works with partners that adhere to them.
+
+Have an idea for a project that will add value for arXiv's community? [**Learn more about arXivLabs**](https://info.arxiv.org/labs/index.html).
+
+[Which authors of this paper are endorsers?](https://arxiv.org/auth/show-endorsers/1902.06156) \|
+Disable MathJax ( [What is MathJax?](https://info.arxiv.org/help/mathjax.html))

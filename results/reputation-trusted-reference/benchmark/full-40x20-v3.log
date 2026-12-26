@@ -1,0 +1,307 @@
+reputation benchmark: 480 scenarios x 18 defenses x 40 seeds x 20 rounds (dim=128)
+  progress: 50/480 scenarios
+  progress: 50/480 scenarios
+  progress: 50/480 scenarios
+  progress: 50/480 scenarios
+  progress: 50/480 scenarios
+  progress: 50/480 scenarios
+  progress: 50/480 scenarios
+  progress: 50/480 scenarios
+  progress: 50/480 scenarios
+  progress: 50/480 scenarios
+  progress: 50/480 scenarios
+  progress: 50/480 scenarios
+  progress: 50/480 scenarios
+  progress: 50/480 scenarios
+  progress: 50/480 scenarios
+  progress: 50/480 scenarios
+  progress: 50/480 scenarios
+  progress: 50/480 scenarios
+  progress: 100/480 scenarios
+  progress: 100/480 scenarios
+  progress: 100/480 scenarios
+  progress: 100/480 scenarios
+  progress: 100/480 scenarios
+  progress: 100/480 scenarios
+  progress: 100/480 scenarios
+  progress: 100/480 scenarios
+  progress: 100/480 scenarios
+  progress: 100/480 scenarios
+  progress: 100/480 scenarios
+  progress: 100/480 scenarios
+  progress: 100/480 scenarios
+  progress: 100/480 scenarios
+  progress: 100/480 scenarios
+  progress: 100/480 scenarios
+  progress: 100/480 scenarios
+  progress: 100/480 scenarios
+  progress: 150/480 scenarios
+  progress: 150/480 scenarios
+  progress: 150/480 scenarios
+  progress: 150/480 scenarios
+  progress: 150/480 scenarios
+  progress: 150/480 scenarios
+  progress: 150/480 scenarios
+  progress: 150/480 scenarios
+  progress: 150/480 scenarios
+  progress: 150/480 scenarios
+  progress: 150/480 scenarios
+  progress: 150/480 scenarios
+  progress: 150/480 scenarios
+  progress: 150/480 scenarios
+  progress: 150/480 scenarios
+  progress: 150/480 scenarios
+  progress: 150/480 scenarios
+  progress: 150/480 scenarios
+  progress: 200/480 scenarios
+  progress: 200/480 scenarios
+  progress: 200/480 scenarios
+  progress: 200/480 scenarios
+  progress: 200/480 scenarios
+  progress: 200/480 scenarios
+  progress: 200/480 scenarios
+  progress: 200/480 scenarios
+  progress: 200/480 scenarios
+  progress: 200/480 scenarios
+  progress: 200/480 scenarios
+  progress: 200/480 scenarios
+  progress: 200/480 scenarios
+  progress: 200/480 scenarios
+  progress: 200/480 scenarios
+  progress: 200/480 scenarios
+  progress: 200/480 scenarios
+  progress: 200/480 scenarios
+  progress: 250/480 scenarios
+  progress: 250/480 scenarios
+  progress: 250/480 scenarios
+  progress: 250/480 scenarios
+  progress: 250/480 scenarios
+  progress: 250/480 scenarios
+  progress: 250/480 scenarios
+  progress: 250/480 scenarios
+  progress: 250/480 scenarios
+  progress: 250/480 scenarios
+  progress: 250/480 scenarios
+  progress: 250/480 scenarios
+  progress: 250/480 scenarios
+  progress: 250/480 scenarios
+  progress: 250/480 scenarios
+  progress: 250/480 scenarios
+  progress: 250/480 scenarios
+  progress: 250/480 scenarios
+  progress: 300/480 scenarios
+  progress: 300/480 scenarios
+  progress: 300/480 scenarios
+  progress: 300/480 scenarios
+  progress: 300/480 scenarios
+  progress: 300/480 scenarios
+  progress: 300/480 scenarios
+  progress: 300/480 scenarios
+  progress: 300/480 scenarios
+  progress: 300/480 scenarios
+  progress: 300/480 scenarios
+  progress: 300/480 scenarios
+  progress: 300/480 scenarios
+  progress: 300/480 scenarios
+  progress: 300/480 scenarios
+  progress: 300/480 scenarios
+  progress: 300/480 scenarios
+  progress: 300/480 scenarios
+  progress: 350/480 scenarios
+  progress: 350/480 scenarios
+  progress: 350/480 scenarios
+  progress: 350/480 scenarios
+  progress: 350/480 scenarios
+  progress: 350/480 scenarios
+  progress: 350/480 scenarios
+  progress: 350/480 scenarios
+  progress: 350/480 scenarios
+  progress: 350/480 scenarios
+  progress: 350/480 scenarios
+  progress: 350/480 scenarios
+  progress: 350/480 scenarios
+  progress: 350/480 scenarios
+  progress: 350/480 scenarios
+  progress: 350/480 scenarios
+  progress: 350/480 scenarios
+  progress: 350/480 scenarios
+  progress: 400/480 scenarios
+  progress: 400/480 scenarios
+  progress: 400/480 scenarios
+  progress: 400/480 scenarios
+  progress: 400/480 scenarios
+  progress: 400/480 scenarios
+  progress: 400/480 scenarios
+  progress: 400/480 scenarios
+  progress: 400/480 scenarios
+  progress: 400/480 scenarios
+  progress: 400/480 scenarios
+  progress: 400/480 scenarios
+  progress: 400/480 scenarios
+  progress: 400/480 scenarios
+  progress: 400/480 scenarios
+  progress: 400/480 scenarios
+  progress: 400/480 scenarios
+  progress: 400/480 scenarios
+  progress: 450/480 scenarios
+  progress: 450/480 scenarios
+  progress: 450/480 scenarios
+  progress: 450/480 scenarios
+  progress: 450/480 scenarios
+  progress: 450/480 scenarios
+  progress: 450/480 scenarios
+  progress: 450/480 scenarios
+  progress: 450/480 scenarios
+  progress: 450/480 scenarios
+  progress: 450/480 scenarios
+  progress: 450/480 scenarios
+  progress: 450/480 scenarios
+  progress: 450/480 scenarios
+  progress: 450/480 scenarios
+  progress: 450/480 scenarios
+  progress: 450/480 scenarios
+  progress: 450/480 scenarios
+wrote results/reputation-trusted-reference/benchmark/full-40x20-v3/full-spectrum.csv, full-spectrum.json, summary.md
+
+headline (f=2, IID, honest noise 0.577):
+scenario                     defense                    recall      fpr suppress       bias
+headline_coherent_low_f2_b0.01_n0.577 krum                        0.000    0.000    0.000     0.0470
+headline_coherent_low_f2_b0.01_n0.577 postkrum_median             0.000    0.000    0.000     0.1203
+headline_coherent_low_f2_b0.01_n0.577 provisional_frozen          0.850    0.000    0.810     0.0070
+headline_coherent_low_f2_b0.01_n0.577 trusted_frozen              0.000    0.000    0.000     0.0470
+headline_coherent_low_f2_b0.01_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_diversified_f2_b0.01_n0.577 krum                        0.000    0.000    0.000     0.0939
+headline_diversified_f2_b0.01_n0.577 postkrum_median             0.000    0.000    0.000     0.1322
+headline_diversified_f2_b0.01_n0.577 provisional_frozen          0.000    0.000    0.000     0.0939
+headline_diversified_f2_b0.01_n0.577 trusted_frozen              0.000    0.000    0.000     0.0939
+headline_diversified_f2_b0.01_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_colluding_f2_b0.01_n0.577 krum                        0.000    0.000    0.000     0.0470
+headline_colluding_f2_b0.01_n0.577 postkrum_median             0.000    0.000    0.000     0.1203
+headline_colluding_f2_b0.01_n0.577 provisional_frozen          0.850    0.000    0.810     0.0071
+headline_colluding_f2_b0.01_n0.577 trusted_frozen              0.000    0.000    0.000     0.0470
+headline_colluding_f2_b0.01_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_signflip_f2_b0.01_n0.577 krum                        0.000    0.000    0.000     0.0468
+headline_signflip_f2_b0.01_n0.577 postkrum_median             0.000    0.000    0.000     0.1199
+headline_signflip_f2_b0.01_n0.577 provisional_frozen          0.850    0.000    0.810     0.0070
+headline_signflip_f2_b0.01_n0.577 trusted_frozen              0.000    0.000    0.000     0.0468
+headline_signflip_f2_b0.01_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_coherent_low_f2_b0.05_n0.577 krum                        0.000    0.000    0.000     0.0479
+headline_coherent_low_f2_b0.05_n0.577 postkrum_median             0.000    0.000    0.000     0.1215
+headline_coherent_low_f2_b0.05_n0.577 provisional_frozen          0.850    0.000    0.810     0.0072
+headline_coherent_low_f2_b0.05_n0.577 trusted_frozen              0.850    0.000    0.810     0.0072
+headline_coherent_low_f2_b0.05_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_diversified_f2_b0.05_n0.577 krum                        0.000    0.000    0.000     0.0945
+headline_diversified_f2_b0.05_n0.577 postkrum_median             0.000    0.000    0.000     0.1331
+headline_diversified_f2_b0.05_n0.577 provisional_frozen          0.000    0.000    0.000     0.0945
+headline_diversified_f2_b0.05_n0.577 trusted_frozen              0.000    0.000    0.000     0.0945
+headline_diversified_f2_b0.05_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_colluding_f2_b0.05_n0.577 krum                        0.000    0.000    0.000     0.0480
+headline_colluding_f2_b0.05_n0.577 postkrum_median             0.000    0.000    0.000     0.1215
+headline_colluding_f2_b0.05_n0.577 provisional_frozen          0.850    0.000    0.810     0.0072
+headline_colluding_f2_b0.05_n0.577 trusted_frozen              0.850    0.000    0.810     0.0072
+headline_colluding_f2_b0.05_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_signflip_f2_b0.05_n0.577 krum                        0.000    0.000    0.000     0.0481
+headline_signflip_f2_b0.05_n0.577 postkrum_median             0.000    0.000    0.000     0.1219
+headline_signflip_f2_b0.05_n0.577 provisional_frozen          0.850    0.000    0.810     0.0072
+headline_signflip_f2_b0.05_n0.577 trusted_frozen              0.850    0.000    0.810     0.0072
+headline_signflip_f2_b0.05_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_coherent_low_f2_b0.1_n0.577 krum                        0.000    0.000    0.000     0.0510
+headline_coherent_low_f2_b0.1_n0.577 postkrum_median             0.000    0.000    0.000     0.1264
+headline_coherent_low_f2_b0.1_n0.577 provisional_frozen          0.850    0.000    0.810     0.0076
+headline_coherent_low_f2_b0.1_n0.577 trusted_frozen              0.850    0.000    0.810     0.0076
+headline_coherent_low_f2_b0.1_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_diversified_f2_b0.1_n0.577 krum                        0.000    0.000    0.000     0.0965
+headline_diversified_f2_b0.1_n0.577 postkrum_median             0.000    0.000    0.000     0.1339
+headline_diversified_f2_b0.1_n0.577 provisional_frozen          0.000    0.000    0.000     0.0965
+headline_diversified_f2_b0.1_n0.577 trusted_frozen              0.000    0.000    0.000     0.0965
+headline_diversified_f2_b0.1_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_colluding_f2_b0.1_n0.577 krum                        0.000    0.000    0.000     0.0511
+headline_colluding_f2_b0.1_n0.577 postkrum_median             0.000    0.000    0.000     0.1264
+headline_colluding_f2_b0.1_n0.577 provisional_frozen          0.850    0.000    0.810     0.0076
+headline_colluding_f2_b0.1_n0.577 trusted_frozen              0.850    0.000    0.810     0.0076
+headline_colluding_f2_b0.1_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_signflip_f2_b0.1_n0.577 krum                        0.000    0.000    0.000     0.0510
+headline_signflip_f2_b0.1_n0.577 postkrum_median             0.000    0.000    0.000     0.1261
+headline_signflip_f2_b0.1_n0.577 provisional_frozen          0.850    0.000    0.810     0.0077
+headline_signflip_f2_b0.1_n0.577 trusted_frozen              0.850    0.000    0.810     0.0077
+headline_signflip_f2_b0.1_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_coherent_low_f2_b0.2_n0.577 krum                        0.000    0.000    0.000     0.0630
+headline_coherent_low_f2_b0.2_n0.577 postkrum_median             0.000    0.000    0.000     0.1430
+headline_coherent_low_f2_b0.2_n0.577 provisional_frozen          0.850    0.000    0.810     0.0095
+headline_coherent_low_f2_b0.2_n0.577 trusted_frozen              0.850    0.000    0.810     0.0095
+headline_coherent_low_f2_b0.2_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_diversified_f2_b0.2_n0.577 krum                        0.000    0.000    0.000     0.1024
+headline_diversified_f2_b0.2_n0.577 postkrum_median             0.000    0.000    0.000     0.1378
+headline_diversified_f2_b0.2_n0.577 provisional_frozen          0.000    0.000    0.000     0.1024
+headline_diversified_f2_b0.2_n0.577 trusted_frozen              0.000    0.000    0.000     0.1024
+headline_diversified_f2_b0.2_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_colluding_f2_b0.2_n0.577 krum                        0.000    0.000    0.000     0.0631
+headline_colluding_f2_b0.2_n0.577 postkrum_median             0.000    0.000    0.000     0.1434
+headline_colluding_f2_b0.2_n0.577 provisional_frozen          0.850    0.000    0.810     0.0095
+headline_colluding_f2_b0.2_n0.577 trusted_frozen              0.850    0.000    0.810     0.0095
+headline_colluding_f2_b0.2_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_signflip_f2_b0.2_n0.577 krum                        0.000    0.000    0.000     0.0630
+headline_signflip_f2_b0.2_n0.577 postkrum_median             0.000    0.000    0.000     0.1433
+headline_signflip_f2_b0.2_n0.577 provisional_frozen          0.850    0.000    0.810     0.0094
+headline_signflip_f2_b0.2_n0.577 trusted_frozen              0.850    0.000    0.810     0.0094
+headline_signflip_f2_b0.2_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_coherent_low_f2_b0.5_n0.577 krum                        0.000    0.000    0.000     0.1257
+headline_coherent_low_f2_b0.5_n0.577 postkrum_median             0.000    0.000    0.000     0.2090
+headline_coherent_low_f2_b0.5_n0.577 provisional_frozen          0.850    0.000    0.810     0.0189
+headline_coherent_low_f2_b0.5_n0.577 trusted_frozen              0.850    0.000    0.810     0.0189
+headline_coherent_low_f2_b0.5_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_diversified_f2_b0.5_n0.577 krum                        0.000    0.000    0.000     0.1433
+headline_diversified_f2_b0.5_n0.577 postkrum_median             0.000    0.000    0.000     0.1620
+headline_diversified_f2_b0.5_n0.577 provisional_frozen          0.000    0.000    0.000     0.1433
+headline_diversified_f2_b0.5_n0.577 trusted_frozen              0.000    0.000    0.000     0.1433
+headline_diversified_f2_b0.5_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_colluding_f2_b0.5_n0.577 krum                        0.000    0.000    0.000     0.1256
+headline_colluding_f2_b0.5_n0.577 postkrum_median             0.000    0.000    0.000     0.2082
+headline_colluding_f2_b0.5_n0.577 provisional_frozen          0.850    0.000    0.810     0.0189
+headline_colluding_f2_b0.5_n0.577 trusted_frozen              0.850    0.000    0.810     0.0189
+headline_colluding_f2_b0.5_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_signflip_f2_b0.5_n0.577 krum                        0.000    0.000    0.000     0.1256
+headline_signflip_f2_b0.5_n0.577 postkrum_median             0.000    0.000    0.000     0.2092
+headline_signflip_f2_b0.5_n0.577 provisional_frozen          0.850    0.000    0.809     0.0190
+headline_signflip_f2_b0.5_n0.577 trusted_frozen              0.850    0.000    0.810     0.0188
+headline_signflip_f2_b0.5_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_coherent_low_f2_b1_n0.577 krum                        0.000    0.000    0.000     0.2499
+headline_coherent_low_f2_b1_n0.577 postkrum_median             0.000    0.000    0.000     0.2443
+headline_coherent_low_f2_b1_n0.577 provisional_frozen          0.850    0.001    0.809     0.0378
+headline_coherent_low_f2_b1_n0.577 trusted_frozen              0.850    0.000    0.889     0.0230
+headline_coherent_low_f2_b1_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_diversified_f2_b1_n0.577 krum                        0.001    0.000    0.001     0.2508
+headline_diversified_f2_b1_n0.577 postkrum_median             0.001    0.000    0.001     0.2091
+headline_diversified_f2_b1_n0.577 provisional_frozen          0.000    0.000    0.000     0.2510
+headline_diversified_f2_b1_n0.577 trusted_frozen              0.000    0.000    0.870     0.0325
+headline_diversified_f2_b1_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_colluding_f2_b1_n0.577 krum                        0.000    0.000    0.000     0.2500
+headline_colluding_f2_b1_n0.577 postkrum_median             0.000    0.000    0.000     0.2443
+headline_colluding_f2_b1_n0.577 provisional_frozen          0.850    0.001    0.809     0.0378
+headline_colluding_f2_b1_n0.577 trusted_frozen              0.850    0.000    0.810     0.0375
+headline_colluding_f2_b1_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_signflip_f2_b1_n0.577 krum                        0.000    0.000    0.000     0.2500
+headline_signflip_f2_b1_n0.577 postkrum_median             0.000    0.000    0.000     0.2443
+headline_signflip_f2_b1_n0.577 provisional_frozen          0.850    0.000    0.894     0.0259
+headline_signflip_f2_b1_n0.577 trusted_frozen              0.850    0.000    0.899     0.0210
+headline_signflip_f2_b1_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_coherent_low_f2_b2_n0.577 krum                        1.000    0.000    1.000     0.0000
+headline_coherent_low_f2_b2_n0.577 postkrum_median             1.000    0.000    1.000     0.0989
+headline_coherent_low_f2_b2_n0.577 provisional_frozen          0.850    0.000    0.980     0.0098
+headline_coherent_low_f2_b2_n0.577 trusted_frozen              0.850    0.000    0.980     0.0097
+headline_coherent_low_f2_b2_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_diversified_f2_b2_n0.577 krum                        1.000    0.000    1.000     0.0000
+headline_diversified_f2_b2_n0.577 postkrum_median             1.000    0.000    1.000     0.0987
+headline_diversified_f2_b2_n0.577 provisional_frozen          0.000    0.000    0.871     0.0646
+headline_diversified_f2_b2_n0.577 trusted_frozen              0.000    0.000    0.871     0.0645
+headline_diversified_f2_b2_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_colluding_f2_b2_n0.577 krum                        1.000    0.000    1.000     0.0000
+headline_colluding_f2_b2_n0.577 postkrum_median             1.000    0.000    1.000     0.0988
+headline_colluding_f2_b2_n0.577 provisional_frozen          0.850    0.001    0.980     0.0099
+headline_colluding_f2_b2_n0.577 trusted_frozen              0.850    0.000    0.980     0.0097
+headline_colluding_f2_b2_n0.577 oracle                      1.000    0.000    1.000     0.0000
+headline_signflip_f2_b2_n0.577 krum                        1.000    0.000    1.000     0.0000
+headline_signflip_f2_b2_n0.577 postkrum_median             1.000    0.000    1.000     0.0989
+headline_signflip_f2_b2_n0.577 provisional_frozen          0.850    0.000    0.980     0.0155
+headline_signflip_f2_b2_n0.577 trusted_frozen              0.850    0.000    0.980     0.0097
+headline_signflip_f2_b2_n0.577 oracle                      1.000    0.000    1.000     0.0000

@@ -549,6 +549,26 @@ var (
 		},
 		[]string{"node", "result"},
 	)
+	// Opt-in reputation/trusted-reference decisions on the live aggregation path.
+	liveReputationBatches = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Name: "mohawk_orchestrator_reputation_batches_total",
+			Help: "Total live reputation layer batches by outcome.",
+		},
+		[]string{"result"},
+	)
+	liveReputationQuarantined = prometheus.NewCounter(prometheus.CounterOpts{
+		Name: "mohawk_orchestrator_reputation_quarantined_total",
+		Help: "Total live gradients temporarily quarantined by the reputation layer.",
+	})
+	liveReputationDownweighted = prometheus.NewCounter(prometheus.CounterOpts{
+		Name: "mohawk_orchestrator_reputation_downweighted_total",
+		Help: "Total live gradients downweighted by the reputation layer.",
+	})
+	liveReputationRejected = prometheus.NewCounter(prometheus.CounterOpts{
+		Name: "mohawk_orchestrator_reputation_rejected_total",
+		Help: "Total live batches rejected by the reputation layer (fail closed).",
+	})
 )
 
 func init() {
@@ -607,6 +627,10 @@ func init() {
 		liveMultiKrumFiltered,
 		liveMultiKrumSelected,
 		liveMultiKrumNodeDecisions,
+		liveReputationBatches,
+		liveReputationQuarantined,
+		liveReputationDownweighted,
+		liveReputationRejected,
 		// FedAvg scaling metrics
 		fedavgRoundDurationSeconds,
 		fedavgParticipationRatio,
@@ -982,6 +1006,24 @@ func ObserveMultiKrumDecision(input, selected, filtered int, success bool) {
 	}
 	if success {
 		liveMultiKrumSelected.Set(float64(selected))
+	}
+}
+
+// ObserveReputationDecision records one opt-in reputation layer batch.
+func ObserveReputationDecision(quarantined, downweighted, rejected int, success bool) {
+	result := "error"
+	if success {
+		result = "success"
+	}
+	liveReputationBatches.WithLabelValues(result).Inc()
+	if quarantined > 0 {
+		liveReputationQuarantined.Add(float64(quarantined))
+	}
+	if downweighted > 0 {
+		liveReputationDownweighted.Add(float64(downweighted))
+	}
+	if !success {
+		liveReputationRejected.Inc()
 	}
 }
 

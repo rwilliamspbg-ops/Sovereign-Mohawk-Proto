@@ -207,6 +207,7 @@ NON_REFINEMENT_PREFIXES: dict[str, str] = {
     "internal/hierarchical_krum.go": "Heuristic two-level Multi-Krum composition (per-tier Krum then root Krum). No Lean refinement and no safety claim: docs/NEGATIVE_RESULT_HIERARCHICAL_KRUM.md records that the compositional guard is false, and this file is an explicit runtime heuristic covered by Go tests (internal/hierarchical_krum_test.go), not a formalized surface.",
     "internal/post_krum.go": "Optional post-Krum coordinate mean/trim/median runtime policy. No Lean refinement and no safety claim: docs/POST_KRUM_AGGREGATION.md documents it as empirical runtime policy; covered by Go tests (internal/post_krum_test.go) and the live replay evidence.",
     "internal/robust_agg.go": "Mean/TrimmedMean/Median aggregations in Go matching the numpy reference (sorted-per-coordinate trim/median, NaN/+-Inf reject, n<=2f mean fallback). No Lean refinement and no safety claim: covered by Go tests (internal/robust_agg_test.go) and parity-checked against the numpy reference in experiment.py; not a formalized surface.",
+    "internal/reputation/": "Optional reputation/trusted-reference runtime policy (cumulative bias/dispersion history, reference-outlier/low-variance/collusion detection, trusted-reference residuals). No Lean refinement and no safety claim: it is an opt-in empirical runtime policy, default-off and fail-closed; covered by internal/reputation/reputation_test.go, cmd/reputationbench, and the live quiet/clean runs; not a formalized surface.",
 }
 
 ACKNOWLEDGED_OPEN_GAPS: dict[str, str] = {

@@ -1,0 +1,639 @@
+# Byzantine-Robust Distributed Learning: Towards Optimal Statistical Rates
+
+§1,2
+Dong Yin <sup>∗1</sup>, Yudong Chen <sup>†3</sup>, Kannan Ramchandran <sup>‡1</sup>, and Peter Bartlett
+
+<sup>1</sup> Department of Electrical Engineering and Computer Sciences, UC Berkeley
+<sup>2</sup> Department of Statistics, UC Berkeley
+
+<sup>3</sup> School of Operations Research and Information Engineering, Cornell University
+
+February 26, 2021
+
+##### Abstract
+
+In large-scale distributed learning, security issues have become increasingly important. Particularly in a decentralized environment, some computing units may behave abnormally, or even exhibit
+Byzantine failures—arbitrary and potentially adversarial behavior. In this paper, we develop distributed learning algorithms that are provably robust against such failures, with a focus on achieving
+optimal statistical performance. A main result of this work is a sharp analysis of two robust distributed gradient descent algorithms based on median and trimmed mean operations, respectively.
+We prove statistical error rates for three kinds of population loss functions: strongly convex, nonstrongly convex, and smooth non-convex. In particular, these algorithms are shown to achieve
+order-optimal statistical error rates for strongly convex losses. To achieve better communication
+efficiency, we further propose a median-based distributed algorithm that is provably robust, and uses
+only one communication round. For strongly convex quadratic loss, we show that this algorithm
+achieves the same optimal error rate as the robust distributed gradient descent algorithms.
+
+## 1 Introduction
+
+Many tasks in computer vision, natural language processing and recommendation systems require learning complex prediction rules from large datasets. As the scale of the datasets in these learning tasks
+continues to grow, it is crucial to utilize the power of distributed computing and storage. In such largescale distributed systems, robustness and security issues have become a major concern. In particular,
+individual computing units—known as worker machines—may exhibit abnormal behavior due to crashes,
+faulty hardware, stalled computation or unreliable communication channels. Security issues are only exacerbated in the so-called *Federated Learning* setting, a modern distributed learning paradigm that is
+more decentralized, and that uses the data owners’ devices (such as mobile phones and personal computers) as worker machines (Konečn`y et al., 2016, McMahan and Ramage, 2017). Such machines are often
+more unpredictable, and in particular may be susceptible to malicious and coordinated attacks.
+
+Due to the inherent unpredictability of this abnormal (sometimes adversarial) behavior, it is typically
+modeled as *Byzantine failure* (Lamport et al., 1982), meaning that some worker machines may behave
+completely arbitrarily and can send any message to the master machine that maintains and updates
+an estimate of the parameter vector to be learned. Byzantine failures can incur major degradation in
+learning performance. It is well-known that standard learning algorithms based on naive aggregation of
+the workers’ messages can be arbitrarily skewed by a single Byzantine-faulty machine. Even when the
+messages from Byzantine machines take only moderate values—and hence are difficult to detect—and
+
+<sup>∗</sup>dongyin@berkeley.edu
+
+<sup>†</sup>yudong.chen@cornell.edu
+
+<sup>‡</sup>kannanr@berkeley.edu
+
+<sup>§</sup>peter@berkeley.edu when the number of such machines is small, the performance loss can still be significant. We demonstrate
+such an example in our experiments in Section 7.
+
+In this paper, we aim to develop distributed statistical learning algorithms that are provably robust
+against Byzantine failures. While this objective is considered in a few recent works (Blanchard et al.,
+2017, Chen et al., 2017, Feng et al., 2014), a fundamental problem remains poorly understood, namely
+the *optimal statistical performance* of a robust learning algorithm. A learning scheme in which the
+master machine always outputs zero regardless of the workers’ messages is certainly not affected by
+Byzantine failures, but it will not return anything statistically useful either. On the other hand, many
+standard distributed algorithms that achieve good statistical performance in the absence of Byzantine
+failures, become completely unreliable otherwise. Therefore, a main goal of this work is to understand
+the following questions: what is the best achievable statistical performance while being Byzantine-robust,
+and what algorithms achieve this performance?
+
+To formalize this question, we consider a standard statistical setting of empirical risk minimization
+(ERM). Here *nm* data points are sampled independently from some distribution and distributed evenly
+among *m* machines, *αm* of which are Byzantine. The goal is to learn a parametric model by minimizing
+some loss function defined by the data. In this statistical setting, one expects that the error in learning
+the parameter, measured in an appropriate metric, should decrease when the amount of data *nm* becomes
+larger and the fraction of Byzantine machines *α* becomes smaller. In fact, we can show that, at least for
+strongly convex problems, no algorithm can achieve an error lower than
+() ( ())
+
+$$
+\widetilde{\Omega}\left(\frac{\alpha}{\sqrt{n}}+\frac{1}{\sqrt{n m}}\right)=\widetilde{\Omega}\left(\frac{1}{\sqrt{n}}\Big(\alpha+\frac{1}{\sqrt{m}}\Big)\right),
+$$
+
+regardless of communication costs;<sup>1</sup> see Observation 1 in Section 6. Intuitively, the above error rate
+√1
+is the optimal rate that one should target, as is the effective standard deviation for each machine
+*n*
+~~√1~~
+with *n* data points, *α* is the bias effect of Byzantine machines, and is the averaging effect of *m*
+*m*
+√mn 1
+normal machines. When there are no or few Byzantine machines, we see the usual scaling with the
+total number of data points; when some machines are Byzantine, their influence remains bounded, and
+moreover is proportional to *$\alpha$.* If an algorithm is guaranteed to attain this bound, we are assured that
+we do not sacrifice the quality of learning when trying to guard against Byzantine failures—we pay a
+price that is unavoidable, but otherwise we achieve the best possible statistical accuracy in the presence
+of Byzantine failures.
+
+$$
+\frac{1}{\sqrt{n}}
+$$
+
+$$
+\frac{1}{\sqrt{m}}
+$$
+
+$$
+\frac{1}{\sqrt{mn}}
+$$
+
+Another important consideration for us is *communication efficiency.* As communication between
+machines is costly, one cannot simply send all data to the master machine. This constraint precludes
+direct application of standard robust learning algorithms (such as M-estimators (Huber, 2011)), which
+assume access to all data. Instead, a desirable algorithm should involve a small number of communication
+rounds as well as a small amount of data communicated per round. We consider a setting where in each
+round a worker or master machine can only communicate a vector of size $\mathcal{O}(d)$, where *d* is the dimension
+of the parameter to be learned. In this case, the total communication cost is proportional to the number
+of communication rounds.
+
+To summarize, we aim to develop distributed learning algorithms that simultaneously achieve two
+objectives:
+
+√α √nm 1
+• Statistical optimality: attain an *Õ(* +) rate.
+*n*
+
+$$
+\widetilde{\mathcal{O}}(\frac{\alpha}{\sqrt{n}}+\frac{1}{\sqrt{nm}})
+$$
+
+• Communication efficiency: $\mathcal{O}(d)$ communication per round, with as few rounds as possible.
+
+To the best of our knowledge, *no existing algorithm achieves these two goals simultaneously.* In particular,
+previous robust algorithms either have unclear or sub-optimal statistical guarantees, or incur a high
+communication cost and hence are not applicable in a distributed setting—we discuss related work in
+more detail in Section 2.
+
+### 1.1 Our Contributions
+
+We propose two robust distributed gradient descent (GD) algorithms, one based on coordinate-wise
+median, and the other on coordinate-wise trimmed mean. We establish their statistical error rates for
+
+1Throughout the paper, unless otherwise stated, $\Omega(\cdot)$ and $\mathcal{O}(\cdot)$ hide universal multiplicative constants; $\widetilde{\Omega}(\cdot)$ and $\widetilde{\mathcal{O}}(\cdot)$
+further hide terms that are independent of *$\alpha,n$,m* or logarithmic in $n,m.$ strongly convex, non-strongly convex, and non-convex *population* loss functions. For strongly convex
+losses, we show that these algorithms achieve order-optimal statistical rates under mild conditions. We
+further propose a median-based robust algorithm that only requires one communication round, and show
+that it also achieves the optimal rate for strongly convex quadratic losses. The statistical error rates of
+these three algorithms are summarized as follows.
+
+√αn √nm 1
+• Median-based GD: *Õ(* +
+
++ <sub>n</sub><sup>1</sup>), order-optimal for strongly convex loss if $n\gtrsim m$.
+
+$$
+\widetilde{O}\left(\frac{\alpha}{\sqrt{n}}+\frac{1}{\sqrt{nm}}+\frac{1}{n}\right)
+$$
+
+√α
+• Trimmed-mean-based GD: *Õ(*
+n
+
+√nm 1
++), order-optimal for strongly convex loss.
+
+$$
+\widetilde{\mathcal{O}}(\frac{\alpha}{\sqrt{n}}+\frac{1}{\sqrt{n m}})
+$$
+
+√αn √nm 1
+• Median-based one-round algorithm: Õ( + + <sub>n</sub><sup>1</sup>), order-optimal for strongly convex
+quadratic loss if *$n\gtrsim m$.*
+
+$$
+\widetilde{\mathcal{O}}\left(\frac{\alpha}{\sqrt{n}}+\frac{1}{\sqrt{nm}}+\frac{1}{n}\right)
+$$
+
+A major technical challenge in our statistical setting here is as follows: the *nm* data points are sampled
+once and fixed, and each worker machine has access to a fixed set of data throughout the learning
+process. This creates complicated probabilistic dependency across the iterations of the algorithms. Worse
+yet, the Byzantine machines, which have complete knowledge of the data and the learning algorithm
+used, may create further unspecified probabilistic dependency. We overcome this difficulty by proving
+certain *uniform* bounds via careful covering arguments. Furthermore, for the analysis of median-based
+algorithms, we cannot simply adapt standard techniques (such as those in Minsker et al. (2015)), which
+can only show that the output of the master machine is as accurate as that of *one* normal machine,
+√1
+leading to a sub-optimal O(<sub>n</sub>) rate even without Byzantine failures $(\alpha=0)$. Instead, we make use
+of a more delicate argument based on normal approximation and Berry-Esseen-type inequalities, which
+1
+allows us to achieve the better O(<sub>mn</sub>) rates when α is small while being robust for a nonzero α.
+
+$$
+\mathcal{O}(\frac{1}{\sqrt{n}})
+$$
+
+$$
+\mathcal{O}(\frac{1}{m n})
+$$
+
+Above we have omitted the dependence on the parameter dimension *d.;* see our main theorems for
+the precise results. In some settings the rates in these results may not have the optimal dependence
+on *d.* Understanding the fundamental limits of robust distributed learning in high dimensions, as well
+as developing algorithms with optimal dimension dependence, is an interesting and important future
+direction.
+
+### 1.2 Notation
+
+We denote vectors by boldface lowercase letters such as $\mathbf{w}$, and the elements in the vector are denoted
+by italics letters with subscripts, such as $w_{k}$. Matrices are denoted by boldface uppercase letters such
+as H. For any positive integer N, we denote the set $\{1,2,\ldots,N\}$ by $[N]$. For vectors, we denote the $\ell_{2}$
+norm and $\ell_{\infty}$norm by $\|\cdot\|_2$ and $\|\cdot\|_{\infty}$, respectively. For matrices, we denote the operator norm and the
+Frobenius norm by $\|\cdot\|_2$ and $\|\cdot\|_F$, respectively. We denote by $\Phi\big(\cdot\big)$ the cumulative distribution function
+(CDF) of the standard Gaussian distribution. For any differentiable function $f:\mathbb{R}^d\rightarrow\mathbb{R}$, we denote its
+partial derivative with respect to the k-th argument by $\partial_{k}f$.
+
+## 2 Related Work
+
+Outlier-robust estimation in non-distributed settings is a classical topic in statistics (Huber, 2011). Particularly relevant to us is the so-called *median-of-means* method, in which one partitions the data into
+*m* subsets, computes an estimate from each subset, and finally takes the median of these *m* estimates.
+This idea is studied in Alon et al. (1999), Jerrum et al. (1986), Lerasle and Oliveira (2011), Minsker
+et al. (2015), Nemirovskii et al. (1983), and has been applied to bandit and least square regression problems (Bubeck et al., 2013, Kogler and Traxler, 2016, Lugosi and Mendelson, 2016) as well as problems
+involving heavy-tailed distributions (Hsu and Sabato, 2016, Lugosi and Mendelson, 2017). In a very
+recent work, Minsker and Strawn (2017) provide a new analysis of median-of-means using a normal
+approximation. We borrow some techniques from this paper, but need to address a significant harder
+problem: 1) we deal with the Byzantine setting with arbitrary/adversarial outliers, which is not considered in their paper; 2) we study iterative algorithms for general multi-dimensional problems with
+convex and non-convex losses, while they mainly focus on one-shot algorithms for mean-estimation-type
+problems.
+
+The median-of-means method is used in the context of Byzantine-robust distributed learning in two
+recent papers. In particular, the work of Feng et al. (2014) considers a simple one-shot application of
+
+---
+
+$$
+\widetilde{\mathcal{O}}(\frac{1}{\sqrt{n}})
+$$
+
+√1
+median-of-means, and only proves a sub-optimal Õ(<sub>n</sub>) error rate as mentioned. The work of Chen et al.
+(2017) considers only strongly convex losses, and seeks to circumvent the above issue by grouping the
+~~√~~
+α 1
+worker machines into mini-batches; however, their rate *Õ(*<sub>√</sub>+<sub>√nm</sub>) still falls short of being optimal,
+n
+and in particular their algorithm fails even when there is only one Byzantine machine in each mini-batch.
+
+$$
+\begin{array}{l}{\widetilde{\mathcal{O}}(\frac{\sqrt{\alpha}}{\sqrt{n}}+\frac{1}{\sqrt{n m}})}\\ \end{array}
+$$
+
+Other methods have been proposed for Byzantine-robust distributed learning and optimization;
+e.g., Su and Vaidya (2016a,b). These works consider optimizing fixed functions and do not provide
+guarantees on statistical error rates. Most relevant is the work by Blanchard et al. (2017), who propose to aggregate the gradients from worker machines using a robust procedure. Their optimization
+setting—which is at the level of stochastic gradient descent and assumes unlimited, independent access
+to a strong stochastic gradient oracle—is fundamentally different from ours; in particular, they do not
+provide a characterization of the statistical errors given a fixed number of data points.
+
+Communication efficiency has been studied extensively in non-Byzantine distributed settings (McMahan et al., 2016, Yin et al., 2017). An important class of algorithms are based on one-round aggregation
+methods (Rosenblatt and Nadler, 2016, Zhang et al., 2012, 2015). More sophisticated algorithms have
+been proposed in order to achieve better accuracy than the one-round approach while maintaining lower
+communication costs; examples include DANE (Shamir et al., 2014), Disco (Zhang and Lin, 2015), distributed SVRG (Lee et al., 2015) and their variants (Reddi et al., 2016, Wang et al., 2017). Developing
+Byzantine-robust versions of these algorithms is an interesting future direction.
+
+For outlier-robust estimation in non-distributed settings, much progress has been made recently in
+terms of improved performance in high-dimensional problems (Bhatia et al., 2015, Diakonikolas et al.,
+2016, Lai et al., 2016) as well as developing list-decodable and semi-verified learning schemes when
+a majority of the data points are adversarial (Charikar et al., 2017). These results are not directly
+applicable to our distributed setting with general loss functions, but it is nevertheless an interesting
+future problem to investigate their potential extension for our problem.
+
+## 3 Problem Setup
+
+In this section, we formally set up our problem and introduce a few concepts key to our the algorithm
+design and analysis. Suppose that training data points are sampled from some unknown distribution *D*
+on the sample space Z. Let f(w; z) be a loss function of a parameter vector w $\mathbf{v}\in\mathcal{W}\subseteq\mathbb{R}^d$ associated
+with the data point z, where W is the parameter space, and $F(\mathbf{w}):=\mathbb{E}_{\mathbf{z}\sim\mathcal{D}}[f(\mathbf{w};\mathbf{z})]$ is the corresponding
+population loss function. Our goal is to learn a model defined by the parameter that minimizes the
+population loss:
+w<sup>∗</sup> = arg min F(w).
+
+$$
+\mathbf{w}^{*}=\arg\min_{\mathbf{w}\in\mathcal{W}}F(\mathbf{w}).
+$$
+
+(1)
+
+The parameter space W is assumed to be convex and compact with diameter D, i.e., $\|\mathbf{w}-\mathbf{w}'\|_2\leq D,\forall\mathbf{w},\mathbf{w}^{\prime}\in\mathcal{W}$. We consider a distributed computation model with one master machine and m worker
+machines. Each worker machine stores *n* data points, each of which is sampled independently from D.
+∑<sub>n</sub>
+1
+Denote by z<sup>i,j</sup> the j-th data on the i-th worker machine, and F<sub>i</sub>(w) :=j=1f(w; z<sup>i,j</sup>) the empirical
+n
+risk function for the *i*-th worker. We assume that an *α* fraction of the *m* worker machines are Byzantine,
+and the remaining 1 *− α* fraction are normal. With the notation [N] := *{1,2,...,N},* we index the set
+of worker machines by [m], and denote the set of Byzantine machines by $\mathcal{B}\subset[m]$ (thus $|\mathcal{B}|=\alpha m)$. The
+master machine communicates with the worker machines using some predefined protocol. The Byzantine
+machines need not obey this protocol and can send arbitrary messages to the master; in particular, they
+may have complete knowledge of the system and learning algorithms, and can collude with each other.
+
+$$
+\mathbf{z}^{i,j}
+$$
+
+$$
+F_{i}(\mathbf{w}):=\frac{1}{n}\sum_{j=1}^{n}f(\mathbf{w};\mathbf{z}^{i,j})
+$$
+
+$$
+[N]:=\{1,2,\ldots,N\}
+$$
+
+We introduce the coordinate-wise median and trimmed mean operations, which serve as building
+blocks for our algorithm.
+
+Definition 1 (Coordinate-wise median). For vectors x<sup>i</sup> ∈ R<sup>d</sup>
+$\mathbf{g}:=\mathsf{med}\{\mathbf{x}^i:i\in[m]\}$ is a vector with its k-th coordinate being g
+*where* med *is the usual (one-dimensional) median.*
+
+*, i ∈* [*m], the coordinate-wise median*
+$g_{k}=\mathrm{med}\{x^{i}_{k}:i\in[m]\}$ for each $k\in[d]$,
+
+$$
+\mathbf{x}^{i}\in\mathbb{R}^{d},i\in[m]
+$$
+
+Definition 2 (Coordinate-wise trimmed mean). For β ∈ [0, <sup>1</sup>/<sub>2</sub>) and vectors $\mathbf{x}^{i}\in\mathbb{R}^{d},i\in[m]$, the
+coordinate-wise β-trimmed mean g := trmean<sub>β</sub>{x<sup>i</sup>: i ∈ [m]} is a vector with its k-th coordinate being
+∑
+1
+g<sub>k</sub> =x∈U<sub>k</sub> x for each k ∈ [d]. Here U<sub>k</sub> is a subset of {x<sup>1</sup><sub>k</sub>,...,x<sup>m</sup><sub>k</sub>} obtained by removing the
+(1−2β)m
+*largest and smallest $\beta$ fraction of its elements.*
+
+$$
+\beta\in[0,\tfrac{1}{2})
+$$
+
+$$
+\mathbf{g}:=\mathbf{t}\mathbf{m}\mathbf{e}\mathbf{a}\mathbf{n}_{\beta}\{\mathbf{x}^i:i\in[m]\}
+$$
+
+$$
+g_{k}=\frac{1}{(1-2\beta)m}\sum_{x\in U_{k}}x
+$$
+
+$$
+k\in[d]
+$$
+
+$$
+U_{k}
+$$
+
+$$
+\{x_{k}^{1},\ldots,x_{k}^{m}\}
+$$
+
+---
+
+For the analysis, we need several standard definitions concerning random variables/vectors.
+
+Definition 3 (Variance of random vectors). *For a random vector x, define its variance as* $\mathrm{Var}(\mathbf{x}):=$
+E[‖x − E[x]‖<sup>2</sup>/<sub>2</sub>].
+
+$$
+\mathbb{E}[\|\mathbf{x}-\mathbb{E}[\mathbf{x}]\|_2^2]
+$$
+
+Definition 4 (Absolute skewness). *For a one-dimensional random variable X, define its absolute skew*-
+E[|X−E[X]|<sup>3</sup>
+ness<sup>2</sup> as γ(X) :=<sup>]</sup>. For a d-dimensional random vector x, we define its absolute skewness as
+Var(X)<sup>3/2</sup>
+>
+the vector of the absolute skewness of each coordinate of $\mathbf{x},$ i.e., γ(x) := [γ(x<sub>1</sub>) γ(x<sub>2</sub>) ··· γ(x<sub>d</sub>)].
+
+$$
+n e s s^{2}\quad a s\quad\gamma(X):=\frac{\mathbb{E}\left[\left|X-\mathbb{E}[X]\right|^{3}\right]}{\operatorname{Var}(X)^{3/2}}
+$$
+
+$$
+\gamma(x):=\left[\gamma(x_1)\gamma(x_2)\cdots\gamma(x_d)\right]^{\top}
+$$
+
+Definition 5 (Sub-exponential random variables). *A random variable X with* E[X] = *µ is called v-sub*-
+<sup>1</sup> v<sup>2</sup>λ<sup>2</sup>
+exponential if E[e<sup>λ(X−µ)</sup>] ≤ e<sup>2</sup>, ∀|λ| < <sub>v</sub><sup>1</sup>.
+
+$$
+\mathbb{E}[\bar{X}]=\mu
+$$
+
+$$
+\mathrm{if}\mathbb{E}[e^{\lambda(X-\mu)}]\leq e^{\frac{1}{2}v^2\lambda^2},\forall|\lambda|<\frac{1}{v}
+$$
+
+Finally, we need several standard concepts from convex analysis regarding a differentiable function
+
+$$
+h(\cdot):\mathbb{R}^{d}\to\mathbb{R}
+$$
+
+.
+
+Definition 6 (Lipschitz). h is L-Lipschitz if $|h(\mathbf{w})-h(\mathbf{w}^{\prime})|\leq L\|\mathbf{w}-\mathbf{w}^{\prime}\|_{2},\forall\mathbf{w},\mathbf{w}^{\prime}.$
+
+Definition 7 (Smoothness). h is L<sup>′</sup>-smooth if ‖∇h(w) −∇h(w<sup>′</sup>)‖<sub>2</sub> ≤ L<sup>′</sup>‖w − w<sup>′</sup>‖<sub>2</sub>, ∀ w, w<sup>′</sup>.
+
+$$
+\begin{aligned}{\hat{}\|\nabla h(\mathbf w)-\nabla h(\mathbf w^{\prime})\|_{2}\leq L^{\prime}\|\mathbf w-\mathbf w^{\prime}\|_{2},\forall\mathbf w,\mathbf w^{\prime}.}\\ \end{aligned}
+$$
+
+Definition 8 (Strong convexity). h is λ-strongly convex if h(w<sup>′</sup>) ≥ h(w) + 〈∇h(w), w<sup>′</sup> − w〉 + <sup>λ</sup><sub>2</sub> ‖w<sup>′</sup> −
+w‖<sup>2</sup>/<sub>2</sub>, ∀ w, w<sup>′</sup>.
+
+$$
+\hat{h}(\mathbf{w}^{\prime})\geq h(\mathbf{w})+\langle\nabla h(\mathbf{w}),\mathbf{w}^{\prime}-\mathbf{w}\rangle+\frac{\lambda}{2}\|\mathbf{w}^{\prime}-\mathbf{w}\|_{\mathbf{w}}.
+$$
+
+$$
+\mathbf{w}\|_{2}^{2},\forall\mathbf{w},\mathbf{w}^{\prime}
+$$
+
+## 4 Robust Distributed Gradient Descent
+
+We describe two robust distributed gradient descent algorithms, one based on coordinate-wise median
+and the other on trimmed mean. These two algorithms are formally given in Algorithm 1 as Option I
+and Option II, respectively, where the symbol *∗* represents an arbitrary vector.
+
+In each parallel iteration of the algorithms, the master machine broadcasts the current model parameter to all worker machines. The normal worker machines compute the gradients of their local loss
+functions and then send the gradients back to the master machine. The Byzantine machines may send
+any messages of their choices. The master machine then performs a gradient descent update on the model
+
+[... middle omitted — see footer ...]
+
+
+$$
+\widetilde{\sigma}_{k}:=(\mathbb{E}[\ell_{k}(\mathbf{H}-\mathbf{H}_{F},\mathbf{p}-\mathbf{p}_{F})^{2}])^{1/2},\quad\varsigma_{k}:=\frac{(\mathbb{E}[|\ell_{k}(\mathbf{H}-\mathbf{H}_{F},\mathbf{p}-\mathbf{p}_{F})|^{3}])^{1/3}}{\widetilde{\sigma}_{k}}.
+$$
+
+$$
+\nu_{p}:=\left(\mathbb{E}[\left(\|\mathbf{H}-\mathbf{H}_{F}\|_{F}^{2}+\|\mathbf{p}-\mathbf{p}_{F}\|_{2}^{2}\right)^{p/2}]\right)^{1/p},p=2,3
+$$
+
+$$
+\widetilde{C}=\max_{k\in[d]}C_k
+$$
+
+Then, C˜ = max <sub>[d]</sub> C<sub>k</sub>, with where
+k∈
+
+$$
+C_{k}=\widehat{C}_{0}+\widehat{C}_{1}\varsigma_{k}^{3}+\frac{1}{\widetilde{\sigma}_{k}}\big[(\widehat{C}_{20}+\widehat{C}_{21}\varsigma_{k})\nu_{2}^{2}+(\widehat{C}_{30}+\widehat{C}_{31}\varsigma_{k})\nu_{3}^{2}\big]+\widehat{C}_{4},
+$$
+
+$$
+\widehat{C}_{0}=0.1393,\quad\widehat{C}_{1}=2.3356
+$$
+
+with
+
+$$
+(\widehat{C}_{20},\widehat{C}_{21},\widehat{C}_{30},\widehat{C}_{31})=\frac{\lambda_{F}+2\|\mathbf{p}_{F}\|_{2}}{\lambda_{F}^{3}}\left(2(\frac{2}{\pi})^{1/6},2+\frac{2^{2/3}}{n^{1/6}},\frac{(8/\pi)^{1/6}}{n^{1/3}},\frac{2}{n^{1/2}}\right)
+$$
+
+$$
+\widehat{C}_{4}=\min\{\frac{4\nu_{2}^{2}}{\lambda_{F}^{2}n^{1/2}},\frac{16\nu_{2}^{3}+8\nu_{3}^{3}/n^{1/2}}{\lambda_{F}^{3}n}\}.
+$$
+
+---
+
+### F.1 Proof of Lemma 4
+
+We use $\parallel\cdot\parallel_{2}$ and $\|\cdot\|_F$ to denote the operator norm and the Frobenius norm of matrices, respectively.
+We have the identity
+∑∞
+
+$$
+(\mathbf{I}+\mathbf{A})^{-1}=\sum_{r=0}^{\infty}(-1)^{r}\mathbf{A}^{r},\quad\forall\|\mathbf{A}\|_{2}<1.
+$$
+
+d×d
+Then, we have for all U ∈ R such that $\|\mathbf{H}_{F}^{-1}\mathbf{U}\|_{2}<1$
+
+‖<sub>2</sub> < 1,
+
+$$
+\mathbf{U}\in\mathbb{R}^{d\times d}
+$$
+
+$$
+(\mathbf{U}+\mathbf{H}_{F})^{-1}=(\mathbf{I}+\mathbf{H}_{F}^{-1}\mathbf{U})^{-1}\mathbf{H}_{F}^{-1}=\mathbf{H}_{F}^{-1}-\mathbf{H}_{F}^{-1}\mathbf{U}\mathbf{H}_{F}^{-1}+\sum_{r=2}^{\infty}(-1)^{r}(\mathbf{H}_{F}^{-1}\mathbf{U})^{r}\mathbf{H}_{F}^{-1}.
+$$
+
+(69)
+
+Let us consider the set of matrices such that *‖U‖*
+have ‖H<sup>−1</sup><sub>F</sub> U‖<sub>2</sub> ≤ <sub>2</sub><sup>1</sup>. Let
+‘ (U,v) = e<sup>T</sup>H<sup>−1</sup>
+
+λ<sub>F</sub>
+<sub>F</sub> ≤. One can check that for any such matrix, we
+2
+UH<sup>−1</sup>p − e<sup>T</sup>H<sup>−1</sup>v.
+
+$$
+\|\mathbf{U}\|_{F}\leq\frac{\lambda_{F}}{2}
+$$
+
+$$
+\|\mathbf{H}_{F}^{-1}\mathbf{U}\|_{2}\leq\frac{1}{2}
+$$
+
+$$
+\ell_{k}(\mathbf{U},\mathbf{v})=\mathbf{e}_{k}^{\mathrm{T}}\mathbf{H}_{F}^{-1}\mathbf{U}\mathbf{H}_{F}^{-1}\mathbf{p}_{F}-\mathbf{e}_{k}^{\mathrm{T}}\mathbf{H}_{F}^{-1}\mathbf{v}.
+$$
+
+Then, we know that
+
+$$
+\left|\psi_{k}(\mathbf{U},\mathbf{v})-\ell_{k}(\mathbf{U},\mathbf{v})\right|=\left|\mathbf{e}_{k}^{\operatorname{T}}\mathbf{H}_{F}^{-1}\mathbf{U}\mathbf{H}_{F}^{-1}\mathbf{v}-\sum_{r=2}^{\infty}(-1)^{r}\mathbf{e}_{k}^{\operatorname{T}}(\mathbf{H}_{F}^{-1}\mathbf{U})^{r}\mathbf{H}_{F}^{-1}(\mathbf{v}+\mathbf{p}_{F})\right|.
+$$
+
+(70)
+
+Denote the operator norm of matrices by $\|\cdot\|_2$. We further have for any $r\geq1$,
+
+$$
+|\mathbf{e}_{k}^{\operatorname{T}}(\mathbf{H}_{F}^{-1}\mathbf{U})^{r}\mathbf{H}_{F}^{-1}\mathbf{v}|\leq\frac{1}{2}\|\mathbf{H}_{F}^{-1}\mathbf{U}\|_{2}^{r-1}(\|\mathbf{H}_{F}^{-1}\mathbf{U}\|_{2}^{2}+\|\mathbf{H}_{F}^{-1}\mathbf{v}\|_{2}^{2})\leq\frac{1}{2^{r}\lambda_{F}^{2}}(\|\mathbf{U}\|_{F}^{2}+\|\mathbf{v}\|_{2}^{2}),
+$$
+
+(71)
+
+where we use the fact $\|\mathbf{U}\|_{2}\leq\|\mathbf{U}\|_{F}$. In addition, for any $r\geq2$,
+
+$$
+|\mathbf{e}_{k}^{\operatorname{T}}(\mathbf{H}_{F}^{-1}\mathbf{U})^{r}\mathbf{H}_{F}^{-1}\mathbf{p}_{F}|\leq\|\mathbf{H}_{F}^{-1}\mathbf{U}\|_{2}^{r-2}\|\mathbf{H}_{F}^{-1}\|_{2}^{3}\|\mathbf{U}\|_{2}^{2}\|\mathbf{p}_{F}\|_{2}\leq\frac{\|\mathbf{p}_{F}\|_{2}}{2^{r-2}\lambda_{F}^{3}}\|\mathbf{U}\|_{F}^{2}.
+$$
+
+(72)
+
+Then, we plug (71) and (72) into (70), and obtain
+
+$$
+|\psi_{k}(\mathbf{U},\mathbf{v})-\ell_{k}(\mathbf{U},\mathbf{v})|\leq\frac{1}{\lambda_{F}^{2}}(\|\mathbf{U}\|_{F}^{2}+\|\mathbf{v}\|_{2}^{2})+\frac{2\|\mathbf{p}_{F}\|_{2}}{\lambda_{F}^{3}}\|\mathbf{U}\|_{F}^{2},
+$$
+
+which completes the proof.
+
+## G Proof of Observation 1
+
+This proof is essentially the same as the lower bound in the robust mean estimation literature (Chen et al.,
+2015, Lai et al., 2016). We reproduce this result for the purpose of completeness. For a *d* dimensional
+Gaussian distribution $P=\mathcal{N}(\boldsymbol{\mu},\sigma^2\mathbf{I})$, we denote by $P^{n}$ the joint distribution of n i.i.d. samples of $P.$
+Obviously $P^{n}$ is equivalent to a dn dimensional Gaussian distribution $\mathcal{N}(\mathbf{\mu}^{+},\sigma^{2}\mathbf{I})$, where $\boldsymbol{\mu}^{+}\in\mathbb{R}^{dn}$ is a
+vector generated by repeating µ n times, i.e., $\boldsymbol{\mu}^{+}=[\boldsymbol{\mu}^{\mathrm{T}}\boldsymbol{\mu}^{\mathrm{T}}\cdots\boldsymbol{\mu}^{\mathrm{T}}]^{\mathrm{T}}$.
+
+We show that for two *d* dimensional distributions $P_{1}=\mathcal{N}(\boldsymbol{\mu}_{1},\sigma^{2}\mathbf{I})$ and *$P_{2}=\mathcal{N}(\boldsymbol{\mu}_{2},\sigma^{2}\mathbf{I})$,* there exist
+two *dn* dimensional distributions $Q_{1}$ and $Q_{2}$ such that
+
+$$
+(1-\alpha)P_{1}^{n}+\alpha Q_{1}=(1-\alpha)P_{2}^{n}+\alpha Q_{2}.
+$$
+
+(73)
+
+If this happens, then no algorithm can distinguish between $P_{1}$ and $P_{2}$. Let $\phi_{1}$ and $\phi_{2}$ be the PDF of $P_{1}^{n}$
+and $P_{2}^{n}$, respectively. Let $\boldsymbol{\mu}_{1}$ and $\mu_{2}$ be such that the total variation distance between $P_{1}^{n}$ and $P_{2}^{n}$ is
+∫
+
+$$
+\frac{1}{2}\int\|\phi_{1}-\phi_{2}\|_{1}=\frac{\alpha}{1-\underline{{\alpha}}}.
+$$
+
+By the results of the total variation distance between Gaussian distributions, we know that
+
+$$
+\|\mathbf{\mu}_{1}^{+}-\mathbf{\mu}_{2}^{+}\|_{2}\geq\frac{2\alpha\sigma}{1-\alpha}.
+$$
+
+(74)
+
+---
+
+Let $Q_{1}$ be the distribution with PDF <sup>1−α</sup> (φ<sub>2</sub>−φ<sub>1</sub>)1<sub>φ</sub><sub>2</sub>≥φ<sub>1</sub>and $Q_{2}$ be the distribution with PDF <sup>1−α</sup> (φ<sub>1</sub>−
+α α
+φ<sub>2</sub>)1<sub>φ</sub><sub>1</sub>≥φ<sub>2</sub>. One can verify that (73) is satisfied. In this case, by the lower bound in (74), we get
+
+$$
+\frac{1-\alpha}{\alpha}(\phi_{2}-\phi_{1})\mathbb{1}_{\phi_{2}\geq\phi_{1}}
+$$
+
+$$
+\frac{1-\alpha}{\alpha}(\phi_1-
+$$
+
+$$
+\phi_{2})\mathbb{1}_{\phi_{1}\geq\phi_{2}}
+$$
+
+$$
+\|\mu_{1}-\mu_{2}\|_{2}\geq\frac{2\alpha\sigma}{\sqrt{n}(1-\alpha)}\geq\frac{2\alpha\sigma}{\sqrt{n}}.
+$$
+
+√α
+This implies that for two Gaussian distributions such that ‖µ<sub>1</sub> − µ<sub>2</sub>‖<sub>2</sub> = Ω(<sub>n</sub>), in the worst case it
+can be impossible to distinguish these two distributions due to the existence of the adversary. Thus, to
+estimate the mean $\mu$ of a Gaussian distribution in the distributed setting with *α* fraction of Byzantine
+machines, any algorithm that computes an estimation *µb* of the mean has a constant probability of error
+
+$$
+\|\widehat{\boldsymbol{\mu}}-\boldsymbol{\mu}\|_2=\Omega\left(\frac{\alpha}{\sqrt{n}}\right)
+$$
+
+.
+
+$$
+\|\mu_{1}-\mu_{2}\|_{2}=\Omega\left(\frac{\alpha}{\sqrt{n}}\right)
+$$
+
+$$
+\widehat{\boldsymbol{\mu}}
+$$
+
+Further, according to the standard results from minimax theory (Wu, 2017), we know that using
+√
+d
+O(nm) data, there is a constant probability that ‖µb − µ‖<sub>2</sub> = Ω(<sub>nm</sub>). Combining these two results,
+√
+√α d
+we know that ‖µb − µ‖<sub>2</sub> = Ω( + <sub>nm</sub>).
+n
+
+$$
+\mathcal{O}(nm)
+$$
+
+$$
+\|\widehat{\boldsymbol{\mu}}-\boldsymbol{\mu}\|_2=\Omega\left(\sqrt{\frac{d}{nm}}\right)
+$$
+
+$$
+\|\widehat{\boldsymbol{\mu}}-\boldsymbol{\mu}\|_2=\Omega\left(\frac{\alpha}{\sqrt{n}}+\sqrt{\frac{d}{nm}}\right)
+$$
+
+──────── [TRUNCATED] ────────
+Showing 22,449 chars (head) + 7,495 chars (tail) of 135,842 total clean characters.
+Full text saved to: C:\Users\rwill\AppData\Local\hermes\cache\web\arxiv.org-4c5cb02d90.md
+To read the omitted middle: read_file path="C:\Users\rwill\AppData\Local\hermes\cache\web\arxiv.org-4c5cb02d90.md" offset=422 limit=200  (the file is the complete page; raise/lower offset to page through it).
+─────────────────────────────
