@@ -17,9 +17,9 @@
     ]
   },
   "topology": {
-    "prover": "deskmini (wlp0s20f3)",
-    "verifier": "10.0.0.87:54321 (local)",
-    "tc_direction": "egress wlp0s20f3 -> 10.0.0.87:54321 (proof direction only)",
+    "prover": "deskmini (<iface>)",
+    "verifier": "198.51.100.87:54321 (local)",
+    "tc_direction": "egress <iface> -> 198.51.100.87:54321 (proof direction only)",
     "not_shaped": "SSH tcp/22 and the verdict direction (ingress; no ifb/ingress-netem, no tc on host)"
   },
   "post_run": {

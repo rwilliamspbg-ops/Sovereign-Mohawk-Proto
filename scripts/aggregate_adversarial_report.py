@@ -8,6 +8,7 @@ Each artifact may be either a JSON list of case objects or an object with a
 "cases"/"scenarios" list. Case objects are expected to carry at least
 {case|scenario, expected, actual, verdict} and optionally notes.
 """
+
 from __future__ import annotations
 
 import json
@@ -53,7 +54,18 @@ def classify(verdict: str) -> str:
         return "gap"
     if "blocked" in v or "hardware" in v:
         return "blocked"
-    if any(token in v for token in ("as_expected", "as_documented", "rejected", "pass", "verified", "ok", "backdoor")):
+    if any(
+        token in v
+        for token in (
+            "as_expected",
+            "as_documented",
+            "rejected",
+            "pass",
+            "verified",
+            "ok",
+            "backdoor",
+        )
+    ):
         return "pass"
     if "fail" in v or "unexpected" in v:
         return "fail"

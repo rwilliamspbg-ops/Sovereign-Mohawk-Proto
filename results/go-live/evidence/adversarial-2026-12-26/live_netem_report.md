@@ -10,7 +10,7 @@ python3 benchmarks/zk_netem_orchestrator.py run --allow-tc --keep-going \
   --keys-local scratch/zkkeys --keys-remote /tmp/zkkeys
 ```
 
-Shape: `tc netem` on Desk-mini `wlp0s20f3`, one-way egress toward the verifier `10.0.0.87:54321` only (SSH on :22 is pinned to a separate class); the verdict direction is ingress and unshaped. A watchdog clears the root qdisc on egress failure or deadline.
+Shape: `tc netem` on Desk-mini `<iface>`, one-way egress toward the verifier `198.51.100.87:54321` only (SSH on :22 is pinned to a separate class); the verdict direction is ingress and unshaped. A watchdog clears the root qdisc on egress failure or deadline.
 
 | Phase | Loss | Accepted | Timeouts | Verdict |
 |---|---|---|---|---|
