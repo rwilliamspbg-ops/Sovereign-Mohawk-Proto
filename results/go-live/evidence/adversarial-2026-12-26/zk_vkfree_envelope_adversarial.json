@@ -1,0 +1,44 @@
+{
+  "generated_at": "2026-12-26T15:10:32Z",
+  "suite": "AG-03 VK-free seeded envelope adversarial",
+  "parser": "ParseSeededEnvelope",
+  "magic": "SWMP-SEEDED-V1",
+  "cases": [
+    {
+      "case": "valid_vkfree_envelope_accepted",
+      "expected": "accepted; statement and proof round-trip",
+      "actual": "accepted (statement/proof round-trip OK)",
+      "verdict": "accepted",
+      "passed": true,
+      "notes": "EncodeSeededEnvelope/ParseSeededEnvelope round-trip the magic \"SWMP-SEEDED-V1\" envelope, which carries no verifying-key field."
+    },
+    {
+      "case": "embedded_vk_blob_rejected",
+      "expected": "rejected fail-closed with a verifying-key error",
+      "actual": "rejected: seeded envelope: embedded verifying-key field (tag 0x56) is not allowed; the envelope must be VK-free",
+      "verdict": "rejected",
+      "passed": true,
+      "notes": "A blob with the correct magic but a VK-tagged field is refused before any field is trusted, so no VK can be smuggled past the parser."
+    },
+    {
+      "case": "unknown_magic_rejected",
+      "expected": "rejected fail-closed as unknown magic",
+      "actual": "rejected: seeded envelope: unknown magic (want \"SWMP-SEEDED-V1\")",
+      "verdict": "rejected",
+      "passed": true,
+      "notes": "The legacy SMSD frame is not silently reinterpreted as a VK-free envelope."
+    },
+    {
+      "case": "legacy_blob_with_embedded_vk_rejected",
+      "expected": "rejected fail-closed",
+      "actual": "rejected: seeded envelope: unknown magic (want \"SWMP-SEEDED-V1\")",
+      "verdict": "rejected",
+      "passed": true,
+      "notes": "A legacy frame with appended VK-looking bytes never reaches field parsing: the magic gate refuses it first."
+    }
+  ],
+  "total": 4,
+  "passed": 4,
+  "failed": 0,
+  "all_passed": true
+}

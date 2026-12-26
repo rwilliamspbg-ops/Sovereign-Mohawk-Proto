@@ -1,0 +1,41 @@
+{
+  "generated_at": "2026-12-26T15:10:47Z",
+  "test": "TestAdversarialLivenessCommittee",
+  "cases": [
+    {
+      "case": "straggler_plus_byzantine",
+      "expected": "real aggregation+liveness path (Aggregator.ProcessGradientBatchWithPost, f=2) produces a decision in all 40 rounds despite straggler dropouts and 2 poison updates; poison is filtered; affected rounds measured",
+      "actual": "decisions=40/40; liveness guard passed=40/40; poison filtered=40/40; affected (deviation\u003e1e-9 from all-honest mean)=26/40; total straggler dropouts=39",
+      "verdict": "PASS: decision produced every round; Multi-Krum f=2 filtered all poison; the liveness guard passed at the modeled scale",
+      "notes": "affected rounds (26) are caused solely by honest straggler dropout shifting the surviving-honest mean; the multi-krum exact-f selection (m=n-f) keeps every surviving honest update and drops exactly the f poison. Not a proof; fixed fixtures."
+    },
+    {
+      "case": "committee_election_grinding",
+      "expected": "fixed 4-key VRF pool across 150 epochs captures ~stake seats; padding/pruning the candidate set raises capture only in proportion to the padded/pruned stake (admission, not sortition)",
+      "actual": "base capture=0.2040 (stake=0.2000, 153/750); padded capture=0.5093 (stake=0.5000, 382/750); pruned capture=0.3307 (stake=0.3333, 248/750); tol=0.05",
+      "verdict": "NO GAP: measured capture tracks the adversary's effective stake under padding/pruning; the fixed VRF pool confers no capture beyond stake",
+      "notes": "the adversary does NOT control the beacon (honest signer); it only holds fixed VRF keys and pads/prunes the candidate set. Under honest sortition capture tracks the effective stake, so any 'beyond stake' capture is a candidate-admission gap (docs/COMMITTEE_SECURITY_ASSUMPTIONS.md §2), not an election-bias gap. per-epoch P(all pool in committee) hypergeometric reference C(16,1)/C(20,5)=0.00103."
+    },
+    {
+      "case": "adaptive_corruption",
+      "expected": "re-election between 600 epochs resamples the committee every epoch; a fixed 3-key pool averages ~0.75 seats and reaches a \u003e=3/5 majority only at the hypergeometric rate",
+      "actual": "avgPoolSeats=0.8017 (stake=0.7500); majorityEpochs=7/600 (reference hypergeometric P=0.008772, expected~5.3); committee rotations=599/599",
+      "verdict": "PASS: committees rotate every epoch; adversary seat share matches its stake; majority capture is at the hypergeometric rate (no adaptive advantage from conditioning between epochs)",
+      "notes": "the adversary corrupts exactly the pool members elected each epoch but cannot force a majority: per-epoch membership is freshly resampled from the beacon, so its fixed keys must re-earn seats. Not a proof; fixed fixtures."
+    },
+    {
+      "case": "byzantine_orchestrator",
+      "expected": "a malicious aggregator on the trust path can select/drop which authenticated inputs feed Multi-Krum and can publish an arbitrary (forged) output vector; no client-side check verifies the aggregate's content",
+      "actual": "DROP changed the aggregate ([3.5 3.5 3.5] -\u003e [2.5 2.5 2.5]); FORGE publishes [999 -999 999] unchecked; per-input identity binding accepts a signed forged vector (err=\u003cnil\u003e) and rejects only an unsigned one (err=federation: node \"node-00\" gradient has 0-byte signature, want 64 (unsigned gradients are not accepted by committee-bounded tiers))",
+      "verdict": "TRUST GAP (expected): the aggregator can select/drop/forge; the only client-side check is per-input identity binding, which is not an output/content check; no aggregate-verification exists on the path",
+      "notes": "RESIDUAL TRUST ASSUMPTION: the aggregator/orchestrator is trusted to aggregate honestly. Multi-Krum and committee election bound the INPUTS to the aggregator (f Byzantine inputs), not the aggregator itself; the published GradientMessage carries no proof binding output to inputs, and RPCClient.ForwardGradient validates only non-empty data. Not a proof; fixed fixtures."
+    },
+    {
+      "case": "identity_binding_failure",
+      "expected": "a submission whose vector is indistinguishable (passes Multi-Krum) but whose signature is forged/foreign is rejected by committee identity binding and excluded from the round",
+      "actual": "Multi-Krum over raw vectors succeeded (err=\u003cnil\u003e, selected 4/7); identity binding excluded the forged node (true) and rejected its signature (err=federation: invalid signature for node \"node-06\"); authenticated participants=6/7",
+      "verdict": "PASS: identity binding rejects the forged submission that Multi-Krum alone would accept; the round is reduced to the authenticated committee",
+      "notes": "Multi-Krum is a numeric robustness filter and cannot see signatures; the federation committee path authenticates with NodeKeyRegistry.ResolveRound BEFORE aggregation, so a submission that fails identity binding never reaches Multi-Krum on the real path. This case isolates the two defenses. Not a proof; fixed fixtures."
+    }
+  ]
+}

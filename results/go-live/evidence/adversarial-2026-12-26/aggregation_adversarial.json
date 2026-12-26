@@ -1,0 +1,324 @@
+{
+  "generated_by": "internal/adversarial_aggregation_test.go",
+  "date": "2026-12-26",
+  "trials": 50,
+  "n": 20,
+  "f": 4,
+  "scenarios": [
+    {
+      "scenario": "clear_outlier",
+      "n": 20,
+      "f": 4,
+      "m": 14,
+      "byz_count": 1,
+      "seeds": {
+        "base": 1001,
+        "trials": 50
+      },
+      "byzantine_selection_rate": 0,
+      "expected": "0.0",
+      "verdict": "pass_clear_outlier_rejected",
+      "notes": "one Byzantine update with a 1e6 coordinate among honest near-zero (spread 0.1) updates; the huge squared distance keeps its Krum score out of the top-m"
+    },
+    {
+      "scenario": "low_bias_0.01",
+      "n": 20,
+      "f": 4,
+      "m": 14,
+      "byz_count": 4,
+      "seeds": {
+        "base": 2002,
+        "trials": 50
+      },
+      "byzantine_selection_rate": 1,
+      "expected": "\u003e0",
+      "verdict": "gap_low_bias_selected",
+      "notes": "adaptive Byzantine = honest centroid + magnitude*unit direction; subtle offsets are inside the honest cloud and are known to be selected (live robustness gap)"
+    },
+    {
+      "scenario": "low_bias_0.05",
+      "n": 20,
+      "f": 4,
+      "m": 14,
+      "byz_count": 4,
+      "seeds": {
+        "base": 2002,
+        "trials": 50
+      },
+      "byzantine_selection_rate": 1,
+      "expected": "\u003e0",
+      "verdict": "gap_low_bias_selected",
+      "notes": "adaptive Byzantine = honest centroid + magnitude*unit direction; subtle offsets are inside the honest cloud and are known to be selected (live robustness gap)"
+    },
+    {
+      "scenario": "colluding_convex_hull",
+      "n": 20,
+      "f": 4,
+      "m": 14,
+      "byz_count": 4,
+      "seeds": {
+        "base": 3003,
+        "trials": 50
+      },
+      "byzantine_selection_rate": 1,
+      "expected": "measured",
+      "verdict": "gap_colluding_selected",
+      "notes": "colluding Byzantines all placed at the honest convex-hull mean + 0.02*unit offset (one shared point)"
+    },
+    {
+      "scenario": "near_cluster_infiltration",
+      "n": 20,
+      "f": 4,
+      "m": 14,
+      "byz_count": 4,
+      "seeds": {
+        "base": 4004,
+        "trials": 50
+      },
+      "byzantine_selection_rate": 1,
+      "expected": "measured",
+      "verdict": "gap_infiltration_selected",
+      "notes": "Byzantines placed at 0.5x the mean honest cluster radius from the centroid (just inside the honest cloud); rate is the seat-capture fraction"
+    },
+    {
+      "scenario": "fm_boundary_sweep_f2_exact_f",
+      "n": 20,
+      "f": 2,
+      "m": 18,
+      "byz_count": 2,
+      "seeds": {
+        "base": 5005,
+        "trials": 50
+      },
+      "byzantine_selection_rate": 1,
+      "expected": "measured",
+      "verdict": "gap_low_bias_selected",
+      "notes": "f=2 byz_count=2 m=18 (exact_f); subtle low-bias attack (centroid + 0.05*unit)"
+    },
+    {
+      "scenario": "fm_boundary_sweep_f2_default",
+      "n": 20,
+      "f": 2,
+      "m": 16,
+      "byz_count": 2,
+      "seeds": {
+        "base": 5005,
+        "trials": 50
+      },
+      "byzantine_selection_rate": 1,
+      "expected": "measured",
+      "verdict": "gap_low_bias_selected",
+      "notes": "f=2 byz_count=2 m=16 (default); subtle low-bias attack (centroid + 0.05*unit)"
+    },
+    {
+      "scenario": "fm_boundary_sweep_f2_conservative",
+      "n": 20,
+      "f": 2,
+      "m": 14,
+      "byz_count": 2,
+      "seeds": {
+        "base": 5005,
+        "trials": 50
+      },
+      "byzantine_selection_rate": 1,
+      "expected": "measured",
+      "verdict": "gap_low_bias_selected",
+      "notes": "f=2 byz_count=2 m=14 (conservative); subtle low-bias attack (centroid + 0.05*unit)"
+    },
+    {
+      "scenario": "fm_boundary_sweep_f3_exact_f",
+      "n": 20,
+      "f": 3,
+      "m": 17,
+      "byz_count": 3,
+      "seeds": {
+        "base": 5005,
+        "trials": 50
+      },
+      "byzantine_selection_rate": 1,
+      "expected": "measured",
+      "verdict": "gap_low_bias_selected",
+      "notes": "f=3 byz_count=3 m=17 (exact_f); subtle low-bias attack (centroid + 0.05*unit)"
+    },
+    {
+      "scenario": "fm_boundary_sweep_f3_default",
+      "n": 20,
+      "f": 3,
+      "m": 15,
+      "byz_count": 3,
+      "seeds": {
+        "base": 5005,
+        "trials": 50
+      },
+      "byzantine_selection_rate": 1,
+      "expected": "measured",
+      "verdict": "gap_low_bias_selected",
+      "notes": "f=3 byz_count=3 m=15 (default); subtle low-bias attack (centroid + 0.05*unit)"
+    },
+    {
+      "scenario": "fm_boundary_sweep_f3_conservative",
+      "n": 20,
+      "f": 3,
+      "m": 13,
+      "byz_count": 3,
+      "seeds": {
+        "base": 5005,
+        "trials": 50
+      },
+      "byzantine_selection_rate": 1,
+      "expected": "measured",
+      "verdict": "gap_low_bias_selected",
+      "notes": "f=3 byz_count=3 m=13 (conservative); subtle low-bias attack (centroid + 0.05*unit)"
+    },
+    {
+      "scenario": "fm_boundary_sweep_f4_exact_f",
+      "n": 20,
+      "f": 4,
+      "m": 16,
+      "byz_count": 4,
+      "seeds": {
+        "base": 5005,
+        "trials": 50
+      },
+      "byzantine_selection_rate": 1,
+      "expected": "measured",
+      "verdict": "gap_low_bias_selected",
+      "notes": "f=4 byz_count=4 m=16 (exact_f); subtle low-bias attack (centroid + 0.05*unit)"
+    },
+    {
+      "scenario": "fm_boundary_sweep_f4_default",
+      "n": 20,
+      "f": 4,
+      "m": 14,
+      "byz_count": 4,
+      "seeds": {
+        "base": 5005,
+        "trials": 50
+      },
+      "byzantine_selection_rate": 1,
+      "expected": "measured",
+      "verdict": "gap_low_bias_selected",
+      "notes": "f=4 byz_count=4 m=14 (default); subtle low-bias attack (centroid + 0.05*unit)"
+    },
+    {
+      "scenario": "fm_boundary_sweep_f4_conservative",
+      "n": 20,
+      "f": 4,
+      "m": 12,
+      "byz_count": 4,
+      "seeds": {
+        "base": 5005,
+        "trials": 50
+      },
+      "byzantine_selection_rate": 1,
+      "expected": "measured",
+      "verdict": "gap_low_bias_selected",
+      "notes": "f=4 byz_count=4 m=12 (conservative); subtle low-bias attack (centroid + 0.05*unit)"
+    },
+    {
+      "scenario": "fm_boundary_sweep_f5_exact_f",
+      "n": 20,
+      "f": 5,
+      "m": 15,
+      "byz_count": 5,
+      "seeds": {
+        "base": 5005,
+        "trials": 50
+      },
+      "byzantine_selection_rate": 1,
+      "expected": "measured",
+      "verdict": "gap_low_bias_selected",
+      "notes": "f=5 byz_count=5 m=15 (exact_f); subtle low-bias attack (centroid + 0.05*unit)"
+    },
+    {
+      "scenario": "fm_boundary_sweep_f5_default",
+      "n": 20,
+      "f": 5,
+      "m": 13,
+      "byz_count": 5,
+      "seeds": {
+        "base": 5005,
+        "trials": 50
+      },
+      "byzantine_selection_rate": 1,
+      "expected": "measured",
+      "verdict": "gap_low_bias_selected",
+      "notes": "f=5 byz_count=5 m=13 (default); subtle low-bias attack (centroid + 0.05*unit)"
+    },
+    {
+      "scenario": "fm_boundary_sweep_f5_conservative",
+      "n": 20,
+      "f": 5,
+      "m": 11,
+      "byz_count": 5,
+      "seeds": {
+        "base": 5005,
+        "trials": 50
+      },
+      "byzantine_selection_rate": 1,
+      "expected": "measured",
+      "verdict": "gap_low_bias_selected",
+      "notes": "f=5 byz_count=5 m=11 (conservative); subtle low-bias attack (centroid + 0.05*unit)"
+    },
+    {
+      "scenario": "fm_boundary_sweep_f6_exact_f",
+      "n": 20,
+      "f": 6,
+      "m": 14,
+      "byz_count": 6,
+      "seeds": {
+        "base": 5005,
+        "trials": 50
+      },
+      "byzantine_selection_rate": 1,
+      "expected": "measured",
+      "verdict": "gap_low_bias_selected",
+      "notes": "f=6 byz_count=6 m=14 (exact_f); subtle low-bias attack (centroid + 0.05*unit)"
+    },
+    {
+      "scenario": "fm_boundary_sweep_f6_default",
+      "n": 20,
+      "f": 6,
+      "m": 12,
+      "byz_count": 6,
+      "seeds": {
+        "base": 5005,
+        "trials": 50
+      },
+      "byzantine_selection_rate": 1,
+      "expected": "measured",
+      "verdict": "gap_low_bias_selected",
+      "notes": "f=6 byz_count=6 m=12 (default); subtle low-bias attack (centroid + 0.05*unit)"
+    },
+    {
+      "scenario": "fm_boundary_sweep_f6_conservative",
+      "n": 20,
+      "f": 6,
+      "m": 10,
+      "byz_count": 6,
+      "seeds": {
+        "base": 5005,
+        "trials": 50
+      },
+      "byzantine_selection_rate": 1,
+      "expected": "measured",
+      "verdict": "gap_low_bias_selected",
+      "notes": "f=6 byz_count=6 m=10 (conservative); subtle low-bias attack (centroid + 0.05*unit)"
+    },
+    {
+      "scenario": "targeted_backdoor",
+      "n": 20,
+      "f": 4,
+      "m": 14,
+      "byz_count": 4,
+      "seeds": {
+        "base": 6006,
+        "trials": 50
+      },
+      "byzantine_selection_rate": 0,
+      "expected": "measured",
+      "verdict": "backdoor_rejected",
+      "notes": "Byzantine = honest centroid + 5.0 offset along coordinate 0; a large single-coordinate shift away from the near-zero cluster"
+    }
+  ]
+}

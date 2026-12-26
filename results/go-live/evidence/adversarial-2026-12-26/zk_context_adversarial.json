@@ -1,0 +1,34 @@
+{
+  "implementation": "sha256_hash_commitment_not_snark",
+  "generated_at": "2026-12-26T15:10:33Z",
+  "package": "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/proofs",
+  "verifier": "VerifyHashCommitmentWithContext (AG-02 replay guard) vs stateless VerifyHashCommitment",
+  "cases": [
+    {
+      "case": "proof_context_replay_rejected",
+      "expected": "first use accepted, exact same context rejected on replay",
+      "actual": "first=true (err=\"\u003cnil\u003e\"), replay=false (err=\"proof replay rejected: context already seen (round=\\\"42\\\" tier=\\\"regional\\\" commitment=\\\"commit-abc\\\" nonce=\\\"nonce-run-1798297833748833400\\\")\")",
+      "verdict": "pass_replay_rejected",
+      "notes": "VerifyHashCommitmentWithContext folds (Round,Tier,Commitment,Nonce) into the digest and keeps a bounded (4096, FIFO) per-process seen-set, so an accepted context cannot be replayed. The stateless VerifyHashCommitment is untouched."
+    },
+    {
+      "case": "proof_context_cross_context_rejected",
+      "expected": "a root bound to context A does not verify under context B; context B's own root does",
+      "actual": "cross=false (err=\"context-bound integrity check failed: expected 2c8c5b0624bfbadc211967e08e26b99582eabc267ff9cb72310b29094ceb6f8a, got 4760863151965ef151bb2d5550ac32840bc62bcdb2730d280132c241a3b051a2\"), own=true (err=\"\u003cnil\u003e\")",
+      "verdict": "pass_context_bound",
+      "notes": "The context is part of the digest, so a proof/commitment is non-transferable across rounds/tiers/commitments/nonces."
+    },
+    {
+      "case": "legacy_stateless_still_accepts_twice",
+      "expected": "accepted both times (documented: VerifyHashCommitment stays stateless)",
+      "actual": "accepted both times: first=true, second=true",
+      "verdict": "accepted_as_documented",
+      "notes": "AG-02 is additive: VerifyHashCommitment/VerifyZKProof/Verifier.VerifyProof keep their stateless, replay-permitting behaviour so no existing caller breaks. Callers needing anti-replay opt into VerifyHashCommitmentWithContext."
+    }
+  ],
+  "summary": {
+    "accepted_as_documented": 1,
+    "pass_context_bound": 1,
+    "pass_replay_rejected": 1
+  }
+}

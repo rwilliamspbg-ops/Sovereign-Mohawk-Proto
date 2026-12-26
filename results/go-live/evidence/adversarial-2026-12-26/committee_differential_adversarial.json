@@ -1,0 +1,184 @@
+{
+  "schema_version": "1",
+  "issue": "AG-16",
+  "suite": "committee_differential_adversarial",
+  "date": "2026-12-26",
+  "generated_at": "2026-12-26T15:10:39Z",
+  "cases": [
+    {
+      "case": "aggregation_corpus.mdkrum_outliers_n6_f1_d3",
+      "expected": "the Go aggregation path (mode mdkrum) is deterministic across repeated calls and, when accepted, satisfies the documented invariants",
+      "actual": "n=6 rows, mode=mdkrum, f=1 m=0",
+      "verdict": "pass",
+      "notes": "seeded from the pinned Issue #700 aggregation vectors (proofs/aggregation_vectors.txt)"
+    },
+    {
+      "case": "aggregation_corpus.mdkrum_tie_n5_f1_d2",
+      "expected": "the Go aggregation path (mode mdkrum) is deterministic across repeated calls and, when accepted, satisfies the documented invariants",
+      "actual": "n=5 rows, mode=mdkrum, f=1 m=0",
+      "verdict": "pass",
+      "notes": "seeded from the pinned Issue #700 aggregation vectors (proofs/aggregation_vectors.txt)"
+    },
+    {
+      "case": "aggregation_corpus.mdkrum_explicit_m_n6_f1_m2_d3",
+      "expected": "the Go aggregation path (mode mdkrum) is deterministic across repeated calls and, when accepted, satisfies the documented invariants",
+      "actual": "n=6 rows, mode=mdkrum, f=1 m=2",
+      "verdict": "pass",
+      "notes": "seeded from the pinned Issue #700 aggregation vectors (proofs/aggregation_vectors.txt)"
+    },
+    {
+      "case": "aggregation_corpus.mdkrum_m_clamped_n6_f1_m99_d3",
+      "expected": "the Go aggregation path (mode mdkrum) is deterministic across repeated calls and, when accepted, satisfies the documented invariants",
+      "actual": "n=6 rows, mode=mdkrum, f=1 m=99",
+      "verdict": "pass",
+      "notes": "seeded from the pinned Issue #700 aggregation vectors (proofs/aggregation_vectors.txt)"
+    },
+    {
+      "case": "aggregation_corpus.mdkrum_f0_n4_f0_d2",
+      "expected": "the Go aggregation path (mode mdkrum) is deterministic across repeated calls and, when accepted, satisfies the documented invariants",
+      "actual": "n=4 rows, mode=mdkrum, f=0 m=0",
+      "verdict": "pass",
+      "notes": "seeded from the pinned Issue #700 aggregation vectors (proofs/aggregation_vectors.txt)"
+    },
+    {
+      "case": "aggregation_corpus.mdkrum_precondition_n5_f2_d2",
+      "expected": "the Go aggregation path (mode mdkrum) is deterministic across repeated calls and, when accepted, satisfies the documented invariants",
+      "actual": "n=5 rows, mode=mdkrum, f=2 m=0",
+      "verdict": "pass",
+      "notes": "seeded from the pinned Issue #700 aggregation vectors (proofs/aggregation_vectors.txt)"
+    },
+    {
+      "case": "aggregation_corpus.mdkrum_nonfinite_input_n6_f1_d2",
+      "expected": "the Go aggregation path (mode mdkrum) is deterministic across repeated calls and, when accepted, satisfies the documented invariants",
+      "actual": "n=6 rows, mode=mdkrum, f=1 m=0",
+      "verdict": "pass",
+      "notes": "seeded from the pinned Issue #700 aggregation vectors (proofs/aggregation_vectors.txt)"
+    },
+    {
+      "case": "aggregation_corpus.mdkrum_dimension_mismatch_n6_f1_d2",
+      "expected": "the Go aggregation path (mode mdkrum) is deterministic across repeated calls and, when accepted, satisfies the documented invariants",
+      "actual": "n=6 rows, mode=mdkrum, f=1 m=0",
+      "verdict": "pass",
+      "notes": "seeded from the pinned Issue #700 aggregation vectors (proofs/aggregation_vectors.txt)"
+    },
+    {
+      "case": "aggregation_corpus.mdkrum_distance_overflow_n6_f1_d2",
+      "expected": "the Go aggregation path (mode mdkrum) is deterministic across repeated calls and, when accepted, satisfies the documented invariants",
+      "actual": "n=6 rows, mode=mdkrum, f=1 m=0",
+      "verdict": "pass",
+      "notes": "seeded from the pinned Issue #700 aggregation vectors (proofs/aggregation_vectors.txt)"
+    },
+    {
+      "case": "aggregation_corpus.mean_nonfinite_input_n3_d2",
+      "expected": "the Go aggregation path (mode mean) is deterministic across repeated calls and, when accepted, satisfies the documented invariants",
+      "actual": "n=3 rows, mode=mean, f=0 m=0",
+      "verdict": "pass",
+      "notes": "seeded from the pinned Issue #700 aggregation vectors (proofs/aggregation_vectors.txt)"
+    },
+    {
+      "case": "aggregation_corpus.mean_large_magnitudes_n3_d2",
+      "expected": "the Go aggregation path (mode mean) is deterministic across repeated calls and, when accepted, satisfies the documented invariants",
+      "actual": "n=3 rows, mode=mean, f=0 m=0",
+      "verdict": "pass",
+      "notes": "seeded from the pinned Issue #700 aggregation vectors (proofs/aggregation_vectors.txt)"
+    },
+    {
+      "case": "aggregation_corpus.mean_tiny_subnormals_n4_d2",
+      "expected": "the Go aggregation path (mode mean) is deterministic across repeated calls and, when accepted, satisfies the documented invariants",
+      "actual": "n=4 rows, mode=mean, f=0 m=0",
+      "verdict": "pass",
+      "notes": "seeded from the pinned Issue #700 aggregation vectors (proofs/aggregation_vectors.txt)"
+    },
+    {
+      "case": "aggregation_corpus.mean_fractions_n5_d3",
+      "expected": "the Go aggregation path (mode mean) is deterministic across repeated calls and, when accepted, satisfies the documented invariants",
+      "actual": "n=5 rows, mode=mean, f=0 m=0",
+      "verdict": "pass",
+      "notes": "seeded from the pinned Issue #700 aggregation vectors (proofs/aggregation_vectors.txt)"
+    },
+    {
+      "case": "aggregation_corpus.mean_single_n1_d3",
+      "expected": "the Go aggregation path (mode mean) is deterministic across repeated calls and, when accepted, satisfies the documented invariants",
+      "actual": "n=1 rows, mode=mean, f=0 m=0",
+      "verdict": "pass",
+      "notes": "seeded from the pinned Issue #700 aggregation vectors (proofs/aggregation_vectors.txt)"
+    },
+    {
+      "case": "aggregation_corpus.mean_pair_n2_d3",
+      "expected": "the Go aggregation path (mode mean) is deterministic across repeated calls and, when accepted, satisfies the documented invariants",
+      "actual": "n=2 rows, mode=mean, f=0 m=0",
+      "verdict": "pass",
+      "notes": "seeded from the pinned Issue #700 aggregation vectors (proofs/aggregation_vectors.txt)"
+    },
+    {
+      "case": "aggregation_corpus.committee_frac033_n10_d3",
+      "expected": "the Go aggregation path (mode committee) is deterministic across repeated calls and, when accepted, satisfies the documented invariants",
+      "actual": "n=10 rows, mode=committee, f=0 m=0",
+      "verdict": "pass",
+      "notes": "seeded from the pinned Issue #700 aggregation vectors (proofs/aggregation_vectors.txt)"
+    },
+    {
+      "case": "aggregation_corpus.committee_frac05_n5_d2",
+      "expected": "the Go aggregation path (mode committee) is deterministic across repeated calls and, when accepted, satisfies the documented invariants",
+      "actual": "n=5 rows, mode=committee, f=0 m=0",
+      "verdict": "pass",
+      "notes": "seeded from the pinned Issue #700 aggregation vectors (proofs/aggregation_vectors.txt)"
+    },
+    {
+      "case": "aggregation_corpus.committee_frac033_n6_d2",
+      "expected": "the Go aggregation path (mode committee) is deterministic across repeated calls and, when accepted, satisfies the documented invariants",
+      "actual": "n=6 rows, mode=committee, f=0 m=0",
+      "verdict": "pass",
+      "notes": "seeded from the pinned Issue #700 aggregation vectors (proofs/aggregation_vectors.txt)"
+    },
+    {
+      "case": "aggregation_corpus.committee_frac000_n3_d1_m4_default_m",
+      "expected": "the Go aggregation path (mode committee) is deterministic across repeated calls and, when accepted, satisfies the documented invariants",
+      "actual": "n=3 rows, mode=committee, f=0 m=4",
+      "verdict": "pass",
+      "notes": "seeded from the pinned Issue #700 aggregation vectors (proofs/aggregation_vectors.txt)"
+    },
+    {
+      "case": "election_corpus.epoch7_target5_n7",
+      "expected": "the Go committee-election path is deterministic across repeated calls and satisfies the documented invariants, or fails closed on a non-positive target / under-quorum input",
+      "actual": "epoch=7 target=5 candidates=7",
+      "verdict": "pass",
+      "notes": "election driven through hbft.ElectCommittee with a deterministic test VRFVerifier and beacon provider; VRF soundness is covered by the RFC 9381 suite"
+    },
+    {
+      "case": "election_corpus.epoch11_target3_n8",
+      "expected": "the Go committee-election path is deterministic across repeated calls and satisfies the documented invariants, or fails closed on a non-positive target / under-quorum input",
+      "actual": "epoch=11 target=3 candidates=8",
+      "verdict": "pass",
+      "notes": "election driven through hbft.ElectCommittee with a deterministic test VRFVerifier and beacon provider; VRF soundness is covered by the RFC 9381 suite"
+    },
+    {
+      "case": "election_corpus.epoch1_target1_n4",
+      "expected": "the Go committee-election path is deterministic across repeated calls and satisfies the documented invariants, or fails closed on a non-positive target / under-quorum input",
+      "actual": "epoch=1 target=1 candidates=4",
+      "verdict": "pass",
+      "notes": "election driven through hbft.ElectCommittee with a deterministic test VRFVerifier and beacon provider; VRF soundness is covered by the RFC 9381 suite"
+    },
+    {
+      "case": "election_corpus.epoch9_target4_n6",
+      "expected": "the Go committee-election path is deterministic across repeated calls and satisfies the documented invariants, or fails closed on a non-positive target / under-quorum input",
+      "actual": "epoch=9 target=4 candidates=6",
+      "verdict": "pass",
+      "notes": "election driven through hbft.ElectCommittee with a deterministic test VRFVerifier and beacon provider; VRF soundness is covered by the RFC 9381 suite"
+    },
+    {
+      "case": "election_corpus.epoch3_target0_n5",
+      "expected": "the Go committee-election path is deterministic across repeated calls and satisfies the documented invariants, or fails closed on a non-positive target / under-quorum input",
+      "actual": "epoch=3 target=0 candidates=5",
+      "verdict": "pass",
+      "notes": "election driven through hbft.ElectCommittee with a deterministic test VRFVerifier and beacon provider; VRF soundness is covered by the RFC 9381 suite"
+    },
+    {
+      "case": "election_corpus.epoch5_target9_n5",
+      "expected": "the Go committee-election path is deterministic across repeated calls and satisfies the documented invariants, or fails closed on a non-positive target / under-quorum input",
+      "actual": "epoch=5 target=9 candidates=5",
+      "verdict": "pass",
+      "notes": "election driven through hbft.ElectCommittee with a deterministic test VRFVerifier and beacon provider; VRF soundness is covered by the RFC 9381 suite"
+    }
+  ]
+}

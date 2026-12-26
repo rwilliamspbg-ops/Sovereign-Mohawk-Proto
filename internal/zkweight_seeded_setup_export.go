@@ -1,6 +1,8 @@
 package internal
 
 import (
+	"bytes"
+	"encoding/binary"
 	"fmt"
 	"io"
 	"os"
@@ -144,4 +146,102 @@ func readVerifyingKeyFile(path string) (groth16.VerifyingKey, error) {
 		return nil, fmt.Errorf("read verifying key: %w", err)
 	}
 	return vk, nil
+}
+
+// --- VK-free seeded envelope (AG-03) ---------------------------------------
+//
+// The seeded proof path above frames a proof with its public statement but does
+// not define an explicit, VK-free envelope contract: it relies on the verifier
+// API never accepting a verifying key. This section documents and enforces that
+// contract with an explicit parser that fails closed on an unknown magic or any
+// blob carrying an embedded verifying-key field, so a future format cannot
+// smuggle a VK past the verifier.
+
+// weightSeededEnvelopeMagic identifies the VK-free seeded envelope format. It
+// is deliberately distinct from the legacy "SMSD" proof-frame magic: a blob
+// that does not begin with this exact magic is rejected fail-closed.
+const weightSeededEnvelopeMagic = "SWMP-SEEDED-V1"
+
+// Tagged-field identifiers for the VK-free envelope body. There is no
+// verifying-key tag that is ever accepted: seededEnvelopeFieldVK is recognised
+// only so the parser can refuse it with a precise reason.
+const (
+	seededEnvelopeFieldStatement = byte(0x01)
+	seededEnvelopeFieldProof     = byte(0x02)
+	seededEnvelopeFieldVK        = byte(0x56) // 'V': reserved, always rejected
+)
+
+// SeededEnvelope is a parsed VK-free seeded envelope: a public statement and a
+// proof, with no verifying-key field. ParseSeededEnvelope never returns a VK,
+// so a caller cannot be handed one through this path.
+type SeededEnvelope struct {
+	Statement []byte
+	Proof     []byte
+}
+
+// ParseSeededEnvelope parses a VK-free seeded envelope. It requires the exact
+// magic "SWMP-SEEDED-V1" followed by a body of length-prefixed tagged fields,
+// and fails closed on an unknown magic, a malformed frame, a missing required
+// field, or any field tagged as an embedded verifying key. It never mutates the
+// legacy proof-frame verify path, which is left unchanged.
+func ParseSeededEnvelope(raw []byte) (SeededEnvelope, error) {
+	var env SeededEnvelope
+	magic := []byte(weightSeededEnvelopeMagic)
+	if len(raw) < len(magic) || !bytes.Equal(raw[:len(magic)], magic) {
+		return env, fmt.Errorf("seeded envelope: unknown magic (want %q)", weightSeededEnvelopeMagic)
+	}
+	body := raw[len(magic):]
+	seen := map[byte]bool{}
+	for len(body) > 0 {
+		if len(body) < 5 {
+			return SeededEnvelope{}, fmt.Errorf("seeded envelope: truncated field header (%d trailing bytes)", len(body))
+		}
+		tag := body[0]
+		n := int(binary.BigEndian.Uint32(body[1:5]))
+		body = body[5:]
+		if n > len(body) {
+			return SeededEnvelope{}, fmt.Errorf("seeded envelope: field tag %#x length %d exceeds remaining %d bytes", tag, n, len(body))
+		}
+		payload := body[:n]
+		body = body[n:]
+		if tag == seededEnvelopeFieldVK {
+			return SeededEnvelope{}, fmt.Errorf("seeded envelope: embedded verifying-key field (tag %#x) is not allowed; the envelope must be VK-free", tag)
+		}
+		if seen[tag] {
+			return SeededEnvelope{}, fmt.Errorf("seeded envelope: duplicate field tag %#x", tag)
+		}
+		switch tag {
+		case seededEnvelopeFieldStatement:
+			env.Statement = append([]byte(nil), payload...)
+		case seededEnvelopeFieldProof:
+			env.Proof = append([]byte(nil), payload...)
+		default:
+			return SeededEnvelope{}, fmt.Errorf("seeded envelope: unknown field tag %#x", tag)
+		}
+		seen[tag] = true
+	}
+	if !seen[seededEnvelopeFieldStatement] || !seen[seededEnvelopeFieldProof] {
+		return SeededEnvelope{}, fmt.Errorf("seeded envelope: missing required field (statement=%v proof=%v)",
+			seen[seededEnvelopeFieldStatement], seen[seededEnvelopeFieldProof])
+	}
+	return env, nil
+}
+
+// EncodeSeededEnvelope frames a statement and proof into the VK-free envelope
+// format consumed by ParseSeededEnvelope. It emits only the statement and proof
+// fields and never a verifying-key field.
+func EncodeSeededEnvelope(statement, proof []byte) []byte {
+	out := make([]byte, 0, len(weightSeededEnvelopeMagic)+5+len(statement)+5+len(proof))
+	out = append(out, weightSeededEnvelopeMagic...)
+	out = appendSeededEnvelopeField(out, seededEnvelopeFieldStatement, statement)
+	out = appendSeededEnvelopeField(out, seededEnvelopeFieldProof, proof)
+	return out
+}
+
+func appendSeededEnvelopeField(dst []byte, tag byte, payload []byte) []byte {
+	dst = append(dst, tag)
+	var l [4]byte
+	binary.BigEndian.PutUint32(l[:], uint32(len(payload)))
+	dst = append(dst, l[:]...)
+	return append(dst, payload...)
 }

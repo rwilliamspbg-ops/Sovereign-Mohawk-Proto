@@ -1,0 +1,32 @@
+=== RUN   TestAdversarialIdentityAttestation
+=== RUN   TestAdversarialIdentityAttestation/attestation_replay
+2026/12/26 07:10:36 attestation xmss key epoch created node=adv-replay-node path=C:\Users\rwill\AppData\Local\Temp\TestAdversarialIdentityAttestationattestation_replay1582071701\001\e04555fa7b4ada91678c32d94db2e4afea0bf3e80a5f288eac6d49bb16097327.xmss-keymeta created_at=2026-12-26T15:10:36Z expires_at=2026-12-26T16:10:36Z max_signatures=100000
+2026/12/26 07:10:36 attestation backend not set; defaulting to software (MOHAWK_ATTESTATION_BACKEND=software). Hardware TPM attestation requires MOHAWK_ATTESTATION_BACKEND=hardware and TPM device integration; hasHardwareTPMBuild()=false in this build.
+2026/12/26 07:10:36 attestation verification failed node=adv-replay-node backend=software reason=quote_replay err="attestation quote replay rejected (signature index not advancing): node=adv-replay-node replay index 0 <= 0 (no rekey epoch recorded for node)"
+=== RUN   TestAdversarialIdentityAttestation/watermark_bypass_lower_index
+2026/12/26 07:10:36 attestation xmss key epoch created node=adv-watermark-bypass-node path=C:\Users\rwill\AppData\Local\Temp\TestAdversarialIdentityAttestationwatermark_bypass_lower_index333248589\001\f7fc9b00b7413a7cd49a837d0b38216c4922e5f1e5feb754b2e032bc822dd3b1.xmss-keymeta created_at=2026-12-26T15:10:36Z expires_at=2026-12-26T16:10:36Z max_signatures=100000
+2026/12/26 07:10:36 attestation verification failed node=adv-watermark-bypass-node backend=software reason=quote_replay err="attestation quote replay rejected (signature index not advancing): node=adv-watermark-bypass-node replay index 0 <= 1 (no rekey epoch recorded for node)"
+=== RUN   TestAdversarialIdentityAttestation/cloned_identity_sybil
+2026/12/26 07:10:36 attestation xmss key epoch created node=adv-sybil-node path=C:\Users\rwill\AppData\Local\Temp\TestAdversarialIdentityAttestationcloned_identity_sybil3342587799\001\51f0719ba01462ff69c0fe0ce42d680af979c5af55d5274720dd723b664d1ccb.xmss-keymeta created_at=2026-12-26T15:10:36Z expires_at=2026-12-26T16:10:36Z max_signatures=100000
+2026/12/26 07:10:36 attestation verification failed node=adv-sybil-node backend=software reason=verification_failed err="xmss enrollment certificate fingerprint does not match quote"
+2026/12/26 07:10:37 attestation xmss key epoch created node=adv-sybil-cross-node path=C:\Users\rwill\AppData\Local\Temp\TestAdversarialIdentityAttestationcloned_identity_sybil3342587799\001\540a4b2cd64a6d6e0259d8c45970f33e4ef9af20c126b15a7501bcbbc160e81c.xmss-keymeta created_at=2026-12-26T15:10:37Z expires_at=2026-12-26T16:10:37Z max_signatures=100000
+=== RUN   TestAdversarialIdentityAttestation/pcr_mismatch_quote_forgery
+2026/12/26 07:10:37 attestation xmss key epoch created node=adv-forgery-node path=C:\Users\rwill\AppData\Local\Temp\TestAdversarialIdentityAttestationpcr_mismatch_quote_forgery2309109597\001\f4153171aa4c3155ad626bdf8c8f34574183f5b195574e33642c00b0b1c85ac6.xmss-keymeta created_at=2026-12-26T15:10:37Z expires_at=2026-12-26T16:10:37Z max_signatures=100000
+2026/12/26 07:10:37 attestation verification failed node=adv-forgery-node backend=software reason=verification_failed err="xmss verification failed: signature mismatch at bit 0"
+2026/12/26 07:10:37 attestation verification failed node=adv-forgery-node backend=software reason=verification_failed err="xmss verification failed: signature mismatch at bit 0"
+=== RUN   TestAdversarialIdentityAttestation/identity_binding_failure
+2026/12/26 07:10:37 attestation xmss key epoch created node=adv-idbind-a path=C:\Users\rwill\AppData\Local\Temp\TestAdversarialIdentityAttestationidentity_binding_failure3238324282\001\d8fa5899be48d7128eb53f34c41e089c5affac5e2f186bfb94b0dace2f135fd2.xmss-keymeta created_at=2026-12-26T15:10:37Z expires_at=2026-12-26T16:10:37Z max_signatures=100000
+2026/12/26 07:10:37 attestation verification failed node=adv-idbind-a backend=software reason=verification_failed err="certificate identity \"adv-idbind-b\" (also [adv-idbind-b adv-idbind-b]) does not match node ID \"adv-idbind-a\""
+2026/12/26 07:10:37 attestation verification failed node=adv-idbind-a backend=software reason=verification_failed err="xmss verification failed: no enrollment record for node adv-idbind-a signature index 0"
+=== RUN   TestAdversarialIdentityAttestation/missing_state_dir
+=== NAME  TestAdversarialIdentityAttestation
+    adversarial_identity_test.go:136: wrote adversarial evidence artifact: C:\Users\rwill\Sovereign-Mohawk-Proto\results\go-live\evidence\adversarial-2026-12-26\identity_adversarial.json (6 cases)
+--- PASS: TestAdversarialIdentityAttestation (2.69s)
+    --- PASS: TestAdversarialIdentityAttestation/attestation_replay (0.68s)
+    --- PASS: TestAdversarialIdentityAttestation/watermark_bypass_lower_index (0.11s)
+    --- PASS: TestAdversarialIdentityAttestation/cloned_identity_sybil (0.82s)
+    --- PASS: TestAdversarialIdentityAttestation/pcr_mismatch_quote_forgery (0.23s)
+    --- PASS: TestAdversarialIdentityAttestation/identity_binding_failure (0.29s)
+    --- PASS: TestAdversarialIdentityAttestation/missing_state_dir (0.56s)
+PASS
+ok  	github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/tpm	3.622s

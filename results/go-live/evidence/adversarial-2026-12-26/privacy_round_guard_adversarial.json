@@ -1,0 +1,34 @@
+{
+  "artifact_kind": "rdp-round-guard-adversarial",
+  "generated_at": "2026-12-26T15:07:39Z",
+  "package": "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal",
+  "subject": "RDPAccountant.Validate/RecordRound (internal/rdp_accountant.go)",
+  "command": "go test ./internal -run 'Adversarial' -count=1 -v",
+  "cases": [
+    {
+      "case": "rdp_validate_fail_closed",
+      "expected": "Validate accepts the defaults and fails closed for alpha\u003c=1, delta outside (0,1), sensitivity\u003c=0, or a nil accountant",
+      "actual": "defaults validated; every invalid alpha/delta/sensitivity and the nil receiver returned an error",
+      "verdict": "pass",
+      "notes": "Validate() checks alpha\u003e1, 0\u003cdelta\u003c1, sensitivity\u003e0 without mutating the ledger."
+    },
+    {
+      "case": "rdp_rejected_round_no_advance",
+      "expected": "a round recorded with canRecord=false (or negative steps) leaves the ledger and epsilon unchanged",
+      "actual": "TotalEpsilon and GetCurrentEpsilon were identical before and after the rejected/negative rounds",
+      "verdict": "pass",
+      "notes": "RecordRound(steps, canRecord) only advances the ledger when canRecord is true, so a rejected round cannot double-spend budget."
+    },
+    {
+      "case": "rdp_accepted_round_advances",
+      "expected": "a round recorded with canRecord=true adds its steps to the ledger and increases epsilon",
+      "actual": "TotalEpsilon increased by the recorded steps and GetCurrentEpsilon increased",
+      "verdict": "pass",
+      "notes": "The atomic guard+record keeps the CanRecordRDP decision and the ledger update a single step."
+    }
+  ],
+  "gaps": [
+    "RecordRound trusts the caller's canRecord decision; a caller that passes canRecord=true without first consulting CanRecordRDP can still overspend. The primitive makes the correct pattern atomic but cannot force its use."
+  ],
+  "disclaimer": "Model-level accounting bounds only. This is NOT an empirical membership- or property-inference audit and does not establish a guarantee about any deployed or released model."
+}

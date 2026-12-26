@@ -1,0 +1,200 @@
+2026/12/26 12:53:46 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:53:48 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:53:50 Supervisor round 11 failed: attestation failed after retries (consecutive=11)
+2026/12/26 12:54:10 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:54:12 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:54:14 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:54:16 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:54:18 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:54:20 Supervisor round 12 failed: attestation failed after retries (consecutive=12)
+2026/12/26 12:54:40 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:54:42 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:54:44 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:54:46 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:54:48 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:54:50 Supervisor round 13 failed: attestation failed after retries (consecutive=13)
+2026/12/26 12:55:10 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:55:12 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:55:14 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:55:16 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:55:18 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:55:20 Supervisor round 14 failed: attestation failed after retries (consecutive=14)
+2026/12/26 12:55:40 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:55:42 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:55:44 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:55:46 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:55:48 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:55:50 Supervisor round 15 failed: attestation failed after retries (consecutive=15)
+2026/12/26 12:56:10 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:56:12 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:56:14 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:56:16 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:56:18 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:56:20 Supervisor round 16 failed: attestation failed after retries (consecutive=16)
+2026/12/26 12:56:40 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:56:42 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:56:44 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:56:46 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:56:48 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:56:50 Supervisor round 17 failed: attestation failed after retries (consecutive=17)
+2026/12/26 12:57:10 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:57:12 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:57:14 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:57:16 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:57:18 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:57:20 Supervisor round 18 failed: attestation failed after retries (consecutive=18)
+2026/12/26 12:57:40 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:57:42 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:57:44 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:57:46 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:57:48 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:57:50 Supervisor round 19 failed: attestation failed after retries (consecutive=19)
+2026/12/26 12:58:10 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:58:12 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:58:14 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:58:16 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:58:18 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:58:20 Supervisor round 20 failed: attestation failed after retries (consecutive=20)
+2026/12/26 12:58:40 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:58:42 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:58:44 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:58:46 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:58:48 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:58:50 Supervisor round 21 failed: attestation failed after retries (consecutive=21)
+2026/12/26 12:59:10 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:59:12 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:59:14 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:59:16 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:59:18 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:59:20 Supervisor round 22 failed: attestation failed after retries (consecutive=22)
+2026/12/26 12:59:40 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:59:42 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:59:44 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:59:46 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:59:48 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 12:59:50 Supervisor round 23 failed: attestation failed after retries (consecutive=23)
+2026/12/26 13:00:10 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:00:12 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:00:14 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:00:16 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:00:18 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:00:20 Supervisor round 24 failed: attestation failed after retries (consecutive=24)
+2026/12/26 13:00:40 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:00:42 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:00:44 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:00:46 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:00:48 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:00:50 Supervisor round 25 failed: attestation failed after retries (consecutive=25)
+2026/12/26 13:01:10 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:01:12 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:01:14 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:01:16 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:01:18 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:01:20 Supervisor round 26 failed: attestation failed after retries (consecutive=26)
+2026/12/26 13:01:40 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:01:42 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:01:44 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:01:46 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:01:48 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:01:50 Supervisor round 27 failed: attestation failed after retries (consecutive=27)
+2026/12/26 13:02:10 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:02:12 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:02:14 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:02:16 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:02:18 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:02:20 Supervisor round 28 failed: attestation failed after retries (consecutive=28)
+2026/12/26 13:02:40 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:02:42 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:02:45 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:02:47 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:02:49 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:02:51 Supervisor round 29 failed: attestation failed after retries (consecutive=29)
+2026/12/26 13:03:10 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:03:12 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:03:14 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:03:16 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:03:18 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:03:20 Supervisor round 30 failed: attestation failed after retries (consecutive=30)
+2026/12/26 13:03:40 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:03:42 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:03:44 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:03:46 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:03:48 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:03:50 Supervisor round 31 failed: attestation failed after retries (consecutive=31)
+2026/12/26 13:04:10 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:04:12 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:04:14 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:04:16 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:04:18 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:04:20 Supervisor round 32 failed: attestation failed after retries (consecutive=32)
+2026/12/26 13:04:40 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:04:42 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:04:44 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:04:46 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:04:48 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:04:50 Supervisor round 33 failed: attestation failed after retries (consecutive=33)
+2026/12/26 13:05:10 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:05:12 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:05:14 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:05:16 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:05:18 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:05:20 Supervisor round 34 failed: attestation failed after retries (consecutive=34)
+2026/12/26 13:05:40 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:05:42 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:05:44 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:05:46 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:05:48 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:05:50 Supervisor round 35 failed: attestation failed after retries (consecutive=35)
+2026/12/26 13:06:10 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:06:12 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:06:14 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:06:16 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:06:18 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:06:20 Supervisor round 36 failed: attestation failed after retries (consecutive=36)
+2026/12/26 13:06:40 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:06:42 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:06:44 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:06:46 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:06:48 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:06:50 Supervisor round 37 failed: attestation failed after retries (consecutive=37)
+2026/12/26 13:07:10 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:07:12 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:07:14 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:07:16 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:07:18 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:07:20 Supervisor round 38 failed: attestation failed after retries (consecutive=38)
+2026/12/26 13:07:40 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:07:42 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:07:44 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:07:46 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:07:48 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:07:50 Supervisor round 39 failed: attestation failed after retries (consecutive=39)
+2026/12/26 13:08:10 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:08:12 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:08:14 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:08:16 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:08:18 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:08:20 Supervisor round 40 failed: attestation failed after retries (consecutive=40)
+2026/12/26 13:08:40 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:08:42 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:08:44 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:08:46 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:08:48 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:08:50 Supervisor round 41 failed: attestation failed after retries (consecutive=41)
+2026/12/26 13:09:10 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:09:12 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:09:14 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:09:16 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:09:18 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:09:20 Supervisor round 42 failed: attestation failed after retries (consecutive=42)
+2026/12/26 13:09:40 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:09:42 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:09:44 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:09:46 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:09:48 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:09:50 Supervisor round 43 failed: attestation failed after retries (consecutive=43)
+2026/12/26 13:10:10 Supervisor: attestation rejected (attempt 1): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:10:12 Supervisor: attestation rejected (attempt 2): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:10:14 Supervisor: attestation rejected (attempt 3): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:10:16 Supervisor: attestation rejected (attempt 4): attestation endpoint returned 403 Forbidden; refreshing quote
+2026/12/26 13:10:18 Supervisor: attestation rejected (attempt 5): attestation endpoint returned 403 Forbidden; refreshing quote

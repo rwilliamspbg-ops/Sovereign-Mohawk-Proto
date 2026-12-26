@@ -1,0 +1,30 @@
+{
+  "schema_version": "1",
+  "issue": "AG-13",
+  "suite": "gradient_inversion_adversarial",
+  "date": "2026-12-26",
+  "generated_at": "2026-12-26T15:07:39Z",
+  "cases": [
+    {
+      "case": "gradient_inversion.single_client_dp_off",
+      "expected": "with DP off the released single-client aggregate equals the client's gradient, so the private sample is recovered: relative L2 reconstruction error ~ 0",
+      "actual": "relative L2 reconstruction error = 1.78e-16 (attacker candidate [-1 2 -3 1 -2 3] vs private sample [1 -2 3 -1 2 -3])",
+      "verdict": "gap_dp_off",
+      "notes": "DOCUMENTED GAP (property of the release, not a code defect): a single-client, un-noised release is invertible for a linear model, so the aggregation path must run with DP enabled or over a multi-client batch. Recorded honestly rather than failed."
+    },
+    {
+      "case": "gradient_inversion.single_client_dp_on",
+      "expected": "with DP on (Gaussian noise, sigma = 0.40 * ||g||) the worst-case reconstruction error stays above the stated threshold 0.10",
+      "actual": "worst-case relative L2 reconstruction error = 0.277; mean = 0.675 over 64 seeded noise draws (threshold 0.10)",
+      "verdict": "pass",
+      "notes": "the attacker minimises over 64 independent noise draws and both sign candidates; the Gaussian mechanism at L2 sensitivity ||g|| keeps the worst-case error near noiseMultiplier*sqrt(dim) = 0.98. Model-level probe on a fixed fixture, not a full DP audit."
+    },
+    {
+      "case": "gradient_inversion.multi_client_dp_off",
+      "expected": "with 8 clients and DP off, the released batch mean does not isolate any single client: client-0 reconstruction error stays above 0.10",
+      "actual": "client-0 relative L2 reconstruction error from the 8-client batch mean = 1.277",
+      "verdict": "pass",
+      "notes": "aggregation over distinct samples already hides an individual client even without DP; DP is what bounds the residual leakage from the batch mean."
+    }
+  ]
+}

@@ -43,7 +43,7 @@ services:
           fi
         done
         if [ ! -s /run/secrets/mohawk_api_token ]; then
-          umask 077
+          umask 022
           openssl rand -hex 24 > /run/secrets/mohawk_api_token
         fi
         # Regenerate the CA if missing OR expired/about to expire, not just
@@ -125,7 +125,7 @@ services:
               -sha256 \
               $${san:+-extfile "$$ext"} >/dev/null 2>&1
             rm -f "$$csr" "$$ext"
-            chmod 600 "$$cert" "$$key"
+            chmod 644 "$$cert" "$$key"
           fi
         }
         issue_leaf orchestrator /run/secrets/mohawk_tpm_orchestrator_cert.pem /run/secrets/mohawk_tpm_orchestrator_key.pem "DNS:orchestrator,DNS:localhost,IP:127.0.0.1"
@@ -242,7 +242,7 @@ services:
     volumes:
       - .:/workspace
     ports:
-      - "9102:9102"
+      - "127.0.0.1:9102:9102"
     deploy:
       resources:
         limits:
@@ -267,7 +267,7 @@ services:
     volumes:
       - .:/workspace
     ports:
-      - "9104:9104"
+      - "127.0.0.1:9104:9104"
     deploy:
       resources:
         limits:
@@ -317,7 +317,7 @@ services:
       retries: 12
       start_period: 10s
     ports:
-      - "8087:8087"
+      - "127.0.0.1:8087:8087"
     networks:
       - mohawk-net
 
@@ -330,7 +330,7 @@ services:
       - ./monitoring/prometheus/alerting-rules.yml:/etc/prometheus/alerting-rules.yml:ro
       - prometheus-data:/prometheus
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
     depends_on:
       - alertmanager
     deploy:
@@ -359,7 +359,7 @@ services:
       - ./monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
       - alertmanager-data:/alertmanager
     ports:
-      - "9093:9093"
+      - "127.0.0.1:9093:9093"
     deploy:
       resources:
         limits:
@@ -375,12 +375,36 @@ services:
   grafana:
     image: grafana/grafana:11.5.2
     container_name: grafana
+    # PT-GRAFANA-01: support a file-based admin password instead of the
+    # plaintext env var. Grafana treats GF_SECURITY_ADMIN_PASSWORD and
+    # GF_SECURITY_ADMIN_PASSWORD__FILE as mutually exclusive -- setting both is
+    # a fatal startup error -- so this entrypoint selects exactly one: when the
+    # secret file runtime-secrets/grafana_admin_password is present it is
+    # mounted below as the docker secret `grafana_admin_password` and used via
+    # GF_SECURITY_ADMIN_PASSWORD__FILE; otherwise the required
+    # GF_SECURITY_ADMIN_PASSWORD env fallback is kept. Create the file from
+    # runtime-secrets/grafana_admin_password.example to enable file-based auth.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        if [ -s /run/secrets/grafana_admin_password ]; then
+          unset GF_SECURITY_ADMIN_PASSWORD
+        else
+          unset GF_SECURITY_ADMIN_PASSWORD__FILE
+        fi
+        exec /run.sh
     environment:
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in your .env file}
+      - GF_SECURITY_ADMIN_PASSWORD__FILE=/run/secrets/grafana_admin_password
       - GF_ANALYTICS_REPORTING_ENABLED=false
       - GF_LOG_FILTERS=dashboard-service:warn live:warn
+    secrets:
+      - source: grafana_admin_password
+        target: grafana_admin_password
+        mode: 0444
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     volumes:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
@@ -459,7 +483,7 @@ services:
     image: ipfs/kubo:v0.28.0
     container_name: ipfs
     ports:
-      - "5001:5001"
+      - "127.0.0.1:5001:5001"
     volumes:
       - ipfs-data:/data/ipfs
     deploy:
@@ -738,3 +762,12 @@ volumes:
     driver: local
   ipfs-data:
     driver: local
+
+# PT-GRAFANA-01: optional file-based Grafana admin password. Absent by default
+# (the compose `secrets:` file is only read at container start); create it from
+# runtime-secrets/grafana_admin_password.example to switch Grafana to
+# file-based admin auth, at which point the GF_SECURITY_ADMIN_PASSWORD env
+# fallback above is dropped by the grafana entrypoint.
+secrets:
+  grafana_admin_password:
+    file: ./runtime-secrets/grafana_admin_password

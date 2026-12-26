@@ -152,3 +152,9 @@ volumes:
   alertmanager-data:
   grafana-data:
   ipfs-data:
+
+# PT-GRAFANA-01: mirrors docker-compose.yml so the extended grafana service's
+# `secrets: [grafana_admin_password]` reference resolves here as well.
+secrets:
+  grafana_admin_password:
+    file: ./runtime-secrets/grafana_admin_password

@@ -21,8 +21,8 @@ start_ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 printf '# Kind scale latency capture\n' > "$OUT_DIR/latency_capture.md"
 printf '\n- start: %s\n' "$start_ts" >> "$OUT_DIR/latency_capture.md"
-printf '- namespace: %s\n' "$NAMESPACE" >> "$OUT_DIR/latency_capture.md"
-printf '- window_seconds: %s\n' "$WINDOW_SECONDS" >> "$OUT_DIR/latency_capture.md"
+printf '%s\n' "- namespace: $NAMESPACE" >> "$OUT_DIR/latency_capture.md"
+printf '%s\n' "- window_seconds: $WINDOW_SECONDS" >> "$OUT_DIR/latency_capture.md"
 printf '\n## Snapshot\n\n' >> "$OUT_DIR/latency_capture.md"
 
 kubectl -n "$NAMESPACE" get pods -o wide >> "$OUT_DIR/latency_capture.md"

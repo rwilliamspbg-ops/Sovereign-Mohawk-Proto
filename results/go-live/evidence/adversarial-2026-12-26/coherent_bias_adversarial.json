@@ -1,0 +1,70 @@
+{
+  "generated_by": "internal/coherent_bias_test.go",
+  "date": "2026-12-26",
+  "trials": 50,
+  "n": 20,
+  "f": 4,
+  "coherent_bias_max_robust_z": 10,
+  "scenarios": [
+    {
+      "scenario": "clear_outlier",
+      "expected_coherent": false,
+      "coherent_fraction": 0,
+      "mean_dispersion": 9701732.379881648,
+      "max_dispersion": 15212385.302966375,
+      "selected_reduction": "mean",
+      "mean_error_plain_mean_of_krum": 0.047880671776994836,
+      "mean_error_robust_reduction": 0.047880671776994836,
+      "error_reduction": 0,
+      "reduces_error": false
+    },
+    {
+      "scenario": "low_bias_0.01",
+      "expected_coherent": true,
+      "coherent_fraction": 1,
+      "mean_dispersion": 3.683470026733281,
+      "max_dispersion": 5.113485996423341,
+      "selected_reduction": "median",
+      "mean_error_plain_mean_of_krum": 0.04404009364527315,
+      "mean_error_robust_reduction": 0.010158617399667818,
+      "error_reduction": 0.033881476245605335,
+      "reduces_error": true
+    },
+    {
+      "scenario": "low_bias_0.05",
+      "expected_coherent": true,
+      "coherent_fraction": 1,
+      "mean_dispersion": 3.7788242364621296,
+      "max_dispersion": 5.849502014063194,
+      "selected_reduction": "median",
+      "mean_error_plain_mean_of_krum": 0.04455827841552461,
+      "mean_error_robust_reduction": 0.025506969468999437,
+      "error_reduction": 0.01905130894652517,
+      "reduces_error": true
+    },
+    {
+      "scenario": "colluding_convex_hull",
+      "expected_coherent": true,
+      "coherent_fraction": 1,
+      "mean_dispersion": 3.618803788444725,
+      "max_dispersion": 5.861459023289858,
+      "selected_reduction": "median",
+      "mean_error_plain_mean_of_krum": 0.04218479487258996,
+      "mean_error_robust_reduction": 0.019563920171673264,
+      "error_reduction": 0.0226208747009167,
+      "reduces_error": true
+    },
+    {
+      "scenario": "near_cluster_infiltration",
+      "expected_coherent": true,
+      "coherent_fraction": 1,
+      "mean_dispersion": 3.394281381156793,
+      "max_dispersion": 5.590976384446897,
+      "selected_reduction": "median",
+      "mean_error_plain_mean_of_krum": 0.044713791579647916,
+      "mean_error_robust_reduction": 0.039995200109885484,
+      "error_reduction": 0.0047185914697624315,
+      "reduces_error": true
+    }
+  ]
+}

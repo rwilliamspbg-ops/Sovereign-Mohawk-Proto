@@ -1,0 +1,30 @@
+{
+  "command": "C:\\Users\\rwill\\AppData\\Local\\hermes\\tools\\python-3.14.9+20261021-win32-x64\\python3.exe benchmarks/zk_netem_orchestrator.py run --allow-tc --keep-going --conditions lan_baseline,loss_5pct,partition_100pct_egress --n 5 --phase-timeout 180 --out-dir benchmarks/artifacts/zk-netem-adversarial-2026-12-26 --verifier-bin ./zknetemprobe_win.exe --prover-bin /tmp/zknetemprobe_linux --keys-local scratch/zkkeys --keys-remote /tmp/zkkeys",
+  "tool": {
+    "name": "zk_netem_orchestrator.py",
+    "version": "1.0.0"
+  },
+  "started_at": "2026-12-26T13:53:13Z",
+  "environment": {
+    "host": "windows",
+    "python": "3.14.9",
+    "n": 5,
+    "timeout_ms": 15000,
+    "conditions": [
+      "lan_baseline",
+      "loss_5pct",
+      "partition_100pct_egress"
+    ]
+  },
+  "topology": {
+    "prover": "deskmini (<iface>)",
+    "verifier": "198.51.100.87:54321 (local)",
+    "tc_direction": "egress <iface> -> 198.51.100.87:54321 (proof direction only)",
+    "not_shaped": "SSH tcp/22 and the verdict direction (ingress; no ifb/ingress-netem, no tc on host)"
+  },
+  "post_run": {
+    "final_qdisc": "qdisc noqueue 0: root refcnt 2",
+    "ssh_reachable_after_cleanup": true,
+    "watchdog_log": ""
+  }
+}

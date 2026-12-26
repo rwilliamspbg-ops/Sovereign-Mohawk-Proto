@@ -1,0 +1,162 @@
+=== RUN   TestAdversarialCommitteeDifferentialCorpus
+    committee_differential_adversarial_test.go:511: committee differential artifact: C:\Users\rwill\Sovereign-Mohawk-Proto\results\go-live\evidence\adversarial-2026-12-26\committee_differential_adversarial.json (25 cases)
+    committee_differential_adversarial_test.go:512: committee differential corpus: 19 aggregation + 6 election seed(s) checked
+--- PASS: TestAdversarialCommitteeDifferentialCorpus (0.00s)
+=== RUN   TestAdversarialLivenessCommittee
+=== RUN   TestAdversarialLivenessCommittee/straggler_plus_byzantine
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+2026/12/26 07:10:39 Warning: Non-IID divergence detected at tier 1
+2026/12/26 07:10:39 Tier 1 aggregation verified and complete
+    liveness_committee_adversarial_test.go:447: case1: decisions=40/40 livenessPassed=40/40 byzFiltered=40/40 affected=26/40 stragglerDropouts=39
+    liveness_committee_adversarial_test.go:352: [straggler_plus_byzantine] verdict=PASS: decision produced every round; Multi-Krum f=2 filtered all poison; the liveness guard passed at the modeled scale
+=== RUN   TestAdversarialLivenessCommittee/committee_election_grinding
+    liveness_committee_adversarial_test.go:559: case2: base 0.2040 (stake 0.2000) 153/750; padded 0.5093 (stake 0.5000) 382/750; pruned 0.3307 (stake 0.3333) 248/750
+    liveness_committee_adversarial_test.go:352: [committee_election_grinding] verdict=NO GAP: measured capture tracks the adversary's effective stake under padding/pruning; the fixed VRF pool confers no capture beyond stake
+=== RUN   TestAdversarialLivenessCommittee/adaptive_corruption
+    liveness_committee_adversarial_test.go:634: case3: avgPoolSeats=0.8017 (stake=0.7500) majorityEpochs=7/600 (ref P=0.008772, expected~5.3) rotations=599/599
+    liveness_committee_adversarial_test.go:352: [adaptive_corruption] verdict=PASS: committees rotate every epoch; adversary seat share matches its stake; majority capture is at the hypergeometric rate (no adaptive advantage from conditioning between epochs)
+=== RUN   TestAdversarialLivenessCommittee/byzantine_orchestrator
+    liveness_committee_adversarial_test.go:712: case4: honestMean=[3.5 3.5 3.5] droppedMean=[2.5 2.5 2.5] forged=[999 -999 999] signedForgedErr=<nil> unsignedForgedErr=federation: node "node-00" gradient has 0-byte signature, want 64 (unsigned gradients are not accepted by committee-bounded tiers)
+    liveness_committee_adversarial_test.go:352: [byzantine_orchestrator] verdict=TRUST GAP (expected): the aggregator can select/drop/forge; the only client-side check is per-input identity binding, which is not an output/content check; no aggregate-verification exists on the path
+=== RUN   TestAdversarialLivenessCommittee/identity_binding_failure
+    liveness_committee_adversarial_test.go:791: case5: multiKrumErr=<nil> selected=4/7; forgedExcluded=true participating=6/7 verifyErr=federation: invalid signature for node "node-06"
+    liveness_committee_adversarial_test.go:352: [identity_binding_failure] verdict=PASS: identity binding rejects the forged submission that Multi-Krum alone would accept; the round is reduced to the authenticated committee
+=== NAME  TestAdversarialLivenessCommittee
+    liveness_committee_adversarial_test.go:362: wrote adversarial artifact: C:\Users\rwill\Sovereign-Mohawk-Proto\results\go-live\evidence\adversarial-2026-12-26\liveness_committee_adversarial.json (5 cases)
+--- PASS: TestAdversarialLivenessCommittee (7.54s)
+    --- PASS: TestAdversarialLivenessCommittee/straggler_plus_byzantine (0.00s)
+    --- PASS: TestAdversarialLivenessCommittee/committee_election_grinding (3.58s)
+    --- PASS: TestAdversarialLivenessCommittee/adaptive_corruption (3.96s)
+    --- PASS: TestAdversarialLivenessCommittee/byzantine_orchestrator (0.00s)
+    --- PASS: TestAdversarialLivenessCommittee/identity_binding_failure (0.00s)
+=== RUN   FuzzAdversarialCommitteeDifferential
+=== RUN   FuzzAdversarialCommitteeDifferential/seed#0
+=== RUN   FuzzAdversarialCommitteeDifferential/seed#1
+=== RUN   FuzzAdversarialCommitteeDifferential/seed#2
+=== RUN   FuzzAdversarialCommitteeDifferential/seed#3
+=== RUN   FuzzAdversarialCommitteeDifferential/seed#4
+=== RUN   FuzzAdversarialCommitteeDifferential/seed#5
+=== RUN   FuzzAdversarialCommitteeDifferential/seed#6
+=== RUN   FuzzAdversarialCommitteeDifferential/seed#7
+=== RUN   FuzzAdversarialCommitteeDifferential/seed#8
+=== RUN   FuzzAdversarialCommitteeDifferential/seed#9
+=== RUN   FuzzAdversarialCommitteeDifferential/seed#10
+=== RUN   FuzzAdversarialCommitteeDifferential/seed#11
+=== RUN   FuzzAdversarialCommitteeDifferential/seed#12
+=== RUN   FuzzAdversarialCommitteeDifferential/seed#13
+=== RUN   FuzzAdversarialCommitteeDifferential/seed#14
+=== RUN   FuzzAdversarialCommitteeDifferential/seed#15
+=== RUN   FuzzAdversarialCommitteeDifferential/seed#16
+=== RUN   FuzzAdversarialCommitteeDifferential/seed#17
+=== RUN   FuzzAdversarialCommitteeDifferential/seed#18
+=== RUN   FuzzAdversarialCommitteeDifferential/seed#19
+=== RUN   FuzzAdversarialCommitteeDifferential/seed#20
+=== RUN   FuzzAdversarialCommitteeDifferential/seed#21
+=== RUN   FuzzAdversarialCommitteeDifferential/seed#22
+=== RUN   FuzzAdversarialCommitteeDifferential/seed#23
+=== RUN   FuzzAdversarialCommitteeDifferential/seed#24
+--- PASS: FuzzAdversarialCommitteeDifferential (0.00s)
+    --- PASS: FuzzAdversarialCommitteeDifferential/seed#0 (0.00s)
+    --- PASS: FuzzAdversarialCommitteeDifferential/seed#1 (0.00s)
+    --- PASS: FuzzAdversarialCommitteeDifferential/seed#2 (0.00s)
+    --- PASS: FuzzAdversarialCommitteeDifferential/seed#3 (0.00s)
+    --- PASS: FuzzAdversarialCommitteeDifferential/seed#4 (0.00s)
+    --- PASS: FuzzAdversarialCommitteeDifferential/seed#5 (0.00s)
+    --- PASS: FuzzAdversarialCommitteeDifferential/seed#6 (0.00s)
+    --- PASS: FuzzAdversarialCommitteeDifferential/seed#7 (0.00s)
+    --- PASS: FuzzAdversarialCommitteeDifferential/seed#8 (0.00s)
+    --- PASS: FuzzAdversarialCommitteeDifferential/seed#9 (0.00s)
+    --- PASS: FuzzAdversarialCommitteeDifferential/seed#10 (0.00s)
+    --- PASS: FuzzAdversarialCommitteeDifferential/seed#11 (0.00s)
+    --- PASS: FuzzAdversarialCommitteeDifferential/seed#12 (0.00s)
+    --- PASS: FuzzAdversarialCommitteeDifferential/seed#13 (0.00s)
+    --- PASS: FuzzAdversarialCommitteeDifferential/seed#14 (0.00s)
+    --- PASS: FuzzAdversarialCommitteeDifferential/seed#15 (0.00s)
+    --- PASS: FuzzAdversarialCommitteeDifferential/seed#16 (0.00s)
+    --- PASS: FuzzAdversarialCommitteeDifferential/seed#17 (0.00s)
+    --- PASS: FuzzAdversarialCommitteeDifferential/seed#18 (0.00s)
+    --- PASS: FuzzAdversarialCommitteeDifferential/seed#19 (0.00s)
+    --- PASS: FuzzAdversarialCommitteeDifferential/seed#20 (0.00s)
+    --- PASS: FuzzAdversarialCommitteeDifferential/seed#21 (0.00s)
+    --- PASS: FuzzAdversarialCommitteeDifferential/seed#22 (0.00s)
+    --- PASS: FuzzAdversarialCommitteeDifferential/seed#23 (0.00s)
+    --- PASS: FuzzAdversarialCommitteeDifferential/seed#24 (0.00s)
+PASS
+ok  	github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/hbft	7.708s

@@ -1,0 +1,52 @@
+{
+  "artifact_kind": "rdp-privacy-adversarial",
+  "generated_at": "2026-12-26T15:07:39Z",
+  "package": "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal",
+  "subject": "RDPAccountant (internal/rdp_accountant.go)",
+  "command": "go test ./internal -run 'Adversarial' -v",
+  "cases": [
+    {
+      "case": "adaptive_participation_composition",
+      "expected": "composed budget == sum(per-round RDP steps) + log(1/delta)/(alpha-1); per-tier epsilons reported independently, not summed",
+      "actual": "global epsilon matched the closed form within 1e-9; global epsilon was strictly below the sum of per-tier converted epsilons",
+      "verdict": "pass",
+      "notes": "Clients join/leave across 5 rounds with per-round participation churn; each round is one additive RDP step recorded via RecordShardStepRat. Gap: the accountant has no explicit round/roster model, so participation churn is caller-modelled and not validated by the ledger."
+    },
+    {
+      "case": "per_round_budget_guard",
+      "expected": "a rejected round consumes no budget and does not advance the step count; an accepted round does both",
+      "actual": "rejected round left the rational ledger unchanged and steps=3; the accepted smaller round advanced steps to 4 and increased the RDP total",
+      "verdict": "pass",
+      "notes": "The guard is CanRecordRDP (non-mutating) followed by RecordStep only when allowed; the accountant itself has no step counter, so the count is tracked by the caller exactly as internal/dpmechanism.Accountant does. Gap: recording without the guard would double-spend."
+    },
+    {
+      "case": "membership_inference_probe",
+      "expected": "accountant yields a finite model-level RDP-\u003e(epsilon,delta) bound at the configured alpha, and the conversion term decreases in alpha",
+      "actual": "bound matched sum(RDP)+log(1/delta)/(alpha-1) within 1e-9; conversion term finite, positive and strictly decreasing over alpha in {2,4,8,16,32,64}",
+      "verdict": "model_level_bound",
+      "notes": "This is a MODEL-LEVEL bound on the accountant's output-distribution divergence only. It is NOT an empirical membership-inference audit and makes no claim about a deployed model."
+    },
+    {
+      "case": "property_inference_boundary",
+      "expected": "at a second (alpha=32, delta=1e-6) the accountant's derived epsilon equals alpha*rho_total + log(1/delta)/(alpha-1); a zCDP-derived epsilon is also finite and positive",
+      "actual": "accountant epsilon matched the closed form within 1e-9; the zCDP-derived epsilon (rho + 2*sqrt(rho*ln(1/delta))) was finite and positive and tighter than the RDP conversion",
+      "verdict": "zCDP-derived",
+      "notes": "Boundary probe of the derived epsilon at a second alpha/delta. zCDP-derived label: the Gaussian mechanism is rho-zCDP, and the RDP conversion overstates epsilon at high alpha. Both figures are MODEL-LEVEL bounds, not an empirical property-inference audit."
+    },
+    {
+      "case": "invalid_parameters_fail_closed",
+      "expected": "NaN/negative/invalid alpha, delta, or sensitivity produce an error (or fail-closed guard) and leave the ledger unchanged",
+      "actual": "all 8 invalid Gaussian parameter combinations errored; NaN/Inf/negative/nil steps were rejected with TotalEpsilon still 0; CanRecordRDP returned (false,+Inf) for alpha in {1,0.5,NaN}; CheckBudget errored for delta=0",
+      "verdict": "pass",
+      "notes": "Fail-closed is enforced at record/check time (CanRecordRDP/CheckBudget and the Gaussian validator), not by NewRDPAccountant, which does not validate maxEpsilon/delta. Gap recorded."
+    }
+  ],
+  "gaps": [
+    "RDPAccountant exposes no per-round step counter; the reject-then-skip guard must be composed by the caller (as internal/dpmechanism.Accountant does with its steps field). A caller that records a step without first consulting CanRecordRDP would spend budget the guard would have rejected.",
+    "Adaptive participation is modelled by the caller as an order-independent sum of per-round RDP steps; there is no explicit round/participation roster object in the accountant, so 'clients join/leave' is not represented or validated by the ledger itself.",
+    "membership_inference_probe and property_inference_boundary are MODEL-LEVEL bounds on the accountant's own RDP-to-(epsilon, delta) conversion, not empirical attacks against a released model; no data-dependent privacy audit is performed.",
+    "At alpha=32 the RDP-to-(epsilon, delta) conversion is materially looser than the zCDP bound rho + 2*sqrt(rho*ln(1/delta)); the accountant reports the RDP conversion, which can overstate the epsilon for high alpha.",
+    "NewRDPAccountant does not validate its maxEpsilon/delta arguments; fail-closed behaviour depends on CanRecordRDP/CheckBudget at record/check time, not on the constructor."
+  ],
+  "disclaimer": "Model-level accounting bounds only. This is NOT an empirical membership- or property-inference audit and does not establish a guarantee about any deployed or released model."
+}

@@ -34,18 +34,7 @@ jobs:
           python-version: '3.12'
 
       - name: Prepare runtime secrets
-        run: |
-          mkdir -p runtime-secrets
-          if [ ! -s runtime-secrets/mohawk_api_token ]; then
-            python3 -c 'import os, secrets, pathlib; p = pathlib.Path("runtime-secrets/mohawk_api_token"); p.write_text(secrets.token_hex(24), encoding="utf-8"); os.chmod(p, 0o600)'
-          fi
-          if [ ! -s runtime-secrets/mohawk_tpm_ca_cert.pem ] || [ ! -s runtime-secrets/mohawk_tpm_ca_key.pem ]; then
-            openssl req -x509 -newkey rsa:3072 \
-              -keyout runtime-secrets/mohawk_tpm_ca_key.pem \
-              -out runtime-secrets/mohawk_tpm_ca_cert.pem \
-              -sha256 -days 365 -nodes \
-              -subj "/CN=Sovereign-Mohawk TPM Root/O=Sovereign-Mohawk" >/dev/null 2>&1
-          fi
+        run: bash scripts/ensure_runtime_secrets.sh
 
       # Docker Hub anonymous pulls share per-IP rate limits and intermittently
       # return HTTP 429 in CI. When DOCKERHUB_USERNAME and DOCKERHUB_TOKEN
@@ -73,8 +62,9 @@ jobs:
           # or transient registry errors. A retry keeps that from failing the
           # gate on its own; after three attempts the job fails as before.
           for attempt in 1 2 3; do
-            if docker compose up -d --build orchestrator prometheus tpm-metrics pyapi-metrics-exporter grafana; then
+            if docker compose up -d --build  orchestrator prometheus tpm-metrics pyapi-metrics-exporter grafana; then
               echo "stack started on attempt $attempt"
+              bash scripts/wait_for_monitoring.sh http://127.0.0.1:3000/api/health http://127.0.0.1:9090/-/healthy
               break
             fi
             echo "attempt $attempt failed; cleaning up and retrying in 30s"
@@ -85,6 +75,37 @@ jobs:
               exit 1
             fi
           done
+
+      - name: Refresh orchestrator DNS
+        run: |
+          docker compose up -d --force-recreate orchestrator
+          # Recreate the orchestrator and restart Prometheus so the embedded
+          # Docker DNS re-registers the orchestrator name. The scrape target
+          # stays "orchestrator:9091" -- the readiness gate asserts that exact
+          # instance name -- so do NOT rewrite the target to a container IP.
+          docker compose restart prometheus >/dev/null 2>&1 || true
+          sleep 15
+
+      - name: Wait for Prometheus targets
+        run: bash scripts/wait_for_prometheus_targets.sh
+
+      - name: Collect orchestrator state
+        if: always()
+        run: |
+          docker compose ps -a || true
+          docker compose logs --tail=120 orchestrator || true
+          curl -s http://localhost:9090/api/v1/targets > /tmp/prom_targets.json 2>/dev/null || true
+          python3 - <<'PY' || true
+          import json, pathlib
+          try:
+              d = json.loads(pathlib.Path("/tmp/prom_targets.json").read_text())
+          except Exception:
+              d = {}
+          for t in d.get("data", {}).get("activeTargets", []):
+              if t.get("labels", {}).get("job") == "orchestrator":
+                  print("orchestrator target health=", t.get("health"), "lastScrape=", t.get("lastScrape"), "lastError=", (t.get("lastError") or "")[:400])
+          PY
+          docker compose logs --tail=40 prometheus || true
 
       - name: Run chaos readiness drill
         run: |

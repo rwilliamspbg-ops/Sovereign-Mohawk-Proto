@@ -22,16 +22,19 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Prepare runtime secrets
+        run: bash scripts/ensure_runtime_secrets.sh
+
+      # The compose grafana entrypoint prefers the generated secret file over
+      # the env fallback, so the smoke must authenticate with the file's value,
+      # not the placeholder job env (otherwise Grafana returns 401).
+      - name: Export Grafana admin password
         run: |
-          mkdir -p runtime-secrets
-          python3 -c 'import os, pathlib, secrets; base = pathlib.Path("runtime-secrets"); base.mkdir(parents=True, exist_ok=True); api = base / "mohawk_api_token"; grafana = base / "grafana_api_token"; token = api.read_text(encoding="utf-8").strip() if api.exists() and api.stat().st_size > 0 else secrets.token_hex(24); api.write_text(token + "\n", encoding="utf-8"); grafana.write_text(token + "\n", encoding="utf-8"); os.chmod(api, 0o600); os.chmod(grafana, 0o600)'
-          if [ ! -s runtime-secrets/mohawk_tpm_ca_cert.pem ] || [ ! -s runtime-secrets/mohawk_tpm_ca_key.pem ]; then
-            openssl req -x509 -newkey rsa:3072 \
-              -keyout runtime-secrets/mohawk_tpm_ca_key.pem \
-              -out runtime-secrets/mohawk_tpm_ca_cert.pem \
-              -sha256 -days 365 -nodes \
-              -subj "/CN=Sovereign-Mohawk TPM Root/O=Sovereign-Mohawk" >/dev/null 2>&1
-          fi
+          python3 - <<'PY'
+          import os, pathlib
+          val = pathlib.Path("runtime-secrets/grafana_admin_password").read_text(encoding="utf-8").strip()
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as fh:
+              fh.write("GRAFANA_ADMIN_PASSWORD=" + val + "\n")
+          PY
 
       # Docker Hub anonymous pulls share per-IP rate limits and intermittently
       # return HTTP 429 in CI. When DOCKERHUB_USERNAME and DOCKERHUB_TOKEN
@@ -59,8 +62,11 @@ jobs:
           # or transient registry errors. A retry keeps that from failing the
           # gate on its own; after three attempts the job fails as before.
           for attempt in 1 2 3; do
-            if docker compose up -d --build orchestrator prometheus tpm-metrics pyapi-metrics-exporter grafana ops-assistant; then
+            if docker compose up -d --build orchestrator prometheus tpm-metrics pyapi-metrics-exporter grafana; then
               echo "stack started on attempt $attempt"
+              bash scripts/wait_for_monitoring.sh http://127.0.0.1:3000/api/health http://127.0.0.1:9090/-/healthy
+              docker compose up -d ops-assistant
+              bash scripts/wait_for_monitoring.sh http://127.0.0.1:3001/api/health
               break
             fi
             echo "attempt $attempt failed; cleaning up and retrying in 30s"
@@ -76,7 +82,7 @@ jobs:
         run: |
           set -euo pipefail
           for i in $(seq 1 60); do
-            if curl -fsS http://localhost:9090/-/healthy >/dev/null 2>&1 && curl -fsS http://localhost:3000/api/health >/dev/null 2>&1 && curl -fsS http://localhost:3001/api/health >/dev/null 2>&1; then
+            if curl -fsS http://127.0.0.1:9090/-/healthy >/dev/null 2>&1 && curl -fsS http://127.0.0.1:3000/api/health >/dev/null 2>&1 && curl -fsS http://127.0.0.1:3001/api/health >/dev/null 2>&1; then
               echo "Prometheus/Grafana healthy"
               exit 0
             fi
@@ -92,7 +98,7 @@ jobs:
         run: |
           set -euo pipefail
           for i in $(seq 1 60); do
-            if curl -fsS http://localhost:3001/api/health >/dev/null 2>&1; then
+            if curl -fsS http://127.0.0.1:3001/api/health >/dev/null 2>&1; then
               echo "ops-assistant healthy"
               exit 0
             fi
@@ -189,6 +195,19 @@ jobs:
 
           print('ops-assistant latency ms avg/max:', f'{summary_avg_ms:.1f}', f'{summary_max_ms:.1f}')
           PY
+
+      - name: Refresh orchestrator DNS
+        run: |
+          docker compose up -d --force-recreate orchestrator
+          # Recreate the orchestrator and restart Prometheus so the embedded
+          # Docker DNS re-registers the orchestrator name. The scrape target
+          # stays "orchestrator:9091" -- the readiness gate asserts that exact
+          # instance name -- so do NOT rewrite the target to a container IP.
+          docker compose restart prometheus >/dev/null 2>&1 || true
+          sleep 15
+
+      - name: Wait for Prometheus targets
+        run: bash scripts/wait_for_prometheus_targets.sh
 
       - name: Verify Prometheus targets
         run: |

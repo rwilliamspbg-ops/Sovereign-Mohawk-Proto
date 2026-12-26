@@ -1,0 +1,23 @@
+{
+  "schema_version": "1",
+  "issue": "AG-14",
+  "suite": "sidechannel_timing_adversarial",
+  "date": "2026-12-26",
+  "generated_at": "2026-12-26T15:07:47Z",
+  "cases": [
+    {
+      "case": "multikrum_selection_timing",
+      "expected": "Multi-Krum selection over an honest-only batch and Multi-Krum selection over a batch with one Byzantine outlier take the same time (|Welch t| \u003c 10.0 and KS max gap \u003c 0.25 over 200 samples/class)",
+      "actual": "Welch t = -0.766; KS max gap = 0.0750; median = 59084 ns vs 57532 ns",
+      "verdict": "pass",
+      "notes": "LOCAL TIMING SIGNAL, not a remote side-channel proof: in-process samples on this host, 200/class after 20 warmup rounds, interleaved to cancel drift; each sample batches iterations to ~10ms to beat the ~0.5ms host clock quantum. Stated bounds: |Welch t| \u003c 10.0 and KS max gap \u003c 0.25."
+    },
+    {
+      "case": "hash_commitment_verify_timing",
+      "expected": "hash-commitment verify on a matching commitment and hash-commitment verify on a tampered commitment take the same time (|Welch t| \u003c 10.0 and KS max gap \u003c 0.25 over 200 samples/class)",
+      "actual": "Welch t = -1.255; KS max gap = 0.0950; median = 127 ns vs 132 ns",
+      "verdict": "pass",
+      "notes": "LOCAL TIMING SIGNAL, not a remote side-channel proof: in-process samples on this host, 200/class after 20 warmup rounds, interleaved to cancel drift; each sample batches iterations to ~10ms to beat the ~0.5ms host clock quantum. Stated bounds: |Welch t| \u003c 10.0 and KS max gap \u003c 0.25."
+    }
+  ]
+}

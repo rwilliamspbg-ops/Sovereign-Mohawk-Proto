@@ -170,11 +170,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description="Mainnet readiness gate checks for monitoring and tokenomics invariants."
     )
-    parser.add_argument("--prom-url", default="http://localhost:9090", help="Prometheus base URL")
-    parser.add_argument("--grafana-url", default="http://localhost:3000", help="Grafana base URL")
+    parser.add_argument("--prom-url", default="http://127.0.0.1:9090", help="Prometheus base URL")
+    parser.add_argument("--grafana-url", default="http://127.0.0.1:3000", help="Grafana base URL")
     parser.add_argument(
         "--tpm-metrics-url",
-        default="http://localhost:9102",
+        default="http://127.0.0.1:9102",
         help="TPM metrics exporter base URL",
     )
     parser.add_argument(
