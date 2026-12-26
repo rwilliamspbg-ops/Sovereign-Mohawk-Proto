@@ -1,20 +1,20 @@
 {
   "implementation": "sha256_hash_commitment_not_snark",
-  "generated_at": "2026-12-26T15:10:33Z",
+  "generated_at": "2026-12-26T22:24:27Z",
   "package": "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/proofs",
   "verifier": "VerifyHashCommitmentWithContext (AG-02 replay guard) vs stateless VerifyHashCommitment",
   "cases": [
     {
       "case": "proof_context_replay_rejected",
       "expected": "first use accepted, exact same context rejected on replay",
-      "actual": "first=true (err=\"\u003cnil\u003e\"), replay=false (err=\"proof replay rejected: context already seen (round=\\\"42\\\" tier=\\\"regional\\\" commitment=\\\"commit-abc\\\" nonce=\\\"nonce-run-1798297833748833400\\\")\")",
+      "actual": "first=true (err=\"\u003cnil\u003e\"), replay=false (err=\"proof replay rejected: context already seen (round=\\\"42\\\" tier=\\\"regional\\\" commitment=\\\"commit-abc\\\" nonce=\\\"nonce-run-1798323867652395400\\\")\")",
       "verdict": "pass_replay_rejected",
       "notes": "VerifyHashCommitmentWithContext folds (Round,Tier,Commitment,Nonce) into the digest and keeps a bounded (4096, FIFO) per-process seen-set, so an accepted context cannot be replayed. The stateless VerifyHashCommitment is untouched."
     },
     {
       "case": "proof_context_cross_context_rejected",
       "expected": "a root bound to context A does not verify under context B; context B's own root does",
-      "actual": "cross=false (err=\"context-bound integrity check failed: expected 2c8c5b0624bfbadc211967e08e26b99582eabc267ff9cb72310b29094ceb6f8a, got 4760863151965ef151bb2d5550ac32840bc62bcdb2730d280132c241a3b051a2\"), own=true (err=\"\u003cnil\u003e\")",
+      "actual": "cross=false (err=\"context-bound integrity check failed: expected 4fb0de8139387d2615d131698917267de0eb191587c24123219281a2b08cf6d4, got 1e2c67b9b384b00feac1b8e9c9c63dbb52dd2260dee2b62d653a11741cb2209a\"), own=true (err=\"\u003cnil\u003e\")",
       "verdict": "pass_context_bound",
       "notes": "The context is part of the digest, so a proof/commitment is non-transferable across rounds/tiers/commitments/nonces."
     },

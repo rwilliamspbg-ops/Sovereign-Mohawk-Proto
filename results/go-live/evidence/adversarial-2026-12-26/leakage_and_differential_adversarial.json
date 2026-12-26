@@ -3,7 +3,7 @@
   "issue": "700",
   "suite": "leakage_and_differential_adversarial",
   "date": "2026-12-26",
-  "generated_at": "2026-12-26T15:10:32Z",
+  "generated_at": "2026-12-26T22:24:25Z",
   "cases": [
     {
       "case": "documented_strictness.dimension_mismatch",
@@ -92,9 +92,9 @@
     {
       "case": "metrics_leakage_scan",
       "expected": "no secret-shaped value (key material, raw certificate, 40+ hex/base64 blob) in any metric name, help string, label name or label value",
-      "actual": "families=103 series=108 labelValues=103 secretFindings=0",
+      "actual": "families=103 series=134 labelValues=139 secretFindings=0",
       "verdict": "pass",
-      "notes": "scanned 103 families, 108 series, 103 label values; 8 identity label name(s) present"
+      "notes": "scanned 103 families, 134 series, 139 label values; 8 identity label name(s) present"
     },
     {
       "case": "metrics_leakage_scan.identity_label.endpoint",

@@ -3,7 +3,7 @@
   "issue": "AG-13",
   "suite": "gradient_inversion_adversarial",
   "date": "2026-12-26",
-  "generated_at": "2026-12-26T15:07:39Z",
+  "generated_at": "2026-12-26T22:24:25Z",
   "cases": [
     {
       "case": "gradient_inversion.single_client_dp_off",
