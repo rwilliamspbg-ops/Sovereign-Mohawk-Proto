@@ -41,4 +41,12 @@ if [ ! -s "$base/mohawk_tpm_ca_cert.pem" ] || [ ! -s "$base/mohawk_tpm_ca_key.pe
   chmod 600 "$base/mohawk_tpm_ca_key.pem"
 fi
 
+# Bind-mounted state dirs must be writable by the non-root container users
+# (orchestrator/node-agent run as uid 10001). A CI checkout is owned by the
+# runner, so those mounts are not writable and the containers exit/restart.
+root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+mkdir -p "$root_dir/data/utility-ledger" "$root_dir/data/orchestrator-state" \
+         "$base/node-agent-state" "$base/xmss-state"
+chmod -R 0777 "$root_dir/data" "$base/node-agent-state" "$base/xmss-state" 2>/dev/null || true
+
 echo "runtime secrets ready in $base"

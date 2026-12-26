@@ -30,6 +30,10 @@ sys.exit(0 if all(float(r["value"][1]) == 1 for r in res) else 1)
 done
 
 echo "timed out after ${TIMEOUT}s waiting for Prometheus targets" >&2
+echo "--- compose ps -a ---" >&2
+docker compose ps -a 2>&1 | tail -30 >&2 || true
+echo "--- orchestrator logs ---" >&2
+docker compose logs --tail=60 orchestrator 2>&1 >&2 || true
 echo "--- per-job target state ---" >&2
 curl -s "$PROM_URL/api/v1/targets?state=active" 2>/dev/null | python3 -c '
 import json, sys
