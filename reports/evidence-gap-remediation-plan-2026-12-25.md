@@ -3,7 +3,7 @@
 Date: 2026-12-25
 Source: `reports/evidence_gaps_review_2026-12-25.md` (audited 2026-12-04)
 Base: `main` `5a9823e72` (PR #761 merge)
-Status: plan issued; first pass (G2/G1/P2) in PR `evidence/remediation-first-pass`; plan/stale-note PR `docs/evidence-gap-plan-and-stale-note`
+Status: plan issued; first pass (G2/G1/P2) in PR `evidence/remediation-first-pass` (pending merge); plan/stale-note PR merged; next pass R10/R7/R8 in `evidence/remediation-r10-r7-r8`
 
 ## Re-verification rule
 
