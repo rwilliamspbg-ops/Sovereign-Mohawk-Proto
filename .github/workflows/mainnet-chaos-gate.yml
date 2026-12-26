@@ -76,6 +76,9 @@ jobs:
             fi
           done
 
+      - name: Wait for Prometheus targets
+        run: bash scripts/wait_for_prometheus_targets.sh
+
       - name: Run chaos readiness drill
         run: |
           RECOVERY_LATENCY_MAX_SECONDS=120 bash scripts/chaos_readiness_drill.sh "${{ matrix.scenario }}" chaos-reports
