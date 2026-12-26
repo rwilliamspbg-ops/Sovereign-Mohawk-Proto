@@ -1,6 +1,6 @@
 {
   "artifact_kind": "rdp-privacy-adversarial",
-  "generated_at": "2026-12-26T14:15:18Z",
+  "generated_at": "2026-12-26T15:07:39Z",
   "package": "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal",
   "subject": "RDPAccountant (internal/rdp_accountant.go)",
   "command": "go test ./internal -run 'Adversarial' -v",

@@ -3,8 +3,36 @@
   "issue": "700",
   "suite": "leakage_and_differential_adversarial",
   "date": "2026-12-26",
-  "generated_at": "2026-12-26T14:19:12Z",
+  "generated_at": "2026-12-26T15:10:32Z",
   "cases": [
+    {
+      "case": "documented_strictness.dimension_mismatch",
+      "expected": "Go fails closed with tag dimensionMismatch and publishes no aggregate",
+      "actual": "Go outcome: ERR dimensionMismatch",
+      "verdict": "documented_strictness",
+      "notes": "intentional fail-closed behaviour: the Go runtime rejects dimensionMismatch input instead of propagating IEEE sentinels or averaging a malformed matrix, which the unguarded Lean-spec transcription would do; not a defect and not a gap"
+    },
+    {
+      "case": "documented_strictness.distance_overflow",
+      "expected": "Go fails closed with tag distanceOverflow and publishes no aggregate",
+      "actual": "Go outcome: ERR distanceOverflow",
+      "verdict": "documented_strictness",
+      "notes": "intentional fail-closed behaviour: the Go runtime rejects distanceOverflow input instead of propagating IEEE sentinels or averaging a malformed matrix, which the unguarded Lean-spec transcription would do; not a defect and not a gap"
+    },
+    {
+      "case": "documented_strictness.empty_input",
+      "expected": "Go fails closed with tag emptyInput and publishes no aggregate",
+      "actual": "Go outcome: ERR emptyInput",
+      "verdict": "documented_strictness",
+      "notes": "intentional fail-closed behaviour: the Go runtime rejects emptyInput input instead of propagating IEEE sentinels or averaging a malformed matrix, which the unguarded Lean-spec transcription would do; not a defect and not a gap"
+    },
+    {
+      "case": "documented_strictness.nonfinite_input",
+      "expected": "Go fails closed with tag nonFiniteInput and publishes no aggregate",
+      "actual": "Go outcome: ERR nonFiniteInput",
+      "verdict": "documented_strictness",
+      "notes": "intentional fail-closed behaviour: the Go runtime rejects nonFiniteInput input instead of propagating IEEE sentinels or averaging a malformed matrix, which the unguarded Lean-spec transcription would do; not a defect and not a gap"
+    },
     {
       "case": "go_lean_differential_fuzz.seed_corpus",
       "expected": "for every accepted (finite) Multi-Krum input the Go selection equals the Lean-spec transcription; documented strictness gaps recorded, not failed",
@@ -492,15 +520,15 @@
       "case": "pinned_vector_differential.mdkrum_dimension_mismatch_n6_f1_d2",
       "expected": "ERR dimensionMismatch",
       "actual": "ERR dimensionMismatch",
-      "verdict": "pass",
-      "notes": "Go core matches the pinned Lean-derived RESULT"
+      "verdict": "documented_strictness",
+      "notes": "intentional fail-closed behaviour: the Go runtime rejects dimensionMismatch input (the unguarded Lean-spec transcription would propagate IEEE sentinels or average a malformed matrix); the rejection matches the pinned vector, so it is documented strictness, not a defect or a gap"
     },
     {
       "case": "pinned_vector_differential.mdkrum_distance_overflow_n6_f1_d2",
       "expected": "ERR distanceOverflow",
       "actual": "ERR distanceOverflow",
-      "verdict": "pass",
-      "notes": "Go core matches the pinned Lean-derived RESULT"
+      "verdict": "documented_strictness",
+      "notes": "intentional fail-closed behaviour: the Go runtime rejects distanceOverflow input (the unguarded Lean-spec transcription would propagate IEEE sentinels or average a malformed matrix); the rejection matches the pinned vector, so it is documented strictness, not a defect or a gap"
     },
     {
       "case": "pinned_vector_differential.mdkrum_explicit_m_n6_f1_m2_d3",
@@ -527,8 +555,8 @@
       "case": "pinned_vector_differential.mdkrum_nonfinite_input_n6_f1_d2",
       "expected": "ERR nonFiniteInput",
       "actual": "ERR nonFiniteInput",
-      "verdict": "pass",
-      "notes": "Go core matches the pinned Lean-derived RESULT"
+      "verdict": "documented_strictness",
+      "notes": "intentional fail-closed behaviour: the Go runtime rejects nonFiniteInput input (the unguarded Lean-spec transcription would propagate IEEE sentinels or average a malformed matrix); the rejection matches the pinned vector, so it is documented strictness, not a defect or a gap"
     },
     {
       "case": "pinned_vector_differential.mdkrum_outliers_n6_f1_d3",
@@ -569,8 +597,8 @@
       "case": "pinned_vector_differential.mean_nonfinite_input_n3_d2",
       "expected": "ERR nonFiniteInput",
       "actual": "ERR nonFiniteInput",
-      "verdict": "pass",
-      "notes": "Go core matches the pinned Lean-derived RESULT"
+      "verdict": "documented_strictness",
+      "notes": "intentional fail-closed behaviour: the Go runtime rejects nonFiniteInput input (the unguarded Lean-spec transcription would propagate IEEE sentinels or average a malformed matrix); the rejection matches the pinned vector, so it is documented strictness, not a defect or a gap"
     },
     {
       "case": "pinned_vector_differential.mean_pair_n2_d3",

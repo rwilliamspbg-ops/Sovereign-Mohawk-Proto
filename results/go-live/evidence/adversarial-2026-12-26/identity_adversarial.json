@@ -39,13 +39,13 @@
     {
       "case": "missing_state_dir",
       "expected": "cross-process attestation without MOHAWK_TPM_IDENTITY_STATE_DIR fails closed with the documented \"no enrollment record\" error",
-      "actual": "verifier without the state dir failed closed: 2026/12/26 06:19:23 attestation verification failed node=adv-missing-state-node backend=software reason=verification_failed err=\"xmss verification failed: no enrollment record for node adv-missing-state-node signature index 0\"",
+      "actual": "verifier without the state dir failed closed: 2026/12/26 07:10:38 attestation verification failed node=adv-missing-state-node backend=software reason=verification_failed err=\"xmss verification failed: no enrollment record for node adv-missing-state-node signature index 0\"",
       "verdict": "pass",
       "notes": "cross-process: issuer provisions to a shared store, verifier re-execs with the variable unset"
     }
   ],
   "command": "go test ./internal/tpm -count=1 -run 'Adversarial' -v",
-  "generated_at": "2026-12-26T14:19:23Z",
+  "generated_at": "2026-12-26T15:10:38Z",
   "go_version": "go1.27.5",
   "hardware": "blocked_absent",
   "repo_root": "C:/Users/rwill/Sovereign-Mohawk-Proto",

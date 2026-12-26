@@ -71,7 +71,7 @@ or an environment that is not present.
 | cloned_identity_sybil | two enrollments sharing one node ID at the same signature index cannot both be valid; the displaced identity's quote is rejected | same-index duplicate: first identity rejected (xmss enrollment certificate fingerprint does not match quote), surviving identity accepted (accepted) | pass |
 | pcr_mismatch_quote_forgery | a quote with a tampered PCR digest or tampered signature bytes fails signature verification | tampered PCR rejected: xmss verification failed: signature mismatch at bit 0; tampered signature rejected: xmss verification failed: signature mismatch at bit 0 | pass |
 | identity_binding_failure | a quote presenting a certificate whose CN does not match the node ID, or an enrollment record whose node_id does not match, is rejected | cert-CN mismatch rejected: certificate identity "adv-idbind-b" (also [adv-idbind-b adv-idbind-b]) does not match node ID "adv-idbind-a"; enrollment-record node mismatch rejected: xmss verification failed: no enrollment record for node adv-idbind-a signature index 0 | pass |
-| missing_state_dir | cross-process attestation without MOHAWK_TPM_IDENTITY_STATE_DIR fails closed with the documented "no enrollment record" error | verifier without the state dir failed closed: 2026/12/26 06:19:23 attestation verification failed node=adv-missing-state-node backend=software reason=verification_failed err="xmss verification failed: no enrollment record for node adv-missing-state-node signature index 0" | pass |
+| missing_state_dir | cross-process attestation without MOHAWK_TPM_IDENTITY_STATE_DIR fails closed with the documented "no enrollment record" error | verifier without the state dir failed closed: 2026/12/26 07:10:38 attestation verification failed node=adv-missing-state-node backend=software reason=verification_failed err="xmss verification failed: no enrollment record for node adv-missing-state-node signature index 0" | pass |
 
 ## Privacy / RDP composition
 
@@ -97,6 +97,10 @@ or an environment that is not present.
 
 | Case | Expected | Actual | Verdict |
 |---|---|---|---|
+| documented_strictness.dimension_mismatch | Go fails closed with tag dimensionMismatch and publishes no aggregate | Go outcome: ERR dimensionMismatch | documented_strictness |
+| documented_strictness.distance_overflow | Go fails closed with tag distanceOverflow and publishes no aggregate | Go outcome: ERR distanceOverflow | documented_strictness |
+| documented_strictness.empty_input | Go fails closed with tag emptyInput and publishes no aggregate | Go outcome: ERR emptyInput | documented_strictness |
+| documented_strictness.nonfinite_input | Go fails closed with tag nonFiniteInput and publishes no aggregate | Go outcome: ERR nonFiniteInput | documented_strictness |
 | go_lean_differential_fuzz.seed_corpus | for every accepted (finite) Multi-Krum input the Go selection equals the Lean-spec transcription; documented strictness gaps recorded, not failed | FuzzAdversarialMultiKrumDifferential seeded with 19 pinned Lean-derived vectors | pass |
 | log_leakage_scan.aggregation_complete | no secret material (key material, raw certificate, 40+ hex/base64 blob) in the rendered line | Tier 3 aggregation verified and complete | pass |
 | log_leakage_scan.aggregation_divergence | no secret material (key material, raw certificate, 40+ hex/base64 blob) in the rendered line | Warning: Non-IID divergence detected at ... | pass |
@@ -166,26 +170,26 @@ or an environment that is not present.
 | pinned_vector_differential.committee_frac033_n10_d3 | OK meanBits=[4607182418800017408 4607182418800017408 4607182418800017408] sel=[0 1 2 3 4] | OK meanBits=[4607182418800017408 4607182418800017408 4607182418800017408] sel=[0 1 2 3 4] | pass |
 | pinned_vector_differential.committee_frac033_n6_d2 | OK meanBits=[4607182418800017408 4611686018427387904] sel=[0 1 2] | OK meanBits=[4607182418800017408 4611686018427387904] sel=[0 1 2] | pass |
 | pinned_vector_differential.committee_frac05_n5_d2 | ERR fAdjusted 1 | ERR fAdjusted 1 | pass |
-| pinned_vector_differential.mdkrum_dimension_mismatch_n6_f1_d2 | ERR dimensionMismatch | ERR dimensionMismatch | pass |
-| pinned_vector_differential.mdkrum_distance_overflow_n6_f1_d2 | ERR distanceOverflow | ERR distanceOverflow | pass |
+| pinned_vector_differential.mdkrum_dimension_mismatch_n6_f1_d2 | ERR dimensionMismatch | ERR dimensionMismatch | documented_strictness |
+| pinned_vector_differential.mdkrum_distance_overflow_n6_f1_d2 | ERR distanceOverflow | ERR distanceOverflow | documented_strictness |
 | pinned_vector_differential.mdkrum_explicit_m_n6_f1_m2_d3 | OK meanBits=[4607182418800017408 4611686018427387904 4613937818241073152] sel=[0 1] | OK meanBits=[4607182418800017408 4611686018427387904 4613937818241073152] sel=[0 1] | pass |
 | pinned_vector_differential.mdkrum_f0_n4_f0_d2 | OK meanBits=[4607182418800017408 4611686018427387904] sel=[0 1] | OK meanBits=[4607182418800017408 4611686018427387904] sel=[0 1] | pass |
 | pinned_vector_differential.mdkrum_m_clamped_n6_f1_m99_d3 | OK meanBits=[4603579539098121012 4608083138725491508 4610785298501913805] sel=[0 1 2 3 4] | OK meanBits=[4603579539098121012 4608083138725491508 4610785298501913805] sel=[0 1 2 3 4] | pass |
-| pinned_vector_differential.mdkrum_nonfinite_input_n6_f1_d2 | ERR nonFiniteInput | ERR nonFiniteInput | pass |
+| pinned_vector_differential.mdkrum_nonfinite_input_n6_f1_d2 | ERR nonFiniteInput | ERR nonFiniteInput | documented_strictness |
 | pinned_vector_differential.mdkrum_outliers_n6_f1_d3 | OK meanBits=[4607182418800017408 4607182418800017408 4607182418800017408] sel=[0 1 2] | OK meanBits=[4607182418800017408 4607182418800017408 4607182418800017408] sel=[0 1 2] | pass |
 | pinned_vector_differential.mdkrum_precondition_n5_f2_d2 | ERR precondition | ERR precondition | pass |
 | pinned_vector_differential.mdkrum_tie_n5_f1_d2 | OK meanBits=[13826050856027422720 0] sel=[4 0] | OK meanBits=[13826050856027422720 0] sel=[4 0] | pass |
 | pinned_vector_differential.mean_fractions_n5_d3 | OK meanBits=[4599676419421066581 4607182418800017408 4611686018427387904] sel=[] | OK meanBits=[4599676419421066581 4607182418800017408 4611686018427387904] sel=[] | pass |
 | pinned_vector_differential.mean_large_magnitudes_n3_d2 | OK meanBits=[9094988921128908188 9094988921128908188] sel=[] | OK meanBits=[9094988921128908188 9094988921128908188] sel=[] | pass |
-| pinned_vector_differential.mean_nonfinite_input_n3_d2 | ERR nonFiniteInput | ERR nonFiniteInput | pass |
+| pinned_vector_differential.mean_nonfinite_input_n3_d2 | ERR nonFiniteInput | ERR nonFiniteInput | documented_strictness |
 | pinned_vector_differential.mean_pair_n2_d3 | OK meanBits=[0 0 0] sel=[] | OK meanBits=[0 0 0] sel=[] | pass |
 | pinned_vector_differential.mean_single_n1_d3 | OK meanBits=[4607182418800017408 4611686018427387904 4613937818241073152] sel=[] | OK meanBits=[4607182418800017408 4611686018427387904 4613937818241073152] sel=[] | pass |
 | pinned_vector_differential.mean_tiny_subnormals_n4_d2 | OK meanBits=[0 0] sel=[] | OK meanBits=[0 0] sel=[] | pass |
 
 ## Totals
 
-- pass: 100
+- pass: 96
 - gap: 35
 - blocked: 0
 - fail: 0
-- recorded: 2
+- recorded: 10
