@@ -251,5 +251,8 @@
       "round_completion_rate": 0.0,
       "fault_signal": "CRITICAL: All 4 aggregation servers failed simultaneously. Distributed FedAvg cannot proceed. Graceful degradation: returning last committed global model and halting the FL round. No silent corruption occurred."
     }
-  }
+  },
+  "record_type": "model/synthetic",
+  "generator": "historical model; no committed generator",
+  "synthetic_note": "Fault-tolerance model/synthetic record; not a live deployment."
 }
