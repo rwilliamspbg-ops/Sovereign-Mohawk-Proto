@@ -97,6 +97,12 @@ jobs:
       - name: Wait for Prometheus targets
         run: bash scripts/wait_for_prometheus_targets.sh
 
+      - name: Collect orchestrator state
+        if: always()
+        run: |
+          docker compose ps -a || true
+          docker compose logs --tail=120 orchestrator || true
+
       - name: Run mainnet readiness checks
         run: |
           python3 scripts/mainnet_readiness_gate.py \

@@ -28,7 +28,13 @@ jobs:
       # the env fallback, so the smoke must authenticate with the file's value,
       # not the placeholder job env (otherwise Grafana returns 401).
       - name: Export Grafana admin password
-        run: echo "GRAFANA_ADMIN_PASSWORD=*** runtime-secrets/grafana_admin_password)" >> "$GITHUB_ENV"
+        run: |
+          python3 - <<'PY'
+          import os, pathlib
+          val = pathlib.Path("runtime-secrets/grafana_admin_password").read_text(encoding="utf-8").strip()
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as fh:
+              fh.write("GRAFANA_ADMIN_PASSWORD=" + val + "\n")
+          PY
 
       # Docker Hub anonymous pulls share per-IP rate limits and intermittently
       # return HTTP 429 in CI. When DOCKERHUB_USERNAME and DOCKERHUB_TOKEN
