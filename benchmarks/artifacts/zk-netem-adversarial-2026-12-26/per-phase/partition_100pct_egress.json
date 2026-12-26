@@ -1,0 +1,117 @@
+{
+  "phase": "partition_100pct_egress",
+  "loss_pct": 100.0,
+  "expected_outage": true,
+  "verdict": "outage_expected",
+  "passed": true,
+  "exit_code": 0,
+  "duration_s": 142.171,
+  "evidence_level": "harness_json",
+  "error": null,
+  "latency": {
+    "n": 0,
+    "mean_ms": null,
+    "ci95_ms": null,
+    "min_ms": null,
+    "max_ms": null,
+    "samples_ms": []
+  },
+  "completeness": {
+    "accepted": 0,
+    "total": 5,
+    "pass": false,
+    "timeouts": 5
+  },
+  "fail_closed": {
+    "reject_cases": [
+      {
+        "name": "false_statement",
+        "expect": "reject",
+        "got": "timeout",
+        "passed": false,
+        "ms": 0,
+        "detail": "no verdict before timeout"
+      },
+      {
+        "name": "tampered",
+        "expect": "reject",
+        "got": "timeout",
+        "passed": false,
+        "ms": 0,
+        "detail": "no verdict before timeout"
+      },
+      {
+        "name": "truncated",
+        "expect": "reject",
+        "got": "timeout",
+        "passed": false,
+        "ms": 0,
+        "detail": "no verdict before timeout"
+      },
+      {
+        "name": "garbage",
+        "expect": "reject",
+        "got": "timeout",
+        "passed": false,
+        "ms": 0,
+        "detail": "no verdict before timeout"
+      }
+    ],
+    "all_rejected": false,
+    "no_false_accepts": true,
+    "pass": false
+  },
+  "verdict_text": "INCOMPLETE",
+  "tc_state": "=== qdisc ===\nqdisc prio 1: root refcnt 2 bands 3 priomap 1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1\nqdisc pfifo 10: parent 1:1 limit 1000p\nqdisc netem 20: parent 1:2 limit 1000 loss 100% seed 14718548981998761300\n\n=== filters ===\nfilter protocol ip pref 1 flower chain 0 \nfilter protocol ip pref 1 flower chain 0 handle 0x1 classid 1:1 \n  eth_type ipv4\n  ip_proto tcp\n  src_port 22\n  not_in_hw\nfilter protocol ip pref 2 flower chain 0 \nfilter protocol ip pref 2 flower chain 0 handle 0x1 classid 1:1 \n  eth_type ipv4\n  ip_proto tcp\n  dst_port 22\n  not_in_hw\nfilter protocol ip pref 3 flower chain 0 \nfilter protocol ip pref 3 flower chain 0 handle 0x1 classid 1:2 \n  eth_type ipv4\n  ip_proto tcp\n  dst_ip 10.0.0.87\n  dst_port 54321\n  not_in_hw\nfilter protocol ip pref 10 flower chain 0 \nfilter protocol ip pref 10 flower chain 0 handle 0x1 classid 1:1 \n  eth_type ipv4\n  not_in_hw\n",
+  "harness_json": {
+    "mode": "prover",
+    "n": 5,
+    "samples_ms": [],
+    "accepted": 0,
+    "total": 5,
+    "timeouts": 5,
+    "reject_cases": [
+      {
+        "name": "false_statement",
+        "expect": "reject",
+        "got": "timeout",
+        "passed": false,
+        "ms": 0,
+        "detail": "no verdict before timeout"
+      },
+      {
+        "name": "tampered",
+        "expect": "reject",
+        "got": "timeout",
+        "passed": false,
+        "ms": 0,
+        "detail": "no verdict before timeout"
+      },
+      {
+        "name": "truncated",
+        "expect": "reject",
+        "got": "timeout",
+        "passed": false,
+        "ms": 0,
+        "detail": "no verdict before timeout"
+      },
+      {
+        "name": "garbage",
+        "expect": "reject",
+        "got": "timeout",
+        "passed": false,
+        "ms": 0,
+        "detail": "no verdict before timeout"
+      }
+    ],
+    "all_accepted": false,
+    "all_rejected": false,
+    "no_false_accepts": true,
+    "verdict": "INCOMPLETE",
+    "generated_at": "2026-12-26T13:53:39Z"
+  },
+  "stdout_tail": "\u001b[90m05:53:38\u001b[0m \u001b[32mINF\u001b[0m \u001b[1mcompiling circuit\u001b[0m\n\u001b[90m05:53:38\u001b[0m \u001b[32mINF\u001b[0m \u001b[1mparsed circuit inputs\u001b[0m \u001b[36mnbPublic=\u001b[0m9 \u001b[36mnbSecret=\u001b[0m11\n\u001b[90m05:53:38\u001b[0m \u001b[32mINF\u001b[0m \u001b[1mbuilding constraint builder\u001b[0m \u001b[36mnbConstraints=\u001b[0m18341\n\u001b[90m05:53:38\u001b[0m DBG constraint system solver done \u001b[36mnbConstraints=\u001b[0m18341 \u001b[36mtook=\u001b[0m18.35679\n\u001b[90m05:53:38\u001b[0m DBG prover done \u001b[36macceleration=\u001b[0mnone \u001b[36mbackend=\u001b[0mgroth16 \u001b[36mcurve=\u001b[0mbn254 \u001b[36mnbConstraints=\u001b[0m18341 \u001b[36mtook=\u001b[0m334.099756\n\u001b[90m05:53:38\u001b[0m DBG constraint system solver done \u001b[36mnbConstraints=\u001b[0m18341 \u001b[36mtook=\u001b[0m17.220821\n\u001b[90m05:53:39\u001b[0m DBG prover done \u001b[36macceleration=\u001b[0mnone \u001b[36mbackend=\u001b[0mgroth16 \u001b[36mcurve=\u001b[0mbn254 \u001b[36mnbConstraints=\u001b[0m18341 \u001b[36mtook=\u001b[0m301.497345\nRESULT_JSON {\"mode\":\"prover\",\"n\":5,\"samples_ms\":[],\"accepted\":0,\"total\":5,\"timeouts\":5,\"reject_cases\":[{\"name\":\"false_statement\",\"expect\":\"reject\",\"got\":\"timeout\",\"passed\":false,\"ms\":0,\"detail\":\"no verdict before timeout\"},{\"name\":\"tampered\",\"expect\":\"reject\",\"got\":\"timeout\",\"passed\":false,\"ms\":0,\"detail\":\"no verdict before timeout\"},{\"name\":\"truncated\",\"expect\":\"reject\",\"got\":\"timeout\",\"passed\":false,\"ms\":0,\"detail\":\"no verdict before timeout\"},{\"name\":\"garbage\",\"expect\":\"reject\",\"got\":\"timeout\",\"passed\":false,\"ms\":0,\"detail\":\"no verdict before timeout\"}],\"all_accepted\":false,\"all_rejected\":false,\"no_false_accepts\":true,\"verdict\":\"INCOMPLETE\",\"generated_at\":\"2026-12-26T13:53:39Z\"}\nRESULT: INCOMPLETE (0/5 accepted, 5 timeouts, no false accepts; expected one-way partition outage)\n",
+  "stderr_tail": "",
+  "started_at": "2026-12-26T13:53:33Z",
+  "finished_at": "2026-12-26T13:55:55Z"
+}

@@ -1,0 +1,12 @@
+=== remote stdout ===
+[90m05:53:30[0m [32mINF[0m [1mcompiling circuit[0m
+[90m05:53:30[0m [32mINF[0m [1mparsed circuit inputs[0m [36mnbPublic=[0m9 [36mnbSecret=[0m11
+[90m05:53:31[0m [32mINF[0m [1mbuilding constraint builder[0m [36mnbConstraints=[0m18341
+[90m05:53:31[0m DBG constraint system solver done [36mnbConstraints=[0m18341 [36mtook=[0m17.753256
+[90m05:53:31[0m DBG prover done [36macceleration=[0mnone [36mbackend=[0mgroth16 [36mcurve=[0mbn254 [36mnbConstraints=[0m18341 [36mtook=[0m370.637046
+[90m05:53:31[0m DBG constraint system solver done [36mnbConstraints=[0m18341 [36mtook=[0m17.868452
+[90m05:53:31[0m DBG prover done [36macceleration=[0mnone [36mbackend=[0mgroth16 [36mcurve=[0mbn254 [36mnbConstraints=[0m18341 [36mtook=[0m396.167017
+RESULT_JSON {"mode":"prover","n":5,"samples_ms":[31.334,33.321,20.951,23.634,20.635],"accepted":5,"total":5,"timeouts":0,"reject_cases":[{"name":"false_statement","expect":"reject","got":"reject","passed":true,"ms":44.598},{"name":"tampered","expect":"reject","got":"reject","passed":true,"ms":28.957},{"name":"truncated","expect":"reject","got":"reject","passed":true,"ms":22.615},{"name":"garbage","expect":"reject","got":"reject","passed":true,"ms":24.684}],"all_accepted":true,"all_rejected":true,"no_false_accepts":true,"verdict":"PASS","generated_at":"2026-12-26T13:53:31Z"}
+RESULT: PASS (completeness 5/5 + 4/4 reject cases rejected over the transport)
+
+=== remote stderr ===

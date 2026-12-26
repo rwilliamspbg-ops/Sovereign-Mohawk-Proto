@@ -1,0 +1,439 @@
+{
+  "artifact": "benchmarks/artifacts/zk-netem-loss-partition/summary.json",
+  "generated_at": "2026-12-26T13:55:57Z",
+  "tool": {
+    "name": "zk_netem_orchestrator.py",
+    "version": "1.0.0",
+    "command": "C:\\Users\\rwill\\AppData\\Local\\hermes\\tools\\python-3.14.9+20261021-win32-x64\\python3.exe benchmarks/zk_netem_orchestrator.py run --allow-tc --keep-going --conditions lan_baseline,loss_5pct,partition_100pct_egress --n 5 --phase-timeout 180 --out-dir benchmarks/artifacts/zk-netem-adversarial-2026-12-26 --verifier-bin ./zknetemprobe_win.exe --prover-bin /tmp/zknetemprobe_linux --keys-local scratch/zkkeys --keys-remote /tmp/zkkeys"
+  },
+  "provenance": {
+    "status": "live",
+    "live_run": true,
+    "note": "All per-phase samples/arrays are read from the harness output during this run; no reconstructed values."
+  },
+  "environment": {
+    "host": "windows",
+    "python": "3.14.9",
+    "n": 5,
+    "timeout_ms": 15000,
+    "conditions": [
+      "lan_baseline",
+      "loss_5pct",
+      "partition_100pct_egress"
+    ]
+  },
+  "topology": {
+    "prover": "deskmini (wlp0s20f3)",
+    "verifier": "10.0.0.87:54321 (local)",
+    "tc_direction": "egress wlp0s20f3 -> 10.0.0.87:54321 (proof direction only)",
+    "not_shaped": "SSH tcp/22 and the verdict direction (ingress; no ifb/ingress-netem, no tc on host)"
+  },
+  "conditions": [
+    {
+      "phase": "lan_baseline",
+      "loss_pct": 0.0,
+      "expected_outage": false,
+      "verdict": "pass",
+      "passed": true,
+      "exit_code": 0,
+      "duration_s": 9.142,
+      "evidence_level": "harness_json",
+      "error": null,
+      "latency": {
+        "n": 5,
+        "mean_ms": 451.688,
+        "ci95_ms": 836.665,
+        "min_ms": 21.814,
+        "max_ms": 2159.16,
+        "samples_ms": [
+          2159.16,
+          21.814,
+          26.618,
+          28.321,
+          22.529
+        ]
+      },
+      "completeness": {
+        "accepted": 5,
+        "total": 5,
+        "pass": true,
+        "timeouts": 0
+      },
+      "fail_closed": {
+        "reject_cases": [
+          {
+            "name": "false_statement",
+            "expect": "reject",
+            "got": "reject",
+            "passed": true,
+            "ms": 23.809,
+            "detail": ""
+          },
+          {
+            "name": "tampered",
+            "expect": "reject",
+            "got": "reject",
+            "passed": true,
+            "ms": 25.431,
+            "detail": ""
+          },
+          {
+            "name": "truncated",
+            "expect": "reject",
+            "got": "reject",
+            "passed": true,
+            "ms": 24.502,
+            "detail": ""
+          },
+          {
+            "name": "garbage",
+            "expect": "reject",
+            "got": "reject",
+            "passed": true,
+            "ms": 27.213,
+            "detail": ""
+          }
+        ],
+        "all_rejected": true,
+        "no_false_accepts": true,
+        "pass": true
+      },
+      "verdict_text": "PASS",
+      "tc_state": "=== qdisc ===\nqdisc prio 1: root refcnt 2 bands 3 priomap 1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1\nqdisc pfifo 10: parent 1:1 limit 1000p\nqdisc netem 20: parent 1:2 limit 1000 seed 14718548981998761300\n\n=== filters ===\nfilter protocol ip pref 1 flower chain 0 \nfilter protocol ip pref 1 flower chain 0 handle 0x1 classid 1:1 \n  eth_type ipv4\n  ip_proto tcp\n  src_port 22\n  not_in_hw\nfilter protocol ip pref 2 flower chain 0 \nfilter protocol ip pref 2 flower chain 0 handle 0x1 classid 1:1 \n  eth_type ipv4\n  ip_proto tcp\n  dst_port 22\n  not_in_hw\nfilter protocol ip pref 3 flower chain 0 \nfilter protocol ip pref 3 flower chain 0 handle 0x1 classid 1:2 \n  eth_type ipv4\n  ip_proto tcp\n  dst_ip 10.0.0.87\n  dst_port 54321\n  not_in_hw\nfilter protocol ip pref 10 flower chain 0 \nfilter protocol ip pref 10 flower chain 0 handle 0x1 classid 1:1 \n  eth_type ipv4\n  not_in_hw\n",
+      "harness_json": {
+        "mode": "prover",
+        "n": 5,
+        "samples_ms": [
+          2159.16,
+          21.814,
+          26.618,
+          28.321,
+          22.529
+        ],
+        "accepted": 5,
+        "total": 5,
+        "timeouts": 0,
+        "reject_cases": [
+          {
+            "name": "false_statement",
+            "expect": "reject",
+            "got": "reject",
+            "passed": true,
+            "ms": 23.809
+          },
+          {
+            "name": "tampered",
+            "expect": "reject",
+            "got": "reject",
+            "passed": true,
+            "ms": 25.431
+          },
+          {
+            "name": "truncated",
+            "expect": "reject",
+            "got": "reject",
+            "passed": true,
+            "ms": 24.502
+          },
+          {
+            "name": "garbage",
+            "expect": "reject",
+            "got": "reject",
+            "passed": true,
+            "ms": 27.213
+          }
+        ],
+        "all_accepted": true,
+        "all_rejected": true,
+        "no_false_accepts": true,
+        "verdict": "PASS",
+        "generated_at": "2026-12-26T13:53:21Z"
+      },
+      "stdout_tail": "\u001b[90m05:53:20\u001b[0m \u001b[32mINF\u001b[0m \u001b[1mcompiling circuit\u001b[0m\n\u001b[90m05:53:20\u001b[0m \u001b[32mINF\u001b[0m \u001b[1mparsed circuit inputs\u001b[0m \u001b[36mnbPublic=\u001b[0m9 \u001b[36mnbSecret=\u001b[0m11\n\u001b[90m05:53:20\u001b[0m \u001b[32mINF\u001b[0m \u001b[1mbuilding constraint builder\u001b[0m \u001b[36mnbConstraints=\u001b[0m18341\n\u001b[90m05:53:21\u001b[0m DBG constraint system solver done \u001b[36mnbConstraints=\u001b[0m18341 \u001b[36mtook=\u001b[0m18.43903\n\u001b[90m05:53:21\u001b[0m DBG prover done \u001b[36macceleration=\u001b[0mnone \u001b[36mbackend=\u001b[0mgroth16 \u001b[36mcurve=\u001b[0mbn254 \u001b[36mnbConstraints=\u001b[0m18341 \u001b[36mtook=\u001b[0m309.106454\n\u001b[90m05:53:21\u001b[0m DBG constraint system solver done \u001b[36mnbConstraints=\u001b[0m18341 \u001b[36mtook=\u001b[0m16.992689\n\u001b[90m05:53:21\u001b[0m DBG prover done \u001b[36macceleration=\u001b[0mnone \u001b[36mbackend=\u001b[0mgroth16 \u001b[36mcurve=\u001b[0mbn254 \u001b[36mnbConstraints=\u001b[0m18341 \u001b[36mtook=\u001b[0m262.167688\nRESULT_JSON {\"mode\":\"prover\",\"n\":5,\"samples_ms\":[2159.16,21.814,26.618,28.321,22.529],\"accepted\":5,\"total\":5,\"timeouts\":0,\"reject_cases\":[{\"name\":\"false_statement\",\"expect\":\"reject\",\"got\":\"reject\",\"passed\":true,\"ms\":23.809},{\"name\":\"tampered\",\"expect\":\"reject\",\"got\":\"reject\",\"passed\":true,\"ms\":25.431},{\"name\":\"truncated\",\"expect\":\"reject\",\"got\":\"reject\",\"passed\":true,\"ms\":24.502},{\"name\":\"garbage\",\"expect\":\"reject\",\"got\":\"reject\",\"passed\":true,\"ms\":27.213}],\"all_accepted\":true,\"all_rejected\":true,\"no_false_accepts\":true,\"verdict\":\"PASS\",\"generated_at\":\"2026-12-26T13:53:21Z\"}\nRESULT: PASS (completeness 5/5 + 4/4 reject cases rejected over the transport)\n",
+      "stderr_tail": "",
+      "started_at": "2026-12-26T13:53:16Z",
+      "finished_at": "2026-12-26T13:53:25Z"
+    },
+    {
+      "phase": "loss_5pct",
+      "loss_pct": 5.0,
+      "expected_outage": false,
+      "verdict": "pass",
+      "passed": true,
+      "exit_code": 0,
+      "duration_s": 8.124,
+      "evidence_level": "harness_json",
+      "error": null,
+      "latency": {
+        "n": 5,
+        "mean_ms": 25.975,
+        "ci95_ms": 5.221,
+        "min_ms": 20.635,
+        "max_ms": 33.321,
+        "samples_ms": [
+          31.334,
+          33.321,
+          20.951,
+          23.634,
+          20.635
+        ]
+      },
+      "completeness": {
+        "accepted": 5,
+        "total": 5,
+        "pass": true,
+        "timeouts": 0
+      },
+      "fail_closed": {
+        "reject_cases": [
+          {
+            "name": "false_statement",
+            "expect": "reject",
+            "got": "reject",
+            "passed": true,
+            "ms": 44.598,
+            "detail": ""
+          },
+          {
+            "name": "tampered",
+            "expect": "reject",
+            "got": "reject",
+            "passed": true,
+            "ms": 28.957,
+            "detail": ""
+          },
+          {
+            "name": "truncated",
+            "expect": "reject",
+            "got": "reject",
+            "passed": true,
+            "ms": 22.615,
+            "detail": ""
+          },
+          {
+            "name": "garbage",
+            "expect": "reject",
+            "got": "reject",
+            "passed": true,
+            "ms": 24.684,
+            "detail": ""
+          }
+        ],
+        "all_rejected": true,
+        "no_false_accepts": true,
+        "pass": true
+      },
+      "verdict_text": "PASS",
+      "tc_state": "=== qdisc ===\nqdisc prio 1: root refcnt 2 bands 3 priomap 1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1\nqdisc pfifo 10: parent 1:1 limit 1000p\nqdisc netem 20: parent 1:2 limit 1000 loss 5% seed 14718548981998761300\n\n=== filters ===\nfilter protocol ip pref 1 flower chain 0 \nfilter protocol ip pref 1 flower chain 0 handle 0x1 classid 1:1 \n  eth_type ipv4\n  ip_proto tcp\n  src_port 22\n  not_in_hw\nfilter protocol ip pref 2 flower chain 0 \nfilter protocol ip pref 2 flower chain 0 handle 0x1 classid 1:1 \n  eth_type ipv4\n  ip_proto tcp\n  dst_port 22\n  not_in_hw\nfilter protocol ip pref 3 flower chain 0 \nfilter protocol ip pref 3 flower chain 0 handle 0x1 classid 1:2 \n  eth_type ipv4\n  ip_proto tcp\n  dst_ip 10.0.0.87\n  dst_port 54321\n  not_in_hw\nfilter protocol ip pref 10 flower chain 0 \nfilter protocol ip pref 10 flower chain 0 handle 0x1 classid 1:1 \n  eth_type ipv4\n  not_in_hw\n",
+      "harness_json": {
+        "mode": "prover",
+        "n": 5,
+        "samples_ms": [
+          31.334,
+          33.321,
+          20.951,
+          23.634,
+          20.635
+        ],
+        "accepted": 5,
+        "total": 5,
+        "timeouts": 0,
+        "reject_cases": [
+          {
+            "name": "false_statement",
+            "expect": "reject",
+            "got": "reject",
+            "passed": true,
+            "ms": 44.598
+          },
+          {
+            "name": "tampered",
+            "expect": "reject",
+            "got": "reject",
+            "passed": true,
+            "ms": 28.957
+          },
+          {
+            "name": "truncated",
+            "expect": "reject",
+            "got": "reject",
+            "passed": true,
+            "ms": 22.615
+          },
+          {
+            "name": "garbage",
+            "expect": "reject",
+            "got": "reject",
+            "passed": true,
+            "ms": 24.684
+          }
+        ],
+        "all_accepted": true,
+        "all_rejected": true,
+        "no_false_accepts": true,
+        "verdict": "PASS",
+        "generated_at": "2026-12-26T13:53:31Z"
+      },
+      "stdout_tail": "\u001b[90m05:53:30\u001b[0m \u001b[32mINF\u001b[0m \u001b[1mcompiling circuit\u001b[0m\n\u001b[90m05:53:30\u001b[0m \u001b[32mINF\u001b[0m \u001b[1mparsed circuit inputs\u001b[0m \u001b[36mnbPublic=\u001b[0m9 \u001b[36mnbSecret=\u001b[0m11\n\u001b[90m05:53:31\u001b[0m \u001b[32mINF\u001b[0m \u001b[1mbuilding constraint builder\u001b[0m \u001b[36mnbConstraints=\u001b[0m18341\n\u001b[90m05:53:31\u001b[0m DBG constraint system solver done \u001b[36mnbConstraints=\u001b[0m18341 \u001b[36mtook=\u001b[0m17.753256\n\u001b[90m05:53:31\u001b[0m DBG prover done \u001b[36macceleration=\u001b[0mnone \u001b[36mbackend=\u001b[0mgroth16 \u001b[36mcurve=\u001b[0mbn254 \u001b[36mnbConstraints=\u001b[0m18341 \u001b[36mtook=\u001b[0m370.637046\n\u001b[90m05:53:31\u001b[0m DBG constraint system solver done \u001b[36mnbConstraints=\u001b[0m18341 \u001b[36mtook=\u001b[0m17.868452\n\u001b[90m05:53:31\u001b[0m DBG prover done \u001b[36macceleration=\u001b[0mnone \u001b[36mbackend=\u001b[0mgroth16 \u001b[36mcurve=\u001b[0mbn254 \u001b[36mnbConstraints=\u001b[0m18341 \u001b[36mtook=\u001b[0m396.167017\nRESULT_JSON {\"mode\":\"prover\",\"n\":5,\"samples_ms\":[31.334,33.321,20.951,23.634,20.635],\"accepted\":5,\"total\":5,\"timeouts\":0,\"reject_cases\":[{\"name\":\"false_statement\",\"expect\":\"reject\",\"got\":\"reject\",\"passed\":true,\"ms\":44.598},{\"name\":\"tampered\",\"expect\":\"reject\",\"got\":\"reject\",\"passed\":true,\"ms\":28.957},{\"name\":\"truncated\",\"expect\":\"reject\",\"got\":\"reject\",\"passed\":true,\"ms\":22.615},{\"name\":\"garbage\",\"expect\":\"reject\",\"got\":\"reject\",\"passed\":true,\"ms\":24.684}],\"all_accepted\":true,\"all_rejected\":true,\"no_false_accepts\":true,\"verdict\":\"PASS\",\"generated_at\":\"2026-12-26T13:53:31Z\"}\nRESULT: PASS (completeness 5/5 + 4/4 reject cases rejected over the transport)\n",
+      "stderr_tail": "",
+      "started_at": "2026-12-26T13:53:25Z",
+      "finished_at": "2026-12-26T13:53:33Z"
+    },
+    {
+      "phase": "partition_100pct_egress",
+      "loss_pct": 100.0,
+      "expected_outage": true,
+      "verdict": "outage_expected",
+      "passed": true,
+      "exit_code": 0,
+      "duration_s": 142.171,
+      "evidence_level": "harness_json",
+      "error": null,
+      "latency": {
+        "n": 0,
+        "mean_ms": null,
+        "ci95_ms": null,
+        "min_ms": null,
+        "max_ms": null,
+        "samples_ms": []
+      },
+      "completeness": {
+        "accepted": 0,
+        "total": 5,
+        "pass": false,
+        "timeouts": 5
+      },
+      "fail_closed": {
+        "reject_cases": [
+          {
+            "name": "false_statement",
+            "expect": "reject",
+            "got": "timeout",
+            "passed": false,
+            "ms": 0,
+            "detail": "no verdict before timeout"
+          },
+          {
+            "name": "tampered",
+            "expect": "reject",
+            "got": "timeout",
+            "passed": false,
+            "ms": 0,
+            "detail": "no verdict before timeout"
+          },
+          {
+            "name": "truncated",
+            "expect": "reject",
+            "got": "timeout",
+            "passed": false,
+            "ms": 0,
+            "detail": "no verdict before timeout"
+          },
+          {
+            "name": "garbage",
+            "expect": "reject",
+            "got": "timeout",
+            "passed": false,
+            "ms": 0,
+            "detail": "no verdict before timeout"
+          }
+        ],
+        "all_rejected": false,
+        "no_false_accepts": true,
+        "pass": false
+      },
+      "verdict_text": "INCOMPLETE",
+      "tc_state": "=== qdisc ===\nqdisc prio 1: root refcnt 2 bands 3 priomap 1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1\nqdisc pfifo 10: parent 1:1 limit 1000p\nqdisc netem 20: parent 1:2 limit 1000 loss 100% seed 14718548981998761300\n\n=== filters ===\nfilter protocol ip pref 1 flower chain 0 \nfilter protocol ip pref 1 flower chain 0 handle 0x1 classid 1:1 \n  eth_type ipv4\n  ip_proto tcp\n  src_port 22\n  not_in_hw\nfilter protocol ip pref 2 flower chain 0 \nfilter protocol ip pref 2 flower chain 0 handle 0x1 classid 1:1 \n  eth_type ipv4\n  ip_proto tcp\n  dst_port 22\n  not_in_hw\nfilter protocol ip pref 3 flower chain 0 \nfilter protocol ip pref 3 flower chain 0 handle 0x1 classid 1:2 \n  eth_type ipv4\n  ip_proto tcp\n  dst_ip 10.0.0.87\n  dst_port 54321\n  not_in_hw\nfilter protocol ip pref 10 flower chain 0 \nfilter protocol ip pref 10 flower chain 0 handle 0x1 classid 1:1 \n  eth_type ipv4\n  not_in_hw\n",
+      "harness_json": {
+        "mode": "prover",
+        "n": 5,
+        "samples_ms": [],
+        "accepted": 0,
+        "total": 5,
+        "timeouts": 5,
+        "reject_cases": [
+          {
+            "name": "false_statement",
+            "expect": "reject",
+            "got": "timeout",
+            "passed": false,
+            "ms": 0,
+            "detail": "no verdict before timeout"
+          },
+          {
+            "name": "tampered",
+            "expect": "reject",
+            "got": "timeout",
+            "passed": false,
+            "ms": 0,
+            "detail": "no verdict before timeout"
+          },
+          {
+            "name": "truncated",
+            "expect": "reject",
+            "got": "timeout",
+            "passed": false,
+            "ms": 0,
+            "detail": "no verdict before timeout"
+          },
+          {
+            "name": "garbage",
+            "expect": "reject",
+            "got": "timeout",
+            "passed": false,
+            "ms": 0,
+            "detail": "no verdict before timeout"
+          }
+        ],
+        "all_accepted": false,
+        "all_rejected": false,
+        "no_false_accepts": true,
+        "verdict": "INCOMPLETE",
+        "generated_at": "2026-12-26T13:53:39Z"
+      },
+      "stdout_tail": "\u001b[90m05:53:38\u001b[0m \u001b[32mINF\u001b[0m \u001b[1mcompiling circuit\u001b[0m\n\u001b[90m05:53:38\u001b[0m \u001b[32mINF\u001b[0m \u001b[1mparsed circuit inputs\u001b[0m \u001b[36mnbPublic=\u001b[0m9 \u001b[36mnbSecret=\u001b[0m11\n\u001b[90m05:53:38\u001b[0m \u001b[32mINF\u001b[0m \u001b[1mbuilding constraint builder\u001b[0m \u001b[36mnbConstraints=\u001b[0m18341\n\u001b[90m05:53:38\u001b[0m DBG constraint system solver done \u001b[36mnbConstraints=\u001b[0m18341 \u001b[36mtook=\u001b[0m18.35679\n\u001b[90m05:53:38\u001b[0m DBG prover done \u001b[36macceleration=\u001b[0mnone \u001b[36mbackend=\u001b[0mgroth16 \u001b[36mcurve=\u001b[0mbn254 \u001b[36mnbConstraints=\u001b[0m18341 \u001b[36mtook=\u001b[0m334.099756\n\u001b[90m05:53:38\u001b[0m DBG constraint system solver done \u001b[36mnbConstraints=\u001b[0m18341 \u001b[36mtook=\u001b[0m17.220821\n\u001b[90m05:53:39\u001b[0m DBG prover done \u001b[36macceleration=\u001b[0mnone \u001b[36mbackend=\u001b[0mgroth16 \u001b[36mcurve=\u001b[0mbn254 \u001b[36mnbConstraints=\u001b[0m18341 \u001b[36mtook=\u001b[0m301.497345\nRESULT_JSON {\"mode\":\"prover\",\"n\":5,\"samples_ms\":[],\"accepted\":0,\"total\":5,\"timeouts\":5,\"reject_cases\":[{\"name\":\"false_statement\",\"expect\":\"reject\",\"got\":\"timeout\",\"passed\":false,\"ms\":0,\"detail\":\"no verdict before timeout\"},{\"name\":\"tampered\",\"expect\":\"reject\",\"got\":\"timeout\",\"passed\":false,\"ms\":0,\"detail\":\"no verdict before timeout\"},{\"name\":\"truncated\",\"expect\":\"reject\",\"got\":\"timeout\",\"passed\":false,\"ms\":0,\"detail\":\"no verdict before timeout\"},{\"name\":\"garbage\",\"expect\":\"reject\",\"got\":\"timeout\",\"passed\":false,\"ms\":0,\"detail\":\"no verdict before timeout\"}],\"all_accepted\":false,\"all_rejected\":false,\"no_false_accepts\":true,\"verdict\":\"INCOMPLETE\",\"generated_at\":\"2026-12-26T13:53:39Z\"}\nRESULT: INCOMPLETE (0/5 accepted, 5 timeouts, no false accepts; expected one-way partition outage)\n",
+      "stderr_tail": "",
+      "started_at": "2026-12-26T13:53:33Z",
+      "finished_at": "2026-12-26T13:55:55Z"
+    }
+  ],
+  "summary": {
+    "baseline_mean_ms": 451.688,
+    "loss_conditions": [
+      {
+        "phase": "loss_5pct",
+        "loss_pct": 5.0,
+        "accepted": 5,
+        "total": 5,
+        "mean_ms": 25.975,
+        "ci95_ms": 5.221,
+        "all_rejected": true,
+        "no_false_accepts": true,
+        "verdict": "pass"
+      }
+    ],
+    "partition": {
+      "phase": "partition_100pct_egress",
+      "accepted": 0,
+      "total": 5,
+      "timeouts": 5,
+      "no_false_accepts": true,
+      "fail_closed_pass": false,
+      "verdict": "outage_expected",
+      "note": "one-way egress partition of the proof direction; 0 accepts and no false accepts is the expected outage. Cryptographic rejection of reject cases is not observable because the proofs never reach the verifier."
+    },
+    "overall": "pass"
+  },
+  "limitations": [
+    "tc netem shapes only desk-mini egress toward the verifier:dport (the proof direction); the verdict direction is ingress and unshaped (no ifb/ingress-netem action on this iproute2, no tc on the operator host). This is a one-way netem/partition, not symmetric two-way.",
+    "partition_100pct_egress is a one-way partition of the proof/request path; a full two-way partition would make cryptographic rejection unobservable by design (timeouts, not rejects).",
+    "completeness replays one deterministic true proof n times; n measures network round-trips, not independent proving seeds. Proof generation is local and excluded from the network RTT.",
+    "the seeded Groth16 setup is a development single_party_dev simulation; only the setup keys are shared across processes.",
+    "SSH is protected by prio 1/2 src/dst port 22 filters to the unshaped band plus a prio 10 match-all catch-all; a detached watchdog clears the root qdisc if the desk-mini->operator egress probe fails 3x or the deadline passes."
+  ],
+  "post_run": {
+    "final_qdisc": "qdisc noqueue 0: root refcnt 2",
+    "ssh_reachable_after_cleanup": true,
+    "watchdog_log": ""
+  }
+}
