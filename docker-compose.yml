@@ -170,6 +170,11 @@ services:
       - MOHAWK_LIVE_MULTIKRUM_F=${MOHAWK_LIVE_MULTIKRUM_F:-3}
       - MOHAWK_LIVE_MULTIKRUM_M=${MOHAWK_LIVE_MULTIKRUM_M:-0}
       - MOHAWK_ORCH_STATE_DIR=/var/lib/mohawk/orchestrator-state
+      # The replay watermark is per-verifier and must NOT live in the shared
+      # identity store: with it unset the issuer's own watermark is read as the
+      # verifier's, and a second verifier (the router) rejects a quote the first
+      # one already consumed (replay index N <= N). See xmssWatermarkPath.
+      - MOHAWK_TPM_REPLAY_WATERMARK_DIR=/var/lib/mohawk/orchestrator-state/replay-watermark
       - MOHAWK_TRANSPORT_KEX_MODE=${MOHAWK_TRANSPORT_KEX_MODE:-x25519-mlkem768-hybrid}
       - MOHAWK_DISABLE_QUIC=true
       - MOHAWK_TPM_IDENTITY_SIG_MODE=${MOHAWK_TPM_IDENTITY_SIG_MODE:-xmss}
@@ -294,10 +299,21 @@ services:
       # Fail closed by default: dev quote acceptance is an explicit opt-in.
       - MOHAWK_ROUTER_ALLOW_INSECURE_DEV_QUOTES=${MOHAWK_ROUTER_ALLOW_INSECURE_DEV_QUOTES:-false}
       - MOHAWK_TPM_CA_CERT_FILE=/run/secrets/mohawk_tpm_ca_cert.pem
+      # The router verifies quotes in its own process and fails closed without the
+      # shared per-(nodeID, signature index) enrollment records, so it needs the
+      # same identity store the node agents provision into (PT-identity: F-1).
+      - MOHAWK_TPM_IDENTITY_STATE_DIR=/var/lib/mohawk/node-agent-state
+      - MOHAWK_TPM_XMSS_STATE_DIR=/var/lib/mohawk/xmss-state
+      # Per-verifier replay watermark: the orchestrator verifies the submission and
+      # the router verifies the publish of the same node, so a shared watermark
+      # would reject the router's copy as a replay.
+      - MOHAWK_TPM_REPLAY_WATERMARK_DIR=/var/lib/mohawk/router/replay-watermark
     volumes:
       - .:/workspace
       - ./data/router:/var/lib/mohawk/router
       - ./runtime-secrets/mohawk_tpm_ca_cert.pem:/run/secrets/mohawk_tpm_ca_cert.pem:ro
+      - ./runtime-secrets/node-agent-state:/var/lib/mohawk/node-agent-state
+      - ./runtime-secrets/xmss-state:/var/lib/mohawk/xmss-state
     depends_on:
       runtime-secrets-init:
         condition: service_completed_successfully
@@ -565,10 +581,11 @@ services:
       context: .
       dockerfile: cmd/node-agent/Dockerfile
     container_name: node-agent-1
+    hostname: node-agent-1
     environment:
       - ORCHESTRATOR_URL=https://orchestrator:8080
       - ORCHESTRATOR_SERVER_NAME=orchestrator
-      - NODE_ID=node-1
+      - NODE_ID=node-agent-1
       - IPFS_API_ENDPOINT=http://ipfs:5001
       - MOHAWK_LIBP2P_PORT=4001
       - MOHAWK_TRANSPORT_KEX_MODE=${MOHAWK_TRANSPORT_KEX_MODE:-x25519-mlkem768-hybrid}
@@ -577,6 +594,8 @@ services:
       - MOHAWK_TPM_CA_CERT_FILE=/run/secrets/mohawk_tpm_ca_cert.pem
       - MOHAWK_TPM_CERT_FILE=/run/secrets/mohawk_tpm_node_cert.pem
       - MOHAWK_TPM_KEY_FILE=/run/secrets/mohawk_tpm_node_key.pem
+      - MOHAWK_TPM_IDENTITY_STATE_DIR=/var/lib/mohawk/node-agent-state
+      - MOHAWK_TPM_XMSS_STATE_DIR=/var/lib/mohawk/xmss-state
       - MOHAWK_ALLOW_INSECURE_WASM_FALLBACK=false
       - MOHAWK_ROUTER_URL=http://federated-router:8087
       - MOHAWK_ROUTER_SOURCE_VERTICAL=climate
@@ -596,8 +615,10 @@ services:
     volumes:
       - ./runtime-secrets/mohawk_api_token:/run/secrets/mohawk_api_token:ro
       - ./runtime-secrets/mohawk_tpm_ca_cert.pem:/run/secrets/mohawk_tpm_ca_cert.pem:ro
-      - ./runtime-secrets/mohawk_tpm_client_cert.pem:/run/secrets/mohawk_tpm_node_cert.pem:ro
-      - ./runtime-secrets/mohawk_tpm_client_key.pem:/run/secrets/mohawk_tpm_node_key.pem:ro
+      - ./runtime-secrets/node-agent-certs/mohawk_tpm_client_1_cert.pem:/run/secrets/mohawk_tpm_node_cert.pem:ro
+      - ./runtime-secrets/node-agent-certs/mohawk_tpm_client_1_key.pem:/run/secrets/mohawk_tpm_node_key.pem:ro
+      - ./runtime-secrets/node-agent-state:/var/lib/mohawk/node-agent-state
+      - ./runtime-secrets/xmss-state:/var/lib/mohawk/xmss-state
     depends_on:
       orchestrator:
         condition: service_healthy
@@ -628,10 +649,11 @@ services:
       context: .
       dockerfile: cmd/node-agent/Dockerfile
     container_name: node-agent-2
+    hostname: node-agent-2
     environment:
       - ORCHESTRATOR_URL=https://orchestrator:8080
       - ORCHESTRATOR_SERVER_NAME=orchestrator
-      - NODE_ID=node-2
+      - NODE_ID=node-agent-2
       - IPFS_API_ENDPOINT=http://ipfs:5001
       - MOHAWK_LIBP2P_PORT=4002
       - MOHAWK_TRANSPORT_KEX_MODE=${MOHAWK_TRANSPORT_KEX_MODE:-x25519-mlkem768-hybrid}
@@ -640,6 +662,8 @@ services:
       - MOHAWK_TPM_CA_CERT_FILE=/run/secrets/mohawk_tpm_ca_cert.pem
       - MOHAWK_TPM_CERT_FILE=/run/secrets/mohawk_tpm_node_cert.pem
       - MOHAWK_TPM_KEY_FILE=/run/secrets/mohawk_tpm_node_key.pem
+      - MOHAWK_TPM_IDENTITY_STATE_DIR=/var/lib/mohawk/node-agent-state
+      - MOHAWK_TPM_XMSS_STATE_DIR=/var/lib/mohawk/xmss-state
       - MOHAWK_ALLOW_INSECURE_WASM_FALLBACK=false
       - MOHAWK_ROUTER_URL=http://federated-router:8087
       - MOHAWK_ROUTER_SOURCE_VERTICAL=oncology
@@ -659,8 +683,10 @@ services:
     volumes:
       - ./runtime-secrets/mohawk_api_token:/run/secrets/mohawk_api_token:ro
       - ./runtime-secrets/mohawk_tpm_ca_cert.pem:/run/secrets/mohawk_tpm_ca_cert.pem:ro
-      - ./runtime-secrets/mohawk_tpm_client_cert.pem:/run/secrets/mohawk_tpm_node_cert.pem:ro
-      - ./runtime-secrets/mohawk_tpm_client_key.pem:/run/secrets/mohawk_tpm_node_key.pem:ro
+      - ./runtime-secrets/node-agent-certs/mohawk_tpm_client_2_cert.pem:/run/secrets/mohawk_tpm_node_cert.pem:ro
+      - ./runtime-secrets/node-agent-certs/mohawk_tpm_client_2_key.pem:/run/secrets/mohawk_tpm_node_key.pem:ro
+      - ./runtime-secrets/node-agent-state:/var/lib/mohawk/node-agent-state
+      - ./runtime-secrets/xmss-state:/var/lib/mohawk/xmss-state
     depends_on:
       orchestrator:
         condition: service_healthy
@@ -691,10 +717,11 @@ services:
       context: .
       dockerfile: cmd/node-agent/Dockerfile
     container_name: node-agent-3
+    hostname: node-agent-3
     environment:
       - ORCHESTRATOR_URL=https://orchestrator:8080
       - ORCHESTRATOR_SERVER_NAME=orchestrator
-      - NODE_ID=node-3
+      - NODE_ID=node-agent-3
       - IPFS_API_ENDPOINT=http://ipfs:5001
       - MOHAWK_LIBP2P_PORT=4003
       - MOHAWK_TRANSPORT_KEX_MODE=${MOHAWK_TRANSPORT_KEX_MODE:-x25519-mlkem768-hybrid}
@@ -703,6 +730,8 @@ services:
       - MOHAWK_TPM_CA_CERT_FILE=/run/secrets/mohawk_tpm_ca_cert.pem
       - MOHAWK_TPM_CERT_FILE=/run/secrets/mohawk_tpm_node_cert.pem
       - MOHAWK_TPM_KEY_FILE=/run/secrets/mohawk_tpm_node_key.pem
+      - MOHAWK_TPM_IDENTITY_STATE_DIR=/var/lib/mohawk/node-agent-state
+      - MOHAWK_TPM_XMSS_STATE_DIR=/var/lib/mohawk/xmss-state
       - MOHAWK_ALLOW_INSECURE_WASM_FALLBACK=false
       - MOHAWK_ROUTER_URL=http://federated-router:8087
       - MOHAWK_ROUTER_SOURCE_VERTICAL=climate
@@ -722,8 +751,10 @@ services:
     volumes:
       - ./runtime-secrets/mohawk_api_token:/run/secrets/mohawk_api_token:ro
       - ./runtime-secrets/mohawk_tpm_ca_cert.pem:/run/secrets/mohawk_tpm_ca_cert.pem:ro
-      - ./runtime-secrets/mohawk_tpm_client_cert.pem:/run/secrets/mohawk_tpm_node_cert.pem:ro
-      - ./runtime-secrets/mohawk_tpm_client_key.pem:/run/secrets/mohawk_tpm_node_key.pem:ro
+      - ./runtime-secrets/node-agent-certs/mohawk_tpm_client_3_cert.pem:/run/secrets/mohawk_tpm_node_cert.pem:ro
+      - ./runtime-secrets/node-agent-certs/mohawk_tpm_client_3_key.pem:/run/secrets/mohawk_tpm_node_key.pem:ro
+      - ./runtime-secrets/node-agent-state:/var/lib/mohawk/node-agent-state
+      - ./runtime-secrets/xmss-state:/var/lib/mohawk/xmss-state
     depends_on:
       orchestrator:
         condition: service_healthy
