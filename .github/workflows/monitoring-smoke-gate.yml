@@ -187,10 +187,11 @@ jobs:
       - name: Refresh orchestrator DNS
         run: |
           docker compose up -d --force-recreate orchestrator
-          # getent is not present in the prom/prometheus image; the target
-          # wait below verifies via the Prometheus API with per-job diagnostics.
-          # Restart Prometheus to re-establish its resolver connection: the
-          # orchestrator force-recreate alone did not clear the DNS error.
+          # The embedded Docker DNS returns SERVFAIL ("server misbehaving")
+          # for the orchestrator name in CI, so pin its IP in the Prometheus
+          # container's /etc/hosts; the resolver reads /etc/hosts before DNS.
+          ORCH_IP="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' orchestrator | awk '{print $1}')"
+          docker compose exec -T -u root prometheus sh -c "grep -q ' orchestrator\$' /etc/hosts || printf '%s orchestrator\n' '$ORCH_IP' >> /etc/hosts"
           docker compose restart prometheus >/dev/null 2>&1 || true
           sleep 25
 
