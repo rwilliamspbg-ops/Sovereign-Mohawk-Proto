@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-26T00:47:56Z",
-  "git_sha": "5a9823e728ecdf46bd07e4cacc404e7c2de5dcae",
+  "generated_at": "2026-12-26T01:37:32Z",
+  "git_sha": "056286e42ad4e19e049b79e14a1c0252e8e29d70",
   "host": "Sovereign1",
   "os": "windows/amd64",
   "go_version": "go1.27.5",
@@ -9,18 +9,18 @@
   "constraints": 11165,
   "prove": {
     "iterations": 20,
-    "total_ms": 879.582,
-    "mean_ms": 43.9791
+    "total_ms": 844.239,
+    "mean_ms": 42.21195
   },
   "verify": {
     "iterations": 200,
-    "total_ms": 146.597,
-    "mean_ms": 0.732985
+    "total_ms": 152.728,
+    "mean_ms": 0.7636400000000001
   },
   "setup": {
     "iterations": 1,
-    "total_ms": 47383.937,
-    "mean_ms": 47383.937
+    "total_ms": 47227.621,
+    "mean_ms": 47227.621
   },
   "proof_bytes": 164,
   "encoded_bytes": 395,
