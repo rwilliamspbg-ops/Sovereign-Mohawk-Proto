@@ -7,4 +7,4 @@
     adversarial_verifier_test.go:529: context adversarial artifact written: C:\Users\rwill\Sovereign-Mohawk-Proto\results\go-live\evidence\adversarial-2026-12-26\zk_context_adversarial.json (3 cases)
 --- PASS: TestAdversarialProofContextReplay (0.00s)
 PASS
-ok  	github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/proofs	0.685s
+ok  	github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/proofs	0.825s
