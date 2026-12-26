@@ -266,6 +266,12 @@ FEMNIST run is CPU-heavy and is not part of the advisory evidence job.
 | `data/femnist/{train,test}/` | Converted LEAF JSON (gitignored, re-convertable). |
 | `data/femnist/conversion_meta.json` | Conversion provenance (source revision, split rule, manifests). |
 
+## DP accounting claim boundary
+
+`achieved_epsilon` is a zCDP-derived total budget, not an exact `(epsilon, delta)` guarantee. See [docs/DP_ACCOUNTING_BOUNDARY.md](../../docs/DP_ACCOUNTING_BOUNDARY.md). The q^2 Poisson-subsampling factor is exact at q=1 and leading-order for small q; the budget uses the expected selected count while realized noise uses `n_used`; Multi-Krum selection is data-dependent and the fixed-participation `2C/n` bound does not apply. The reduced r734 FEMNIST configuration has a ~5% clean-accuracy ceiling, so read DP utility claims next to that limit.
+
+Run the claim lint from the repository root: `python3 scripts/ci/check_dp_epsilon_claims.py`.
+
 ## Honest limitations
 
 * Single-host simulation of the client count; this is not a 500-pod /

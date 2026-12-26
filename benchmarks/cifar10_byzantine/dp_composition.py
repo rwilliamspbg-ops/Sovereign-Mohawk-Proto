@@ -158,9 +158,17 @@ def as_dict(budget: ZcdpBudget) -> dict:
         "per_round_sigma": budget.per_round_sigma,
         "achieved_rho_total": budget.rho_total,
         "achieved_epsilon": budget.epsilon,
+        "achieved_epsilon_zcdp_derived": budget.epsilon,
+        "achieved_epsilon_is_exact": False,
+        "epsilon_status": "zCDP-derived total budget; not a formal (epsilon, delta) proof",
+        "epsilon_basis": "target (epsilon, delta) -> zCDP rho -> even composition -> back-conversion; q^2 is exact at q=1 and leading-order for small q",
+        "expected_n_denominator": "budget uses C / max(round(q * n_clients), 1); realized noise uses C / n_used; these differ and are not a fixed-participation guarantee",
+        "multikrum_sensitivity": "Multi-Krum selection is data-dependent; the fixed-participation 2C/n bound does not apply; see docs/DP_SENSITIVITY_MULTIKRUM.md",
+        "femnist_clean_accuracy_ceiling": "~5% for the reduced r734 FEMNIST configuration; see docs/DP_ACCOUNTING_BOUNDARY.md",
+        "claim_boundary": "docs/DP_ACCOUNTING_BOUNDARY.md",
         "note": (
             "The target epsilon is the total composed budget; the per-release epsilon is larger "
             "(noisier per round). q=1 reproduces the full-participation sigma; q<1 applies the "
-            "standard Poisson-subsampling zCDP bound q^2 (exact at q=1, leading order for small q)."
+            "standard Poisson-subsampling zCDP bound q^2 (exact at q=1, leading order for small q). achieved_epsilon is a derived budget, not an exact guarantee."
         ),
     }

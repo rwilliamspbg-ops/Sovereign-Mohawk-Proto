@@ -12,8 +12,8 @@ if [[ -n "${MOHAWK_ORCHESTRATOR_CERTS_DIR:-}" ]]; then
   rm -rf "$CTX"
   mkdir -p "$CTX/certs"
   cp -r "${MOHAWK_ORCHESTRATOR_CERTS_DIR}/." "$CTX/certs/"
-  cat > "$CTX/Dockerfile" <<'EOF'
-FROM mohawk/orchestrator:main
+  cat > "$CTX/Dockerfile" <<EOF
+FROM $IMG
 COPY certs/ /certs/
 EOF
   cd "$CTX"

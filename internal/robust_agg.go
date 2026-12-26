@@ -176,3 +176,119 @@ func validateRobustMatrix(updates [][]float64, what string) (n, dim int, err err
 	}
 	return len(updates), dim, nil
 }
+
+// RobustAggregate is a gross-outlier filter plus mean: it computes the
+// coordinate-wise median, scores each update by Euclidean distance to that
+// median, and drops at most f updates whose distance exceeds twice the median
+// distance. The remaining updates are averaged. Unlike Multi-Krum it does not
+// try to identify a Byzantine cluster by neighbour distance; it only rejects
+// updates that are gross outliers relative to the bulk. Updates that sit inside
+// the honest cloud (including a small coherent Byzantine bias) are retained and
+// contribute their normal 1/n weight, so the aggregate bias is bounded by
+// f/n times the Byzantine offset rather than being selected into an m-subset.
+//
+// The 2x median-distance threshold is a heuristic, not a theorem: it assumes
+// the honest bulk dominates the distance distribution. With n=8 and f=2 it
+// drops two separated Byzantine vectors in the live harness while retaining
+// low-bias coherent Byzantine vectors. It is not a full BFT/consensus protocol,
+// and it does not bound an arbitrary Byzantine placement inside the honest
+// cloud beyond the f/n weight bound.
+//
+// @ requires len(updates) > 0
+// @ requires f >= 0
+// @ requires f < len(updates)
+// @ requires forall i int :: 0 <= i && i < len(updates) ==> len(updates[i]) == len(updates[0])
+// @ requires forall i int :: 0 <= i && i < len(updates) ==> forall j int :: 0 <= j && j < len(updates[i]) ==> !isNaN(updates[i][j]) && !isInf(updates[i][j])
+// @ ensures err == nil ==> len(result) == len(updates[0])
+// @ ensures err == nil ==> forall j int :: 0 <= j && j < len(result) ==> !isNaN(result[j]) && !isInf(result[j])
+func RobustAggregate(updates [][]float64, f int) ([]float64, []int, error) {
+	n, dim, err := validateRobustMatrix(updates, "robust aggregate")
+	if err != nil {
+		return nil, nil, err
+	}
+	if f < 0 {
+		return nil, nil, fmt.Errorf("robust aggregate requires non-negative f (got %d)", f)
+	}
+	if f >= n {
+		return nil, nil, fmt.Errorf("robust aggregate requires f < n (f=%d n=%d)", f, n)
+	}
+	if n == 1 {
+		return append([]float64(nil), updates[0]...), []int{0}, nil
+	}
+
+	median := make([]float64, dim)
+	for j := 0; j < dim; j++ {
+		col := make([]float64, n)
+		for i := 0; i < n; i++ {
+			col[i] = updates[i][j]
+		}
+		sort.Float64s(col)
+		if n%2 == 1 {
+			median[j] = col[n/2]
+		} else {
+			median[j] = (col[n/2-1] + col[n/2]) / 2
+		}
+	}
+
+	dist := make([]float64, n)
+	for i, g := range updates {
+		sum := 0.0
+		for j := 0; j < dim; j++ {
+			d := g[j] - median[j]
+			sum += d * d
+		}
+		dist[i] = math.Sqrt(sum)
+	}
+	sortedDist := append([]float64(nil), dist...)
+	sort.Float64s(sortedDist)
+	// For even n, dist[n/2] is the upper middle; using it as the reference
+	// keeps the threshold at least as large as a typical honest distance. The
+	// filter then drops at most f updates above 2x that reference.
+	reference := sortedDist[n/2]
+	threshold := 2 * reference
+	if threshold < 1e-12 {
+		threshold = 1e-12
+	}
+
+	type outlier struct {
+		idx  int
+		dist float64
+	}
+	outliers := make([]outlier, 0, n)
+	for i, d := range dist {
+		if d > threshold {
+			outliers = append(outliers, outlier{idx: i, dist: d})
+		}
+	}
+	sort.Slice(outliers, func(a, b int) bool {
+		if outliers[a].dist == outliers[b].dist {
+			return outliers[a].idx < outliers[b].idx
+		}
+		return outliers[a].dist > outliers[b].dist
+	})
+	if len(outliers) > f {
+		outliers = outliers[:f]
+	}
+	drop := make(map[int]bool, len(outliers))
+	for _, o := range outliers {
+		drop[o.idx] = true
+	}
+
+	kept := make([][]float64, 0, n-len(drop))
+	keptIdx := make([]int, 0, n-len(drop))
+	for i := 0; i < n; i++ {
+		if drop[i] {
+			continue
+		}
+		kept = append(kept, updates[i])
+		keptIdx = append(keptIdx, i)
+	}
+	if len(kept) == 0 {
+		return nil, nil, fmt.Errorf("robust aggregate removed every update")
+	}
+	agg, err := Mean(kept)
+	if err != nil {
+		return nil, nil, fmt.Errorf("robust aggregate: %w", err)
+	}
+	return agg, keptIdx, nil
+}

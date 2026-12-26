@@ -73,6 +73,8 @@ type BatchProcessingOptions struct {
 	SemiAsyncQuorum       float64
 	HierarchicalGroupSize int
 	WeightedTrimFraction  float64
+	PostKrumAgg           string
+	PostKrumTrimFraction  float64
 	StalenessHalfLifeSec  float64
 	AdaptiveQuorumMin     float64
 	AdaptiveQuorumMax     float64
@@ -180,9 +182,26 @@ func (a *Aggregator) ProcessUpdates(activeNodes int, totalNodes int, gradNorm fl
 
 // ProcessGradientBatch performs optional Multi-Krum filtering, computes gradient norms,
 // and executes the standard guard pipeline through ProcessUpdates.
+// ProcessGradientBatch is the historical metadata-only entry point: it runs
+// the full aggregation pipeline and returns the accounting result. The
+// aggregate is available via ProcessGradientBatchWithPost, which applies the
+// optional post-Krum Stage-B reduction and returns the released mean.
 func (a *Aggregator) ProcessGradientBatch(updates [][]float64, totalNodes int, opts BatchProcessingOptions) (BatchProcessingResult, error) {
+	_, result, err := a.processGradientBatchWithPost(updates, totalNodes, opts)
+	return result, err
+}
+
+// ProcessGradientBatchWithPost runs the full pipeline and returns the post-Krum
+// aggregate. With the default options (PostKrumAgg empty/mean and trim fraction
+// 0) the returned vector is exactly the mean of the Multi-Krum-selected set,
+// so callers that opt in to trim/median change only the returned aggregate.
+func (a *Aggregator) ProcessGradientBatchWithPost(updates [][]float64, totalNodes int, opts BatchProcessingOptions) ([]float64, BatchProcessingResult, error) {
+	return a.processGradientBatchWithPost(updates, totalNodes, opts)
+}
+
+func (a *Aggregator) processGradientBatchWithPost(updates [][]float64, totalNodes int, opts BatchProcessingOptions) ([]float64, BatchProcessingResult, error) {
 	if len(updates) == 0 {
-		return BatchProcessingResult{}, fmt.Errorf("gradient batch is empty")
+		return nil, BatchProcessingResult{}, fmt.Errorf("gradient batch is empty")
 	}
 	roundStart := time.Now()
 
@@ -219,13 +238,13 @@ func (a *Aggregator) ProcessGradientBatch(updates [][]float64, totalNodes int, o
 
 	selected := envelopesToVectors(envelopes)
 	if len(selected) == 0 {
-		return BatchProcessingResult{}, fmt.Errorf("no updates available after async selection")
+		return nil, BatchProcessingResult{}, fmt.Errorf("no updates available after async selection")
 	}
 
 	if opts.WeightedTrimFraction > 0 {
 		trimmed, err := trimByGradientNorm(selected, opts.WeightedTrimFraction)
 		if err != nil {
-			return BatchProcessingResult{}, err
+			return nil, BatchProcessingResult{}, err
 		}
 		selected = trimmed
 	}
@@ -233,7 +252,7 @@ func (a *Aggregator) ProcessGradientBatch(updates [][]float64, totalNodes int, o
 	if opts.HierarchicalGroupSize > 1 {
 		selected = hierarchicalAverage(selected, opts.HierarchicalGroupSize)
 		if len(selected) == 0 {
-			return BatchProcessingResult{}, fmt.Errorf("hierarchical aggregation produced empty selection")
+			return nil, BatchProcessingResult{}, fmt.Errorf("hierarchical aggregation produced empty selection")
 		}
 	}
 
@@ -246,14 +265,14 @@ func (a *Aggregator) ProcessGradientBatch(updates [][]float64, totalNodes int, o
 			// fallback: trimByGradientNorm ranks by normSq and can retain a NaN
 			// vector, producing a NaN mean. Reject the round instead.
 			if IsNonFiniteGradientError(err) {
-				return BatchProcessingResult{}, fmt.Errorf("multi-krum filtering failed: %w", err)
+				return nil, BatchProcessingResult{}, fmt.Errorf("multi-krum filtering failed: %w", err)
 			}
 			if !opts.EnableAsyncFallback {
-				return BatchProcessingResult{}, fmt.Errorf("multi-krum filtering failed: %w", err)
+				return nil, BatchProcessingResult{}, fmt.Errorf("multi-krum filtering failed: %w", err)
 			}
 			fallback, ferr := trimByGradientNorm(selected, 0.10)
 			if ferr != nil {
-				return BatchProcessingResult{}, fmt.Errorf("multi-krum filtering failed and fallback failed: %w", err)
+				return nil, BatchProcessingResult{}, fmt.Errorf("multi-krum filtering failed and fallback failed: %w", err)
 			}
 			selected = fallback
 			usedFallback = true
@@ -265,11 +284,20 @@ func (a *Aggregator) ProcessGradientBatch(updates [][]float64, totalNodes int, o
 				}
 			}
 			if len(filtered) == 0 {
-				return BatchProcessingResult{}, fmt.Errorf("multi-krum selected no updates")
+				return nil, BatchProcessingResult{}, fmt.Errorf("multi-krum selected no updates")
 			}
 			selected = filtered
 			usedMultiKrum = true
 		}
+	}
+
+	postAgg, err := ParsePostKrumAgg(opts.PostKrumAgg)
+	if err != nil {
+		return nil, BatchProcessingResult{}, fmt.Errorf("post-krum aggregation: %w", err)
+	}
+	postMean, err := PostKrumAggregate(selected, postAgg, opts.PostKrumTrimFraction)
+	if err != nil {
+		return nil, BatchProcessingResult{}, fmt.Errorf("post-krum aggregation: %w", err)
 	}
 
 	maxNorm := maxGradNorm(selected)
@@ -301,11 +329,11 @@ func (a *Aggregator) ProcessGradientBatch(updates [][]float64, totalNodes int, o
 	}
 
 	if err := a.ProcessUpdates(livenessNodes, guardTotalNodes, maxNorm); err != nil {
-		return BatchProcessingResult{}, err
+		return nil, BatchProcessingResult{}, err
 	}
 	a.recentRoundLatencyMs = ewma(a.recentRoundLatencyMs, float64(time.Since(roundStart).Microseconds())/1000.0, 0.2)
 
-	return BatchProcessingResult{
+	return postMean, BatchProcessingResult{
 		InputCount:      len(updates),
 		SelectedCount:   len(selected),
 		ActiveNodes:     activeNodes,

@@ -349,8 +349,11 @@ These are the suite report’s remaining evidence gaps, not in the 25-item list:
    batches, honest 0–5 selected, 6–7 filtered, `ok=true`). The low-bias live
    run completed 10/10 `ok=false`: both Byzantine selected every round; the
    live boundary failure is confirmed. The unit test shows bias 0/0.01 selects
-   both Byzantine in 64/64 seeds and 0.05+ filters 0/192; the 0.05+ live
-   passing side is not run. Full BFT/consensus is still blocked.
+   both Byzantine in 64/64 seeds and 0.05+ filters 0/192. Live 0.05+ was then
+   run: 10/10 complete but `ok=false`, Byzantine selected in 9/10 rounds; the
+   0.05+ unit result does not reproduce live. The low-bias live boundary is
+   lower/intermittent, and a robust aggregation/full BFT change is required.
+   Full BFT/consensus is still blocked.
 3. **Full BFT/consensus:** multi-round consensus/finality under Byzantine
    messages, partition/recovery, and liveness — not just aggregation filtering.
 4. **Real scale:** 100+ node swarm or a 1M deployment; a model is not a
