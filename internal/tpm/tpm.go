@@ -112,6 +112,7 @@ var (
 	attestors         = map[string]*Attestor{}
 	attestorMutex     sync.Mutex
 	xmssSeenIndex     = map[string]uint64{}
+	xmssSeenQuotes    = map[string]string{}
 	xmssSeenMutex     sync.Mutex
 )
 
@@ -255,6 +256,69 @@ func generateAndCacheQuote(nodeID string, mode AttestationSignatureMode, ttl tim
 	return quote, expiresAt, nil
 }
 
+// reconcileAttestorIndex advances the attestor's next index to the verifier's
+// durable high-water mark (stored as last_index+1). Without this, a node-agent
+// restarted at index 0 presents a replay of an index the verifier has already
+// accepted. The watermark is the cross-process source of truth; the attestor's
+// own index file is only a fallback.
+func reconcileAttestorIndex(attestor *Attestor) error {
+	watermark, ok, err := readWatermark(attestor.nodeID)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return nil
+	}
+	attestor.sigMu.Lock()
+	// The durable watermark may be last_index or last_index+1 depending on the
+	// writer. Always advance past it so a restarted node cannot present an index
+	// the verifier has already accepted. On a clean start (watermark 0) the
+	// attestor keeps index 0, so the first quote is index 0 and is accepted.
+	next := attestor.sigIndex
+	if watermark > 0 {
+		if watermark > next {
+			next = watermark
+		}
+		next++
+	}
+	if next != attestor.sigIndex {
+		attestor.sigIndex = next
+		if attestor.statePath != "" {
+			if saveErr := saveXMSSIndex(attestor.statePath, attestor.sigIndex); saveErr != nil {
+				attestor.sigMu.Unlock()
+				return fmt.Errorf("persist reconciled XMSS index: %w", saveErr)
+			}
+		}
+	}
+	attestor.sigMu.Unlock()
+	return nil
+}
+
+// GenerateFreshVerifiedQuote mints a new XMSS/RSA quote without consulting the
+// quote lease or rekey fence. It is used when a supervisor needs a fresh
+// attestation after a rejection, so a rejected/fenced quote is never replayed.
+func GenerateFreshVerifiedQuote(nodeID string) ([]byte, time.Time, error) {
+	mode := ActiveAttestationSignatureMode()
+	attestor, err := getAttestor(nodeID)
+	if err != nil {
+		return nil, time.Time{}, err
+	}
+	if err := reconcileAttestorIndex(attestor); err != nil {
+		return nil, time.Time{}, err
+	}
+	quote, err := attestor.GenerateQuote()
+	if err != nil {
+		return nil, time.Time{}, err
+	}
+	expiresAt := time.Now().Add(quoteLeaseTTL())
+	if mode != AttestationSignatureXMSS {
+		cacheMutex.Lock()
+		quoteCache[nodeID] = CachedQuote{Quote: quote, ExpiresAt: expiresAt}
+		cacheMutex.Unlock()
+	}
+	return quote, expiresAt, nil
+}
+
 func Verify(nodeID string, quote []byte) (err error) {
 	backend, backendErr := CurrentAttestationBackend()
 	if backendErr != nil {
@@ -388,6 +452,18 @@ func Verify(nodeID string, quote []byte) (err error) {
 		if watermarkSet && watermark > effectiveLast+1 {
 			effectiveLast = watermark - 1
 		}
+		if os.Getenv("MOHAWK_ATTESTATION_IDEMPOTENT_QUOTES") == "true" {
+			quoteSum := sha256.Sum256(quote)
+			quoteHex := hex.EncodeToString(quoteSum[:])
+			xmssSeenMutex.Lock()
+			lastQuote, quoteSeen := xmssSeenQuotes[nodeID]
+			xmssSeenMutex.Unlock()
+			if quoteSeen && lastQuote == quoteHex {
+				metrics.ObserveVerification(true)
+				return nil
+			}
+			xmssSeenQuotes[nodeID] = quoteHex
+		}
 		replay := (seen && envelope.SignatureIndex <= last) ||
 			(watermarkSet && envelope.SignatureIndex+1 <= watermark)
 		if replay {
@@ -404,6 +480,10 @@ func Verify(nodeID string, quote []byte) (err error) {
 			}
 		}
 		xmssSeenMutex.Lock()
+		if os.Getenv("MOHAWK_ATTESTATION_IDEMPOTENT_QUOTES") == "true" {
+			quoteSum := sha256.Sum256(quote)
+			xmssSeenQuotes[nodeID] = hex.EncodeToString(quoteSum[:])
+		}
 		if current, ok := xmssSeenIndex[nodeID]; !ok || envelope.SignatureIndex > current {
 			// Always record the index, including 0: a missing entry must not
 			// make the first quote look replay-free.

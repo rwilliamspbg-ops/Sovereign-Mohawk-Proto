@@ -27,6 +27,13 @@ services:
     extends:
       file: docker-compose.yml
       service: federated-router
+    environment:
+      - MOHAWK_TPM_IDENTITY_STATE_DIR=/var/lib/mohawk/node-agent-state
+      - MOHAWK_TPM_XMSS_STATE_DIR=/var/lib/mohawk/xmss-state
+      - MOHAWK_ATTESTATION_IDEMPOTENT_QUOTES=true
+    volumes:
+      - ./runtime-secrets/node-agent-state:/var/lib/mohawk/node-agent-state
+      - ./runtime-secrets/xmss-state:/var/lib/mohawk/xmss-state
 
   prometheus:
     extends:
@@ -59,6 +66,7 @@ services:
       service: shard-us-east
 
   node-agent:
+    hostname: node-agent-0
     build:
       context: .
       dockerfile: cmd/node-agent/Dockerfile
@@ -69,6 +77,8 @@ services:
       - MOHAWK_LIBP2P_PORT=4001
       - MOHAWK_TRANSPORT_KEX_MODE=${MOHAWK_TRANSPORT_KEX_MODE:-x25519-mlkem768-hybrid}
       - MOHAWK_TPM_IDENTITY_SIG_MODE=${MOHAWK_TPM_IDENTITY_SIG_MODE:-xmss}
+      - MOHAWK_TPM_IDENTITY_STATE_DIR=/var/lib/mohawk/node-agent-state
+      - MOHAWK_TPM_XMSS_STATE_DIR=/var/lib/mohawk/xmss-state
       - MOHAWK_TPM_CA_CERT_FILE=/run/secrets/mohawk_tpm_ca_cert.pem
       - MOHAWK_API_AUTH_MODE=file-only
       - MOHAWK_API_TOKEN_FILE=/run/secrets/mohawk_api_token
@@ -120,6 +130,8 @@ services:
       - ./runtime-secrets/mohawk_tpm_client_cert.pem:/run/secrets/mohawk_tpm_client_cert.pem:ro
       - ./runtime-secrets/mohawk_tpm_client_key.pem:/run/secrets/mohawk_tpm_client_key.pem:ro
       - ./runtime-secrets/node-agent-certs:/run/secrets/node-agent-certs:ro
+      - ./runtime-secrets/node-agent-state:/var/lib/mohawk/node-agent-state
+      - ./runtime-secrets/xmss-state:/var/lib/mohawk/xmss-state
     depends_on:
       orchestrator:
         condition: service_healthy

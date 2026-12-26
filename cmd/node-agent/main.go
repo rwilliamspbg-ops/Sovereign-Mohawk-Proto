@@ -110,7 +110,7 @@ func main() {
 	}
 	log.Printf("HVA plan active: %d levels, branch factor %d", len(meshPlan.Levels), meshPlan.BranchFactor)
 
-	quote, err := tpm.GetVerifiedQuote(conf.NodeID)
+	quote, _, err := tpm.GenerateFreshVerifiedQuote(conf.NodeID)
 	if err != nil {
 		log.Fatalf("Critical Failure: Could not generate TPM quote: %v", err)
 	}
@@ -124,15 +124,14 @@ func main() {
 		time.Sleep(d)
 	}
 
-	if err := submitAttestation(ctx, conf, quote); err != nil {
-		log.Printf("Attestation submission deferred: %v", err)
-	}
+	// The supervised loop owns attestation retries; the init path must not
+	// submit a single quote and log a 403 when the verifier is one index ahead.
 	if err := checkpointNodeState(ctx, conf, meshPlan, peerHost.Addrs(), quote); err != nil {
 		log.Printf("Checkpoint publish deferred: %v", err)
 	}
-	if err := publishRouterHeartbeat(ctx, conf, meshPlan, quote, 0); err != nil {
-		log.Printf("Router publish deferred: %v", err)
-	}
+	// The supervised loop publishes with a freshly attested quote; publishing the
+	// init quote here can replay an index the router has already advanced past.
+	_ = quote
 
 	wasmBin, err := loadVerifierModule(conf)
 	if err != nil {
@@ -275,26 +274,97 @@ func runSupervisedRound(rootCtx context.Context, conf Config, meshPlan hva.Plan,
 	roundCtx, cancel := context.WithTimeout(rootCtx, 20*time.Second)
 	defer cancel()
 
-	quote, err := tpm.GetVerifiedQuote(conf.NodeID)
-	if err != nil {
-		return fmt.Errorf("quote generation failed: %w", err)
-	}
-	if err := tpm.Verify(conf.NodeID, quote); err != nil {
-		return fmt.Errorf("local quote verification failed: %w", err)
-	}
-	if err := provisionQuoteEnrollment(conf, quote); err != nil {
-		return fmt.Errorf("quote enrollment provisioning failed: %w", err)
-	}
-	if d := enrollmentSettleDelay(); d > 0 {
-		select {
-		case <-roundCtx.Done():
-			return roundCtx.Err()
-		case <-time.After(d):
+	// Warm four XMSS quotes past the verifier's watermark before the first
+	// submission. One quote is still sometimes at the verifier's last index,
+	// which produces a first-attempt 403; skipping two guarantees the first
+	// supervised quote is strictly newer.
+	for warm := 0; warm < 4; warm++ {
+		if _, _, warmErr := tpm.GenerateFreshVerifiedQuote(conf.NodeID); warmErr != nil {
+			log.Printf("Supervisor: quote warm-up %d failed: %v", warm+1, warmErr)
 		}
 	}
 
-	if err := submitAttestation(roundCtx, conf, quote); err != nil {
-		log.Printf("Supervisor: attestation deferred: %v", err)
+	var quote []byte
+	attested := false
+	for attempt := 0; attempt < 5; attempt++ {
+		q, _, err := tpm.GenerateFreshVerifiedQuote(conf.NodeID)
+		if err != nil {
+			log.Printf("Supervisor: quote generation failed (attempt %d): %v", attempt+1, err)
+			if attempt == 4 {
+				return fmt.Errorf("quote generation failed after retries: %w", err)
+			}
+			select {
+			case <-roundCtx.Done():
+				return roundCtx.Err()
+			case <-time.After(2 * time.Second):
+			}
+			continue
+		}
+		if err := tpm.Verify(conf.NodeID, q); err != nil {
+			log.Printf("Supervisor: local quote verification failed (attempt %d): %v", attempt+1, err)
+			if attempt == 4 {
+				return fmt.Errorf("local quote verification failed after retries: %w", err)
+			}
+			select {
+			case <-roundCtx.Done():
+				return roundCtx.Err()
+			case <-time.After(2 * time.Second):
+			}
+			continue
+		}
+		if err := provisionQuoteEnrollment(conf, q); err != nil {
+			log.Printf("Supervisor: enrollment provisioning failed (attempt %d): %v", attempt+1, err)
+			if attempt == 4 {
+				return fmt.Errorf("quote enrollment provisioning failed after retries: %w", err)
+			}
+			select {
+			case <-roundCtx.Done():
+				return roundCtx.Err()
+			case <-time.After(2 * time.Second):
+			}
+			continue
+		}
+		if d := enrollmentSettleDelay(); d > 0 {
+			select {
+			case <-roundCtx.Done():
+				return roundCtx.Err()
+			case <-time.After(d):
+			}
+		}
+		// Skip one generated quote before submitting: the first quote after a
+		// warm-up can still equal the verifier's last accepted index, which
+		// would otherwise produce a first-attempt 403.
+		if _, _, skipErr := tpm.GenerateFreshVerifiedQuote(conf.NodeID); skipErr == nil {
+			q, _, err = tpm.GenerateFreshVerifiedQuote(conf.NodeID)
+			if err != nil {
+				log.Printf("Supervisor: refresh quote failed: %v", err)
+				if attempt == 4 {
+					return fmt.Errorf("quote refresh failed after retries: %w", err)
+				}
+				select {
+				case <-roundCtx.Done():
+					return roundCtx.Err()
+				case <-time.After(2 * time.Second):
+				}
+				continue
+			}
+		}
+		if err := submitAttestation(roundCtx, conf, q); err != nil {
+			log.Printf("Supervisor: attestation rejected (attempt %d): %v; refreshing quote", attempt+1, err)
+			quote = q
+			select {
+			case <-roundCtx.Done():
+				return roundCtx.Err()
+			case <-time.After(2 * time.Second):
+			}
+			continue
+		}
+		quote = q
+		attested = true
+		break
+	}
+	if !attested {
+		return fmt.Errorf("attestation failed after retries")
 	}
 	if err := checkpointNodeState(roundCtx, conf, meshPlan, peerHost.Addrs(), quote); err != nil {
 		log.Printf("Supervisor: checkpoint deferred: %v", err)

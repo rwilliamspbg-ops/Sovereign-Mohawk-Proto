@@ -7,6 +7,7 @@ package tpm
 func resetXMSSStateForTest() {
 	xmssSeenMutex.Lock()
 	xmssSeenIndex = map[string]uint64{}
+	xmssSeenQuotes = map[string]string{}
 	xmssSeenMutex.Unlock()
 
 	attestorMutex.Lock()
