@@ -62,8 +62,9 @@ jobs:
       - name: Start monitoring stack
         run: |
           for attempt in 1 2 3; do
-            if docker compose up -d --build --wait --wait-timeout 180 orchestrator prometheus tpm-metrics pyapi-metrics-exporter grafana; then
+            if docker compose up -d --build  orchestrator prometheus tpm-metrics pyapi-metrics-exporter grafana; then
               echo "stack started on attempt $attempt"
+              bash scripts/wait_for_monitoring.sh http://localhost:3000/api/health http://localhost:9090/-/healthy
               break
             fi
             echo "attempt $attempt failed; retrying in 30s..."
