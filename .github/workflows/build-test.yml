@@ -84,7 +84,7 @@ jobs:
           python3 sdk/python/examples/wasm_hot_reload_async_demo.py --ci
 
       - name: Verify Docker Stack
-        run: docker compose config
+        run: bash scripts/ensure_runtime_secrets.sh >/dev/null && docker compose config
 
       - name: Prepare runtime secrets
         run: bash scripts/ensure_runtime_secrets.sh
