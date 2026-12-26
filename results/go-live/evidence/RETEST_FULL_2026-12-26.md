@@ -34,6 +34,7 @@ taken against a stopped stack — see "Discarded capture" below).
 |---|---|---|
 | Full Go build | `CGO_ENABLED=0 go build ./...` | exit 0 |
 | Core Go tests | `CGO_ENABLED=0 go test ./internal ./internal/proofs ./internal/tpm ./internal/hbft ./cmd/orchestrator ./cmd/federated-router -count=1` | all ok — internal 194.8s, proofs 0.9s, tpm 24.1s, hbft 31.2s, orchestrator 1.4s, federated-router 2.9s |
+| Full Go test suite | `CGO_ENABLED=0 go test ./... -count=1` | exit 0 — no failing package (the output was filtered to failures; every remaining line was `ok` or `no test files`) |
 | Lean target | `lake build LeanFormalization Specification Refinement` | `Build completed successfully (8443 jobs)`; axioms `propext, Classical.choice, Quot.sound` only |
 | Formal traceability | `bash scripts/ci/validate_formal_traceability.sh` | PASS — 53 Lean modules, 812 theorem symbols, 85 runtime test references |
 | Claim/formal checkers (10) | `check_no_unsafe_placeholders`, `lint_formal_proof_claims`, `check_claim_counts`, `check_claim_transitions`, `check_claim_transition_log`, `check_claim_scope_citations`, `check_theorem_runtime_consistency`, `check_theorem_claims`, `check_status_trust`, `check_workflow_action_pins` | 10/10 PASS |
