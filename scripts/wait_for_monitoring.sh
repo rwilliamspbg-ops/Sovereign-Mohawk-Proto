@@ -13,7 +13,9 @@ deadline=$((SECONDS + timeout_s))
 while [ "$SECONDS" -lt "$deadline" ]; do
   ok=1
   for u in "${urls[@]}"; do
+    u="${u/localhost/127.0.0.1}"
     if ! curl -fsS --max-time 3 "$u" >/dev/null 2>&1; then
+      echo "  not ready: $u" >&2
       ok=0
       break
     fi

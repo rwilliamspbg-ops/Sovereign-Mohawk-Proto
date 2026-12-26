@@ -50,9 +50,11 @@ jobs:
           # or transient registry errors. A retry keeps that from failing the
           # gate on its own; after three attempts the job fails as before.
           for attempt in 1 2 3; do
-            if docker compose up -d --build  orchestrator prometheus tpm-metrics pyapi-metrics-exporter grafana ops-assistant; then
+            if docker compose up -d --build orchestrator prometheus tpm-metrics pyapi-metrics-exporter grafana; then
               echo "stack started on attempt $attempt"
-              bash scripts/wait_for_monitoring.sh http://localhost:3000/api/health http://localhost:9090/-/healthy
+              bash scripts/wait_for_monitoring.sh http://127.0.0.1:3000/api/health http://127.0.0.1:9090/-/healthy
+              docker compose up -d ops-assistant
+              bash scripts/wait_for_monitoring.sh http://127.0.0.1:3001/api/health
               break
             fi
             echo "attempt $attempt failed; cleaning up and retrying in 30s"
@@ -68,7 +70,7 @@ jobs:
         run: |
           set -euo pipefail
           for i in $(seq 1 60); do
-            if curl -fsS http://localhost:9090/-/healthy >/dev/null 2>&1 && curl -fsS http://localhost:3000/api/health >/dev/null 2>&1 && curl -fsS http://localhost:3001/api/health >/dev/null 2>&1; then
+            if curl -fsS http://127.0.0.1:9090/-/healthy >/dev/null 2>&1 && curl -fsS http://127.0.0.1:3000/api/health >/dev/null 2>&1 && curl -fsS http://127.0.0.1:3001/api/health >/dev/null 2>&1; then
               echo "Prometheus/Grafana healthy"
               exit 0
             fi
@@ -84,7 +86,7 @@ jobs:
         run: |
           set -euo pipefail
           for i in $(seq 1 60); do
-            if curl -fsS http://localhost:3001/api/health >/dev/null 2>&1; then
+            if curl -fsS http://127.0.0.1:3001/api/health >/dev/null 2>&1; then
               echo "ops-assistant healthy"
               exit 0
             fi
