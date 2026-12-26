@@ -35,6 +35,7 @@ import (
 	"math/big"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -657,4 +658,166 @@ func mustConstraintCount(t *testing.T) int {
 		t.Fatalf("seeded constraint count: %v", err)
 	}
 	return n
+}
+
+// --- AG-03 VK-free envelope ------------------------------------------------
+
+// vkFreeEnvelopeCase is one row of the AG-03 evidence artifact.
+type vkFreeEnvelopeCase struct {
+	Case     string `json:"case"`
+	Expected string `json:"expected"`
+	Actual   string `json:"actual"`
+	Verdict  string `json:"verdict"`
+	Passed   bool   `json:"passed"`
+	Notes    string `json:"notes"`
+}
+
+type vkFreeEnvelopeArtifact struct {
+	GeneratedAt string               `json:"generated_at"`
+	Suite       string               `json:"suite"`
+	Parser      string               `json:"parser"`
+	Magic       string               `json:"magic"`
+	Cases       []vkFreeEnvelopeCase `json:"cases"`
+	Total       int                  `json:"total"`
+	Passed      int                  `json:"passed"`
+	Failed      int                  `json:"failed"`
+	AllPassed   bool                 `json:"all_passed"`
+}
+
+// TestAdversarialVKFreeEnvelope covers AG-03: ParseSeededEnvelope accepts a
+// valid VK-free "SWMP-SEEDED-V1" envelope and rejects, fail-closed, an unknown
+// magic or any blob carrying an embedded verifying-key field. It does not touch
+// the existing "SMSD" seeded proof-frame verify path.
+func TestAdversarialVKFreeEnvelope(t *testing.T) {
+	var cases []vkFreeEnvelopeCase
+	record := func(c vkFreeEnvelopeCase) {
+		cases = append(cases, c)
+		if !c.Passed {
+			t.Errorf("vk-free envelope case %q FAILED: expected=%s actual=%s notes=%s", c.Case, c.Expected, c.Actual, c.Notes)
+		}
+	}
+
+	statement := []byte("public-statement-bytes")
+	proof := []byte("proof-bytes")
+	validEnvelope := EncodeSeededEnvelope(statement, proof)
+
+	// 1. A valid VK-free envelope is accepted and round-trips.
+	{
+		env, err := ParseSeededEnvelope(validEnvelope)
+		ok := err == nil && bytes.Equal(env.Statement, statement) && bytes.Equal(env.Proof, proof)
+		actual := "accepted (statement/proof round-trip OK)"
+		switch {
+		case err != nil:
+			actual = "rejected: " + err.Error()
+		case !ok:
+			actual = "accepted but fields did not round-trip"
+		}
+		record(vkFreeEnvelopeCase{
+			Case:     "valid_vkfree_envelope_accepted",
+			Expected: "accepted; statement and proof round-trip",
+			Actual:   actual,
+			Verdict:  "accepted",
+			Passed:   ok,
+			Notes:    "EncodeSeededEnvelope/ParseSeededEnvelope round-trip the magic \"SWMP-SEEDED-V1\" envelope, which carries no verifying-key field.",
+		})
+	}
+
+	// 2. A blob with the valid magic but an embedded VK field is rejected.
+	{
+		crafted := append([]byte(weightSeededEnvelopeMagic), seededEnvelopeFieldVK)
+		var l [4]byte
+		binary.BigEndian.PutUint32(l[:], 4)
+		crafted = append(crafted, l[:]...)
+		crafted = append(crafted, []byte("VKEY")...)
+		_, err := ParseSeededEnvelope(crafted)
+		passed := err != nil && strings.Contains(err.Error(), "verifying-key")
+		actual := "rejected: " + errStrLocal(err)
+		if err == nil {
+			actual = "accepted (BUG)"
+		}
+		record(vkFreeEnvelopeCase{
+			Case:     "embedded_vk_blob_rejected",
+			Expected: "rejected fail-closed with a verifying-key error",
+			Actual:   actual,
+			Verdict:  "rejected",
+			Passed:   passed,
+			Notes:    "A blob with the correct magic but a VK-tagged field is refused before any field is trusted, so no VK can be smuggled past the parser.",
+		})
+	}
+
+	// 3. An unknown (legacy "SMSD") magic is rejected.
+	{
+		legacy := append([]byte("SMSD"), validEnvelope...)
+		_, err := ParseSeededEnvelope(legacy)
+		passed := err != nil && strings.Contains(err.Error(), "unknown magic")
+		actual := "rejected: " + errStrLocal(err)
+		if err == nil {
+			actual = "accepted (BUG)"
+		}
+		record(vkFreeEnvelopeCase{
+			Case:     "unknown_magic_rejected",
+			Expected: "rejected fail-closed as unknown magic",
+			Actual:   actual,
+			Verdict:  "rejected",
+			Passed:   passed,
+			Notes:    "The legacy SMSD frame is not silently reinterpreted as a VK-free envelope.",
+		})
+	}
+
+	// 4. A legacy blob with an appended would-be embedded VK is rejected.
+	{
+		blob := append([]byte("SMSD"), []byte("EMBEDDED-VK-ATTEMPT")...)
+		_, err := ParseSeededEnvelope(blob)
+		passed := err != nil
+		actual := "rejected: " + errStrLocal(err)
+		if err == nil {
+			actual = "accepted (BUG)"
+		}
+		record(vkFreeEnvelopeCase{
+			Case:     "legacy_blob_with_embedded_vk_rejected",
+			Expected: "rejected fail-closed",
+			Actual:   actual,
+			Verdict:  "rejected",
+			Passed:   passed,
+			Notes:    "A legacy frame with appended VK-looking bytes never reaches field parsing: the magic gate refuses it first.",
+		})
+	}
+
+	passedCount := 0
+	for _, c := range cases {
+		if c.Passed {
+			passedCount++
+		}
+	}
+	artifact := vkFreeEnvelopeArtifact{
+		GeneratedAt: time.Now().UTC().Format(time.RFC3339),
+		Suite:       "AG-03 VK-free seeded envelope adversarial",
+		Parser:      "ParseSeededEnvelope",
+		Magic:       weightSeededEnvelopeMagic,
+		Cases:       cases,
+		Total:       len(cases),
+		Passed:      passedCount,
+		Failed:      len(cases) - passedCount,
+		AllPassed:   passedCount == len(cases),
+	}
+	dir := filepath.Join(advMatrixRepoRoot(t), "results", "go-live", "evidence", advMatrixDateStamp)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatalf("mkdir artifact dir %s: %v", dir, err)
+	}
+	data, err := json.MarshalIndent(artifact, "", "  ")
+	if err != nil {
+		t.Fatalf("marshal artifact: %v", err)
+	}
+	path := filepath.Join(dir, "zk_vkfree_envelope_adversarial.json")
+	if err := os.WriteFile(path, data, 0o644); err != nil {
+		t.Fatalf("write artifact %s: %v", path, err)
+	}
+	t.Logf("AG-03 VK-free envelope: %d/%d cases passed, artifact=%s", artifact.Passed, artifact.Total, path)
+}
+
+func errStrLocal(err error) string {
+	if err == nil {
+		return "<nil>"
+	}
+	return err.Error()
 }

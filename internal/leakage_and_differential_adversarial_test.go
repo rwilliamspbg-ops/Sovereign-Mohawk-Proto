@@ -20,9 +20,13 @@
 //
 // Every probe records case/expected/actual/verdict/notes into
 // results/go-live/evidence/adversarial-2026-12-26/leakage_and_differential_adversarial.json.
-// Gaps (identity-bearing labels/log fields, documented Go-side strictness
-// rejections) are recorded honestly and do not fail the suite. Only genuine
-// secret-material leakage or a differential disagreement fails.
+// Identity/cardinality gaps (identity-bearing labels and log fields) are
+// recorded honestly as gaps and do not fail the suite. The Go-side fail-closed
+// strictness rejections (non-finite / overflow / ragged / empty input) are
+// recorded with the distinct verdict documented_strictness (AG-07) because they
+// are intentional fail-closed behaviour, not defects (see
+// docs/REVIEW_PACKET_MULTIKRUM.md). Only genuine secret-material leakage or a
+// differential disagreement fails.
 
 package internal
 
@@ -859,11 +863,20 @@ func TestAdversarialPinnedVectorDifferential(t *testing.T) {
 		want := ldaOutcome{OK: c.WantOK, Mean: c.WantMean, Sel: c.WantSel, Err: c.WantErr}
 		verdict := "pass"
 		note := "Go core matches the pinned Lean-derived RESULT"
-		if !ldaOutcomeMatch(goOut, want) {
+		switch {
+		case !ldaOutcomeMatch(goOut, want):
 			verdict = "fail"
 			failures++
 			note = "DIFFERENTIAL MISMATCH against pinned vector"
 			t.Errorf("pinned vector %s: Go=%s want=%s", c.ID, ldaFormatOutcome(goOut), ldaFormatOutcome(want))
+		case ldaDocumentedStrictness(c.WantErr):
+			// AG-07: the Go runtime is intentionally stricter than the unguarded
+			// Lean-spec transcription on non-finite / overflow / ragged / empty
+			// input. These are fail-closed rejections, not defects, so they are
+			// recorded as documented_strictness rather than as a gap.
+			verdict = "documented_strictness"
+			note = "intentional fail-closed behaviour: the Go runtime rejects " + c.WantErr +
+				" input (the unguarded Lean-spec transcription would propagate IEEE sentinels or average a malformed matrix); the rejection matches the pinned vector, so it is documented strictness, not a defect or a gap"
 		}
 		cases = append(cases, ldaCase{
 			Case:     "pinned_vector_differential." + c.ID,
@@ -875,6 +888,80 @@ func TestAdversarialPinnedVectorDifferential(t *testing.T) {
 	}
 	ldaMergeArtifact(t, cases)
 	t.Logf("pinned vector differential: %d vectors, %d failures", len(blocks), failures)
+}
+
+// TestAdversarialStrictnessDocumented records the Go-side fail-closed
+// rejections (AG-07) explicitly and with the distinct verdict
+// documented_strictness, so the artifact distinguishes them from the
+// identity/cardinality gaps recorded elsewhere. Each case is a hand-built
+// input the Go core must reject: the unguarded Lean-spec transcription would
+// propagate IEEE sentinels (non-finite, overflow) or average a malformed
+// (ragged/empty) matrix, whereas the Go runtime fails closed. These are
+// intentional behaviour, not defects.
+func TestAdversarialStrictnessDocumented(t *testing.T) {
+	nanBits := math.Float64bits(math.NaN())
+	bigBits := math.Float64bits(1e154)
+	negBigBits := math.Float64bits(-1e154)
+	oneBits := math.Float64bits(1)
+
+	// A well-formed 6x2 mdkrum batch (n=6, f=1 satisfies n > 2f+2).
+	finite6x2 := [][]uint64{
+		{oneBits, oneBits}, {oneBits, oneBits}, {oneBits, oneBits},
+		{oneBits, oneBits}, {oneBits, oneBits}, {oneBits, oneBits},
+	}
+	nonFinite6x2 := [][]uint64{
+		{oneBits, oneBits}, {oneBits, oneBits}, {nanBits, oneBits},
+		{oneBits, oneBits}, {oneBits, oneBits}, {oneBits, oneBits},
+	}
+	// Finite components whose squared distance overflows float64: the gap
+	// between +1e154 and -1e154 is 2e154, whose square is 4e308 > MaxFloat64.
+	overflow6x2 := [][]uint64{
+		{bigBits, oneBits}, {oneBits, oneBits}, {oneBits, oneBits},
+		{oneBits, oneBits}, {oneBits, oneBits}, {negBigBits, oneBits},
+	}
+	// Ragged rows: the last row has dimension 3, the rest 2.
+	ragged6x2 := [][]uint64{
+		{oneBits, oneBits}, {oneBits, oneBits}, {oneBits, oneBits},
+		{oneBits, oneBits}, {oneBits, oneBits}, {oneBits, oneBits, oneBits},
+	}
+
+	cases := []struct {
+		id   string
+		mode string
+		rows [][]uint64
+		want string
+	}{
+		{"empty_input", "mdkrum", nil, "emptyInput"},
+		{"nonfinite_input", "mdkrum", nonFinite6x2, "nonFiniteInput"},
+		{"distance_overflow", "mdkrum", overflow6x2, "distanceOverflow"},
+		{"dimension_mismatch", "mdkrum", ragged6x2, "dimensionMismatch"},
+	}
+	// The finite control must be accepted, so the rejections above are about
+	// the malformed input, not the batch shape.
+	if _, _, _, err := MultiKrumAggregate(ldaUpdatesFromBits(finite6x2), 1, 0); err != nil {
+		t.Fatalf("finite control batch rejected: %v", err)
+	}
+
+	var recs []ldaCase
+	for _, tc := range cases {
+		c := ldaVecCase{ID: tc.id, Mode: tc.mode, N: len(tc.rows), D: 2, F: 1, M: 0, Rows: tc.rows}
+		out := ldaGoOutcome(c)
+		if out.Err != tc.want {
+			t.Errorf("strictness case %s: Go tag = %q, want %q", tc.id, out.Err, tc.want)
+		}
+		if !ldaDocumentedStrictness(out.Err) {
+			t.Errorf("strictness case %s: tag %q is not classified as documented strictness", tc.id, out.Err)
+		}
+		recs = append(recs, ldaCase{
+			Case:     "documented_strictness." + tc.id,
+			Expected: "Go fails closed with tag " + tc.want + " and publishes no aggregate",
+			Actual:   "Go outcome: " + ldaFormatOutcome(out),
+			Verdict:  "documented_strictness",
+			Notes:    "intentional fail-closed behaviour: the Go runtime rejects " + tc.want + " input instead of propagating IEEE sentinels or averaging a malformed matrix, which the unguarded Lean-spec transcription would do; not a defect and not a gap",
+		})
+	}
+	ldaMergeArtifact(t, recs)
+	t.Logf("documented strictness: %d fail-closed rejection case(s) recorded", len(recs))
 }
 
 // FuzzAdversarialMultiKrumDifferential mutates Multi-Krum inputs and asserts the

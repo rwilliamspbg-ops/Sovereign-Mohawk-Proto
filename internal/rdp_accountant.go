@@ -32,6 +32,7 @@ import (
 type RDPAccountant struct {
 	mu           sync.RWMutex
 	Alpha        float64  // Rényi divergence order
+	Sensitivity  float64  // L2 sensitivity of the released query (validated by Validate)
 	TotalEpsilon *big.Rat // Cumulative RDP epsilon
 	MaxBudget    *big.Rat // Target (ε, δ)-DP limit (e.g., 2.0)
 	TargetDelta  float64  // Fixed delta (e.g., 10⁻⁵)
@@ -53,11 +54,51 @@ func NewRDPAccountant(maxEpsilon float64, delta float64) *RDPAccountant {
 	}
 	return &RDPAccountant{
 		Alpha:        10.0, // Optimized alpha for hierarchical composition
+		Sensitivity:  1.0,  // Unit L2 sensitivity preserves historical behaviour
 		TotalEpsilon: new(big.Rat),
 		MaxBudget:    maxBudget,
 		TargetDelta:  delta,
 		ShardEpsilon: map[string]*big.Rat{},
 	}
+}
+
+// Validate reports whether the accountant's privacy parameters are usable. It
+// fails closed (returns a non-nil error) unless alpha is finite and strictly
+// greater than 1, delta lies strictly in (0,1), and sensitivity is finite and
+// strictly positive. It does not mutate the ledger; a caller that sees an error
+// must not record further steps.
+func (a *RDPAccountant) Validate() error {
+	if a == nil {
+		return fmt.Errorf("rdp: nil accountant")
+	}
+	if !isFiniteRDPFloat(a.Alpha) || !(a.Alpha > 1) {
+		return fmt.Errorf("rdp: alpha must be finite and > 1, got %g", a.Alpha)
+	}
+	if !isFiniteRDPFloat(a.TargetDelta) || !(a.TargetDelta > 0) || !(a.TargetDelta < 1) {
+		return fmt.Errorf("rdp: delta must be finite and strictly between 0 and 1, got %g", a.TargetDelta)
+	}
+	if !isFiniteRDPFloat(a.Sensitivity) || !(a.Sensitivity > 0) {
+		return fmt.Errorf("rdp: sensitivity must be finite and > 0, got %g", a.Sensitivity)
+	}
+	return nil
+}
+
+// RecordRound atomically advances the ledger by one aggregation round's RDP
+// cost, but only when the caller's budget guard approved it (canRecord). When
+// canRecord is false -- or steps is negative -- the ledger is left completely
+// untouched, so a rejected round cannot double-spend budget by recording after a
+// failed CanRecordRDP check. steps is the round's RDP cost in whole step units;
+// it is added to the cumulative RDP ledger on success. RecordRound returns
+// whether it advanced the ledger.
+//
+// Callers obtain canRecord from CanRecordRDP; RecordRound does not re-evaluate
+// the budget, so the check and the record stay a single caller decision.
+func (a *RDPAccountant) RecordRound(steps int, canRecord bool) bool {
+	if a == nil || !canRecord || steps < 0 {
+		return false
+	}
+	a.RecordStepRat(new(big.Rat).SetInt64(int64(steps)))
+	return true
 }
 
 // RecordStep adds the RDP epsilon of a new mechanism to the running sum.

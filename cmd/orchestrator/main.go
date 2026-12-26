@@ -260,7 +260,7 @@ func main() {
 
 	httpServer := &http.Server{
 		Addr:              ":8080",
-		Handler:           mux,
+		Handler:           securityHeaders(rateLimitMiddleware(mux)),
 		TLSConfig:         tlsConfig,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
@@ -341,6 +341,20 @@ func signManifest(m *manifest.Manifest) {
 	data, _ := json.Marshal(m)
 	sig := ed25519.Sign(orchPriv, data)
 	m.Signature = sig
+}
+
+// securityHeaders sets conservative browser-security response headers on every
+// response from the orchestrator HTTP server. It is the outermost wrapper so the
+// headers are present on every path, including responses written by inner
+// middleware.
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("X-Frame-Options", "DENY")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		next.ServeHTTP(w, r)
+	})
 }
 
 func defaultPort(value string, fallback int) int {

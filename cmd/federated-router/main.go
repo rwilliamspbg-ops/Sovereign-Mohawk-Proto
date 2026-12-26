@@ -27,7 +27,7 @@ func main() {
 	}
 
 	mux := buildMux(r)
-	wrappedMux := withPanicRecovery(mux)
+	wrappedMux := securityHeaders(withPanicRecovery(mux))
 
 	// Start /metrics on configurable address; default remains loopback for safety.
 	go func() {
@@ -128,6 +128,19 @@ func buildMux(r *router.Router) *http.ServeMux {
 	mux.HandleFunc("/router/provenance", provenanceHandler(r))
 	// Remove /metrics from public mux
 	return mux
+}
+
+// securityHeaders sets conservative browser-security response headers on every
+// response. It is the outermost wrapper (outside withPanicRecovery) so the
+// headers are still present on the panic-recovery 500 path.
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("X-Frame-Options", "DENY")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		next.ServeHTTP(w, r)
+	})
 }
 
 // Panic recovery middleware

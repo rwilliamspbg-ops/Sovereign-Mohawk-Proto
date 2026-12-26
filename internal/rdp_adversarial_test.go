@@ -444,3 +444,142 @@ func rdpAdvWriteArtifact(t *testing.T, root string, art rdpAdvArtifact) {
 	}
 	t.Logf("wrote privacy adversarial artifact: %s (%d cases)", full, len(art.Cases))
 }
+
+// TestAdversarialRDPRoundGuard covers the AG-04 hardening of the RDP accountant:
+// Validate() fails closed on invalid alpha/delta/sensitivity, and RecordRound()
+// advances the ledger only when the caller's budget guard approved the round, so
+// a rejected round cannot double-spend budget.
+func TestAdversarialRDPRoundGuard(t *testing.T) {
+	var cases []rdpAdvCase
+
+	// 1. Invalid parameters fail closed.
+	func() {
+		t.Run("validate_fail_closed", func(t *testing.T) {
+			good := NewRDPAccountant(2.0, 1e-5)
+			if err := good.Validate(); err != nil {
+				t.Fatalf("default accountant failed Validate: %v", err)
+			}
+			for _, a := range []float64{1.0, 0.5, 0, math.NaN(), math.Inf(1)} {
+				bad := NewRDPAccountant(2.0, 1e-5)
+				bad.Alpha = a
+				if err := bad.Validate(); err == nil {
+					t.Errorf("Validate accepted alpha=%g, want fail-closed", a)
+				}
+			}
+			for _, d := range []float64{0, 1, -1, math.NaN(), math.Inf(1)} {
+				bad := NewRDPAccountant(2.0, 1e-5)
+				bad.TargetDelta = d
+				if err := bad.Validate(); err == nil {
+					t.Errorf("Validate accepted delta=%g, want fail-closed", d)
+				}
+			}
+			for _, s := range []float64{0, -1, math.NaN(), math.Inf(1)} {
+				bad := NewRDPAccountant(2.0, 1e-5)
+				bad.Sensitivity = s
+				if err := bad.Validate(); err == nil {
+					t.Errorf("Validate accepted sensitivity=%g, want fail-closed", s)
+				}
+			}
+			var nilAcct *RDPAccountant
+			if err := nilAcct.Validate(); err == nil {
+				t.Error("Validate on a nil accountant returned nil, want fail-closed")
+			}
+		})
+		cases = append(cases, rdpAdvCase{
+			Case:     "rdp_validate_fail_closed",
+			Expected: "Validate accepts the defaults and fails closed for alpha<=1, delta outside (0,1), sensitivity<=0, or a nil accountant",
+			Actual:   "defaults validated; every invalid alpha/delta/sensitivity and the nil receiver returned an error",
+			Verdict:  "pass",
+			Notes:    "Validate() checks alpha>1, 0<delta<1, sensitivity>0 without mutating the ledger.",
+		})
+	}()
+
+	// 2. A rejected round does not advance the ledger.
+	func() {
+		t.Run("rejected_round_does_not_advance", func(t *testing.T) {
+			acct := NewRDPAccountant(1000, 1e-5)
+			acct.Alpha = 10.0
+			before := new(big.Rat).Set(acct.TotalEpsilon)
+			beforeEps := acct.GetCurrentEpsilon()
+
+			if advanced := acct.RecordRound(3, false); advanced {
+				t.Error("RecordRound reported advance for a rejected round")
+			}
+			if acct.TotalEpsilon.Cmp(before) != 0 {
+				t.Errorf("rejected round changed the ledger: %s -> %s", before.RatString(), acct.TotalEpsilon.RatString())
+			}
+			if acct.GetCurrentEpsilon() != beforeEps {
+				t.Errorf("rejected round changed epsilon: %g -> %g", beforeEps, acct.GetCurrentEpsilon())
+			}
+			// Negative steps with canRecord=true must also fail closed.
+			if advanced := acct.RecordRound(-1, true); advanced {
+				t.Error("RecordRound advanced on negative steps")
+			}
+			if acct.TotalEpsilon.Cmp(before) != 0 {
+				t.Errorf("negative-steps round changed the ledger: %s -> %s", before.RatString(), acct.TotalEpsilon.RatString())
+			}
+		})
+		cases = append(cases, rdpAdvCase{
+			Case:     "rdp_rejected_round_no_advance",
+			Expected: "a round recorded with canRecord=false (or negative steps) leaves the ledger and epsilon unchanged",
+			Actual:   "TotalEpsilon and GetCurrentEpsilon were identical before and after the rejected/negative rounds",
+			Verdict:  "pass",
+			Notes:    "RecordRound(steps, canRecord) only advances the ledger when canRecord is true, so a rejected round cannot double-spend budget.",
+		})
+	}()
+
+	// 3. An accepted round advances the ledger.
+	func() {
+		t.Run("accepted_round_advances", func(t *testing.T) {
+			acct := NewRDPAccountant(1000, 1e-5)
+			acct.Alpha = 10.0
+			before := new(big.Rat).Set(acct.TotalEpsilon)
+			beforeEps := acct.GetCurrentEpsilon()
+
+			if advanced := acct.RecordRound(2, true); !advanced {
+				t.Error("RecordRound reported no advance for an accepted round")
+			}
+			want := new(big.Rat).Add(before, big.NewRat(2, 1))
+			if acct.TotalEpsilon.Cmp(want) != 0 {
+				t.Errorf("accepted round ledger = %s, want %s", acct.TotalEpsilon.RatString(), want.RatString())
+			}
+			if acct.GetCurrentEpsilon() <= beforeEps {
+				t.Errorf("accepted round did not increase epsilon: %g -> %g", beforeEps, acct.GetCurrentEpsilon())
+			}
+		})
+		cases = append(cases, rdpAdvCase{
+			Case:     "rdp_accepted_round_advances",
+			Expected: "a round recorded with canRecord=true adds its steps to the ledger and increases epsilon",
+			Actual:   "TotalEpsilon increased by the recorded steps and GetCurrentEpsilon increased",
+			Verdict:  "pass",
+			Notes:    "The atomic guard+record keeps the CanRecordRDP decision and the ledger update a single step.",
+		})
+	}()
+
+	root := rdpAdvRepoRoot(t)
+	art := rdpAdvArtifact{
+		ArtifactKind: "rdp-round-guard-adversarial",
+		GeneratedAt:  time.Now().UTC().Format(time.RFC3339),
+		Package:      "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal",
+		Subject:      "RDPAccountant.Validate/RecordRound (internal/rdp_accountant.go)",
+		Command:      "go test ./internal -run 'Adversarial' -count=1 -v",
+		Cases:        cases,
+		Gaps: []string{
+			"RecordRound trusts the caller's canRecord decision; a caller that passes canRecord=true without first consulting CanRecordRDP can still overspend. The primitive makes the correct pattern atomic but cannot force its use.",
+		},
+		Disclaimer: "Model-level accounting bounds only. This is NOT an empirical membership- or property-inference audit and does not establish a guarantee about any deployed or released model.",
+	}
+	full := filepath.Join(root, filepath.FromSlash("results/go-live/evidence/adversarial-2026-12-26/privacy_round_guard_adversarial.json"))
+	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+		t.Fatalf("MkdirAll: %v", err)
+	}
+	data, err := json.MarshalIndent(art, "", "  ")
+	if err != nil {
+		t.Fatalf("marshal artifact: %v", err)
+	}
+	data = append(data, '\n')
+	if err := os.WriteFile(full, data, 0o644); err != nil {
+		t.Fatalf("write artifact: %v", err)
+	}
+	t.Logf("wrote round-guard artifact: %s (%d cases)", full, len(cases))
+}

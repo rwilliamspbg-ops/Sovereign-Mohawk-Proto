@@ -16,6 +16,7 @@ package proofs
 import (
 	"bytes"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -403,4 +404,127 @@ func TestAdversarialArtifactRoundTrips(t *testing.T) {
 	if bytes.Contains(blob, []byte("snark_verified")) {
 		t.Fatalf("artifact must not claim SNARK verification")
 	}
+}
+
+// advContextRoot independently re-implements the context-bound hashing rule
+// (SHA-256 of proofData, with the 32-byte salt appended only when non-zero,
+// followed by the length-prefixed context fields) from the specification
+// rather than by calling the code under test, so the assertions pin behaviour.
+func advContextRoot(data []byte, salt [32]byte, ctx ProofContext) string {
+	var empty [32]byte
+	buf := append([]byte{}, data...)
+	if salt != empty {
+		buf = append(buf, salt[:]...)
+	}
+	for _, f := range []string{ctx.Round, ctx.Tier, ctx.Commitment, ctx.Nonce} {
+		var l [4]byte
+		binary.BigEndian.PutUint32(l[:], uint32(len(f)))
+		buf = append(buf, l[:]...)
+		buf = append(buf, f...)
+	}
+	sum := sha256.Sum256(buf)
+	return fmt.Sprintf("%x", sum)
+}
+
+// TestAdversarialProofContextReplay covers the AG-02 fix: the context-bound
+// verifier rejects an exact replay of an already-accepted context, while the
+// legacy stateless VerifyHashCommitment still accepts the same tuple twice
+// (documented, unchanged behaviour).
+func TestAdversarialProofContextReplay(t *testing.T) {
+	var records []adversarialCase
+
+	// A per-run unique nonce keeps the bounded seen-set from tripping a second
+	// run of the same test in one process (-count=2).
+	unique := fmt.Sprintf("run-%d", time.Now().UnixNano())
+	data := []byte("context-bound-replay-fixture")
+	salt := [32]byte{0x5C}
+	ctx := ProofContext{Round: "42", Tier: "regional", Commitment: "commit-abc", Nonce: "nonce-" + unique}
+	root := advContextRoot(data, salt, ctx)
+
+	// 1. First use of the context is accepted.
+	first, errFirst := VerifyHashCommitmentWithContext(ctx, root, data, salt)
+	if !first || errFirst != nil {
+		t.Fatalf("proof_context_replay: first use rejected: valid=%v err=%v", first, errFirst)
+	}
+
+	// 2. Exact replay of the same context is rejected.
+	second, errSecond := VerifyHashCommitmentWithContext(ctx, root, data, salt)
+	if second || errSecond == nil {
+		t.Fatalf("proof_context_replay: replay was accepted: valid=%v err=%v", second, errSecond)
+	}
+	records = append(records, adversarialCase{
+		Case:     "proof_context_replay_rejected",
+		Expected: "first use accepted, exact same context rejected on replay",
+		Actual:   fmt.Sprintf("first=%v (err=%q), replay=%v (err=%q)", first, errStr(errFirst), second, errStr(errSecond)),
+		Verdict:  "pass_replay_rejected",
+		Notes:    "VerifyHashCommitmentWithContext folds (Round,Tier,Commitment,Nonce) into the digest and keeps a bounded (4096, FIFO) per-process seen-set, so an accepted context cannot be replayed. The stateless VerifyHashCommitment is untouched.",
+	})
+
+	// 3. A different context is a different commitment: the old root no longer
+	// verifies, and the context's own root does.
+	other := ctx
+	other.Nonce = "nonce-" + unique + "-b"
+	otherRoot := advContextRoot(data, salt, other)
+	if otherRoot == root {
+		t.Fatalf("proof_context_replay: fixture error, distinct contexts produced equal roots")
+	}
+	okWrong, errWrong := VerifyHashCommitmentWithContext(other, root, data, salt)
+	if okWrong || errWrong == nil {
+		t.Fatalf("proof_context_replay: root for context A verified under context B: valid=%v err=%v", okWrong, errWrong)
+	}
+	okRight, errRight := VerifyHashCommitmentWithContext(other, otherRoot, data, salt)
+	if !okRight || errRight != nil {
+		t.Fatalf("proof_context_replay: distinct context with its own root rejected: valid=%v err=%v", okRight, errRight)
+	}
+	records = append(records, adversarialCase{
+		Case:     "proof_context_cross_context_rejected",
+		Expected: "a root bound to context A does not verify under context B; context B's own root does",
+		Actual:   fmt.Sprintf("cross=%v (err=%q), own=%v (err=%q)", okWrong, errStr(errWrong), okRight, errStr(errRight)),
+		Verdict:  "pass_context_bound",
+		Notes:    "The context is part of the digest, so a proof/commitment is non-transferable across rounds/tiers/commitments/nonces.",
+	})
+
+	// 4. Legacy stateless function still accepts the identical tuple twice.
+	legacyRoot := advRoot(data, salt)
+	l1, e1 := VerifyHashCommitment(legacyRoot, data, salt)
+	l2, e2 := VerifyHashCommitment(legacyRoot, data, salt)
+	if !l1 || e1 != nil || !l2 || e2 != nil {
+		t.Fatalf("proof_context_replay: legacy stateless function changed behaviour: first=%v/%v second=%v/%v", l1, e1, l2, e2)
+	}
+	records = append(records, adversarialCase{
+		Case:     "legacy_stateless_still_accepts_twice",
+		Expected: "accepted both times (documented: VerifyHashCommitment stays stateless)",
+		Actual:   fmt.Sprintf("accepted both times: first=%v, second=%v", l1, l2),
+		Verdict:  "accepted_as_documented",
+		Notes:    "AG-02 is additive: VerifyHashCommitment/VerifyZKProof/Verifier.VerifyProof keep their stateless, replay-permitting behaviour so no existing caller breaks. Callers needing anti-replay opt into VerifyHashCommitmentWithContext.",
+	})
+
+	summary := map[string]int{}
+	for _, r := range records {
+		summary[r.Verdict]++
+	}
+	artifact := adversarialArtifact{
+		Implementation: "sha256_hash_commitment_not_snark",
+		GeneratedAt:    time.Now().UTC().Format(time.RFC3339),
+		Package:        "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/proofs",
+		Verifier:       "VerifyHashCommitmentWithContext (AG-02 replay guard) vs stateless VerifyHashCommitment",
+		Cases:          records,
+		Summary:        summary,
+	}
+
+	root2 := findRepoRoot(t)
+	dir := filepath.Join(root2, "results", "go-live", "evidence", "adversarial-2026-12-26")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatalf("MkdirAll(%s): %v", dir, err)
+	}
+	blob, err := json.MarshalIndent(artifact, "", "  ")
+	if err != nil {
+		t.Fatalf("json.MarshalIndent: %v", err)
+	}
+	blob = append(blob, '\n')
+	out := filepath.Join(dir, "zk_context_adversarial.json")
+	if err := os.WriteFile(out, blob, 0o644); err != nil {
+		t.Fatalf("WriteFile(%s): %v", out, err)
+	}
+	t.Logf("context adversarial artifact written: %s (%d cases)", out, len(records))
 }
