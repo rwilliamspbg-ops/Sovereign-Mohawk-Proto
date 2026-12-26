@@ -17,7 +17,10 @@ import (
 	"fmt"
 	"math/big"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"time"
 
 	internal "github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
@@ -36,17 +39,21 @@ type budgets struct {
 }
 
 type artifact struct {
-	GeneratedAt  string      `json:"generated_at"`
-	GitSHA       string      `json:"git_sha,omitempty"`
-	Arity        int         `json:"arity"`
-	Constraints  int         `json:"constraints"`
-	Prove        measurement `json:"prove"`
-	Verify       measurement `json:"verify"`
-	Setup        measurement `json:"setup"`
-	ProofBytes   int         `json:"proof_bytes"`
-	EncodedBytes int         `json:"encoded_bytes"`
-	Budgets      budgets     `json:"budgets"`
-	Violations   []string    `json:"violations"`
+	GeneratedAt     string      `json:"generated_at"`
+	GitSHA          string      `json:"git_sha,omitempty"`
+	Host            string      `json:"host,omitempty"`
+	OS              string      `json:"os,omitempty"`
+	GoVersion       string      `json:"go_version,omitempty"`
+	CircuitRevision string      `json:"circuit_revision,omitempty"`
+	Arity           int         `json:"arity"`
+	Constraints     int         `json:"constraints"`
+	Prove           measurement `json:"prove"`
+	Verify          measurement `json:"verify"`
+	Setup           measurement `json:"setup"`
+	ProofBytes      int         `json:"proof_bytes"`
+	EncodedBytes    int         `json:"encoded_bytes"`
+	Budgets         budgets     `json:"budgets"`
+	Violations      []string    `json:"violations"`
 }
 
 const (
@@ -159,18 +166,29 @@ func main() {
 	// Setup is a deliberate simulated ceremony (~42 s at 3 contributors), so
 	// its budget stays generous.
 	b := budgets{VerifyMeanMs: 15, ProveMeanMs: 5000, SetupMs: 120000}
+	gitSHA := os.Getenv("GITHUB_SHA")
+	if gitSHA == "" {
+		if out, err := exec.Command("git", "rev-parse", "HEAD").Output(); err == nil {
+			gitSHA = strings.TrimSpace(string(out))
+		}
+	}
+	host, _ := os.Hostname()
 	a := artifact{
-		GeneratedAt:  time.Now().UTC().Format(time.RFC3339),
-		GitSHA:       os.Getenv("GITHUB_SHA"),
-		Arity:        internal.WeightGradientCount,
-		Constraints:  constraints,
-		Prove:        prove,
-		Verify:       verify,
-		Setup:        setup,
-		ProofBytes:   len(raw),
-		EncodedBytes: len(encoded),
-		Budgets:      b,
-		Violations:   []string{},
+		GeneratedAt:     time.Now().UTC().Format(time.RFC3339),
+		GitSHA:          gitSHA,
+		Host:            host,
+		OS:              runtime.GOOS + "/" + runtime.GOARCH,
+		GoVersion:       runtime.Version(),
+		CircuitRevision: fmt.Sprintf("constraints=%d", constraints),
+		Arity:           internal.WeightGradientCount,
+		Constraints:     constraints,
+		Prove:           prove,
+		Verify:          verify,
+		Setup:           setup,
+		ProofBytes:      len(raw),
+		EncodedBytes:    len(encoded),
+		Budgets:         b,
+		Violations:      []string{},
 	}
 
 	if verify.MeanMs > b.VerifyMeanMs {
