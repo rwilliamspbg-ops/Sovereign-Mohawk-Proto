@@ -109,12 +109,23 @@ export function parseRelativeTime(timeStr: string): number {
   return Math.floor(Date.now() / 1000) - seconds;
 }
 
+// Every expression here is validated against a live Prometheus by
+// scripts/check_grafana_dashboards.py -- do not add a query without running it.
+// The previous set was 7 for 7 wrong: `rate()` applied to recording rules that are
+// already rates, a rule name (`mohawk:gradient_submit:total`) that never existed,
+// `increase()` on a metric this build does not emit, and `histogram_quantile()` on
+// metrics that are not histograms. Failure counters use `or vector(0)` so a healthy
+// stack reports 0 rather than an empty result.
 export const KEY_METRICS = {
-  throughput: 'rate(mohawk:gradient_submit:total[1m])',
-  verifications: 'rate(mohawk:proof_verifications:rate1m[1m])',
-  acceleratorOps: 'rate(mohawk:accelerator_ops:rate1m[1m])',
-  failures: 'rate(mohawk:gradient_submit:failure_rate_5m[1m])',
-  byzantineRejects: 'increase(mohawk_fedavg_byzantine_filtered_total[5m])',
-  roundLatencyP95: 'histogram_quantile(0.95, mohawk_fedavg_round_latency_quantile_ms)',
-  proofLatencyP95: 'histogram_quantile(0.95, mohawk_operator_op_latency_ms)'
+  roundsReceived: 'max(mohawk_orchestrator_last_round{job="orchestrator"})',
+  gradientsAccepted: 'sum(mohawk_orchestrator_gradients_received_total{job="orchestrator"})',
+  gradientThroughput: 'sum(increase(mohawk_orchestrator_gradients_received_total{job="orchestrator"}[5m]))',
+  attestationSuccessRatio:
+    'sum(mohawk_tpm_verifications_total{result="success"}) / clamp_min(sum(mohawk_tpm_verifications_total), 1)',
+  attestationFailures: 'sum(mohawk_tpm_verifications_total{result!="success"}) or vector(0)',
+  routerRejections: 'sum(rate(mohawk_router_requests_total{result="failure"}[5m])) or vector(0)',
+  provenanceRecords: 'max(mohawk_router_provenance_records)',
+  servicesUp: 'mohawk:services_up:count',
+  nodeAgentsUp: 'mohawk:node_agents_up:count',
+  pqcPolicyEnforced: 'mohawk:pqc_policy_enforced:min'
 };

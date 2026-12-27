@@ -1,0 +1,331 @@
+{
+  "description": "Navigation, data provenance and the metrics this build does not emit.",
+  "editable": true,
+  "graphTooltip": 1,
+  "links": [],
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-main"
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "code": {
+          "language": "plaintext",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        },
+        "content": "**Sovereign Mohawk observability — v3**\n\n| Dashboard | Audience | Answers |\n|---|---|---|\n| [Admin overview](/d/smp-v3-admin-overview) | operator / exec | is the network up, is attestation working, is policy enforced |\n| [Architect: protocol](/d/smp-v3-architect-protocol) | architect / auditor | what the protocol actually proves and emits |\n| [Engineer: runtime](/d/smp-v3-engineer-runtime) | engineer / on-call | per-service resource use, scrape health, where the load is |\n| [Drilldown: node & round](/d/smp-v3-drilldown-node-round) | engineer | one node, one instance, round by round |\n\nEvery panel is validated against a live Prometheus by\n`scripts/check_grafana_dashboards.py`; a panel that returns no series fails that check.\nThe v2 dashboard set was retired with this change: 34 of its 126 panel queries\nreferenced metrics or recording rules this build never emits.\n",
+        "mode": "markdown"
+      },
+      "title": "Observability map",
+      "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-main"
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "code": {
+          "language": "plaintext",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        },
+        "content": "**Where each number comes from**\n\n| Source (`job`) | Real or synthetic | Notes |\n|---|---|---|\n| `orchestrator` (:9091) | **real** | rounds, per-node gradient receipts, quotes, attestation verifications, liveness, PQC policy |\n| `node-agents` (:9100) | **real** | per-node attestation verifications, IPFS operations, ZK setup provenance, aggregation workers |\n| `federated-router` (:8088) | **real** | publish/provenance counters, per-endpoint request outcomes, attestation verifications |\n| `pyapi-exporter` (:9104) | **synthetic** | `emitSyntheticHybridAndCompression` fabricates accelerator/proof/compression samples on a timer. Panels fed by it are labelled SYNTHETIC and belong in the engineer view only. |\n| `tpm-metrics` (:9102) | real, process-only | Go/process metrics; the TPM metric families are filtered to the `mohawk_` prefix |\n\n**Metrics that exist but are not emitted by this build** (they read 0, which is not\nevidence of absence of activity):\n\n- `mohawk_orchestrator_multikrum_selected`, `mohawk_orchestrator_multikrum_filtered_total`,\n  `mohawk_orchestrator_multikrum_batches_total` — the live aggregation path never\n  completes a batch here: `batch_size=10` (`MOHAWK_LIVE_BATCH_SIZE`) while the\n  baseline profile runs 3 node agents, so no Multi-Krum decision is ever taken\n  (`docker logs orchestrator | grep -c \"multikrum decision\"` = 0).\n- `mohawk_utility_coin_*` — the ledger metrics are registered but not updated by the\n  orchestrator; the only non-zero series comes from the synthetic exporter.\n- `mohawk_migration_*`, `mohawk_authz_denials_total`, `mohawk_thinker_clause_config`,\n  `mohawk_fedavg_gradient_throughput_per_sec`, `sov_mohawk_federated_*` — no code path\n  increments them; the recording rules that depend on them are grouped under\n  `mohawk_pending_emitters` and produce nothing.\n",
+        "mode": "markdown"
+      },
+      "title": "Data provenance and known gaps",
+      "type": "text"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 11
+      },
+      "id": 3,
+      "panels": [],
+      "title": "Live pulse",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-main"
+      },
+      "description": "`sum(up{job=~\"orchestrator|tpm-metrics|node-agents|pyapi-exporter|federated-router\"})` — 7 with the full baseline up (node-agents contributes 3). Prometheus, Grafana and ops-assistant are not part of this count.",
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 5
+              },
+              {
+                "color": "green",
+                "value": 7
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 0,
+        "y": 12
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-main"
+          },
+          "expr": "mohawk:services_up:count",
+          "instant": true,
+          "legendFormat": "__auto",
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Services reporting",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-main"
+      },
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 2
+              },
+              {
+                "color": "green",
+                "value": 3
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 6,
+        "y": 12
+      },
+      "id": 5,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-main"
+          },
+          "expr": "mohawk:node_agents_up:count",
+          "instant": true,
+          "legendFormat": "__auto",
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Node agents reporting",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-main"
+      },
+      "description": "Highest round the orchestrator has accepted an update for.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 12,
+        "y": 12
+      },
+      "id": 6,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-main"
+          },
+          "expr": "max(mohawk_orchestrator_last_round{job=\"orchestrator\"})",
+          "instant": true,
+          "legendFormat": "__auto",
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Rounds received (orchestrator)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-main"
+      },
+      "description": "Across every verifier (orchestrator, router, node agents).",
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 3,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 0.99
+              }
+            ]
+          },
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 18,
+        "y": 12
+      },
+      "id": 7,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-main"
+          },
+          "expr": "sum(mohawk_tpm_verifications_total{result=\"success\"}) / clamp_min(sum(mohawk_tpm_verifications_total), 1)",
+          "instant": true,
+          "legendFormat": "__auto",
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Attestation success ratio",
+      "type": "stat"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": [
+    "sovereign-mohawk",
+    "v3",
+    "index"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "title": "Sovereign Mohawk | Start Here",
+  "uid": "smp-v3-start-here",
+  "version": 1
+}

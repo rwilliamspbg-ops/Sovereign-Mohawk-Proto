@@ -24,17 +24,6 @@ groups:
           sum(rate(mohawk_accelerator_ops_total{operation="gradient_submit",result="failure"}[5m]))
           /
           clamp_min(sum(rate(mohawk_accelerator_ops_total{operation="gradient_submit"}[5m])), 1e-9)
-      - record: mohawk:migration_requests:rate1m
-        expr: sum(rate(mohawk_migration_requests_total[1m]))
-      - record: mohawk:migration_requests:failure_rate_5m
-        expr: |
-          sum(rate(mohawk_migration_requests_total{result="failure"}[5m]))
-          /
-          clamp_min(sum(rate(mohawk_migration_requests_total[5m])), 1e-9)
-      - record: mohawk:authz_denials:rate5m
-        expr: sum(rate(mohawk_authz_denials_total[5m]))
-      - record: mohawk:migration_signature_path:rate1m
-        expr: sum by (path) (rate(mohawk_migration_signature_path_total[1m]))
       - record: mohawk:router_requests:rate1m
         expr: sum(rate(mohawk_router_requests_total[1m]))
       - record: mohawk:router_requests:failure_rate_5m
@@ -42,10 +31,13 @@ groups:
           sum(rate(mohawk_router_requests_total{result="failure"}[5m]))
           /
           clamp_min(sum(rate(mohawk_router_requests_total[5m])), 1e-9)
-      - record: mohawk:router_blocked_routes:rate5m
-        expr: sum(rate(mohawk_router_requests_total{reason="route_blocked"}[5m]))
-      - record: mohawk:router_proof_failures:rate5m
-        expr: sum(rate(mohawk_router_requests_total{reason="proof_verification"}[5m]))
+      # The router's own reason labels are none/invalid_json/validation, so the
+      # original {reason="route_blocked"} selector matched nothing and the rule
+      # was silently empty. Rejections are expressed with result="failure".
+      - record: mohawk:router_rejections:rate5m
+        expr: sum(rate(mohawk_router_requests_total{result="failure"}[5m]))
+      - record: mohawk:router_publish_failures:rate5m
+        expr: sum(rate(mohawk_router_requests_total{endpoint="publish",result="failure"}[5m]))
 
   - name: mohawk_v2_latency_quantiles
     interval: 30s
@@ -80,11 +72,6 @@ groups:
     rules:
       - record: mohawk:pqc_policy_enforced:min
         expr: min(mohawk_pqc_policy_enabled{policy=~"migration_enabled|migration_lock_legacy_transfers|require_crypto_after_epoch"})
-      - record: mohawk:thinker_clause:manual_review_threshold
-        expr: max(mohawk_thinker_clause_config{setting="manual_review_required_above_zscore"})
-      - record: mohawk:migration_latency_ms:p95
-        expr: histogram_quantile(0.95, sum by (le) (rate(mohawk_migration_request_latency_ms_bucket[5m])))
-
   - name: mohawk_v2_aggregation_stability
     interval: 30s
     rules:
@@ -92,9 +79,6 @@ groups:
         expr: avg_over_time(mohawk_aggregation_workers[5m])
       - record: mohawk:aggregation_workers:stddev5m
         expr: stddev_over_time(mohawk_aggregation_workers[5m])
-      - record: mohawk:fedavg_gradient_throughput:avg5m
-        expr: avg_over_time(mohawk_fedavg_gradient_throughput_per_sec[5m])
-
   - name: mohawk_v2_federated_intelligence
     interval: 30s
     rules:
@@ -102,6 +86,32 @@ groups:
         expr: avg_over_time(sov_mohawk_federated_drift_score[5m])
       - record: mohawk:federated_round_progress:avg5m
         expr: avg_over_time(sov_mohawk_federated_round_progress[5m])
+
+  # Rules whose source metric is registered by internal/metrics but never
+  # incremented by this build (no code path calls the Observe* helper). They are
+  # kept so the intent is visible and so a future emitter lights them up, but they
+  # produce no series today: scripts/check_grafana_dashboards.py treats exactly
+  # these names as expected-empty and fails on any *other* silently-empty rule.
+  - name: mohawk_pending_emitters
+    interval: 30s
+    rules:
+      - record: mohawk:migration_requests:rate1m
+        expr: sum(rate(mohawk_migration_requests_total[1m]))
+      - record: mohawk:migration_requests:failure_rate_5m
+        expr: |
+          sum(rate(mohawk_migration_requests_total{result="failure"}[5m]))
+          /
+          clamp_min(sum(rate(mohawk_migration_requests_total[5m])), 1e-9)
+      - record: mohawk:authz_denials:rate5m
+        expr: sum(rate(mohawk_authz_denials_total[5m]))
+      - record: mohawk:migration_signature_path:rate1m
+        expr: sum by (path) (rate(mohawk_migration_signature_path_total[1m]))
+      - record: mohawk:thinker_clause:manual_review_threshold
+        expr: max(mohawk_thinker_clause_config{setting="manual_review_required_above_zscore"})
+      - record: mohawk:migration_latency_ms:p95
+        expr: histogram_quantile(0.95, sum by (le) (rate(mohawk_migration_request_latency_ms_bucket[5m])))
+      - record: mohawk:fedavg_gradient_throughput:avg5m
+        expr: avg_over_time(mohawk_fedavg_gradient_throughput_per_sec[5m])
       - record: mohawk:federated_anomalies:increase5m
         expr: sum(increase(sov_mohawk_federated_anomalies_total[5m]))
       - record: mohawk:federated_high_anomalies:increase5m
