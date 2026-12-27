@@ -172,22 +172,25 @@ def main():
     if is_femnist:
         lines.append(
             "This is a separate LEAF FEMNIST artifact (T-02b) at the reduced scale "
-            "recorded here. It does not validate the CIFAR-10 manuscript tables "
-            "(88.2% clean / 86.4% under 35% Byzantine / 4-config ablation); the "
-            "qualitative pattern (clean learns, Multi-Krum recovers, unfiltered "
-            "FedAvg collapses) is what the harness can speak to, and absolute "
-            "numbers may differ.\n"
+            "recorded here. It does not validate the CIFAR-10 reduced-scale table "
+            "(§13.2-13.3 Table 5: 39.55% clean / 39.60% Multi-Krum / 9.25% negative "
+            "control / 9.65% Multi-Krum+DP / 10.00% full-stack); the qualitative "
+            "pattern (clean learns, Multi-Krum recovers, unfiltered FedAvg collapses) "
+            "is what the harness can speak to, and absolute numbers may differ.\n"
         )
     else:
         lines.append(
-            "The manuscript claims (docs/ACADEMIC_PAPER.md §13.2-13.3; "
-            "docs/sovereign_mohawk_ieee.tex) an 88.2% clean baseline, 86.4% under a "
-            "35% Byzantine attack after 100 rounds at 500 pods, with a 4-config "
-            "ablation (88.2 / 87.8 / 86.4 / 86.4). This harness measured the values "
-            "above at the reduced scale recorded in this file. The absolute numbers "
-            "differ because of the smaller model, smaller data subset, single-host "
-            "simulation and fewer rounds. The *qualitative* pattern is what this "
-            "artifact can speak to: the clean baseline learns well above chance, "
+            "The current measured CIFAR-10 ablation is the reduced-scale "
+            "§13.2-13.3 Table 5 (20 simulated single-host clients, 30 rounds, "
+            "~14.7k SmallCNN, 3 local epochs, 6000/2000 images, CPU): clean FedAvg "
+            "39.55%, Multi-Krum + 35% Byzantine 39.60%, unfiltered FedAvg negative "
+            "control 9.25%, Multi-Krum + DP 9.65%, full stack 10.00%. This harness "
+            "reproduces that reduced-scale table. The earlier 88.2% clean / 86.4% "
+            "under-35%-Byzantine figures (500 pods, 100 rounds, 4-config: "
+            "88.2/87.8/86.4/86.4) were a full-scale aspiration from superseded "
+            "manuscript versions that no committed artifact measured; they are not "
+            "reproduced here and are not claimed. The *qualitative* pattern is what "
+            "this artifact can speak to: the clean baseline learns well above chance, "
             "Multi-Krum recovers to near the clean baseline under attack, and the "
             "unfiltered FedAvg control collapses to chance.\n"
         )

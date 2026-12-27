@@ -384,12 +384,17 @@ if HAVE_TORCH:
         1x28x28/62 (~16.1k params).  The conv stack and GAP head are unchanged.
         """
 
-        def __init__(self, in_channels=3, num_classes=10):
+        def __init__(self, in_channels=3, num_classes=10, width=None):
             super().__init__()
-            self.c1 = nn.Conv2d(in_channels, 16, 3, padding=1)
-            self.c2 = nn.Conv2d(16, 32, 3, padding=1)
-            self.c3 = nn.Conv2d(32, 32, 3, padding=1)
-            self.fc = nn.Linear(32, num_classes)
+            # width scales the conv channels. width=1 keeps the stock ~14.7k
+            # model; HARNESS_MODEL_WIDTH=2 enables a capacity test (~4x params).
+            if width is None:
+                width = int(os.environ.get("HARNESS_MODEL_WIDTH", "1"))
+            c1, c2, c3 = 16 * width, 32 * width, 32 * width
+            self.c1 = nn.Conv2d(in_channels, c1, 3, padding=1)
+            self.c2 = nn.Conv2d(c1, c2, 3, padding=1)
+            self.c3 = nn.Conv2d(c2, c3, 3, padding=1)
+            self.fc = nn.Linear(c3, num_classes)
 
         def forward(self, x):
             x = F.relu(self.c1(x))
@@ -890,6 +895,28 @@ def main():
         args.train_subset = min(args.train_subset, 1000)
         args.test_subset = min(args.test_subset, 1000)
 
+    # FEMNIST defaults: this SmallCNN needs >=~5000 images/client shard to learn
+    # (below that -- e.g. the old 6000/20=300 -- it collapses to chance; verified
+    # 1000->0.05, 2500->0.16, 5000->0.53, 20000->0.80 at e10, LR-independent).
+    # Bump the shard floor and epochs, and default to iid (converges). leaf non-
+    # IID stays available via --partition leaf but needs more data/epochs to
+    # converge (leaf 5k/ea e5 pinned ~0.058). CIFAR untouched by this block.
+    if args.dataset == "femnist" and not args.fast:
+        min_pc = 5000
+        if args.clients > 0 and args.train_subset // args.clients < min_pc:
+            new_ts = min(min_pc * args.clients, 691862)
+            if new_ts != args.train_subset:
+                print(f"[femnist-default] train-subset {args.train_subset} -> {new_ts} "
+                      f"(>={min_pc}/client so shards don't collapse to chance)")
+                args.train_subset = new_ts
+        if args.local_epochs == 1:
+            print("[femnist-default] local-epochs 1 -> 5 (1 epoch underfits FEMNIST)")
+            args.local_epochs = 5
+        if args.partition is None:
+            args.partition = "iid"
+            print("[femnist-default] partition leaf -> iid for a converging default "
+                  "(use --partition leaf for non-IID; needs more data/epochs)")
+
     # Effective run settings. --full-stack is a run-wide mode: it turns on the
     # multi-host path and commitment verification and fills in default fault
     # rates for any network rate not set explicitly.
@@ -1253,7 +1280,7 @@ def main():
             "Single-host simulation of the client count; this is NOT a 500-pod / 500-container deployment.",
             (
                 f"Small CNN (~{model_params:,} params) and a {len(ytr)}-image training subset; "
-                "not the full-scale model/epochs behind the manuscript's 86.4%/88.2% figures."
+                "not the full-scale model/epochs behind the superseded 88.2%/86.4% aspiration (current §13.2-13.3 Table 5 = 39.55% reduced-scale clean)."
                 if args.dataset == "cifar10"
                 else
                 f"Small CNN (~{model_params:,} params) and a {len(ytr)}-image / "

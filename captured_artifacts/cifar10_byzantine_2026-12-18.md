@@ -46,18 +46,18 @@ Regenerable evidence artifact for the manuscript's CIFAR-10 accuracy tables. Gen
 ## DP diagnostics
 
 - Mid-run DP round: mean client-update norm 9.9519, aggregate norm before DP 4.3920, DP noise std 0.1863 per coordinate.
-- The DP noise std exceeds the per-coordinate aggregate signal by orders of magnitude at this model scale, so the Gaussian mechanism at epsilon=2.0 (delta=1e-5) dominates and both DP configurations collapse toward chance. This is the expected behaviour of the mechanism at this scale, not a harness error: the manuscript's claimed ~1.4 pp DP drop (87.8 -> 86.4) is NOT reproducible with standard DP-FedAvg accounting on a ~15k-parameter model.
+- The DP noise std exceeds the per-coordinate aggregate signal by orders of magnitude at this model scale, so the Gaussian mechanism at epsilon=2.0 (delta=1e-5) dominates and both DP configurations collapse toward chance. This is the expected behaviour of the mechanism at this scale, not a harness error: the current Table 5 DP rows (Multi-Krum+DP 9.65% / full stack 10.00%, both chance) show the Gaussian mechanism collapses the model at this scale; the superseded ~1.4 pp drop (87.8 -> 86.4) is NOT reproducible with standard DP-FedAvg accounting on a ~15k-parameter model.
 
 - `full_stack_byzantine` verified 600 client-update commitments (per-client clip + SHA-256) before aggregation; its accuracy differs from `multikrum_dp_byzantine` only because of the per-client clip — the integrity layer does not change the aggregated value.
 
 ## Honest gap vs the manuscript
 
-The manuscript claims (docs/ACADEMIC_PAPER.md §13.2-13.3; docs/sovereign_mohawk_ieee.tex) an 88.2% clean baseline, 86.4% under a 35% Byzantine attack after 100 rounds at 500 pods, with a 4-config ablation (88.2 / 87.8 / 86.4 / 86.4). This harness measured the values above at the reduced scale recorded in this file. The absolute numbers differ because of the smaller model, smaller data subset, single-host simulation and fewer rounds. The *qualitative* pattern is what this artifact can speak to: the clean baseline learns well above chance, Multi-Krum recovers to near the clean baseline under attack, and the unfiltered FedAvg control collapses to chance.
+The current measured CIFAR-10 ablation is the reduced-scale §13.2-13.3 Table 5 (20 simulated single-host clients, 30 rounds, ~14.7k SmallCNN, 3 local epochs, 6000/2000 images, CPU): clean FedAvg 39.55%, Multi-Krum + 35% Byzantine 39.60%, unfiltered FedAvg negative control 9.25%, Multi-Krum + DP 9.65%, full stack 10.00%. This harness reproduces that reduced-scale table. The earlier 88.2% clean / 86.4% under-35%-Byzantine figures (500 pods, 100 rounds, 4-config: 88.2/87.8/86.4/86.4) were a full-scale aspiration from superseded manuscript versions that no committed artifact measured; they are not reproduced here and are not claimed. The *qualitative* pattern is what this artifact can speak to: the clean baseline learns well above chance, Multi-Krum recovers to near the clean baseline under attack, and the unfiltered FedAvg control collapses to chance.
 
 ## Limitations
 
 - Single-host simulation of the client count; this is NOT a 500-pod / 500-container deployment.
-- Small CNN (~14.7k params) and a 6000-image training subset; not the full-scale model/epochs behind the manuscript's 86.4%/88.2% figures.
+- Small CNN (~14.7k params) and a 6000-image training subset; not the full-scale model/epochs behind the superseded 88.2%/86.4% aspiration (current §13.2-13.3 Table 5 = 39.55% reduced-scale clean).
 - The negative control (FedAvg + attack, no filtering) is the correctness gate: it MUST collapse toward 10%.
 - DP uses a single-round Gaussian mechanism with no composition across rounds; an RDP-composed total budget over 30 rounds would be strictly stronger (noisier) than the reported per-release epsilon=2.0.
 - CPU-only, single-thread torch; wall time is not comparable to a GPU/accelerated run.
