@@ -1,0 +1,1 @@
+ERROR: Multi-Krum precondition violated: n=20 f=10 (need n > 2f+2=22). Increase --clients or lower --byz-frac.

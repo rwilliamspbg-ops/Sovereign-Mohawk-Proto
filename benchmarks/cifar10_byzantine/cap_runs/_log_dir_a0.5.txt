@@ -1,0 +1,1 @@
+[run] baseline_fedavg_clean strategy=fedavg attack=False dp=False full_stack=False q=1
