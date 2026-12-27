@@ -44,7 +44,36 @@ The orchestrator refuses to start on an invalid combination. The batch collector
 also rejects a batch if post-aggregation fails, so no unaggregated or
 fallback-mean update is published.
 
-Library/API (`BatchProcessingOptions`):
+## Coherent-bias guard (opt-in, default off)
+
+The static post-stage above can be auto-selected at runtime when the update cloud
+is coherent (low dispersion). A per-coordinate robust z-score (median + MAD, floored at a pooled scale; `coherentBiasMaxRobustZ` default 10.0) flags the cloud coherent when every coordinate's robust z is within the threshold. When coherent, Stage-B replaces the configured reduction with a robust one **on the Multi-Krum-selected set only**; when not coherent it keeps the configured reduction unchanged. Multi-Krum math, the selected indices, `n_used`, and the default mean are bit-identical when the guard is off.
+
+Live orchestrator (environment variables):
+
+- `MOHAWK_LIVE_COHERENT_BIAS_GUARD=true|false` (default `false`) — enable the
+  coherent-bias auto-selection. Requires the `multikrum` aggregator (the robust
+  aggregator applies its own robust reduction to its selected set).
+- `MOHAWK_LIVE_ROBUST_BIAS_MAX=10` (default `10`) — the robust-Z threshold
+  (`MOHAWK_LIVE_ROBUST_BIAS_MAX` maps to the robust z limit). Must be a finite
+  positive number; the orchestrator refuses to start otherwise (fail closed).
+- `MOHAWK_LIVE_POST_KRUM_AGG=mean|trim|median` and
+  `MOHAWK_LIVE_POST_KRUM_TRIM_FRACTION` keep their meaning: when the guard fires,
+  the reduction becomes `median` (or stays `trim` with its valid fraction if the
+  static reduction was already trim); when it does not fire, the static reduction
+  is used.
+
+Fail-closed: an unknown boolean/float flag, a non-finite or non-positive
+`MOHAWK_LIVE_ROBUST_BIAS_MAX`, or an invalid static post-stage combination causes
+the orchestrator to refuse to start (no fallback). The live collector logs a
+`coherent_bias_decision` line per batch (counts, coherent verdict, dispersion,
+selected reduction, override) without identity-bearing labels (AG-06 allowlist).
+
+The guard is empirical runtime policy, not a Lean theorem and not a claim of
+quiet-adversary immunity; it lowers the bias a mean suffers on a coherent cloud
+by using a robust reduction, and it does not re-rank the batch.
+
+## Library/API (`BatchProcessingOptions`):
 
 - `PostKrumAgg string` (`"mean"`, `"trim"`, `"median"`; empty means mean)
 - `PostKrumTrimFraction float64`
@@ -81,6 +110,14 @@ bias with colluding peers that match the honest distribution.
 - `internal/post_krum_test.go`: default mean equals `Mean`; median/trim reduce a
   synthetic quiet bias; trim fraction 0 equals mean; invalid mode/trim/mean+
   trim fails closed; over-large trim fails closed; non-finite inputs rejected.
+- `cmd/orchestrator/coherent_bias_live_test.go` (new): the live collector wiring
+  — guard ON selects median for a coherent low-bias cloud (aggregate == median of
+  the Multi-Krum-selected set, log `coherent=true/override=true/reduction=median`),
+  guard OFF equals the plain mean of the same selected set (bit-compatible),
+  clear-outlier clouds are not coherent (static mean, no override), an all-honest
+  cloud records the coherent median override with no honest quarantine, an invalid
+  `robustBiasMax` fails closed in the constructor, and
+  `coherentBiasEffectivePost` picks median/trim/static per the coherent verdict.
 - `internal/aggregator_test.go` / existing `ProcessGradientBatch` tests: the
   historical metadata path still passes; `ProcessGradientBatchWithPost` returns
   the expected median/trim.

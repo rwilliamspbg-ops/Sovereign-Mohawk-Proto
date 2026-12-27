@@ -22,6 +22,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"math"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -140,6 +141,14 @@ func main() {
 	if err != nil {
 		log.Fatalf("MOHAWK_LIVE_POST_KRUM_TRIM_FRACTION=%q is not a valid float; refusing to start (fail closed)", os.Getenv("MOHAWK_LIVE_POST_KRUM_TRIM_FRACTION"))
 	}
+	coherentBiasGuard, err := strconv.ParseBool(defaultString(os.Getenv("MOHAWK_LIVE_COHERENT_BIAS_GUARD"), "false"))
+	if err != nil {
+		log.Fatalf("MOHAWK_LIVE_COHERENT_BIAS_GUARD=%q is not a valid boolean; refusing to start (fail closed)", os.Getenv("MOHAWK_LIVE_COHERENT_BIAS_GUARD"))
+	}
+	robustBiasMax, err := strconv.ParseFloat(defaultString(os.Getenv("MOHAWK_LIVE_ROBUST_BIAS_MAX"), "10"), 64)
+	if err != nil || math.IsNaN(robustBiasMax) || math.IsInf(robustBiasMax, 0) || robustBiasMax <= 0 {
+		log.Fatalf("MOHAWK_LIVE_ROBUST_BIAS_MAX=%q must be a finite positive number; refusing to start (fail closed)", os.Getenv("MOHAWK_LIVE_ROBUST_BIAS_MAX"))
+	}
 	guard := newReplayGuardAt(replayStatePath(), parseReplayResync())
 	if err := guard.LoadError(); err != nil {
 		log.Fatalf("gradient replay guard state unavailable: %v", err)
@@ -185,12 +194,12 @@ func main() {
 		log.Printf("live reputation layer enabled: mode=%s window=%d min_history=%d min_cumulative_bias=%v max_dispersion=%v max_reference_residual=%v downweight=%v update_reference_every=%d outlier=%v low_variance=%v collusion=%v",
 			cfg.Mode, cfg.Window, cfg.MinHistory, cfg.MinCumulativeBias, cfg.MaxDispersion, cfg.MaxReferenceResidual, cfg.DownweightWeight, cfg.UpdateReferenceEvery, cfg.EnableReferenceOutlier, cfg.EnableLowVariance, cfg.EnableCollusion)
 	}
-	collector, err := newGradientBatchCollectorWithReputationAndGuard(liveBatchSize, liveF, liveM, aggregator, postAgg, postTrim, reputationTracker, guard)
+	collector, err := newGradientBatchCollectorWithCoherentBiasAndReputationAndGuard(liveBatchSize, liveF, liveM, aggregator, postAgg, postTrim, reputationTracker, guard, coherentBiasGuard, robustBiasMax)
 	if err != nil {
 		log.Fatalf("live aggregation configuration invalid: %v", err)
 	}
 	if liveF > 0 {
-		log.Printf("live aggregator=%s enabled: f=%d m=%d batch_size=%d post_krum=%s trim=%v", aggregator, liveF, liveM, collector.size, collector.postKrumAgg, collector.postKrumTrimFraction)
+		log.Printf("live aggregator=%s enabled: f=%d m=%d batch_size=%d post_krum=%s trim=%v coherent_bias_guard=%t robust_z_max=%v", aggregator, liveF, liveM, collector.size, collector.postKrumAgg, collector.postKrumTrimFraction, coherentBiasGuard, robustBiasMax)
 	} else {
 		// Fail closed: do not start an unfiltered aggregation path that would
 		// ack gradients without aggregation. Every submission is rejected until

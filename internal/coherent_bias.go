@@ -67,7 +67,26 @@ const coherentBiasMaxRobustZ = 10.0
 // The input is validated like the rest of the aggregation layer (non-empty,
 // rectangular, finite components); an invalid matrix returns an error and
 // coherent=false.
+// CoherentBias reports whether the update cloud is coherent and its measured
+// per-coordinate robust dispersion, using the default robust-Z threshold
+// coherentBiasMaxRobustZ. It is a wrapper around CoherentBiasThreshold.
 func CoherentBias(updates [][]float64) (coherent bool, dispersion float64, err error) {
+	return coherentBiasWithZ(updates, coherentBiasMaxRobustZ)
+}
+
+// CoherentBiasThreshold is CoherentBias with a configurable robust-Z threshold:
+// coherent is true when dispersion <= zMax. The threshold is in robust-Z units
+// (the same scale as coherentBiasMaxRobustZ), not a raw gradient magnitude.
+func CoherentBiasThreshold(updates [][]float64, zMax float64) (coherent bool, dispersion float64, err error) {
+	return coherentBiasWithZ(updates, zMax)
+}
+
+// coherentBiasWithZ is the shared detector core: it computes the per-coordinate
+// median and scaled MAD (floored at the pooled scale), then returns whether the
+// largest robust z-score is within zMax and the measured dispersion. The input
+// is validated like the rest of the aggregation layer (non-empty, rectangular,
+// finite components); an invalid matrix returns an error and coherent=false.
+func coherentBiasWithZ(updates [][]float64, zMax float64) (coherent bool, dispersion float64, err error) {
 	n, dim, err := validateRobustMatrix(updates, "coherent bias detection")
 	if err != nil {
 		return false, 0, err
@@ -112,11 +131,18 @@ func CoherentBias(updates [][]float64) (coherent bool, dispersion float64, err e
 			}
 		}
 	}
-	return disp <= coherentBiasMaxRobustZ, disp, nil
+	return disp <= zMax, disp, nil
 }
 
-// SelectReduction maps the CoherentBias verdict onto the optional Stage-B
-// reduction (internal/post_krum.go) for the Krum-selected set.
+// SelectReduction maps the CoherentBias verdict (default threshold) onto the
+// optional Stage-B reduction (internal/post_krum.go) for the Krum-selected set.
+// It is a wrapper around SelectReductionThreshold.
+func SelectReduction(updates [][]float64, f int) (PostKrumAgg, error) {
+	return SelectReductionThreshold(updates, f, coherentBiasMaxRobustZ)
+}
+
+// SelectReductionThreshold maps the CoherentBiasThreshold verdict onto the
+// optional Stage-B reduction with a configurable robust-Z threshold zMax.
 //
 // When the cloud is coherent (a Byzantine minority can hide inside the honest
 // majority, so the Multi-Krum separation hypothesis does not hold) it returns
@@ -132,12 +158,12 @@ func CoherentBias(updates [][]float64) (coherent bool, dispersion float64, err e
 // f is the Byzantine budget the caller intends to pass to Multi-Krum. It is
 // validated here so a caller cannot silently select a reduction for a negative
 // budget; the reduction choice itself does not depend on f. The input matrix is
-// validated through CoherentBias.
-func SelectReduction(updates [][]float64, f int) (PostKrumAgg, error) {
+// validated through CoherentBiasThreshold.
+func SelectReductionThreshold(updates [][]float64, f int, zMax float64) (PostKrumAgg, error) {
 	if f < 0 {
 		return "", fmt.Errorf("coherent-bias reduction selection requires non-negative f (got %d)", f)
 	}
-	coherent, _, err := CoherentBias(updates)
+	coherent, _, err := CoherentBiasThreshold(updates, zMax)
 	if err != nil {
 		return "", err
 	}
