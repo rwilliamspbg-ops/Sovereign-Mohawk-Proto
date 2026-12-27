@@ -80,7 +80,7 @@ cat > .ops-assistant-compose-fix.yml << 'COMPOSE'
       - CORS_ORIGIN=http://localhost:3001,http://localhost:5173,http://localhost:3000
       - NODE_ENV=production
     ports:
-      - "3001:3000"
+      - "127.0.0.1:3001:3000"
     depends_on:
       prometheus:
         condition: service_healthy
