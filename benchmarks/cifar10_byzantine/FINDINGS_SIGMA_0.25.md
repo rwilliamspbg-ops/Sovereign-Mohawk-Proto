@@ -98,8 +98,18 @@ noise alone.** (This is the control that attributes the self-healing to Multi-Kr
    byz 0.5 unrunnable with MK (precondition).
 4. **Byz 0.2 final dip is deterministic** (re-run identical) — a real anomaly, not variance;
    best ~0.31 is robust across 0.2/0.35/0.4.
-5. **Clean 120r single seed (0.3050) is below MK+DP 120r (0.3595)** — single-seed variance,
-   not a ceiling; a multi-seed clean reference (clean-seed run) is needed to bound MK+DP 120r.
+5. **Clean 120r, multi-seed (3):** 20261218 0.3050/0.3355, 20261219 0.2695/0.3135,
+   20261220 0.3240/0.3325 → mean **0.2995/0.3272**. MK+DP σ 0.25 120r multi-seed (3):
+   20261218 0.3595/0.3735, 20261219 0.3130/0.3630, 20261220 0.3460/0.3525 → mean
+   **0.3395/0.3630** — still above clean 120r mean (final +0.040, best +0.036); the single
+   20261218 0.3595/0.3735 was a high outlier. Clean 60r multi-seed (3): 0.2520/0.2560,
+   0.2340/0.2370, 0.2525/0.2650 → mean **0.2462/0.2527**.
+6. **Root-cause (anomaly resolved):** the "MK+DP > no-DP MK" result is **genuine DP
+   regularization, not a config confound** — configs verified matched (lr 0.05, 20 clients,
+   60 rounds, sampling 1.0, correct byz/dp flags, real dp_sigma 0.25 vs clean 0.0). Byz 0.35
+   degrades no-DP MK by ~0.012, but DP σ 0.25 *improves* Multi-Krum by +0.028–0.034 final /
+   +0.051–0.066 best (regularization), and that improvement outweighs the byz cost. σ 0.25 is
+   the final-peak (σ 0.30/0.40 erode final); best is flat/high 0.25–0.40. See §9.
 
 ## 8. Artifacts (`benchmarks/cifar10_byzantine/cap_runs/`)
 
@@ -108,4 +118,47 @@ noise alone.** (This is the control that attributes the self-healing to Multi-Kr
   `cifar_w2_multikrum_dp_60r`, `femnist_leaf_*`.
 - Logs (`_log_*.txt`): byz_{0.0,0.2,0.4,0.5}, ce_s{0.125,0.25,0.5}_r120, clean_r120,
   w3_s0.25, iid/fem_* (FEMNIST severity sweep — JSON/MD did not persist in background
-  namespace; log-only).
+  namespace; log-only), plus multi-seed re-runs (`_log_mkdp_60r_s*`, `_log_clean_60r_s*`,
+  `_log_mknodp_60r_s*`, `_log_mkdp_r120_s*`, `_log_clean_r120_s*`, `_log_mk_byz0_nodp_s*`,
+  `_log_mkdp_byz0_s0.30/0.40_s*`).
+
+## 9. Root-cause + regularization curve (resolved)
+
+**60r isolation matrix (3-seed means, w2, byz unless noted, δ 1e-5, clip 1.0):**
+
+| config | byz | DP | final | best |
+|---|---|---|---|---|
+| clean (fedavg) | 0 | 0 | 0.2462 | 0.2527 |
+| Multi-Krum | 0 | 0 | 0.2397 | 0.2510 |
+| Multi-Krum | 0.35 | 0 | 0.2280 | 0.2382 |
+| Multi-Krum + DP σ0.25 | 0 | 0.25 | 0.2733 | 0.3022 |
+| Multi-Krum + DP σ0.25 | 0.35 | 0.25 | 0.2562 | 0.3045 |
+
+**Effects (each 3-seed):**
+- byz-0.35 cost (no DP): MK byz-0 (0.2397/0.2510) → MK byz-0.35 no-DP (0.2280/0.2382) =
+  −0.012 final / −0.013 best.
+- DP-σ0.25 effect (byz 0): MK byz-0 no-DP (0.2397/0.2510) → MK+DP byz-0 σ0.25
+  (0.2733/0.3022) = **+0.034 final / +0.051 best** (DP improves MK with zero byz).
+- DP-σ0.25 effect (byz 0.35): MK byz-0.35 no-DP (0.2280/0.2382) → MK+DP byz-0.35 σ0.25
+  (0.2562/0.3045) = **+0.028 final / +0.066 best**.
+
+**Conclusion:** the "MK+DP > no-DP MK" anomaly is **genuine DP regularization**, not a
+confound — configs verified matched (lr 0.05, 20 clients, 60 rounds, sampling 1.0, correct
+byz/dp flags, real dp_sigma 0.25 vs clean 0.0; clean's `dp.epsilon=2.0` is metadata only,
+dp_sigma 0.0). DP σ 0.25 *improves* Multi-Krum (+0.028–0.034 final / +0.051–0.066 best),
+and that improvement outweighs the byz-0.35 cost (~0.012–0.017), so MK+DP σ 0.25 exceeds
+no-DP MK. The "no-DP ceiling" (0.2280/0.2382) is the lowest cell, not a ceiling.
+
+**Regularization curve (MK byz-0, 3-seed means):**
+
+| σ | final | best |
+|---|---|---|
+| 0 (no DP) | 0.2397 | 0.2510 |
+| 0.25 | 0.2733 | 0.3022 |
+| 0.30 | 0.2585 | 0.3053 |
+| 0.40 | 0.2472 | 0.3090 |
+
+final peaks at σ 0.25 (0.2733) then declines (σ 0.40 ≈ no-DP); best is flat/high
+0.25–0.40 (0.302–0.309, σ 0.40 marginally highest 0.3090). → **σ 0.25 is the final-optimal
+sweet spot**; consistent with C–E (σ 0.5 hurts 0.2030, σ 0.25 knee). Confirms the
+DP-improves result is real regularization, not a bug.
