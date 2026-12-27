@@ -13,9 +13,12 @@ def build_matrix() -> str:
     # capability would need is registered but never incremented by this build, the
     # row says so instead of pointing at a panel that does not exist (that is how
     # the previous version of this matrix pointed at the retired v2 dashboards).
-    NOT_EMITTED = ("none", "No panel: the metric is registered in internal/metrics but never "
-                            "incremented by this build, so it cannot evidence anything. Its recording "
-                            "rule is declared inert under mohawk_pending_emitters.")
+    NOT_EMITTED = (
+        "none",
+        "No panel: the metric is registered in internal/metrics but never "
+        "incremented by this build, so it cannot evidence anything. Its recording "
+        "rule is declared inert under mohawk_pending_emitters.",
+    )
     rows = [
         (
             "PQC transport enforcement",
@@ -42,22 +45,26 @@ def build_matrix() -> str:
             "Migration API reliability",
             "Orchestrator /ledger/migration/* handlers",
             "mohawk_migration_requests_total + mohawk_migration_request_latency_ms (not emitted)",
-        ) + NOT_EMITTED,
+        )
+        + NOT_EMITTED,
         (
             "Migration signature path integrity",
             "Dual-crypto vs legacy control migration flow",
             "mohawk_migration_signature_path_total (not emitted)",
-        ) + NOT_EMITTED,
+        )
+        + NOT_EMITTED,
         (
             "Admin endpoint auth hardening",
             "Bearer token enforcement for protected endpoints",
             "mohawk_authz_denials_total (not emitted)",
-        ) + NOT_EMITTED,
+        )
+        + NOT_EMITTED,
         (
             "Thinker-clause governance policy",
             "capabilities.json thinker_clauses",
             "mohawk_thinker_clause_config (not emitted)",
-        ) + NOT_EMITTED,
+        )
+        + NOT_EMITTED,
         (
             "Proof and utility coin performance SLOs",
             "Runtime proof and utility coin control paths",

@@ -67,6 +67,26 @@ Design rules the set follows, all of them consequences of the audit:
   `sov_mohawk_federated_anomalies_total` is not defined anywhere in the tree. Their
   rules now live in a declared group (`mohawk_pending_emitters`).
 
+### The gate is two-tier, because CI runs an idle stack
+
+The first version of the checker required every panel to return data and failed the
+`Grafana and Prometheus Smoke` job: that workflow brings the services up **without node
+agents**, so nothing submits gradients, nothing is attested and the router serves no
+requests — an idle stack, where every activity panel is legitimately empty. Requiring
+data there would have been a false alarm; requiring nothing would have let the v2
+mistake back in. The checker therefore separates:
+
+- **broken references** — a metric or rule name nothing in the repo declares. Metric
+  names are collected from the Go, TypeScript and Python sources (the ops-assistant
+  declares `sov_mohawk_federated_*` in `web/ops-assistant/server/federated-intelligence.ts`)
+  plus the recording rules, with histogram `_bucket`/`_sum`/`_count` resolved to their
+  base metric. Always a failure, on any stack. Verified: a panel naming
+  `mohawk_totally_made_up_total` fails even with `--assume-idle`.
+- **idle data** — a declared metric with no series because no activity has happened.
+  Reported as idle with a count, and enforced once the stack shows activity
+  (`--require-data` forces it). Verified both ways: a panel on a declared-but-unemitted
+  metric (`mohawk_consensus_honest_ratio`) passes as idle and fails on an active stack.
+
 ## Changes
 
 | File | Change |
@@ -95,7 +115,8 @@ grafana dashboards up to date (5 files)
 
 | Check | Result |
 |---|---|
-| Every panel query returns ≥1 series from live Prometheus | 77/77 |
+| Every panel query returns ≥1 series from live Prometheus (active stack) | 77/77, 0 idle |
+| Broken-reference check (the v2 failure mode) on an idle stack | fails on an undeclared name, passes a declared-but-unemitted one (both verified with `--assume-idle`) |
 | Every loaded recording rule produces series or is declared in `PENDING_EMITTER_RULES` | 36/36 |
 | Grafana provisioned set | exactly the 5 v3 dashboards, folder `v3`; the 14 retired ones were removed by the provider (`disableDeletion: false`) |
 | Grafana stored dashboard | `smp-v3-admin-overview` → 22 panels, tags `[sovereign-mohawk v3 admin]` |
@@ -116,7 +137,14 @@ grafana dashboards up to date (5 files)
   `grafana-data` volume is recreated; a fresh stack (CI) starts clean.
 - `docker-compose.phase3-staging.yml`'s Grafana mounts the same provisioning file but
   was config-validated only, not brought up.
-- The alerting rules were not reworked; only the recording rules were. Several alerts
+- The alerting rules were not reworked; only the recording rules were.
+- The `Grafana and Prometheus Smoke` workflow runs an **idle** stack (no node agents), so
+  activity-derived panels are reference-checked there, not data-checked. Making that job
+  exercise the agents would turn it into a full activity test — worth doing separately.
+- `lint` initially failed on this change: three new Python files were not black-formatted
+  (`black --check --config sdk/python/pyproject.toml sdk/python scripts tests/scripts/ci`,
+  pinned to black 25.11.0). Fixed and re-verified against the pinned version; flake8 in
+  CI only selects `E9,F63,F7,F82`, so line length is not enforced. Several alerts
   may reference the two renamed rules — grep before changing them.
 - Multi-Krum, utility-coin, migration and authz emission gaps are **reported, not
   fixed**; wiring them is a Go change with its own evidence, not a dashboard change.

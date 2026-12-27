@@ -24,18 +24,31 @@ python3 scripts/check_grafana_dashboards.py              # validate against a li
 ```
 
 `check_grafana_dashboards.py` is the accuracy gate and the reason this set exists in
-generated form:
+generated form. It separates two failures that look identical on screen:
 
-1. every dashboard parses, has a unique `uid` and a title, and every data panel has a
-   datasource and a query;
-2. **every panel expression returns at least one series from Prometheus** — an empty
-   panel is a failure, not a warning;
-3. a panel reading the synthetic `pyapi-exporter` source must say SYNTHETIC in its
-   title or description;
-4. every recording rule Prometheus has loaded either produces series or is declared in
-   `PENDING_EMITTER_RULES` in that script.
+1. **A broken reference** — the expression names a metric or recording rule that
+   nothing in the repository declares (metric names are read from the Go, TypeScript
+   and Python sources, plus the recording rules, and histogram `_bucket`/`_sum`/`_count`
+   series are resolved to their base metric). Always a failure, on any stack, because
+   the panel can never show anything. **This is the v2 failure mode** — it hit 34 of
+   126 panels, several of them citing `mohawk_migration_*` / `mohawk_authz_denials_total`
+   / `sov_mohawk_federated_*` families.
+2. **An idle stack** — the expression names something real but no series exists yet
+   because the activity has not happened. Reported as idle, not as a failure, with a
+   count in the summary. When the stack shows activity (probe:
+   `sum(mohawk_orchestrator_gradients_received_total) or sum(mohawk_tpm_verifications_total)
+   or sum(mohawk_router_requests_total)`), the data requirement is enforced and every
+   panel must return data. `--require-data` forces the strict mode.
 
-The v2 set it replaced failed check 2 in 34 of 126 panels.
+It also enforces structure (unique `uid`, a datasource and a query per panel, timeseries
+drawing options under `fieldConfig.defaults.custom`), requires a panel reading the
+synthetic `pyapi-exporter` to say SYNTHETIC, and requires every loaded recording rule to
+produce series or be declared in `PENDING_EMITTER_RULES`.
+
+> Note on CI: the `Grafana and Prometheus Smoke` workflow brings the services up without
+> node agents, so its stack is idle and the activity-derived panels are reference-checked
+> but not data-checked there. Run the checker against a live stack (as this change did)
+> for the full check.
 
 ## Provisioning Model
 
