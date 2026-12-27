@@ -238,14 +238,12 @@ services:
       - mohawk-net
 
   tpm-metrics:
-    image: golang:1.26.6-alpine
+    # PT-ROOT-01: built image running as uid 10001, not `go run` as root on a
+    # stock golang image with the repository bind-mounted at /workspace.
+    build:
+      context: .
+      dockerfile: cmd/tpm-metrics/Dockerfile
     container_name: tpm-metrics
-    working_dir: /workspace
-    command: ["go", "run", "./cmd/tpm-metrics"]
-    environment:
-      - GOTOOLCHAIN=auto
-    volumes:
-      - .:/workspace
     ports:
       - "127.0.0.1:9102:9102"
     deploy:
@@ -261,16 +259,14 @@ services:
       - mohawk-net
 
   pyapi-metrics-exporter:
-    image: golang:1.26.6-alpine
+    # PT-ROOT-01: built image running as uid 10001 (see cmd/tpm-metrics/Dockerfile).
+    build:
+      context: .
+      dockerfile: cmd/pyapi-metrics-exporter/Dockerfile
     container_name: pyapi-metrics-exporter
-    working_dir: /workspace
-    command: ["go", "run", "./cmd/pyapi-metrics-exporter"]
     environment:
-      - GOTOOLCHAIN=auto
       - MOHAWK_PYAPI_TRAFFIC_INTERVAL_SECONDS=10
       - MOHAWK_PYAPI_EXPORTER_PORT=9104
-    volumes:
-      - .:/workspace
     ports:
       - "127.0.0.1:9104:9104"
     deploy:
@@ -286,12 +282,14 @@ services:
       - mohawk-net
 
   federated-router:
-    image: golang:1.26.6-alpine
+    # PT-ROOT-01: built image running as uid 10001 (see
+    # cmd/federated-router/Dockerfile); it writes only into the bind-mounted
+    # data/router and shared identity/xmss state dirs.
+    build:
+      context: .
+      dockerfile: cmd/federated-router/Dockerfile
     container_name: federated-router
-    working_dir: /workspace
-    command: ["go", "run", "./cmd/federated-router"]
     environment:
-      - GOTOOLCHAIN=auto
       - MOHAWK_ROUTER_ADDR=:8087
       - MOHAWK_ROUTER_METRICS_ADDR=:8088
       - MOHAWK_ROUTER_ALLOWED_ROUTES=climate->agriculture,climate->supply-chain,oncology->supply-chain
@@ -309,7 +307,6 @@ services:
       # would reject the router's copy as a replay.
       - MOHAWK_TPM_REPLAY_WATERMARK_DIR=/var/lib/mohawk/router/replay-watermark
     volumes:
-      - .:/workspace
       - ./data/router:/var/lib/mohawk/router
       - ./runtime-secrets/mohawk_tpm_ca_cert.pem:/run/secrets/mohawk_tpm_ca_cert.pem:ro
       - ./runtime-secrets/node-agent-state:/var/lib/mohawk/node-agent-state
@@ -454,7 +451,11 @@ services:
     environment:
       - PROMETHEUS_URL=http://prometheus:9090
       - GRAFANA_URL=http://grafana:3000
-      - GRAFANA_API_TOKEN=${GRAFANA_API_TOKEN}
+      # PT-ROOT-01: the token is deliberately NOT an environment variable. The
+      # server reads /run/secrets/grafana_api_token first (see
+      # web/ops-assistant/server/auth-manager.ts), which compose mounts from
+      # runtime-secrets/ and genesis-launch.sh writes the real service-account
+      # token into; an env var here would be readable from `docker inspect`.
       - OPS_ASSISTANT_ROLE=operator
       - CORS_ORIGIN=http://localhost:3000,http://localhost:3001,http://localhost:5173
       - NODE_ENV=production
@@ -488,6 +489,11 @@ services:
   ipfs:
     image: ipfs/kubo:v0.28.0
     container_name: ipfs
+    # PT-ROOT-01: declare the non-root user this image's entrypoint already drops
+    # to. start_ipfs runs `exec gosu ipfs "$0"` when started as root, and the
+    # ipfs-data volume is owned by that uid, so this only removes the root phase
+    # -- no root step can run in this container at all.
+    user: "1000:1000"
     ports:
       - "127.0.0.1:5001:5001"
     volumes:

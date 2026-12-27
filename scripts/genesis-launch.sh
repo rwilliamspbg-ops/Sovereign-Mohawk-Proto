@@ -276,10 +276,14 @@ get_env_value() {
 # makes it crash-loop on "No Grafana API token found". Generating one
 # requires Grafana to already be up, so it can't be done ahead of time; do
 # it now, once, if it hasn't already been set.
-if [[ -z "$(get_env_value GRAFANA_API_TOKEN)" ]] && command -v curl >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
+# Grafana service-account tokens carry the `glsa_` prefix, which is how a real
+# token is told apart from the placeholder scripts/ensure_runtime_secrets.sh
+# writes so a clean checkout starts.
+GRAFANA_TOKEN_FILE="$ROOT_DIR/runtime-secrets/grafana_api_token"
+if ! grep -q '^glsa_' "$GRAFANA_TOKEN_FILE" 2>/dev/null && command -v curl >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
   GRAFANA_ADMIN_PW="$(tr -d "\r\n" < "$ROOT_DIR/runtime-secrets/grafana_admin_password" 2>/dev/null || true)"
   if [[ -n "$GRAFANA_ADMIN_PW" ]]; then
-    echo "No GRAFANA_API_TOKEN set -- bootstrapping one from the running Grafana instance..." >&2
+    echo "No Grafana service-account token in runtime-secrets/grafana_api_token -- bootstrapping one from the running Grafana instance..." >&2
     for i in {1..30}; do
       if curl -fsS -u "admin:$GRAFANA_ADMIN_PW" http://localhost:3000/api/health >/dev/null 2>&1; then
         break
@@ -294,6 +298,24 @@ try:
     print(json.load(sys.stdin).get("id", ""))
 except Exception:
     pass' 2>/dev/null || true)"
+    if [[ -z "$SA_ID" ]]; then
+      # Grafana answers 409 for a duplicate service-account name, so a second
+      # run finds the account already there and gets no id back. Look it up by
+      # name instead of creating a second one.
+      SA_ID="$(curl -fsS -u "admin:$GRAFANA_ADMIN_PW" \
+        'http://localhost:3000/api/serviceaccounts/search?query=ops-assistant-genesis&perpage=100' 2>/dev/null \
+        | python3 -c 'import sys, json
+try:
+    for sa in json.load(sys.stdin).get("serviceAccounts", []):
+        if sa.get("name") == "ops-assistant-genesis":
+            print(sa.get("id", ""))
+            break
+except Exception:
+    pass' 2>/dev/null || true)"
+      if [[ -n "$SA_ID" ]]; then
+        echo "Reusing the existing ops-assistant-genesis service account (id=$SA_ID)." >&2
+      fi
+    fi
     NEW_TOKEN=""
     if [[ -n "$SA_ID" ]]; then
       NEW_TOKEN="$(curl -fsS -u "admin:$GRAFANA_ADMIN_PW" -X POST "http://localhost:3000/api/serviceaccounts/$SA_ID/tokens" \
@@ -306,12 +328,14 @@ except Exception:
     pass' 2>/dev/null || true)"
     fi
     if [[ -n "$NEW_TOKEN" ]]; then
-      sed -i.bak "s#^GRAFANA_API_TOKEN=.*#GRAFANA_API_TOKEN=${NEW_TOKEN}#" "$ENV_PATH"
-      rm -f "${ENV_PATH}.bak"
-      echo "Generated a Grafana API token for ops-assistant; restarting it to pick it up." >&2
+      # Write it to the file ops-assistant reads first, not to .env: an env var
+      # would be visible in `docker inspect` (PT-ROOT-01).
+      printf '%s' "$NEW_TOKEN" > "$GRAFANA_TOKEN_FILE"
+      chmod 644 "$GRAFANA_TOKEN_FILE"
+      echo "Wrote the Grafana API token to runtime-secrets/grafana_api_token; restarting ops-assistant to pick it up." >&2
       "$COMPOSE_CMD" up -d ops-assistant >/dev/null 2>&1 || true
     else
-      echo "warning: could not create a Grafana API token automatically; ops-assistant may not start (create one manually at http://localhost:3000/org/serviceaccounts and set GRAFANA_API_TOKEN in .env)" >&2
+      echo "warning: could not create a Grafana API token automatically; ops-assistant may not start (create one manually at http://localhost:3000/org/serviceaccounts and write it to runtime-secrets/grafana_api_token)" >&2
     fi
   fi
 fi
