@@ -515,8 +515,15 @@ def main() -> int:
                 rules_checked += 1
                 rname = rule["name"]
                 if rule.get("health") not in (None, "ok"):
-                    failures.append(f"recording rule {rname!r} unhealthy: {rule.get('lastError')}")
-                    continue
+                    if rule.get("lastError"):
+                        failures.append(
+                            f"recording rule {rname!r} unhealthy: {rule.get('lastError')}"
+                        )
+                        continue
+                    # health not ok but no lastError (idle / no data on an
+                    # idle stack): not a failure -- fall through to the
+                    # data check below, which classifies it idle.
+
                 unknown = sorted(
                     n for n in referenced_names(rule["query"]) if not is_known(n, known)
                 )
