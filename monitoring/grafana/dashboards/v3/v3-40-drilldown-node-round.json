@@ -388,14 +388,6 @@
       "type": "stat"
     },
     {
-      "custom": {
-        "fillOpacity": 8,
-        "lineWidth": 2,
-        "showPoints": "never",
-        "stacking": {
-          "mode": "none"
-        }
-      },
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus-main"
@@ -403,12 +395,34 @@
       "description": "",
       "fieldConfig": {
         "defaults": {
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none"
+            }
+          },
           "max": null,
           "min": 0
         },
         "overrides": []
       },
-      "fieldConfig_stack": false,
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -446,14 +460,6 @@
       "type": "timeseries"
     },
     {
-      "custom": {
-        "fillOpacity": 8,
-        "lineWidth": 2,
-        "showPoints": "never",
-        "stacking": {
-          "mode": "none"
-        }
-      },
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus-main"
@@ -461,12 +467,34 @@
       "description": "",
       "fieldConfig": {
         "defaults": {
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none"
+            }
+          },
           "max": null,
           "min": 0
         },
         "overrides": []
       },
-      "fieldConfig_stack": false,
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -644,14 +672,6 @@
       "type": "table"
     },
     {
-      "custom": {
-        "fillOpacity": 8,
-        "lineWidth": 2,
-        "showPoints": "never",
-        "stacking": {
-          "mode": "none"
-        }
-      },
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus-main"
@@ -659,12 +679,34 @@
       "description": "Two units in one panel by design: goroutines are a count, RSS is bytes — read the legend, not the axis.",
       "fieldConfig": {
         "defaults": {
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none"
+            }
+          },
           "max": null,
           "min": 0
         },
         "overrides": []
       },
-      "fieldConfig_stack": false,
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -711,14 +753,6 @@
       "type": "timeseries"
     },
     {
-      "custom": {
-        "fillOpacity": 8,
-        "lineWidth": 2,
-        "showPoints": "never",
-        "stacking": {
-          "mode": "none"
-        }
-      },
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus-main"
@@ -726,12 +760,34 @@
       "description": "",
       "fieldConfig": {
         "defaults": {
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none"
+            }
+          },
           "max": null,
           "min": 0
         },
         "overrides": []
       },
-      "fieldConfig_stack": false,
       "gridPos": {
         "h": 8,
         "w": 12,

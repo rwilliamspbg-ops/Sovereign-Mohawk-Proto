@@ -160,6 +160,15 @@ def main() -> int:
                 continue
             if not p.get("datasource"):
                 failures.append(f"{name}: panel {ptitle!r} has no datasource")
+            if ptype == "timeseries":
+                # Grafana 9+ ignores drawing options placed at the panel root, so a
+                # panel written that way silently loses its stacking/fill/line width.
+                if "custom" in p:
+                    failures.append(f"{name}: panel {ptitle!r} has drawing options at the panel "
+                                    f"root; they belong in fieldConfig.defaults.custom")
+                elif "custom" not in (p.get("fieldConfig", {}).get("defaults") or {}):
+                    failures.append(f"{name}: panel {ptitle!r} is a timeseries without "
+                                    f"fieldConfig.defaults.custom (drawing options would fall back to defaults)")
             targets = [t for t in (p.get("targets") or []) if t.get("expr")]
             if not targets:
                 failures.append(f"{name}: panel {ptitle!r} has no query")

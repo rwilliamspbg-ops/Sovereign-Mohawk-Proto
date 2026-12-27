@@ -322,14 +322,6 @@
       "type": "stat"
     },
     {
-      "custom": {
-        "fillOpacity": 8,
-        "lineWidth": 2,
-        "showPoints": "never",
-        "stacking": {
-          "mode": "none"
-        }
-      },
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus-main"
@@ -337,12 +329,34 @@
       "description": "",
       "fieldConfig": {
         "defaults": {
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none"
+            }
+          },
           "max": null,
           "min": 0
         },
         "overrides": []
       },
-      "fieldConfig_stack": false,
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -389,14 +403,6 @@
       "type": "timeseries"
     },
     {
-      "custom": {
-        "fillOpacity": 8,
-        "lineWidth": 2,
-        "showPoints": "never",
-        "stacking": {
-          "mode": "none"
-        }
-      },
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus-main"
@@ -404,12 +410,34 @@
       "description": "",
       "fieldConfig": {
         "defaults": {
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none"
+            }
+          },
           "max": null,
           "min": 0
         },
         "overrides": []
       },
-      "fieldConfig_stack": false,
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -447,14 +475,6 @@
       "type": "timeseries"
     },
     {
-      "custom": {
-        "fillOpacity": 8,
-        "lineWidth": 2,
-        "showPoints": "never",
-        "stacking": {
-          "mode": "none"
-        }
-      },
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus-main"
@@ -462,12 +482,34 @@
       "description": "Replay rejections, expired epochs and identity mismatches land here. Any sustained non-zero rate is a finding.",
       "fieldConfig": {
         "defaults": {
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none"
+            }
+          },
           "max": null,
           "min": 0
         },
         "overrides": []
       },
-      "fieldConfig_stack": false,
       "gridPos": {
         "h": 7,
         "w": 12,
@@ -505,14 +547,6 @@
       "type": "timeseries"
     },
     {
-      "custom": {
-        "fillOpacity": 8,
-        "lineWidth": 2,
-        "showPoints": "never",
-        "stacking": {
-          "mode": "none"
-        }
-      },
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus-main"
@@ -520,12 +554,34 @@
       "description": "The router's own reason labels: `none` (accepted), `invalid_json`, `validation`. The recording rules that asked for `route_blocked`/`proof_verification` never matched and were removed.",
       "fieldConfig": {
         "defaults": {
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none"
+            }
+          },
           "max": null,
           "min": 0
         },
         "overrides": []
       },
-      "fieldConfig_stack": false,
       "gridPos": {
         "h": 7,
         "w": 12,
@@ -623,14 +679,6 @@
       "type": "table"
     },
     {
-      "custom": {
-        "fillOpacity": 8,
-        "lineWidth": 2,
-        "showPoints": "never",
-        "stacking": {
-          "mode": "none"
-        }
-      },
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus-main"
@@ -638,12 +686,34 @@
       "description": "Node-agent proof verifications. The `pyapi-exporter` series of the same name is SYNTHETIC — see the engineer dashboard.",
       "fieldConfig": {
         "defaults": {
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none"
+            }
+          },
           "max": null,
           "min": 0
         },
         "overrides": []
       },
-      "fieldConfig_stack": false,
       "gridPos": {
         "h": 8,
         "w": 12,

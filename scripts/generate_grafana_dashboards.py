@@ -74,10 +74,20 @@ def stat(pid, title, expr, x, y, w=6, h=5, unit=None, desc="", thresholds=None, 
 
 def timeseries(pid, title, targets, x, y, w=12, h=8, unit=None, desc="", stack=False,
                fill=8, thresholds=None, decimals=None, legend_calcs=("lastNotNull", "max")):
+    field = _field(unit=unit, decimals=decimals, thresholds=thresholds, minv=0)
+    # Drawing options belong in fieldConfig.defaults.custom for Grafana 9+; at the
+    # panel root they are ignored and every panel falls back to the defaults.
+    field["defaults"]["custom"] = {
+        "drawStyle": "line", "lineInterpolation": "linear", "lineWidth": 2,
+        "fillOpacity": fill, "gradientMode": "opacity", "showPoints": "never",
+        "spanNulls": False, "pointSize": 5, "stacking": {"mode": "normal" if stack else "none"},
+        "axisPlacement": "auto", "axisLabel": "", "scaleDistribution": {"type": "linear"},
+        "hideFrom": {"legend": False, "tooltip": False, "viz": False},
+    }
     return {
         "id": pid, "type": TS, "title": title, "description": desc,
         "datasource": DS, "gridPos": {"h": h, "w": w, "x": x, "y": y},
-        "fieldConfig": _field(unit=unit, decimals=decimals, thresholds=thresholds, minv=0),
+        "fieldConfig": field,
         "options": {
             "legend": {"displayMode": "table", "placement": "bottom", "showLegend": True,
                        "calcs": list(legend_calcs)},
@@ -87,9 +97,6 @@ def timeseries(pid, title, targets, x, y, w=12, h=8, unit=None, desc="", stack=F
             {"datasource": DS, "expr": expr, "legendFormat": legend, "refId": chr(65 + i)}
             for i, (expr, legend) in enumerate(targets)
         ],
-        "fieldConfig_stack": stack,
-        "custom": {"stacking": {"mode": "normal" if stack else "none"}, "fillOpacity": fill,
-                   "lineWidth": 2, "showPoints": "never"},
     }
 
 
