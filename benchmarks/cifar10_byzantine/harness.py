@@ -753,6 +753,14 @@ def run_config(
             # Per-client clipping above bounds every update by C, so the mean has
             # L2 sensitivity C/n_used; the noise is sigma * that sensitivity.
             noise_std = per_round_noise_std(sigma, clip_norm_C, n_used)
+            # Invariant: noise added to the mean must equal sigma * C / n_used
+            # (independent re-derivation, NOT via per_round_noise_std), so a silent
+            # scaling change in the DP path fails loudly instead of shipping weaker noise.
+            _raw = sigma * clip_norm_C / n_used
+            assert abs(noise_std - _raw) <= 1e-12 * max(1.0, abs(_raw)), (
+                f"DP noise std {noise_std} != sigma*C/n_used ({_raw}); "
+                "possible silent DP scaling bug"
+            )
             rng_noise = np.random.default_rng(init_seed * 7_919 + r * 131 + 17)
             agg = agg + rng_noise.normal(0.0, noise_std, size=agg.shape)
         # Stabilising norm clip on the applied aggregate (all configs). This is

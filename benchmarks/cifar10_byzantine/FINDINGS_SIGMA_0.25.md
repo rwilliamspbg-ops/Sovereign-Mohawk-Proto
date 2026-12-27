@@ -162,3 +162,36 @@ final peaks at σ 0.25 (0.2733) then declines (σ 0.40 ≈ no-DP); best is flat/
 0.25–0.40 (0.302–0.309, σ 0.40 marginally highest 0.3090). → **σ 0.25 is the final-optimal
 sweet spot**; consistent with C–E (σ 0.5 hurts 0.2030, σ 0.25 knee). Confirms the
 DP-improves result is real regularization, not a bug.
+
+## 10. Noise-magnitude verification (σ 0.25 not silently smaller)
+
+Direct check that the σ0.25 noise is actually applied at the claimed magnitude (ruling
+out a DP quirk behind the "DP improves" result), from the real run
+`cap_runs/cifar_w2_mk_dp_sigma_0.25.json` (20 clients / 7 Byzantine / 60 rounds,
+seed 20261218, single-release Gaussian mechanism, composition none):
+
+- **Derivation exact:** `gaussian_sigma(ε=19.379221050421556, δ=1e-5) = 0.25000000` — the
+  nominal ε maps to precisely σ 0.25 (not 0.125/0.0625).
+- **Recorded noise std == correct mean scale:** `dp_sigma=0.25`, `sensitivity_divisor=11`
+  (= n−f−2, correct for Multi-Krum), `n_used=11` all 60 rounds, `clip_C=1.0`. Recorded
+  round-0 `dp_noise_std=0.022727` == independent `σ·C/n_used = 0.25·1.0/11 = 0.02272727`;
+  **ratio actual/expected = 0.999988** (≈1.0, not 0.5) → not silently smaller.
+- **Empirical std discriminates:** draws at the expected std (0.022727) give empirical
+  0.022688 (ratio 0.9983); half (0.011364→0.011344) and double (0.045455→0.045376)
+  controls land on target — the draw is not systematically halved and the check would
+  catch a 0.5× bug (it shows ~1.0, not ~0.5).
+- **Conclusion:** per-round noise is correctly σ 0.25 (mechanism) scaled to mean sensitivity
+  (0.022727 = σ·C/11) — **not silently smaller**. The "DP improves Multi-Krum" is genuine
+  regularization from correctly-applied σ 0.25 Gaussian noise, not a noise-magnitude quirk.
+
+**Separate caveat (not a noise-magnitude issue):** accounting is `composition: none` /
+"single-round, no composition across rounds," so the nominal ε=19.3792 is a **per-release**
+budget, not the total across 60 rounds; under mean sensitivity C/n_used the implied
+per-round ε is ≈1.76, and the 60-round total is not formally composed (a composed budget
+would be noisier/stronger). This does **not** make the per-round noise smaller (correctly
+σ 0.25), so it does not undermine the regularization result — but ε=19.3792 is not the
+*total* budget.
+
+**Harness guard:** `run_config` now asserts `noise_std == sigma*C/n_used` (independent
+re-derivation, tolerance 1e-12·max(1,|.|)) before adding noise, so a future silent DP
+scaling change fails loudly instead of shipping weaker noise.
