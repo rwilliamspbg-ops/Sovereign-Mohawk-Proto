@@ -9,14 +9,18 @@ reference is needed; the claim is empirical and self-contained.
 
 ## 1. The claim that was refuted
 
-Earlier versions of [the manuscript](ACADEMIC_PAPER.md) (§13.2–13.3, Table 5)
-reported a CIFAR-10 component ablation at *500 pods, Round 50* of 88.2% (clean),
-87.8% (Multi-Krum guard only), 86.4% (Multi-Krum + RDP, ε = 2.0) and 86.4% (full
-stack), and attributed the ~1.4 pp drop from 87.8% to 86.4% to "differential
-privacy noise injection". None of those figures had a committed artifact in the
-repository. The measured ablation reproduces the *qualitative* Byzantine-recovery
-result but **refutes the DP row**: at the measured scale the Gaussian mechanism
-does not cost ~1.4 pp, it collapses the model to chance.
+The current [manuscript](ACADEMIC_PAPER.md) §13.2–13.3, Table 5 measures a
+reduced-scale CIFAR-10 component ablation (20 simulated single-host clients, 30
+rounds, ~14.7k SmallCNN, 3 local epochs, 6000/2000 images, CPU): clean FedAvg
+39.55%, Multi-Krum + 35% Byzantine 39.60%, unfiltered FedAvg negative control
+9.25%, Multi-Krum + DP (ε=2.0, δ=1e-5) 9.65%, full stack 10.00%. The earlier
+88.2% (clean) / 87.8% (Multi-Krum guard only) / 86.4% (Multi-Krum + RDP) / 86.4%
+(full stack) figures at *500 pods, Round 50* were a full-scale aspiration from
+superseded manuscript versions; none had a committed artifact in the repository,
+and they are not reproduced here. The measured ablation reproduces the
+*qualitative* Byzantine-recovery result but **refutes the DP row**: at the measured
+scale the Gaussian mechanism does not cost ~1.4 pp, it collapses the DP configs to
+chance (9.65% / 10.00%).
 
 ## 2. The configuration actually run
 

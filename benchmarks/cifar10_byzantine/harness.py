@@ -1253,7 +1253,7 @@ def main():
             "Single-host simulation of the client count; this is NOT a 500-pod / 500-container deployment.",
             (
                 f"Small CNN (~{model_params:,} params) and a {len(ytr)}-image training subset; "
-                "not the full-scale model/epochs behind the manuscript's 86.4%/88.2% figures."
+                "not the full-scale model/epochs behind the superseded 88.2%/86.4% aspiration (current §13.2-13.3 Table 5 = 39.55% reduced-scale clean)."
                 if args.dataset == "cifar10"
                 else
                 f"Small CNN (~{model_params:,} params) and a {len(ytr)}-image / "
