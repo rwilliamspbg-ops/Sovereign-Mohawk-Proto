@@ -67,12 +67,12 @@ chmod -R 0777 "$root_dir/data" "$base/node-agent-state" "$base/xmss-state" 2>/de
 # warning instead of aborting the stack start.
 if [ "$(id -u)" != "10001" ]; then
   if chown -R 10001:10001 "$base" 2>/dev/null \
-     && chmod 0750 "$base" 2>/dev/null \
+     && chmod 0755 "$base" 2>/dev/null \
      && find "$base" -type f -name "*_key.pem" -exec chmod 0400 {} + 2>/dev/null \
      && find "$base" -type f ! -name "*_key.pem" \( -name "*.pem" -o -iname "*token*" -o -iname "*password*" \) -exec chmod 0644 {} + 2>/dev/null; then
     :
   elif sudo -n chown -R 10001:10001 "$base" 2>/dev/null \
-        && sudo -n chmod 0750 "$base" 2>/dev/null \
+        && sudo -n chmod 0755 "$base" 2>/dev/null \
         && sudo -n find "$base" -type f -name "*_key.pem" -exec chmod 0400 {} + 2>/dev/null \
         && sudo -n find "$base" -type f ! -name "*_key.pem" \( -name "*.pem" -o -iname "*token*" -o -iname "*password*" \) -exec chmod 0644 {} + 2>/dev/null; then
     :
