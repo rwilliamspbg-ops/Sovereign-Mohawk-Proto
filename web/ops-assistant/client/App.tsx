@@ -126,7 +126,7 @@ const CopilotActions: React.FC = () => {
     parameters: [
       {
         name: 'dashboardUid',
-        description: 'Dashboard UID (e.g., "v2-10-ops-overview")',
+        description: 'Dashboard UID (e.g., "smp-v3-admin-overview")',
         type: 'string',
         required: true,
       },

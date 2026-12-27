@@ -286,7 +286,7 @@ jobs:
           print("Key query families populated:", ", ".join(sorted(checks.keys())))
           PY
 
-      - name: Verify v2 dashboard registration
+      - name: Verify v3 dashboard registration
         run: |
           curl -fsS -u "admin:${GRAFANA_ADMIN_PASSWORD}" 'http://localhost:3000/api/search?type=dash-db' > /tmp/grafana_dashboards.json
           python3 - <<'PY'
@@ -296,16 +296,26 @@ jobs:
           dashboards = json.loads(Path('/tmp/grafana_dashboards.json').read_text(encoding='utf-8'))
           wanted = {
             'Sovereign Mohawk | Start Here',
-            'Sovereign Mohawk | Operations Overview',
-            'Sovereign Mohawk | Operations Incidents',
-            'Sovereign Mohawk | Security & PQC Compliance',
+            'Sovereign Mohawk | Admin Overview',
+            'Sovereign Mohawk | Architect: Protocol',
+            'Sovereign Mohawk | Engineer: Runtime',
+            'Sovereign Mohawk | Drilldown: Node & Round',
           }
           titles = {d.get('title') for d in dashboards if d.get('title')}
           missing = sorted(wanted - titles)
           if missing:
             raise SystemExit(f'Missing dashboards: {missing}')
+          retired = sorted(t for t in titles if t not in wanted)
+          if retired:
+            raise SystemExit(f'Retired dashboards still registered: {retired}')
           print('Dashboards present:', ', '.join(sorted(wanted)))
           PY
+
+      # Every panel of every dashboard must return data from the live Prometheus, and
+      # every loaded recording rule must either produce series or be declared inert.
+      # This is the gate that would have caught the v2 set (34 of 126 panels empty).
+      - name: Validate dashboards against live Prometheus
+        run: python3 scripts/check_grafana_dashboards.py
 
       - name: Upload smoke artifacts
         if: always()

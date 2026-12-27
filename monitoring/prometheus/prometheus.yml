@@ -23,10 +23,21 @@ scrape_configs:
 
   - job_name: node-agents
     metrics_path: /metrics
-    static_configs:
-      # `node-agent` supports docker compose scaling in docker-compose.full.yml.
-      # Keep explicit node-agent-{1..3} targets for the 3-node baseline profile.
-      - targets: ["node-agent:9100", "node-agent-1:9100", "node-agent-2:9100", "node-agent-3:9100"]
+    # DNS service discovery instead of a static target list. `node-agent` only
+    # resolves under docker-compose.full.yml (where the service scales) and
+    # `node-agent-1..3` only under the baseline profile, so listing all four
+    # statically left one permanently-down target in every deployment -- a red
+    # "scrape failed" line in the dashboards that had nothing to do with the
+    # agents. DNS discovery targets whichever names actually resolve, and the
+    # relabel keeps the human-readable name in `instance` (the default would be
+    # the resolved container IP).
+    dns_sd_configs:
+      - names: ["node-agent", "node-agent-1", "node-agent-2", "node-agent-3"]
+        type: A
+        port: 9100
+    relabel_configs:
+      - source_labels: [__meta_dns_name]
+        target_label: instance
 
   - job_name: pyapi-exporter
     metrics_path: /metrics

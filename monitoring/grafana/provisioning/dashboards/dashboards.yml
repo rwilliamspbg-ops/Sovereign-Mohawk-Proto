@@ -4,9 +4,14 @@ providers:
   - name: mohawk
     orgId: 1
     type: file
+    # disableDeletion: false means a dashboard whose file disappears is removed from
+    # Grafana on the next scan, so retiring a dashboard is just deleting its JSON.
     disableDeletion: false
     editable: true
-    folder: v2
-    folderUid: afj06payx6g3kb
+    folder: v3
     options:
-      path: /var/lib/grafana/dashboards/v2
+      # The v2 set was retired (34 of its 126 panel queries referenced metrics this
+      # build never emits). scripts/generate_grafana_dashboards.py writes this
+      # directory and scripts/check_grafana_dashboards.py validates every panel
+      # against a live Prometheus.
+      path: /var/lib/grafana/dashboards/v3
