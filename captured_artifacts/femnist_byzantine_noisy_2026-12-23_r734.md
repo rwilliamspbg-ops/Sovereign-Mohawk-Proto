@@ -55,7 +55,7 @@ Regenerable evidence artifact for the LEAF FEMNIST non-IID adversarial ablation 
 
 ## Honest gap vs the manuscript
 
-This is a separate LEAF FEMNIST artifact (T-02b) at the reduced scale recorded here. It does not validate the CIFAR-10 manuscript tables (88.2% clean / 86.4% under 35% Byzantine / 4-config ablation); the qualitative pattern (clean learns, Multi-Krum recovers, unfiltered FedAvg collapses) is what the harness can speak to, and absolute numbers may differ.
+This is a separate LEAF FEMNIST artifact (T-02b) at the reduced scale recorded here. It does not validate the CIFAR-10 manuscript tables (reduced-scale §13.2-13.3 Table 5: 39.55% clean / 39.60% Multi-Krum / 9.25% negative control / 9.65% / 10.00% DP); the qualitative pattern (clean learns, Multi-Krum recovers, unfiltered FedAvg collapses) is what the harness can speak to, and absolute numbers may differ.
 
 ## Limitations
 
