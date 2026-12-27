@@ -57,6 +57,11 @@ ENV GRAFANA_URL=http://grafana:3000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
   CMD curl -f http://localhost:3000/api/health || exit 1
 
+# PT-ROOT-01: drop root. The server reads /app/dist and /run/secrets and writes
+# to stdout only, so uid 10001 needs no writable path inside the image.
+RUN adduser -D -u 10001 app
+USER 10001
+
 # Use tini to handle signals properly
 ENTRYPOINT ["/sbin/tini", "--"]
 

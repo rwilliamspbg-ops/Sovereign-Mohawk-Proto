@@ -9,8 +9,12 @@ set -euo pipefail
 base="${1:-runtime-secrets}"
 mkdir -p "$base"
 
+# Write generated secrets with a bare LF, never CRLF: python's text-mode stdout
+# translates "\n" to "\r\n" on Windows, which made the file's content (and so
+# the value Grafana read through GF_SECURITY_ADMIN_PASSWORD__FILE) disagree with
+# every reader that strips the CR. A binary write cannot be translated.
 hex_token() {
-  python3 -c 'import secrets, sys; print(secrets.token_hex(int(sys.argv[1])))' "$1"
+  python3 -c 'import secrets, sys; sys.stdout.buffer.write(secrets.token_hex(int(sys.argv[1])).encode() + b"\n")' "$1"
 }
 
 if [ ! -s "$base/mohawk_api_token" ]; then
@@ -21,15 +25,19 @@ if [ ! -s "$base/mohawk_api_token" ]; then
 fi
 
 if [ ! -s "$base/grafana_admin_password" ]; then
-  python3 -c 'import secrets; print(secrets.token_urlsafe(32))' > "$base/grafana_admin_password"
+  python3 -c 'import secrets, sys; sys.stdout.buffer.write(secrets.token_urlsafe(32).encode() + b"\n")' > "$base/grafana_admin_password"
   # 0644: the compose secret is mounted into Grafana (uid 472); 0600 owned by
   # the runner/user causes "Permission denied" and a crash-loop in CI.
   chmod 644 "$base/grafana_admin_password"
 fi
 
 if [ ! -s "$base/grafana_api_token" ]; then
+  # Placeholder only: genesis-launch.sh replaces it with a real Grafana
+  # service-account token (recognised by its `glsa_` prefix) once Grafana is up.
   hex_token 24 > "$base/grafana_api_token"
-  chmod 600 "$base/grafana_api_token"
+  # 0644: ops-assistant runs as uid 10001 (PT-ROOT-01) and reads this through
+  # /run/secrets; 0600 owned by the runner/user is unreadable to it.
+  chmod 644 "$base/grafana_api_token"
 fi
 
 if [ ! -s "$base/mohawk_tpm_ca_cert.pem" ] || [ ! -s "$base/mohawk_tpm_ca_key.pem" ]; then
