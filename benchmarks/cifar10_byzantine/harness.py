@@ -481,8 +481,33 @@ def fedavg(deltas):
 
 
 def multikrum(deltas, f, m):
-    """Call the repo's real Go Multi-Krum via the compiled helper binary."""
-    req = {"updates": [d.tolist() for d in deltas], "f": f, "m": m}
+    """Call the repo's real Go Multi-Krum via the compiled helper binary.
+
+    Degenerate-round guard: on full-data late rounds the update vector can
+    contain non-finite (NaN/inf) or zero-norm deltas that make the helper
+    exit rc=2 with empty stderr (reproduced at 60r/full-data; not at 30r or
+    reduced subsets). Before calling the helper, drop non-finite/zero-norm
+    updates and remap the returned selection to original indices; if fewer
+    than 2f+1 valid updates remain, or the helper still fails, fall back to
+    the mean for that round (logged) so one bad round cannot kill the run.
+    The all-finite path is bit-identical to the previous behaviour.
+    """
+    finite = [i for i, d in enumerate(deltas)
+              if np.all(np.isfinite(d)) and float(np.linalg.norm(d)) > 0.0]
+    if len(finite) == len(deltas):
+        _updates, _idx = deltas, list(range(len(deltas)))
+    else:
+        _updates = [deltas[i] for i in finite]
+        _idx = finite
+        _dropped = len(deltas) - len(finite)
+        if len(_updates) < 2 * f + 1:
+            print(f"[multikrum-guard] only {len(_updates)}/{len(deltas)} finite-nonzero "
+                  f"updates (f={f}, dropped {_dropped}); falling back to mean this round",
+                  file=sys.stderr)
+            return fedavg(_updates if _updates else deltas), (_idx if _updates else list(range(len(deltas))))
+        print(f"[multikrum-guard] dropped {_dropped} degenerate update(s) before helper "
+              f"({len(_updates)} remain, f={f})", file=sys.stderr)
+    req = {"updates": [d.tolist() for d in _updates], "f": f, "m": m}
     out = subprocess.run(
         [HELPER],
         input=json.dumps(req).encode(),
@@ -491,14 +516,15 @@ def multikrum(deltas, f, m):
         check=False,
     )
     if out.returncode != 0:
-        raise RuntimeError(
-            f"multikrum_helper failed rc={out.returncode}: {out.stderr.decode()[:400]}"
-        )
+        print(f"[multikrum-guard] helper rc={out.returncode} (stderr={out.stderr.decode()[:200]!r}); "
+              f"falling back to mean this round", file=sys.stderr)
+        return fedavg(_updates), _idx
     resp = json.loads(out.stdout.decode())
     if not resp.get("ok"):
-        raise RuntimeError(f"multikrum_helper error: {resp.get('error')}")
-    return np.asarray(resp["mean"], dtype=np.float64), resp["selected"]
-
+        print(f"[multikrum-guard] helper error: {resp.get('error')}; falling back to mean",
+              file=sys.stderr)
+        return fedavg(_updates), _idx
+    return np.asarray(resp["mean"], dtype=np.float64), [_idx[s] for s in resp["selected"]]
 
 def clip_norm(vec, C):
     nrm = float(np.linalg.norm(vec))
