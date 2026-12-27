@@ -1,0 +1,9 @@
+[run] multikrum_dp_byzantine strategy=multikrum attack=True dp=True full_stack=False q=1
+      final=0.2465 best=0.3080 (531.4s)
+Traceback (most recent call last):
+  File "C:\Users\rwill\Sovereign-Mohawk-Proto\benchmarks\cifar10_byzantine\harness.py", line 1364, in <module>
+    main()
+  File "C:\Users\rwill\Sovereign-Mohawk-Proto\benchmarks\cifar10_byzantine\harness.py", line 1350, in main
+    with open(out_json, "w", encoding="utf-8") as fh:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/c/Users/rwill/Sovereign-Mohawk-Proto/benchmarks/cifar10_byzantine/cap_runs/cifar_w2_mk_dp_sigma_0.25.json'

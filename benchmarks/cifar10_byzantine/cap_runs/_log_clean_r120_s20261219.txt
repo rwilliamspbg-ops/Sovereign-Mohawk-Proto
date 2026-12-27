@@ -1,0 +1,4 @@
+[run] baseline_fedavg_clean strategy=fedavg attack=False dp=False full_stack=False q=1
+      final=0.2695 best=0.3135 (916.3s)
+[ok] wrote C:\Users\rwill\Sovereign-Mohawk-Proto\benchmarks\cifar10_byzantine\cifar10_byzantine_2026-12-18.json
+{"baseline_fedavg_clean": 0.2695}
