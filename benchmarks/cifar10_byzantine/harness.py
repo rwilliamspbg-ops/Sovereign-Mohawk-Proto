@@ -1165,6 +1165,7 @@ def main():
             continue
         budget_blocks[f"{_res['strategy']}_q{_res['sampling']['rate']:g}"] = _budget
 
+    model_width = int(os.environ.get("HARNESS_MODEL_WIDTH", "1"))
     artifact = {
         "schema_version": "1.0",
         "task": "T-02b" if args.dataset == "femnist" else "T-02a",
@@ -1212,7 +1213,7 @@ def main():
             "optimizer": ("Adam lr=%g" % args.lr) if args.optimizer == "adam" else "SGD momentum=0.9",
             "lr": args.lr,
             "device": "cpu",
-            "model": f"SmallCNN({ds.in_channels}->16->32->32 conv + GAP + fc{ds.num_classes})",
+            "model": f"SmallCNN({ds.in_channels}->{16 * model_width}->{32 * model_width}->{32 * model_width} conv + GAP + fc{ds.num_classes})",
             "model_params": model_params,
             "train_subset": args.train_subset,
             "test_subset": args.test_subset,
@@ -1335,6 +1336,12 @@ def main():
     with open(out_json, "w", encoding="utf-8") as fh:
         json.dump(artifact, fh, indent=2)
     print(f"[ok] wrote {out_json}", file=sys.stderr)
+    if args.out_md:
+        import subprocess
+        _rr = os.path.join(os.path.dirname(os.path.abspath(__file__)), "render_report.py")
+        _rc = subprocess.run([sys.executable, _rr, out_json, args.out_md])
+        if _rc.returncode != 0:
+            print(f"[warn] render_report.py exited {_rc.returncode}", file=sys.stderr)
     # also echo a compact summary for the caller
     print(json.dumps({k: round(v["final_accuracy"], 4) for k, v in results.items()}))
 
