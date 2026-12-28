@@ -46,6 +46,8 @@ type gradientBatchCollector struct {
 	m                       int
 	postKrumAgg             string
 	postKrumTrimFraction    float64
+	coherentBiasGuard       bool
+	robustBiasMax           float64
 	guard                   *replayGuard
 	aggregator              string
 	reputation              *reputation.Tracker
@@ -106,6 +108,35 @@ func newGradientBatchCollectorWithReputationAndGuard(size, f, m int, aggregator,
 	}
 	c.reputation = rep
 	return c, nil
+}
+
+// newGradientBatchCollectorWithCoherentBiasAndReputationAndGuard constructs the
+// live batch collector with the opt-in coherent-bias guard. When coherentBiasGuard
+// is true, Stage-B replaces the configured post-Krum reduction with the robust
+// reduction (median, or trim if the static reduction is trim) only when the
+// update cloud is coherent (low dispersion); otherwise it keeps the configured
+// reduction. With the guard off the collector is bit-identical to the plain
+// Multi-Krum + post-Krum path. robustBiasMax is the robust-Z threshold
+// (default coherentBiasMaxRobustZ); an invalid threshold (non-finite or <= 0)
+// is rejected fail-closed.
+func newGradientBatchCollectorWithCoherentBiasAndReputationAndGuard(size, f, m int, aggregator, postAgg string, postTrim float64, rep *reputation.Tracker, guard *replayGuard, coherentBiasGuard bool, robustBiasMax float64) (*gradientBatchCollector, error) {
+	c, err := newGradientBatchCollectorWithPostModeAndGuard(size, f, m, aggregator, postAgg, postTrim, guard)
+	if err != nil {
+		return nil, err
+	}
+	if coherentBiasGuard && !(robustBiasMax > 0 && !math.IsInf(robustBiasMax, 0) && !math.IsNaN(robustBiasMax)) {
+		return nil, fmt.Errorf("coherent-bias guard enabled but robustBiasMax=%v is invalid (must be finite and > 0)", robustBiasMax)
+	}
+	c.reputation = rep
+	c.coherentBiasGuard = coherentBiasGuard
+	c.robustBiasMax = robustBiasMax
+	return c, nil
+}
+
+// newGradientBatchCollectorWithCoherentBiasGuard constructs the collector with
+// the coherent-bias guard and no reputation layer (for tests).
+func newGradientBatchCollectorWithCoherentBiasGuard(size, f, m int, aggregator, postAgg string, postTrim float64, guard *replayGuard, coherentBiasGuard bool, robustBiasMax float64) (*gradientBatchCollector, error) {
+	return newGradientBatchCollectorWithCoherentBiasAndReputationAndGuard(size, f, m, aggregator, postAgg, postTrim, nil, guard, coherentBiasGuard, robustBiasMax)
 }
 
 type reputationDecisionLog struct {
@@ -335,17 +366,21 @@ func (c *gradientBatchCollector) add(node, task string, round int, vector []floa
 		metrics.ObserveReputationDecision(len(res.Quarantined), len(res.Downweighted), 0, true)
 	}
 
-	plainAggregate, aggregateErr := vectorsToAggregate(vectors, kept, func() string {
-		if c.aggregator == "robust" {
-			return string(internal.PostKrumMean)
-		}
-		return c.postKrumAgg
-	}(), func() float64 {
-		if c.aggregator == "robust" {
-			return 0
-		}
-		return c.postKrumTrimFraction
-	}())
+	// Coherent-bias guard (opt-in, default off). When enabled and the update
+	// cloud is coherent, Stage-B uses the robust reduction (median, or trim if
+	// the static reduction is trim) on the Multi-Krum-selected set; otherwise
+	// the configured reduction is used unchanged. The guard applies only to the
+	// multikrum aggregator (the robust aggregator applies its own robust
+	// reduction to its selected set).
+	effectivePost, effectiveTrim, coherent, dispersion, override, guardErr := c.coherentBiasEffectivePost(vectors)
+	if guardErr != nil {
+		log.Printf("CRITICAL: coherent-bias guard evaluation failed; rejecting batch=%d err=%v", len(entries), guardErr)
+		return false, "coherent_bias_guard_failed"
+	}
+	if c.coherentBiasGuard {
+		logCoherentBiasDecision(len(entries), len(kept), len(filteredNodes), coherent, dispersion, effectivePost, effectiveTrim, override, c.robustBiasMax)
+	}
+	plainAggregate, aggregateErr := vectorsToAggregate(vectors, kept, effectivePost, effectiveTrim)
 	if aggregateErr != nil {
 		if c.aggregator == "robust" {
 			log.Printf("CRITICAL: robust aggregate recomputation failed; rejecting batch=%d err=%v", len(entries), aggregateErr)
@@ -430,9 +465,61 @@ func (c *gradientBatchCollector) add(node, task string, round int, vector []floa
 		log.Printf("multikrum decision: batch=%d f=%d m=%d selected=%d filtered=%d selected_nodes=%s filtered_nodes=%s post_krum=%s trim=%v aggregate_json=%s result=success%s",
 			len(entries), c.f, c.m, len(kept), len(filteredNodes),
 			strings.Join(selectedNodes, ","), strings.Join(filteredNodes, ","),
-			c.postKrumAgg, c.postKrumTrimFraction, mustJSON(aggregate), suffix)
+			effectivePost, effectiveTrim, mustJSON(aggregate), suffix)
 	}
 	return true, ""
+}
+
+// coherentBiasEffectivePost returns the post-Krum reduction to apply for this
+// batch. When the coherent-bias guard is off (or the aggregator is robust) it
+// returns the configured static reduction. When the guard is on and the cloud is
+// coherent it returns the robust reduction (median, or trim if the static
+// reduction is trim with a valid fraction) and override=true; otherwise it
+// returns the static reduction with coherent=false and override=false. An
+// invalid matrix or threshold returns an error (fail closed).
+func (c *gradientBatchCollector) coherentBiasEffectivePost(vectors [][]float64) (post string, trim float64, coherent bool, dispersion float64, override bool, err error) {
+	post = c.postKrumAgg
+	trim = c.postKrumTrimFraction
+	if c.aggregator != "multikrum" || !c.coherentBiasGuard {
+		return post, trim, false, 0, false, nil
+	}
+	coherent, dispersion, err = internal.CoherentBiasThreshold(vectors, c.robustBiasMax)
+	if err != nil {
+		return "", 0, false, 0, false, err
+	}
+	if !coherent {
+		return post, trim, coherent, dispersion, false, nil
+	}
+	// Coherent: force a robust reduction. Keep trim when the static reduction
+	// is already trim (valid fraction); otherwise median (strongest, no fraction).
+	if c.postKrumAgg == string(internal.PostKrumTrim) && c.postKrumTrimFraction >= 0 && c.postKrumTrimFraction < 0.5 {
+		return string(internal.PostKrumTrim), c.postKrumTrimFraction, coherent, dispersion, true, nil
+	}
+	return string(internal.PostKrumMedian), 0, coherent, dispersion, true, nil
+}
+
+// logCoherentBiasDecision emits the machine-readable guard decision for a batch.
+// It carries counts and the coarse verdict/reduction only -- no identity-bearing
+// values (per AG-06).
+func logCoherentBiasDecision(batch, kept, filtered int, coherent bool, dispersion float64, reduction string, trim float64, override bool, zMax float64) {
+	payload, err := json.Marshal(map[string]any{
+		"type":         "coherent_bias_decision",
+		"batch":        batch,
+		"kept":         kept,
+		"filtered":     filtered,
+		"coherent":     coherent,
+		"dispersion":   dispersion,
+		"reduction":    reduction,
+		"trim":         trim,
+		"override":     override,
+		"robust_z_max": zMax,
+		"result":       "success",
+	})
+	if err != nil {
+		log.Printf("CRITICAL: coherent-bias decision marshal failed; batch=%d err=%v", batch, err)
+		return
+	}
+	log.Printf("coherent_bias_decision %s", payload)
 }
 
 func (c *gradientBatchCollector) snapshot() (*decisionLog, *reputation.Result, []float64) {
