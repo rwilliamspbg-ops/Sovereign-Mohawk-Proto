@@ -549,6 +549,15 @@ var (
 		},
 		[]string{"node", "result"},
 	)
+
+	// Fork A: pre-Krum coherent-exclusion guard (opt-in, default off).
+	livePreKrumExclusionTotal = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Name: "mohawk_orchestrator_prekrum_exclusion_total",
+			Help: "Total live pre-Krum coherent-exclusion decisions by outcome.",
+		},
+		[]string{"reason", "result"},
+	)
 	// Opt-in reputation/trusted-reference decisions on the live aggregation path.
 	liveReputationBatches = prometheus.NewCounterVec(
 		prometheus.CounterOpts{
@@ -627,6 +636,7 @@ func init() {
 		liveMultiKrumFiltered,
 		liveMultiKrumSelected,
 		liveMultiKrumNodeDecisions,
+		livePreKrumExclusionTotal,
 		liveReputationBatches,
 		liveReputationQuarantined,
 		liveReputationDownweighted,
@@ -1007,6 +1017,17 @@ func ObserveMultiKrumDecision(input, selected, filtered int, success bool) {
 	if success {
 		liveMultiKrumSelected.Set(float64(selected))
 	}
+}
+
+// ObservePreKrumExclusion records one opt-in pre-Krum coherent-exclusion
+// decision. `reason` is excluded/no_cluster/error; `success=false` marks a
+// fail-closed rejection (the batch was dropped, not aggregated).
+func ObservePreKrumExclusion(reason string, excluded, remaining int, success bool) {
+	result := "error"
+	if success {
+		result = "success"
+	}
+	livePreKrumExclusionTotal.WithLabelValues(reason, result).Inc()
 }
 
 // ObserveReputationDecision records one opt-in reputation layer batch.
