@@ -25,6 +25,10 @@ ecosystem.
 | **🐍 SDK Expansion** | Python Dev | Build wrappers or [SDK Python examples](./sdk/python/examples). | **25** |
 | **📝 Documentation** | Any | Fix typos, improve READMEs, or clarify technical specs. | **5** |
 
+### External audit — 2026-12-28 (ZK refinement & claim boundary)
+
+External review by **Junhao Chen** (@yisuanwang, SIGS Tsinghua) of the ZK circuit ↔ Go verifier refinement and the Claim Boundary v1 surface was completed 2026-12-28 (pinned `fc3d6189...`). Report: [results/audits/2026-12-28-zk-refinement-and-claim-boundary.md](results/audits/2026-12-28-zk-refinement-and-claim-boundary.md). Findings are tracked as issues: **F1** Groth16KnowledgeSound vacuity (blocking) [#792](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/792), **F2** model-to-circuit correspondence / 6-vs-7 public inputs [#793](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/793), **F3** claim-boundary surface drift (stale native_decide 8-vs-11, 51-row notes, missing AG-01/AG-05 default-off limits) [#794](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/794), **F4** CI reproducibility (`check_native_decide_trust.py` newline handling) [#795](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/795). All 13 local claim-hygiene/link gates pass on Python 3.11. Sign-off template: [#788](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/788); quick check: [#786](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/786).
+
 ---
 
 ## 🛠️ How to Contribute
