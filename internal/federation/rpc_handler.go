@@ -6,6 +6,7 @@ package federation
 
 import (
 	"context"
+	"crypto/ed25519"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
@@ -66,6 +67,13 @@ type RPCHandler struct {
 	// unauthenticated claim and the round cannot be bounded.
 	identity *NodeKeyRegistry
 
+	// AG-05 output binding. When the flag is on, every produced aggregate is
+	// signed over its input and output digests and verified before it is
+	// handed to the aggregationCallback; a failure skips the round instead
+	// of publishing an unverified aggregate. Nil means the flag is off and
+	// the pre-AG-05 path is used unchanged.
+	bindingConfig *AggregateBindingConfig
+
 	// evidenceMu/evidence guard the structured round record exposed by
 	// Stats and emitted as a JSON log line per round.
 	evidenceMu            sync.Mutex
@@ -93,10 +101,10 @@ type CommitteeEvidence struct {
 	// LocalF is the effective Multi-Krum tolerance used for the aggregation
 	// attempt. On a rejected round it records the reduced diagnostic value,
 	// not a tolerance that was used; Skipped/SkipReason distinguish the case.
-	LocalF         int               `json:"local_f"`
-	Method         string            `json:"method,omitempty"`
-	Skipped        bool              `json:"skipped"`
-	SkipReason     string            `json:"skip_reason,omitempty"`
+	LocalF     int    `json:"local_f"`
+	Method     string `json:"method,omitempty"`
+	Skipped    bool   `json:"skipped"`
+	SkipReason string `json:"skip_reason,omitempty"`
 }
 
 // emitCommitteeEvidence records the round in the handler's last-evidence slot,
@@ -207,6 +215,20 @@ func newRPCHandler(
 		committeeSkips:      make(map[string]int64),
 	}
 
+	// AG-05: resolve the optional output binding. An enabled flag with a
+	// missing/invalid key (or an unknown flag value) is a configuration
+	// error and fails closed at construction rather than silently running
+	// without the guard.
+	bindingConfig, err := LoadAggregateBindingConfig()
+	if err != nil {
+		return nil, err
+	}
+	handler.bindingConfig = bindingConfig
+	if bindingConfig != nil {
+		log.Printf("[%s rpc-handler] AG-05 aggregate output binding enabled (signer key_id=%s verifier key_id=%s)",
+			config.TierID, keyID(bindingConfig.SigningKey.Public().(ed25519.PublicKey)), keyID(bindingConfig.VerifierKey))
+	}
+
 	// Initialize child health tracking
 	for _, childID := range config.ChildNodeIDs {
 		handler.childHealth[childID] = FederationHealth{
@@ -222,6 +244,12 @@ func newRPCHandler(
 func (h *RPCHandler) receiveGradient(gradient *GradientMessage) error {
 	if gradient == nil || len(gradient.GradientData) == 0 {
 		return fmt.Errorf("invalid gradient: nil or empty data")
+	}
+	// AG-05: when the flag is on, an inbound aggregate that carries a binding
+	// must verify against its output before it is accepted into a round. Raw
+	// child gradients carry no binding by design and pass through.
+	if err := h.verifyInboundBinding(gradient); err != nil {
+		return err
 	}
 
 	// Add to aggregation channel (non-blocking with buffer fallback)
@@ -250,6 +278,64 @@ func (h *RPCHandler) receiveGradient(gradient *GradientMessage) error {
 
 		return nil
 	}
+}
+
+// bindAggregate attaches an AG-05 binding to a freshly produced aggregate and
+// self-checks it before the aggregate is published. It returns an error if
+// the digests cannot be computed or the signature does not verify; callers
+// must then skip the round (fail closed) rather than forward an unverified
+// aggregate. When the flag is off it is a no-op and leaves the aggregate
+// untouched.
+func (h *RPCHandler) bindAggregate(aggregate *GradientMessage, inputs []*GradientMessage) error {
+	if h.bindingConfig == nil {
+		return nil
+	}
+	if aggregate == nil {
+		return errors.New("nil aggregate")
+	}
+	inputDigest, err := ComputeInputDigest(inputs)
+	if err != nil {
+		return fmt.Errorf("compute input digest: %w", err)
+	}
+	outputDigest, err := ComputeOutputDigest(aggregate)
+	if err != nil {
+		return fmt.Errorf("compute output digest: %w", err)
+	}
+	binding, err := SignBinding(h.bindingConfig.SigningKey, aggregate.AggregationRound, inputDigest, outputDigest)
+	if err != nil {
+		return fmt.Errorf("sign aggregate binding: %w", err)
+	}
+	// Never publish a binding this process did not verify.
+	if err := VerifyBinding(binding, h.bindingConfig.VerifierKey, aggregate.AggregationRound, inputDigest, outputDigest); err != nil {
+		return fmt.Errorf("self-check aggregate binding: %w", err)
+	}
+	aggregate.OutputBinding = binding
+	log.Printf("[%s rpc-handler] AG-05 bound aggregate round=%d input_digest=%s output_digest=%s key_id=%s",
+		h.config.TierID, aggregate.AggregationRound, shortDigest(inputDigest), shortDigest(outputDigest), binding.KeyID)
+	return nil
+}
+
+// verifyInboundBinding rejects an inbound aggregate whose binding is missing
+// or invalid when the binding flag is on. Raw child gradients carry no
+// binding by design; only gradients that carry one are checked. With the
+// flag off this is a no-op and any legacy behavior is preserved.
+func (h *RPCHandler) verifyInboundBinding(gradient *GradientMessage) error {
+	if h.bindingConfig == nil || gradient == nil || gradient.OutputBinding == nil {
+		return nil
+	}
+	if err := VerifyAggregate(gradient, h.bindingConfig.VerifierKey, nil); err != nil {
+		return fmt.Errorf("inbound aggregate binding rejected (round=%d): %w", gradient.AggregationRound, err)
+	}
+	return nil
+}
+
+// shortDigest logs a stable prefix of a digest without publishing the full
+// commitment on every line.
+func shortDigest(digest string) string {
+	if len(digest) <= 16 {
+		return digest
+	}
+	return digest[:16] + "..."
 }
 
 // Start begins listening for incoming gradients from child nodes
@@ -592,6 +678,20 @@ func (h *RPCHandler) flushPendingAggregations(ctx context.Context) {
 				delete(h.childBuffers, round)
 				continue
 			}
+			// AG-05: a failed binding skips the round; an unverified aggregate
+			// is never published or forwarded.
+			if err := h.bindAggregate(aggregated, kept); err != nil {
+				ev.Method = "rejected"
+				ev.LocalF = localF
+				ev.Participating = nodeIDs(kept)
+				ev.Quorum = required
+				ev.Skipped = true
+				ev.SkipReason = "aggregation_binding_rejected"
+				h.emitCommitteeEvidence(ev, true, ev.SkipReason)
+				log.Printf("ERROR: [%s rpc-handler] skipping round %s: AG-05 binding failed: %v", h.config.TierID, round, err)
+				delete(h.childBuffers, round)
+				continue
+			}
 			ev.Method = method
 			ev.LocalF = localF
 			ev.Participating = nodeIDs(kept)
@@ -616,6 +716,13 @@ func (h *RPCHandler) flushPendingAggregations(ctx context.Context) {
 			aggregated, method = h.aggregate(gradients)
 			if aggregated == nil {
 				log.Printf("ERROR: [%s rpc-handler] round %s rejected (non-finite/overflow); not publishing", h.config.TierID, round)
+				continue
+			}
+			// AG-05: skip the round rather than publish an aggregate that
+			// cannot be bound and verified when the flag is on.
+			if err := h.bindAggregate(aggregated, gradients); err != nil {
+				log.Printf("ERROR: [%s rpc-handler] skipping round %s: AG-05 binding failed: %v; not publishing", h.config.TierID, round, err)
+				delete(h.childBuffers, round)
 				continue
 			}
 			log.Printf(
@@ -859,7 +966,19 @@ func (h *RPCHandler) flushAsync(ctx context.Context) {
 			ev.Skipped = true
 			ev.SkipReason = "aggregation_rejected"
 			h.emitCommitteeEvidence(ev, true, ev.SkipReason)
-			log.Printf("ERROR: [%s rpc-handler] skipping async aggregate: local aggregation rejected: %v", h.config.TierID, err)
+			log.Printf("ERROR: [%s rpc-handler] skipping async aggregate (committee-bounded, no fallback): local aggregation rejected: %v", h.config.TierID, err)
+			return
+		}
+		// AG-05: skip rather than publish an aggregate that fails binding.
+		if err := h.bindAggregate(aggregated, kept); err != nil {
+			ev.Method = "rejected"
+			ev.LocalF = localF
+			ev.Participating = nodeIDs(kept)
+			ev.Quorum = required
+			ev.Skipped = true
+			ev.SkipReason = "aggregation_binding_rejected"
+			h.emitCommitteeEvidence(ev, true, ev.SkipReason)
+			log.Printf("ERROR: [%s rpc-handler] skipping async aggregate: AG-05 binding failed: %v", h.config.TierID, err)
 			return
 		}
 		ev.Method = method
@@ -899,6 +1018,11 @@ func (h *RPCHandler) flushAsync(ctx context.Context) {
 	aggregated, method := h.aggregate(collected)
 	if aggregated == nil {
 		log.Printf("ERROR: [%s rpc-handler] async aggregate rejected (non-finite/overflow); not publishing", h.config.TierID)
+		return
+	}
+	// AG-05: skip rather than publish an aggregate that fails binding.
+	if err := h.bindAggregate(aggregated, collected); err != nil {
+		log.Printf("ERROR: [%s rpc-handler] async aggregate skipped: AG-05 binding failed: %v; not publishing", h.config.TierID, err)
 		return
 	}
 	log.Printf(

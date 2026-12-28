@@ -35,8 +35,15 @@ const (
 	// tiers still produce and accept it.
 	gradientWireVersionLegacy byte = 1
 	// gradientWireVersionSigned appends the 4-byte-length-prefixed Ed25519
-	// node signature. Committee-bounded tiers accept only this version.
+	// node signature after the proof (wire version 2).
 	gradientWireVersionSigned byte = 2
+	// gradientWireVersionBinding appends the AG-05 OutputBinding after the
+	// signature block (or after the proof when unsigned): version 3 is an
+	// unsigned bound aggregate, version 4 a node-signed bound aggregate.
+	// Versions 1/2 are unchanged, so a build with the binding flag off
+	// produces byte-identical traffic to pre-AG-05.
+	gradientWireVersionBinding       byte = 3
+	gradientWireVersionBindingSigned byte = 4
 
 	msgTypeGradient    byte = 0
 	msgTypeBatch       byte = 1
@@ -164,6 +171,9 @@ func gradientEncodedSize(g *GradientMessage) int {
 	if g.NodeSignature != nil {
 		size += 4 + len(g.NodeSignature)
 	}
+	if g.OutputBinding != nil {
+		size += 4 + len(g.OutputBinding.Signature) + 4 + len(g.OutputBinding.InputDigest) + 4 + len(g.OutputBinding.OutputDigest) + 8 + 4
+	}
 	return size
 }
 
@@ -177,9 +187,14 @@ func gradientEncodedSize(g *GradientMessage) int {
 func encodeGradient(g *GradientMessage) []byte {
 	signed := g.NodeSignature != nil
 	buf := bytes.NewBuffer(make([]byte, 0, gradientEncodedSize(g)))
-	if signed {
+	switch {
+	case g.OutputBinding != nil && signed:
+		buf.WriteByte(gradientWireVersionBindingSigned)
+	case g.OutputBinding != nil:
+		buf.WriteByte(gradientWireVersionBinding)
+	case signed:
 		buf.WriteByte(gradientWireVersionSigned)
-	} else {
+	default:
 		buf.WriteByte(gradientWireVersionLegacy)
 	}
 	writeString(buf, g.GradientID)
@@ -202,6 +217,14 @@ func encodeGradient(g *GradientMessage) []byte {
 
 	if signed {
 		writeByteSlice(buf, g.NodeSignature)
+	}
+
+	if g.OutputBinding != nil {
+		writeUint64(buf, g.OutputBinding.Round)
+		writeString(buf, g.OutputBinding.InputDigest)
+		writeString(buf, g.OutputBinding.OutputDigest)
+		writeString(buf, g.OutputBinding.KeyID)
+		writeByteSlice(buf, g.OutputBinding.Signature)
 	}
 
 	return buf.Bytes()
@@ -231,8 +254,13 @@ func decodeGradient(r io.Reader) (*GradientMessage, error) {
 	case gradientWireVersionLegacy:
 		// Unsigned legacy payload; NodeSignature stays nil.
 	case gradientWireVersionSigned:
+		// Node-signed payload without an AG-05 binding.
+	case gradientWireVersionBinding:
+		// Bound unsigned aggregate: proof, then the AG-05 binding.
+	case gradientWireVersionBindingSigned:
+		// Bound and node-signed aggregate: signature, then the AG-05 binding.
 	default:
-		return nil, fmt.Errorf("gradient wire version %d is not supported (want %d legacy unsigned or %d signed)", version, gradientWireVersionLegacy, gradientWireVersionSigned)
+		return nil, fmt.Errorf("gradient wire version %d is not supported (want %d legacy unsigned, %d signed, %d bound, or %d bound+signed)", version, gradientWireVersionLegacy, gradientWireVersionSigned, gradientWireVersionBinding, gradientWireVersionBindingSigned)
 	}
 
 	if g.GradientID, err = readBoundedString(r); err != nil {
@@ -300,13 +328,43 @@ func decodeGradient(r io.Reader) (*GradientMessage, error) {
 		return nil, fmt.Errorf("proof: %w", err)
 	}
 
-	if version == gradientWireVersionSigned {
+	if version == gradientWireVersionSigned || version == gradientWireVersionBindingSigned {
 		if g.NodeSignature, err = readBoundedBytes(r, ed25519.SignatureSize); err != nil {
 			return nil, fmt.Errorf("node signature: %w", err)
 		}
 	}
 
+	if version == gradientWireVersionBinding || version == gradientWireVersionBindingSigned {
+		if g.OutputBinding, err = decodeAggregateBinding(r); err != nil {
+			return nil, err
+		}
+	}
+
 	return g, nil
+}
+
+// decodeAggregateBinding reads the length-prefixed AG-05 attestation. The
+// signature is fixed-size ed25519.SignatureSize; the digests and key id are
+// bounded strings so a corrupt peer cannot force a large allocation.
+func decodeAggregateBinding(r io.Reader) (*AggregateBinding, error) {
+	b := &AggregateBinding{}
+	var err error
+	if b.Round, err = readUint64(r); err != nil {
+		return nil, fmt.Errorf("aggregate binding round: %w", err)
+	}
+	if b.InputDigest, err = readBoundedString(r); err != nil {
+		return nil, fmt.Errorf("aggregate binding input digest: %w", err)
+	}
+	if b.OutputDigest, err = readBoundedString(r); err != nil {
+		return nil, fmt.Errorf("aggregate binding output digest: %w", err)
+	}
+	if b.KeyID, err = readBoundedString(r); err != nil {
+		return nil, fmt.Errorf("aggregate binding key id: %w", err)
+	}
+	if b.Signature, err = readBoundedBytes(r, ed25519.SignatureSize); err != nil {
+		return nil, fmt.Errorf("aggregate binding signature: %w", err)
+	}
+	return b, nil
 }
 
 // readByte reads a single byte, used for the gradient wire version prefix.
