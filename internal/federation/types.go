@@ -41,6 +41,16 @@ type GradientMessage struct {
 	// gradients that carry none; the unelected path preserves the old
 	// unsigned wire format (wire version 1).
 	NodeSignature []byte
+
+	// OutputBinding is the AG-05 attestation over this aggregate: the digest
+	// of the inputs the aggregator consumed, the digest of this output, and
+	// the aggregator's Ed25519 signature over (round, both digests). It is
+	// nil when the binding flag is off (the default), in which case the
+	// aggregate payload and wire versions 1/2 are byte-identical to the
+	// pre-AG-05 behavior. When set, the wire encoder uses versions 3/4 so the
+	// binding survives tier-to-tier forwarding; a consumer that applies the
+	// aggregate must call VerifyAggregate before applying it.
+	OutputBinding *AggregateBinding
 }
 
 // FederationHealth tracks tier-to-tier link status

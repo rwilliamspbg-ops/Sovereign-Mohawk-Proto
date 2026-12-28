@@ -73,6 +73,56 @@ The guard is empirical runtime policy, not a Lean theorem and not a claim of
 quiet-adversary immunity; it lowers the bias a mean suffers on a coherent cloud
 by using a robust reduction, and it does not re-rank the batch.
 
+## AG-05 aggregate output binding (opt-in, default off)
+
+The federation aggregation path (`internal/federation` RPCHandler ->
+`aggregationCallback` -> tier-to-tier forwarding) previously published an
+aggregate with no check binding it to the gradients that produced it. AG-05
+adds that binding behind a flag:
+
+- `MOHAWK_AGGREGATE_OUTPUT_BINDING=true|false` (default **false**; `0`/`false`/
+  unset are equivalent). When OFF the handler never computes a digest, never
+  signs, and leaves `GradientMessage.OutputBinding` nil: the aggregate payload
+  and the wire versions 1/2 are byte-identical to the pre-AG-05 behavior,
+  Multi-Krum math and `n_used` are untouched, and the callback receives the
+  same aggregate.
+- When ON, the handler computes `InputDigest` (SHA-256 over the exact input
+  gradients: round, source, gradient id, dimension, raw float64 bits; order
+  independent, multiplicity preserving) and `OutputDigest` (SHA-256 over the
+  aggregate's round, gradient id, dimension, vector bits, norm and timestamp),
+  signs `(round, InputDigest, OutputDigest)` with the aggregator's Ed25519 key,
+  and attaches the `SignBinding` to the aggregate before the callback runs. It
+  re-verifies the binding before publishing and skips the round (no aggregate,
+  no callback, no forward) if anything fails.
+- Keys: `MOHAWK_AGGREGATE_OUTPUT_BINDING_KEY_FILE` (required when ON; a
+  32-byte seed or 64-byte private key in hex, base64, or raw) and optionally
+  `MOHAWK_AGGREGATE_OUTPUT_BINDING_VERIFIER_KEY_FILE` (public key; defaults to
+  the signing key's public half, correct for a single-process deployment).
+  An unknown flag value, a missing/invalid key, or an enabled flag with no key
+  fails closed at construction (the process refuses to start / the round is
+  skipped) rather than silently disabling the guard.
+- Wire: a bound aggregate is encoded as version 3 (unsigned) or 4
+  (node-signed) with the binding appended; versions 1/2 are unchanged, so a
+  build with the flag off emits byte-identical traffic. The binding survives
+  tier-to-tier forwarding, and a receiving tier verifies any inbound bound
+  aggregate against its output before accepting it.
+- Consumer contract: a node applying an aggregate must call
+  `VerifyAggregate(aggregate, verifierKey, inputs)` before applying it. With
+  `inputs != nil` both digests are recomputed and checked; with `inputs == nil`
+  only the signature and the output digest are checkable (the input
+  commitment is not recomputable without the original input set). Any error
+  means "do not apply" — an unbound or tampered aggregate is rejected, never
+  applied.
+
+Fail-closed summary: tampered `InputDigest`/`OutputDigest`/vector/signature,
+signer/verifier mismatch, missing binding when the flag is on, and invalid
+configuration all reject or skip; there is no fallback to an unbound aggregate.
+The guard is empirical runtime policy, not a Lean theorem, and the live
+two-host confirmation is still pending (needs the `mohawk/orchestrator:main-certs`
+image / second host with LAN certs = AG-08). It covers the federation
+`GradientMessage` aggregation path; the orchestrator's in-process collector
+(AG-01) is a separate code path and is not bound by this flag.
+
 ## Library/API (`BatchProcessingOptions`):
 
 - `PostKrumAgg string` (`"mean"`, `"trim"`, `"median"`; empty means mean)
