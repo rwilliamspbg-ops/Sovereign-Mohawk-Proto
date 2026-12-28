@@ -150,8 +150,8 @@ def main() -> None:
     expectations = {
         "lean files": (stats["files"], 152),
         "LeanFormalization files": (stats["formal"], 104),
-        "Lean lines": (stats["lines"], 59_629),
-        "declaration keyword occurrences": (stats["declarations"], 2_699),
+        "Lean lines": (stats["lines"], 59_755),
+        "declaration keyword occurrences": (stats["declarations"], 2_705),
         "sorry": (stats["sorry"], 0),
         "admit": (stats["admit"], 0),
         "new axiom": (stats["axiom"], 0),
@@ -171,8 +171,8 @@ def main() -> None:
     for needle, label in [
         ("152 tracked", "lean file count"),
         ("104 under", "LeanFormalization count"),
-        ("59,629 lines", "Lean line count"),
-        ("2,699 declaration keyword occurrences", "declaration count"),
+        ("59,755 lines", "Lean line count"),
+        ("2,705 declaration keyword occurrences", "declaration count"),
         ("125/152", "build surface"),
         ("23 files are outside the three roots", "out-of-root count"),
         ("62 matrix rows across 7 claims", "traceability status"),
