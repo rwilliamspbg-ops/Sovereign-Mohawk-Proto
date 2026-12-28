@@ -60,6 +60,9 @@ docker run -d --name mh-orchestrator --hostname orchestrator \
   -e MOHAWK_TRANSPORT_KEX_MODE=x25519-mlkem768-hybrid \
   -e MOHAWK_DISABLE_QUIC=true \
   -e MOHAWK_LIBP2P_PORT=4101 \
+  -e MOHAWK_PRE_KRUM_EXCLUSION="${MOHAWK_PRE_KRUM_EXCLUSION:-false}" \
+  -e MOHAWK_PRE_KRUM_COSINE_TAU="${MOHAWK_PRE_KRUM_COSINE_TAU:-0.95}" \
+  -e MOHAWK_PRE_KRUM_MAX_EXCLUDE_FRACTION="${MOHAWK_PRE_KRUM_MAX_EXCLUDE_FRACTION:-0.4}" \
   "$ORCH_IMAGE" >/dev/null
 
 for i in $(seq 0 7); do

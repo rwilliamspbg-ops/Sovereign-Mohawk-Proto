@@ -1,0 +1,1 @@
+{"name": "clean-prekrum-on", "f": 2, "m": 6, "byzantine": [], "rounds": 11, "aggregator": "multikrum", "post_krum_agg": "mean", "post_krum_trim_fraction": 0, "post_krum_bias_threshold": 0.05, "byz_mode": "seeded", "bias": 0, "robust_bias_threshold": 0.05}
