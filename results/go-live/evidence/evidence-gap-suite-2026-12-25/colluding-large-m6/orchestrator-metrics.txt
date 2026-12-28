@@ -1,11 +1,11 @@
 # HELP go_gc_duration_seconds A summary of the wall-time pause (stop-the-world) duration in garbage collection cycles.
 # TYPE go_gc_duration_seconds summary
-go_gc_duration_seconds{quantile="0"} 8.09e-05
-go_gc_duration_seconds{quantile="0.25"} 0.0001
-go_gc_duration_seconds{quantile="0.5"} 0.0001151
-go_gc_duration_seconds{quantile="0.75"} 0.000156
-go_gc_duration_seconds{quantile="1"} 0.000436
-go_gc_duration_seconds_sum 0.0054695
+go_gc_duration_seconds{quantile="0"} 8.71e-05
+go_gc_duration_seconds{quantile="0.25"} 0.0001064
+go_gc_duration_seconds{quantile="0.5"} 0.0001504
+go_gc_duration_seconds{quantile="0.75"} 0.0002272
+go_gc_duration_seconds{quantile="1"} 0.0037058
+go_gc_duration_seconds_sum 0.010165
 go_gc_duration_seconds_count 38
 # HELP go_gc_gogc_percent Heap size target percentage configured by the user, otherwise 100. This value is set by the GOGC environment variable, and the runtime/debug.SetGCPercent function. Sourced from /gc/gogc:percent.
 # TYPE go_gc_gogc_percent gauge
@@ -21,43 +21,43 @@ go_goroutines 220
 go_info{version="go1.27.5"} 1
 # HELP go_memstats_alloc_bytes Number of bytes allocated in heap and currently in use. Equals to /memory/classes/heap/objects:bytes.
 # TYPE go_memstats_alloc_bytes gauge
-go_memstats_alloc_bytes 4.81972e+06
+go_memstats_alloc_bytes 4.269e+06
 # HELP go_memstats_alloc_bytes_total Total number of bytes allocated in heap until now, even if released already. Equals to /gc/heap/allocs:bytes.
 # TYPE go_memstats_alloc_bytes_total counter
-go_memstats_alloc_bytes_total 9.8146904e+07
+go_memstats_alloc_bytes_total 9.7625216e+07
 # HELP go_memstats_buck_hash_sys_bytes Number of bytes used by the profiling bucket hash table. Equals to /memory/classes/profiling/buckets:bytes.
 # TYPE go_memstats_buck_hash_sys_bytes gauge
-go_memstats_buck_hash_sys_bytes 1.44558e+06
+go_memstats_buck_hash_sys_bytes 1.445582e+06
 # HELP go_memstats_frees_total Total number of heap objects frees. Equals to /gc/heap/frees:objects + /gc/heap/tiny/allocs:objects.
 # TYPE go_memstats_frees_total counter
-go_memstats_frees_total 211710
+go_memstats_frees_total 198741
 # HELP go_memstats_gc_sys_bytes Number of bytes used for garbage collection system metadata. Equals to /memory/classes/metadata/other:bytes.
 # TYPE go_memstats_gc_sys_bytes gauge
-go_memstats_gc_sys_bytes 3.688176e+06
+go_memstats_gc_sys_bytes 3.73376e+06
 # HELP go_memstats_heap_alloc_bytes Number of heap bytes allocated and currently in use, same as go_memstats_alloc_bytes. Equals to /memory/classes/heap/objects:bytes.
 # TYPE go_memstats_heap_alloc_bytes gauge
-go_memstats_heap_alloc_bytes 4.81972e+06
+go_memstats_heap_alloc_bytes 4.269e+06
 # HELP go_memstats_heap_idle_bytes Number of heap bytes waiting to be used. Equals to /memory/classes/heap/released:bytes + /memory/classes/heap/free:bytes.
 # TYPE go_memstats_heap_idle_bytes gauge
-go_memstats_heap_idle_bytes 6.92224e+06
+go_memstats_heap_idle_bytes 7.962624e+06
 # HELP go_memstats_heap_inuse_bytes Number of heap bytes that are in use. Equals to /memory/classes/heap/objects:bytes + /memory/classes/heap/unused:bytes
 # TYPE go_memstats_heap_inuse_bytes gauge
-go_memstats_heap_inuse_bytes 7.921664e+06
+go_memstats_heap_inuse_bytes 6.979584e+06
 # HELP go_memstats_heap_objects Number of currently allocated objects. Equals to /gc/heap/objects:objects.
 # TYPE go_memstats_heap_objects gauge
-go_memstats_heap_objects 22072
+go_memstats_heap_objects 21528
 # HELP go_memstats_heap_released_bytes Number of heap bytes released to OS. Equals to /memory/classes/heap/released:bytes.
 # TYPE go_memstats_heap_released_bytes gauge
-go_memstats_heap_released_bytes 5.087232e+06
+go_memstats_heap_released_bytes 5.357568e+06
 # HELP go_memstats_heap_sys_bytes Number of heap bytes obtained from system. Equals to /memory/classes/heap/objects:bytes + /memory/classes/heap/unused:bytes + /memory/classes/heap/released:bytes + /memory/classes/heap/free:bytes.
 # TYPE go_memstats_heap_sys_bytes gauge
-go_memstats_heap_sys_bytes 1.4843904e+07
+go_memstats_heap_sys_bytes 1.4942208e+07
 # HELP go_memstats_last_gc_time_seconds Number of seconds since 1970 of last garbage collection.
 # TYPE go_memstats_last_gc_time_seconds gauge
-go_memstats_last_gc_time_seconds 1.798212435594789e+09
+go_memstats_last_gc_time_seconds 1.7984253803033705e+09
 # HELP go_memstats_mallocs_total Total number of heap objects allocated, both live and gc-ed. Semantically a counter version for go_memstats_heap_objects gauge. Equals to /gc/heap/allocs:objects + /gc/heap/tiny/allocs:objects.
 # TYPE go_memstats_mallocs_total counter
-go_memstats_mallocs_total 233782
+go_memstats_mallocs_total 220269
 # HELP go_memstats_mcache_inuse_bytes Number of bytes in use by mcache structures. Equals to /memory/classes/metadata/mcache/inuse:bytes.
 # TYPE go_memstats_mcache_inuse_bytes gauge
 go_memstats_mcache_inuse_bytes 36736
@@ -66,34 +66,34 @@ go_memstats_mcache_inuse_bytes 36736
 go_memstats_mcache_sys_bytes 48216
 # HELP go_memstats_mspan_inuse_bytes Number of bytes in use by mspan structures. Equals to /memory/classes/metadata/mspan/inuse:bytes.
 # TYPE go_memstats_mspan_inuse_bytes gauge
-go_memstats_mspan_inuse_bytes 228000
+go_memstats_mspan_inuse_bytes 244960
 # HELP go_memstats_mspan_sys_bytes Number of bytes used for mspan structures obtained from system. Equals to /memory/classes/metadata/mspan/inuse:bytes + /memory/classes/metadata/mspan/free:bytes.
 # TYPE go_memstats_mspan_sys_bytes gauge
-go_memstats_mspan_sys_bytes 261120
+go_memstats_mspan_sys_bytes 277440
 # HELP go_memstats_next_gc_bytes Number of heap bytes when next garbage collection will take place. Equals to /gc/heap/goal:bytes.
 # TYPE go_memstats_next_gc_bytes gauge
-go_memstats_next_gc_bytes 7.79089e+06
+go_memstats_next_gc_bytes 7.771282e+06
 # HELP go_memstats_other_sys_bytes Number of bytes used for other system allocations. Equals to /memory/classes/other:bytes.
 # TYPE go_memstats_other_sys_bytes gauge
-go_memstats_other_sys_bytes 2.599668e+06
+go_memstats_other_sys_bytes 2.345266e+06
 # HELP go_memstats_stack_inuse_bytes Number of bytes obtained from system for stack allocator in non-CGO environments. Equals to /memory/classes/heap/stacks:bytes.
 # TYPE go_memstats_stack_inuse_bytes gauge
-go_memstats_stack_inuse_bytes 1.933312e+06
+go_memstats_stack_inuse_bytes 1.835008e+06
 # HELP go_memstats_stack_sys_bytes Number of bytes obtained from system for stack allocator. Equals to /memory/classes/heap/stacks:bytes + /memory/classes/os-stacks:bytes.
 # TYPE go_memstats_stack_sys_bytes gauge
-go_memstats_stack_sys_bytes 1.933312e+06
+go_memstats_stack_sys_bytes 1.835008e+06
 # HELP go_memstats_sys_bytes Number of bytes obtained from system. Equals to /memory/classes/total:byte.
 # TYPE go_memstats_sys_bytes gauge
-go_memstats_sys_bytes 2.4819976e+07
+go_memstats_sys_bytes 2.462748e+07
 # HELP go_sched_gomaxprocs_threads The current runtime.GOMAXPROCS setting, or the number of operating system threads that can execute user-level Go code simultaneously. Sourced from /sched/gomaxprocs:threads.
 # TYPE go_sched_gomaxprocs_threads gauge
 go_sched_gomaxprocs_threads 16
 # HELP go_threads Number of OS threads created.
 # TYPE go_threads gauge
-go_threads 16
+go_threads 15
 # HELP libp2p_autonat_next_probe_timestamp Time of next probe
 # TYPE libp2p_autonat_next_probe_timestamp gauge
-libp2p_autonat_next_probe_timestamp 1.798212503e+09
+libp2p_autonat_next_probe_timestamp 1.798425447e+09
 # HELP libp2p_autonat_reachability_status Current node reachability
 # TYPE libp2p_autonat_reachability_status gauge
 libp2p_autonat_reachability_status 0
@@ -604,16 +604,16 @@ libp2p_rcmgr_peer_connections_count{dir="outbound"} 0
 libp2p_rcmgr_peer_memory_bucket{le="1024"} 0
 libp2p_rcmgr_peer_memory_bucket{le="4096"} 0
 libp2p_rcmgr_peer_memory_bucket{le="32768"} 1
-libp2p_rcmgr_peer_memory_bucket{le="1.048576e+06"} 135
-libp2p_rcmgr_peer_memory_bucket{le="3.3554432e+07"} 135
-libp2p_rcmgr_peer_memory_bucket{le="2.68435456e+08"} 135
-libp2p_rcmgr_peer_memory_bucket{le="5.36870912e+08"} 135
-libp2p_rcmgr_peer_memory_bucket{le="1.073741824e+09"} 135
-libp2p_rcmgr_peer_memory_bucket{le="2.147483648e+09"} 135
-libp2p_rcmgr_peer_memory_bucket{le="4.294967296e+09"} 135
-libp2p_rcmgr_peer_memory_bucket{le="+Inf"} 135
-libp2p_rcmgr_peer_memory_sum 4.1025536e+07
-libp2p_rcmgr_peer_memory_count 135
+libp2p_rcmgr_peer_memory_bucket{le="1.048576e+06"} 133
+libp2p_rcmgr_peer_memory_bucket{le="3.3554432e+07"} 133
+libp2p_rcmgr_peer_memory_bucket{le="2.68435456e+08"} 133
+libp2p_rcmgr_peer_memory_bucket{le="5.36870912e+08"} 133
+libp2p_rcmgr_peer_memory_bucket{le="1.073741824e+09"} 133
+libp2p_rcmgr_peer_memory_bucket{le="2.147483648e+09"} 133
+libp2p_rcmgr_peer_memory_bucket{le="4.294967296e+09"} 133
+libp2p_rcmgr_peer_memory_bucket{le="+Inf"} 133
+libp2p_rcmgr_peer_memory_sum 3.997696e+07
+libp2p_rcmgr_peer_memory_count 133
 # HELP libp2p_rcmgr_peer_streams Number of streams this peer has
 # TYPE libp2p_rcmgr_peer_streams histogram
 libp2p_rcmgr_peer_streams_bucket{dir="inbound",le="1"} 96
@@ -710,16 +710,16 @@ libp2p_rcmgr_previous_peer_connections_count{dir="outbound"} 0
 libp2p_rcmgr_previous_peer_memory_bucket{le="1024"} 0
 libp2p_rcmgr_previous_peer_memory_bucket{le="4096"} 0
 libp2p_rcmgr_previous_peer_memory_bucket{le="32768"} 1
-libp2p_rcmgr_previous_peer_memory_bucket{le="1.048576e+06"} 135
-libp2p_rcmgr_previous_peer_memory_bucket{le="3.3554432e+07"} 135
-libp2p_rcmgr_previous_peer_memory_bucket{le="2.68435456e+08"} 135
-libp2p_rcmgr_previous_peer_memory_bucket{le="5.36870912e+08"} 135
-libp2p_rcmgr_previous_peer_memory_bucket{le="1.073741824e+09"} 135
-libp2p_rcmgr_previous_peer_memory_bucket{le="2.147483648e+09"} 135
-libp2p_rcmgr_previous_peer_memory_bucket{le="4.294967296e+09"} 135
-libp2p_rcmgr_previous_peer_memory_bucket{le="+Inf"} 135
-libp2p_rcmgr_previous_peer_memory_sum 4.1025536e+07
-libp2p_rcmgr_previous_peer_memory_count 135
+libp2p_rcmgr_previous_peer_memory_bucket{le="1.048576e+06"} 133
+libp2p_rcmgr_previous_peer_memory_bucket{le="3.3554432e+07"} 133
+libp2p_rcmgr_previous_peer_memory_bucket{le="2.68435456e+08"} 133
+libp2p_rcmgr_previous_peer_memory_bucket{le="5.36870912e+08"} 133
+libp2p_rcmgr_previous_peer_memory_bucket{le="1.073741824e+09"} 133
+libp2p_rcmgr_previous_peer_memory_bucket{le="2.147483648e+09"} 133
+libp2p_rcmgr_previous_peer_memory_bucket{le="4.294967296e+09"} 133
+libp2p_rcmgr_previous_peer_memory_bucket{le="+Inf"} 133
+libp2p_rcmgr_previous_peer_memory_sum 3.997696e+07
+libp2p_rcmgr_previous_peer_memory_count 133
 # HELP libp2p_rcmgr_previous_peer_streams Number of streams this peer has
 # TYPE libp2p_rcmgr_previous_peer_streams histogram
 libp2p_rcmgr_previous_peer_streams_bucket{dir="inbound",le="1"} 96
@@ -864,6 +864,15 @@ mohawk_orchestrator_multikrum_node_decisions_total{node="node-agent-7",result="f
 # HELP mohawk_orchestrator_multikrum_selected Number of gradients selected in the most recent live Multi-Krum batch.
 # TYPE mohawk_orchestrator_multikrum_selected gauge
 mohawk_orchestrator_multikrum_selected 6
+# HELP mohawk_orchestrator_reputation_downweighted_total Total live gradients downweighted by the reputation layer.
+# TYPE mohawk_orchestrator_reputation_downweighted_total counter
+mohawk_orchestrator_reputation_downweighted_total 0
+# HELP mohawk_orchestrator_reputation_quarantined_total Total live gradients temporarily quarantined by the reputation layer.
+# TYPE mohawk_orchestrator_reputation_quarantined_total counter
+mohawk_orchestrator_reputation_quarantined_total 0
+# HELP mohawk_orchestrator_reputation_rejected_total Total live batches rejected by the reputation layer (fail closed).
+# TYPE mohawk_orchestrator_reputation_rejected_total counter
+mohawk_orchestrator_reputation_rejected_total 0
 # HELP mohawk_pqc_policy_enabled Boolean state (1/0) for critical PQC enforcement controls.
 # TYPE mohawk_pqc_policy_enabled gauge
 mohawk_pqc_policy_enabled{policy="migration_enabled"} 0
@@ -878,7 +887,7 @@ mohawk_pqc_policy_mode_info{mode="xmss",policy="tpm_identity_sig_mode"} 1
 mohawk_router_provenance_records 0
 # HELP mohawk_tpm_quotes_total Total TPM quote generation attempts.
 # TYPE mohawk_tpm_quotes_total counter
-mohawk_tpm_quotes_total{result="success"} 1
+mohawk_tpm_quotes_total{result="failure"} 1
 # HELP mohawk_utility_coin_burned_amount_total Cumulative burned utility coin amount.
 # TYPE mohawk_utility_coin_burned_amount_total counter
 mohawk_utility_coin_burned_amount_total 0
@@ -908,28 +917,28 @@ mohawk_utility_coin_transfers_total 0
 mohawk_utility_coin_tx_count 0
 # HELP process_cpu_seconds_total Total user and system CPU time spent in seconds.
 # TYPE process_cpu_seconds_total counter
-process_cpu_seconds_total 1.44
+process_cpu_seconds_total 1.42
 # HELP process_max_fds Maximum number of open file descriptors.
 # TYPE process_max_fds gauge
 process_max_fds 1.048576e+06
 # HELP process_network_receive_bytes_total Number of bytes received by the process over the network.
 # TYPE process_network_receive_bytes_total counter
-process_network_receive_bytes_total 5.41497e+06
+process_network_receive_bytes_total 5.411079e+06
 # HELP process_network_transmit_bytes_total Number of bytes sent by the process over the network.
 # TYPE process_network_transmit_bytes_total counter
-process_network_transmit_bytes_total 1.317685e+06
+process_network_transmit_bytes_total 1.028085e+06
 # HELP process_open_fds Number of open file descriptors.
 # TYPE process_open_fds gauge
 process_open_fds 50
 # HELP process_resident_memory_bytes Resident memory size in bytes.
 # TYPE process_resident_memory_bytes gauge
-process_resident_memory_bytes 3.846144e+07
+process_resident_memory_bytes 3.9743488e+07
 # HELP process_start_time_seconds Start time of the process since unix epoch in seconds.
 # TYPE process_start_time_seconds gauge
-process_start_time_seconds 1.79821214357e+09
+process_start_time_seconds 1.79842508667e+09
 # HELP process_virtual_memory_bytes Virtual memory size in bytes.
 # TYPE process_virtual_memory_bytes gauge
-process_virtual_memory_bytes 1.321414656e+09
+process_virtual_memory_bytes 1.388290048e+09
 # HELP process_virtual_memory_max_bytes Maximum amount of virtual memory available in bytes.
 # TYPE process_virtual_memory_max_bytes gauge
 process_virtual_memory_max_bytes 1.8446744073709552e+19
@@ -938,6 +947,6 @@ process_virtual_memory_max_bytes 1.8446744073709552e+19
 promhttp_metric_handler_requests_in_flight 1
 # HELP promhttp_metric_handler_requests_total Total number of scrapes by HTTP status code.
 # TYPE promhttp_metric_handler_requests_total counter
-promhttp_metric_handler_requests_total{code="200"} 4
+promhttp_metric_handler_requests_total{code="200"} 0
 promhttp_metric_handler_requests_total{code="500"} 0
 promhttp_metric_handler_requests_total{code="503"} 0
