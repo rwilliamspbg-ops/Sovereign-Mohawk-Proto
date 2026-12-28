@@ -31,7 +31,7 @@
 
 External review by **Junhao Chen** (@yisuanwang, SIGS, Tsinghua University) of the ZK circuit ↔ Go verifier refinement and the Claim Boundary v1 surface was completed 2026-12-28, pinned to commit `fc3d6189641935080684adc96c125ce3ea6087a0`. Report: [results/audits/2026-12-28-zk-refinement-and-claim-boundary.md](results/audits/2026-12-28-zk-refinement-and-claim-boundary.md). Findings tracked as issues:
 
-- **F1 (Blocking)** — `Refinement.Groth16KnowledgeSound` is provably vacuous/uninhabited (see the disclosure under [Axioms and hypotheses](#33-axioms-and-hypotheses)); [#792](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/792)
+- **F1 (Blocking — Lean-side fix landed 2026-12-28)** — `Refinement.Groth16KnowledgeSound` was provably vacuous/uninhabited: the refinement's soundness theorem held only vacuously from `False`. The fix removes that theorem, machine-checks the refutation (`groth16KnowledgeSound_uninhabited`) and restates the refinement on the honest locus, where it is unconditional (see the disclosure under [Axioms and hypotheses](#33-axioms-and-hypotheses)); [#792](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/792)
 - **F2 (Material)** — `WeightRelation` omits arity / signed Q32.32 cancellation / `TrainingSteps < 2^32`; `internal/zkweight_circuit.go` doc comments still say 6 public inputs (should be 7); [#793](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/793)
 - **F3 (Material)** — stale `native_decide` count (8 vs 11) and 51-row / no-Go-test-yet notes; AG-01/AG-05 default-off limits missing from README; [#794](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/794)
 - **F4 (Low)** — `scripts/ci/check_native_decide_trust.py:273` Python ≥3.10 newline handling; Full Validation Scheduled Deep failure; [#795](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/795)
@@ -204,15 +204,13 @@ flowchart LR
 
 ### Standing assumptions
 
-Five assumptions are carried as explicit hypotheses where used. <!-- standing-assumptions: 5 -->
+Four assumptions are carried as explicit hypotheses where used. <!-- standing-assumptions: 4 -->
 
 - `FloatOrderLaws`: IEEE-754 total-order laws on non-NaN values.
 - `Fact (Nat.Prime dlL)`: primality of the Ed25519 subgroup order.
 - `SchnorrDLHard`: discrete-logarithm hardness.
 - `Ed25519GroupLaws affineBase`: **refuted in unrestricted form** at the 256-bit implementation, so theorems carrying it are vacuous until migrated to canonical exponents. See [the boundary module](proofs/LeanFormalization/Ed25519GroupLawsBoundary.lean).
-- `Groth16KnowledgeSound`: Groth16 knowledge soundness in the algebraic group model.
-
-> **Disclosure (external audit 2026-12-28, F1 / [#792](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/792)):** The Lean `Refinement.Groth16KnowledgeSound` refinement is provably vacuous — `weight_impl_accepts_without_relation` (`proofs/Refinement/ZKCircuit.lean:366-376`) exhibits a `(stmt, proof)` that `weightImplVerify` accepts with no `WeightRelation` witness, so `weight_impl_knowledge_sound` holds only vacuously from `False` (the same inconsistency as `theorem_weight_agreement_unrestricted_inconsistent`). Treat `Groth16KnowledgeSound` as a hypothesis not realized by the current refinement; see [the audit report](results/audits/2026-12-28-zk-refinement-and-claim-boundary.md).
+> **Disclosure (external audit 2026-12-28, F1 / [#792](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/792)):** The Lean `Refinement.Groth16KnowledgeSound` obligation is **refuted** for the model's implementation predicate, and the vacuity is now closed rather than merely disclosed. `weight_impl_accepts_without_relation` (`proofs/Refinement/ZKCircuit.lean`) exhibits a `(stmt, proof)` that `weightImplVerify` accepts with no `WeightRelation` witness, so the structure whose `extract` field is exactly that implication is uninhabited — machine-checked by `groth16KnowledgeSound_uninhabited : ¬ Groth16KnowledgeSound` — and `weight_impl_knowledge_sound`, which held only vacuously from `False`, is **removed**. The refinement's soundness direction is restated as `weight_impl_external_soundness_composition` (an external verifier's soundness and its honest-locus agreement with `weightImplVerify` as ordinary arguments, never an `axiom`), whose hypothesis bundle is itself witnessed satisfiable by `weight_impl_external_soundness_composition_consistent`. The locus restriction is exact, not a weakening: `weight_honest_statement_iff_relation` proves the honest locus is precisely the satisfiability locus of `WeightRelation`. Root cause: `weightImplVerify` models the *debinding* half of `internal.VerifyWeightProofAgainst`, not the Groth16 pairing check that enforces the relation's conjuncts (the runtime counterpart is `TestWeightProof_OverBoundRejected`, which rejects the over-bound statement the model accepts). Because `Groth16KnowledgeSound` is now carried by no theorem in this tree, it is no longer listed as a standing assumption; see [the audit report](results/audits/2026-12-28-zk-refinement-and-claim-boundary.md).
 
 "Axiom-free" is therefore a statement about the proof tree, not about trust (`native_decide` also relies on the toolchain).
 

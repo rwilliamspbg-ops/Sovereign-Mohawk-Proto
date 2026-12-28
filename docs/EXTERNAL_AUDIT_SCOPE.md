@@ -378,13 +378,15 @@ disclosed at each use site:
   concrete violator (see the module docstring's consumer table).
 
 So the full set of standing assumptions is `FloatOrderLaws`,
-`Fact (Nat.Prime dlL)`, `SchnorrDLHard` (Schnorr rows 25/31/32 only),
-`Ed25519GroupLaws` and `Groth16KnowledgeSound`. None is an
-`axiom`; the first two are number/IEEE facts, the latter two are cryptographic
-and algebraic assumptions of the security statements. For the Ed25519 capstone
+`Fact (Nat.Prime dlL)`, `SchnorrDLHard` (Schnorr rows 25/31/32 only)
+and `Ed25519GroupLaws`. None is an
+`axiom`; the first two are number/IEEE facts, the last is an algebraic
+assumption of the security statements. `Groth16KnowledgeSound` is **no longer
+among them** (2026-12-28, F1 / #792): it is refuted for the model's implementation
+predicate and is carried by no theorem in this tree — see the Groth16 entry below. For the Ed25519 capstone
 (row 33) the consumed hardness hypothesis is the per-key bound
 `DLPHardBoundAt dlL t ε` with `ε < 1`; `SchnorrDLHard` is unsatisfiable and
-is not a hypothesis there. <!-- standing-assumptions: 5 -->
+is not a hypothesis there. <!-- standing-assumptions: 4 -->
 
 Other honest limitations:
 - The MPC trusted setup is simulated in-process (N=3 contributors chained in
@@ -392,7 +394,8 @@ Other honest limitations:
 - The Lean model for Theorem 5 is an abstract constant-operation cost model;
   it does not formalize Groth16 succinctness/soundness or q-SDH (Mathlib
   lacks pairing machinery). The AGM extractability itself is not proved here
-  either — it is an explicit standing structure (see the Groth16 entry below).
+  either, and the structure that named it is refuted for the model's implementation
+  predicate — it is carried by no theorem in this tree (see the Groth16 entry below).
 - **The Gaussian RDP bound is structurally out of reach of the current
   framework, not merely unfinished** (made precise 2026-11-20; **SUPERSEDED
   2026-11-21 — the gap is CLOSED, see the update below; retained as the
@@ -536,21 +539,27 @@ Other honest limitations:
     it would force a toolchain migration of the whole development. Full comparison
     and cost: `docs/GROTH16_AGM_DEPENDENCY_ASSESSMENT.md` (#537); roadmap item
     P3.3 and `docs/MAJOR_WIN_PLAN.md` step 3.
-  - **How it stands in this tree.** `proofs/Refinement/ZKCircuit.lean` carries
-    `Groth16KnowledgeSound` as an explicit `structure` supplied at each use site —
-    never an `axiom`, never silently discharged. `weight_impl_knowledge_sound` is
-    the fourth property stated with the assumption named as a hypothesis;
-    `weight_impl_accepts_without_relation` is the load-bearing negative control,
-    exhibiting a statement `weightImplVerify` accepts (`grad_norm_bound = 2^63`,
-    which the relation's 63-bit range check rejects) for which no witness satisfies
-    `WeightRelation`. `#print axioms` on the three declarations reports only
-    `propext` (plus `Classical.choice`/`Quot.sound` for the negative control) — no
-    `sorryAx`, no new axiom. Matrix rows 21, 22 and 49 now read "is an explicit AGM
-    structure, mechanised externally and NOT re-formalised here" instead of
-    "NOT formalized". It is a fifth named standing assumption of the same kind as
-    `Ed25519GroupLaws`; the §6 list above still names the four pre-existing ones
-    because its count marker is shared with `README.md`, and the two are updated
-    together.
+  - **How it stands in this tree (updated 2026-12-28, F1 / #792).** `proofs/Refinement/ZKCircuit.lean`
+    carries `Groth16KnowledgeSound` as an explicit `structure` — never an `axiom` — but the external
+    audit of 2026-12-28 established that the statement *as written about this model's predicate* is
+    not merely unproved: it is **refuted**, because `weightImplVerify` models the debinding half of
+    `VerifyWeightProofAgainst`, not the Groth16 pairing check that enforces `WeightRelation`'s
+    conjuncts. `weight_impl_accepts_without_relation` exhibits a `(stmt, proof)` pair the predicate
+    accepts (`grad_norm_bound = 2^63`, which the relation's 63-bit range check rejects) for which no
+    witness satisfies `WeightRelation`; `groth16KnowledgeSound_uninhabited` is the machine-checked
+    regression assertion; and `weight_impl_knowledge_sound` — the theorem that consumed the structure
+    and therefore held vacuously from `False` — is **removed**. The soundness direction is now
+    `weight_impl_external_soundness_composition`, which carries an external verifier's soundness and
+    its honest-locus agreement with `weightImplVerify` as ordinary arguments (never an `axiom`) and
+    consumes acceptance through the agreement hypothesis;
+    `weight_impl_external_soundness_composition_consistent` witnesses that this hypothesis bundle is
+    satisfiable, and `weight_honest_statement_iff_relation` proves the honest locus is exactly the
+    satisfiability locus of `WeightRelation`, so the restriction is the largest one available.
+    `#print axioms` on the new declarations reports only `propext` (plus `Classical.choice`/
+    `Quot.sound` for the refutation, which consumes the existential negative control) — no `sorryAx`,
+    no new axiom. The structure is retained only as the named shape of the obligation and is a
+    standing assumption of **no** row; matrix rows 21 and 49 still record the AGM as mechanised
+    externally and not re-formalised here, and row 22 now records the refutation.
   - **What remains open.** (i) The `WeightUpdateCircuit` QAP encoding is not done —
     `is_sound` is generic in the QAP, so encoding the circuit and instantiating it
     is a separate step, not an import. (ii) The model-to-deployed-gnark-circuit

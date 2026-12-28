@@ -107,7 +107,7 @@
   {
     "row": 22,
     "status": "structural_refinement",
-    "basis": "Refinement/ZKCircuit.lean: matrix Status cell begins 'structural_refinement; knowledge soundness stated conditional on an explicit AGM structure'"
+    "basis": "Refinement/ZKCircuit.lean: matrix Status cell begins 'structural_refinement; the AGM knowledge-soundness structure is refuted for the implementation predicate (machine-checked) and the soundness direction is restated on the honest locus, where it is unconditional'"
   },
   {
     "row": 23,
