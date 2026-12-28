@@ -119,6 +119,8 @@ results/**
 # Refinement evidence packages (review cycle 2026-12-04)
 !results/refinement/
 !results/refinement/**
+!results/audits/
+!results/audits/**
 testnet-gui
 # Local build artifacts
 pyapi.exe
