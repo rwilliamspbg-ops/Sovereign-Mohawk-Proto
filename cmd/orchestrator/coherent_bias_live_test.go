@@ -309,7 +309,7 @@ func TestCollectorCoherentBiasEffectivePostUnit(t *testing.T) {
 	}
 
 	// not coherent + guard ON -> static mean, no override.
-	post, trim, coherent, _, override, err = newC(true, string(internal.PostKrumMean), 0).coherentBiasEffectivePost(clearOut)
+	post, _, coherent, _, override, err = newC(true, string(internal.PostKrumMean), 0).coherentBiasEffectivePost(clearOut)
 	if err != nil {
 		t.Fatalf("effectivePost(clearOut): %v", err)
 	}
@@ -318,7 +318,7 @@ func TestCollectorCoherentBiasEffectivePostUnit(t *testing.T) {
 	}
 
 	// guard OFF -> static regardless of coherence.
-	post, trim, coherent, _, override, err = newC(false, string(internal.PostKrumMean), 0).coherentBiasEffectivePost(lowBias)
+	post, _, coherent, _, override, err = newC(false, string(internal.PostKrumMean), 0).coherentBiasEffectivePost(lowBias)
 	if err != nil {
 		t.Fatalf("effectivePost(lowBias,guard off): %v", err)
 	}
