@@ -13,13 +13,13 @@ Repository: [https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto](https:/
 ### Abstract
 Federated learning (FL) at scale requires aggregating model updates across multi-tier topologies while tolerating adversarial participants. A pervasive foundational assumption in hierarchical FL design is compositional safety: if every local aggregation tier enforces an honest-majority guard (e.g., Multi-Krum), the overall network inherits global Byzantine fault tolerance. In this paper, we present **Sovereign-Mohawk**, an FL architecture and Lean 4 formal development that refutes and repairs this assumption.
 
-First, we present a machine-checked negative result: a concrete counterexample in Lean 4 showing that naive deterministic composition of per-tier Multi-Krum guards fails, allowing a 60% global Byzantine leaf fraction to pass local filters under concentrated placement. Second, we formalize a probabilistic repair proving that under explicit i.i.d. Bernoulli committee sampling, the probability of any tier exceeding its Byzantine filtering threshold is strictly bounded by a Chernoff bound over rationals, verified in Lean 4 for $T = 200$ committees and $c = 50,000$ leaves per committee ($P_{\text{fail}} \le 200 \times 10^{-1000} \approx 2 \times 10^{-998}$). Third, we formalize eight core theoretical developments, including Rényi Differential Privacy (RDP) with constructivist rational logarithmic bounds, logarithmic path-depth routing, MiMC permutation polynomials over BN254 scalar fields, Robbins-Siegmund supermartingale convergence, and post-quantum cryptographic (PQC) dual-signature migration non-hijack guarantees. We further machine-check the Edwards–Montgomery–Weierstrass addition-law bridge (including the $x_3=0$ torsion case and twisted-Edwards completeness), and prove associativity of the concrete Ed25519 affine law **conditionally**, with every remaining hypothesis stated explicitly. Fourth, we couple these formal artifacts with a Go runtime exercised in local and single-host testbeds and evaluate the system across multi-node Kubernetes-in-Docker (Kind) clusters (up to 500 pods), CI swarm matrices (500–1,500 nodes), and a 1,000-node simulator target under safe (10% Byzantine) and edge (35% Byzantine) adversarial regimes. We additionally report a measured CIFAR-10 Byzantine ablation at the reduced scale recorded in its evidence artifact — 20 simulated clients on a single host, 30 rounds, 35% Byzantine — in which Multi-Krum recovers to the clean-baseline accuracy (39.60% vs. 39.55%) while unfiltered FedAvg under attack collapses to chance (9.25%), and a Gaussian-mechanism DP ablation at $\epsilon = 2.0$, $\delta = 10^{-5}$ also collapses to chance (9.65% and 10.00%), a negative result at this model scale (§13.2–13.3). Containerized round-latency figures are modeled, not measured (§13.4). **Scope caveat:** the Lean development is sorry-free apart from eight `native_decide`/`Lean.ofReduceBool` declarations (all negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](CLAIM_BOUNDARY_V1.md)), with explicit hypotheses, but its results are machine-checked *about stated models and hypotheses*; the Go↔Lean correspondence is checked empirically (pinned `#eval` vectors, replayed traces), never by a machine-checked cross-language equality, because Lean cannot invoke Go source. Per-claim status is recorded in `proofs/FORMAL_TRACEABILITY_MATRIX.md` and
+First, we present a machine-checked negative result: a concrete counterexample in Lean 4 showing that naive deterministic composition of per-tier Multi-Krum guards fails, allowing a 60% global Byzantine leaf fraction to pass local filters under concentrated placement. Second, we formalize a probabilistic repair proving that under explicit i.i.d. Bernoulli committee sampling, the probability of any tier exceeding its Byzantine filtering threshold is strictly bounded by a Chernoff bound over rationals, verified in Lean 4 for $T = 200$ committees and $c = 50,000$ leaves per committee ($P_{\text{fail}} \le 200 \times 10^{-1000} \approx 2 \times 10^{-998}$). Third, we formalize eight core theoretical developments, including Rényi Differential Privacy (RDP) with constructivist rational logarithmic bounds, logarithmic path-depth routing, MiMC permutation polynomials over BN254 scalar fields, Robbins-Siegmund supermartingale convergence, and post-quantum cryptographic (PQC) dual-signature migration non-hijack guarantees. We further machine-check the Edwards–Montgomery–Weierstrass addition-law bridge (including the $x_3=0$ torsion case and twisted-Edwards completeness), and prove associativity of the concrete Ed25519 affine law **conditionally**, with every remaining hypothesis stated explicitly. Fourth, we couple these formal artifacts with a Go runtime exercised in local and single-host testbeds and evaluate the system across multi-node Kubernetes-in-Docker (Kind) clusters (up to 500 pods), CI swarm matrices (500–1,500 nodes), and a 1,000-node simulator target under safe (10% Byzantine) and edge (35% Byzantine) adversarial regimes. We additionally report a measured CIFAR-10 Byzantine ablation at the reduced scale recorded in its evidence artifact — 20 simulated clients on a single host, 30 rounds, 35% Byzantine — in which Multi-Krum recovers to the clean-baseline accuracy (39.60% vs. 39.55%) while unfiltered FedAvg under attack collapses to chance (9.25%), and a Gaussian-mechanism DP ablation at $\epsilon = 2.0$, $\delta = 10^{-5}$ also collapses to chance (9.65% and 10.00%), a negative result at this model scale (§13.2–13.3). Containerized round-latency figures are modeled, not measured (§13.4). **Scope caveat:** the Lean development is sorry-free apart from eleven `native_decide`/`Lean.ofReduceBool` declarations (all negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](CLAIM_BOUNDARY_V1.md)), with explicit hypotheses, but its results are machine-checked *about stated models and hypotheses*; the Go↔Lean correspondence is checked empirically (pinned `#eval` vectors, replayed traces), never by a machine-checked cross-language equality, because Lean cannot invoke Go source. Per-claim status is recorded in `proofs/FORMAL_TRACEABILITY_MATRIX.md` and
 defined by the claim-status taxonomy of §3, which separates results proved
 about a model from results measured against the runtime. Those statuses are
 enforced by machine-checked CI gates -- compile coverage (no unimported Lean
 file), status/trust (manifest vs taxonomy vs matrix, with an axiom probe),
 document provenance (audited commit, no uncommitted self-description,
-superseded-report banner) and native-decide trust (a four-file allowlist) --
+superseded-report banner) and native-decide trust (a six-file allowlist) --
 so the published surface, not just the prose, is checked.
 
 **Index Terms:** Federated Learning, Byzantine Fault Tolerance, Formal Verification, Interactive Theorem Proving, Lean 4, Hierarchical Aggregation, Differential Privacy, Zero-Knowledge Proofs, Post-Quantum Cryptography.
@@ -138,7 +138,7 @@ claim-status taxonomy rather than leaving them implicit:
    design capacity parameter ($T=200, c=50,000$). Empirical testbed measurements are
    conducted on single-host Kind Kubernetes clusters up to 500 active pods, CI swarm
    matrices from 500 to 1,500 container nodes, and 1,000-node Python simulator runs.
-2. **Assumption boundaries.** The formalization is **sorry-free**, with explicit hypotheses, apart from eight `native_decide`/`Lean.ofReduceBool` declarations (all negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](CLAIM_BOUNDARY_V1.md)); `#print axioms`
+2. **Assumption boundaries.** The formalization is **sorry-free**, with explicit hypotheses, apart from eleven `native_decide`/`Lean.ofReduceBool` declarations (all negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](CLAIM_BOUNDARY_V1.md)); `#print axioms`
    reports only Mathlib's foundation: `propext`, `Classical.choice`, `Quot.sound`).
    What remains are explicit hypotheses at each use site — `FloatOrderLaws`
    (IEEE-754 non-NaN order), `Fact (Nat.Prime dlL)`, `DLPHardBound` (a
@@ -198,8 +198,8 @@ equal, and not that they agree on all inputs.
 
 ### 3.3 Axioms and hypotheses
 
-The Lean development is **sorry-free, with explicit hypotheses**, apart from eight `native_decide`/`Lean.ofReduceBool` declarations (all negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](CLAIM_BOUNDARY_V1.md)). `native_decide`
-is confined to a four-file allowlist (12 occurrences) enforced by
+The Lean development is **sorry-free, with explicit hypotheses**, apart from eleven `native_decide`/`Lean.ofReduceBool` declarations (all negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](CLAIM_BOUNDARY_V1.md)). `native_decide`
+is confined to a six-file allowlist (11 declarations) enforced by
 `scripts/ci/check_native_decide_trust.py`; the axiom probe resolves every
 cited symbol with foundation-only axioms (`propext`,
 `Classical.choice`, `Quot.sound`) except seven external `CausalMohawkBridge`
@@ -277,7 +277,7 @@ without `make` (`python3 scripts/ci/...`) and in CI through
   are external `CausalMohawkBridge` symbols on row 20 (`Chernoff.*`,
   `Composition.chernoff_probability_bound`, `Lorentz.*`), which are outside
   the bridge and non-gating. No un-allowlisted trust-carrying declaration is
-  reported; `native_decide` appears only in the four-file allowlist.
+  reported; `native_decide` appears only in the six-file allowlist.
 - **Document provenance** (`scripts/ci/check_doc_provenance.py`): the audited
   document must carry a full 40-hex `Tree audited:` sha that exists and is
   an ancestor of HEAD, must not self-describe as uncommitted (or carry a
@@ -290,7 +290,7 @@ without `make` (`python3 scripts/ci/...`) and in CI through
   structure fields, not axioms (§11.3).
 
 The manifests are the auditable summary: `proofs/status_manifest.json`
-(51 rows), `proofs/status_taxonomy.json` (tiers 1-5), and
+(62 rows), `proofs/status_taxonomy.json` (tiers 1-5), and
 `proofs/quarantined/manifest.json` (4 quarantined drafts with reasons plus
 the Ed25519 runner). The regression suites (19 compile-coverage, 32
 status-trust, 20 doc-provenance checks) pass locally;

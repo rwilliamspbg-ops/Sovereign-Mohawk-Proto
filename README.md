@@ -27,6 +27,17 @@
 
 > **Scope.** This is research software. It is not certified, independently audited, or production-hardened. Lean theorems are about stated models and hypotheses; Go ↔ Lean correspondence is empirical. [Claim Boundary v1](docs/CLAIM_BOUNDARY_V1.md) is the authoritative statement of what may be claimed. Badges report only the status of the named CI job.
 
+## External Audit (2026-12-28) — findings tracked
+
+External review by **Junhao Chen** (@yisuanwang, SIGS, Tsinghua University) of the ZK circuit ↔ Go verifier refinement and the Claim Boundary v1 surface was completed 2026-12-28, pinned to commit `fc3d6189641935080684adc96c125ce3ea6087a0`. Report: [results/audits/2026-12-28-zk-refinement-and-claim-boundary.md](results/audits/2026-12-28-zk-refinement-and-claim-boundary.md). Findings tracked as issues:
+
+- **F1 (Blocking)** — `Refinement.Groth16KnowledgeSound` is provably vacuous/uninhabited (see the disclosure under [Axioms and hypotheses](#33-axioms-and-hypotheses)); [#792](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/792)
+- **F2 (Material)** — `WeightRelation` omits arity / signed Q32.32 cancellation / `TrainingSteps < 2^32`; `internal/zkweight_circuit.go` doc comments still say 6 public inputs (should be 7); [#793](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/793)
+- **F3 (Material)** — stale `native_decide` count (8 vs 11) and 51-row / no-Go-test-yet notes; AG-01/AG-05 default-off limits missing from README; [#794](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/794)
+- **F4 (Low)** — `scripts/ci/check_native_decide_trust.py:273` Python ≥3.10 newline handling; Full Validation Scheduled Deep failure; [#795](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/795)
+
+All 13 local claim-hygiene/link gates pass on Python 3.11. See [#786](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/786) (quick check + sign-off) and [#788](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/788) (sign-off template).
+
 ## At a glance
 
 <div align="center">
@@ -200,6 +211,8 @@ Five assumptions are carried as explicit hypotheses where used. <!-- standing-as
 - `SchnorrDLHard`: discrete-logarithm hardness.
 - `Ed25519GroupLaws affineBase`: **refuted in unrestricted form** at the 256-bit implementation, so theorems carrying it are vacuous until migrated to canonical exponents. See [the boundary module](proofs/LeanFormalization/Ed25519GroupLawsBoundary.lean).
 - `Groth16KnowledgeSound`: Groth16 knowledge soundness in the algebraic group model.
+
+> **Disclosure (external audit 2026-12-28, F1 / [#792](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/792)):** The Lean `Refinement.Groth16KnowledgeSound` refinement is provably vacuous — `weight_impl_accepts_without_relation` (`proofs/Refinement/ZKCircuit.lean:366-376`) exhibits a `(stmt, proof)` that `weightImplVerify` accepts with no `WeightRelation` witness, so `weight_impl_knowledge_sound` holds only vacuously from `False` (the same inconsistency as `theorem_weight_agreement_unrestricted_inconsistent`). Treat `Groth16KnowledgeSound` as a hypothesis not realized by the current refinement; see [the audit report](results/audits/2026-12-28-zk-refinement-and-claim-boundary.md).
 
 "Axiom-free" is therefore a statement about the proof tree, not about trust (`native_decide` also relies on the toolchain).
 
