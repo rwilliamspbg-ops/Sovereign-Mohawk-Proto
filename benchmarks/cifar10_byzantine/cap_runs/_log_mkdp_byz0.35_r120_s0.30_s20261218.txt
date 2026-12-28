@@ -1,0 +1,4 @@
+[run] multikrum_dp_byzantine strategy=multikrum attack=True dp=True full_stack=False q=1
+      final=0.3025 best=0.3500 (482.3s)
+[ok] wrote C:\Users\rwill\Sovereign-Mohawk-Proto\benchmarks\cifar10_byzantine\cifar10_byzantine_2026-12-18.json
+{"multikrum_dp_byzantine": 0.3025}
