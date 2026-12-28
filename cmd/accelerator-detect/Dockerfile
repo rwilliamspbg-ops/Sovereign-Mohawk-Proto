@@ -21,13 +21,17 @@ COPY . .
 
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-w -s" -o accelerator-detect ./cmd/accelerator-detect
 
-# Runtime stage
+# Runtime stage (non-root: the detector only reads env/stat/NumCPU and writes nothing)
 FROM alpine:3.23
 
-RUN apk add --no-cache ca-certificates
+RUN apk add --no-cache ca-certificates \
+ && addgroup -S -g 10001 appgroup \
+ && adduser -S -D -u 10001 -G appgroup appuser
 
-WORKDIR /root
+WORKDIR /app
 
-COPY --from=builder /app/accelerator-detect .
+COPY --from=builder --chown=10001:10001 /app/accelerator-detect .
+
+USER 10001
 
 ENTRYPOINT ["./accelerator-detect"]

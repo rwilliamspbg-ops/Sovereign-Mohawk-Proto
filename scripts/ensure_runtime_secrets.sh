@@ -57,4 +57,28 @@ mkdir -p "$root_dir/data/utility-ledger" "$root_dir/data/orchestrator-state" \
          "$base/node-agent-state" "$base/xmss-state"
 chmod -R 0777 "$root_dir/data" "$base/node-agent-state" "$base/xmss-state" 2>/dev/null || true
 
+# Normalize runtime-secrets ownership/permissions for the non-root
+# runtime-secrets-init (uid 10001) and the workloads that read them:
+# private keys 0400 owned 10001 (never world-readable), certs/tokens/
+# admin-password 0644 (orchestrator 10001 and Grafana 472 read them),
+# directory 0750. On Linux the chown/chmod needs root or passwordless
+# sudo (CI runners have it); on Docker Desktop/Windows UID mapping makes
+# it a no-op but access still works, so failure is tolerated with a
+# warning instead of aborting the stack start.
+if [ "$(id -u)" != "10001" ]; then
+  if chown -R 10001:10001 "$base" 2>/dev/null \
+     && chmod 0755 "$base" 2>/dev/null \
+     && find "$base" -type f -name "*_key.pem" -exec chmod 0400 {} + 2>/dev/null \
+     && find "$base" -type f ! -name "*_key.pem" \( -name "*.pem" -o -iname "*token*" -o -iname "*password*" \) -exec chmod 0644 {} + 2>/dev/null; then
+    :
+  elif sudo -n chown -R 10001:10001 "$base" 2>/dev/null \
+        && sudo -n chmod 0755 "$base" 2>/dev/null \
+        && sudo -n find "$base" -type f -name "*_key.pem" -exec chmod 0400 {} + 2>/dev/null \
+        && sudo -n find "$base" -type f ! -name "*_key.pem" \( -name "*.pem" -o -iname "*token*" -o -iname "*password*" \) -exec chmod 0644 {} + 2>/dev/null; then
+    :
+  else
+    echo "warning: could not normalize runtime-secrets ownership/perms to uid 10001; ensure the runtime-secrets-init has access (Docker Desktop/Windows UID mapping or a pre-chowned dir)" >&2
+  fi
+fi
+
 echo "runtime secrets ready in $base"

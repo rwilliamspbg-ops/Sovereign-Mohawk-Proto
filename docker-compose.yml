@@ -12,8 +12,11 @@
 
 services:
   runtime-secrets-init:
-    image: alpine:3.21
+    build:
+      context: ./cmd/runtime-secrets-init
+      dockerfile: Dockerfile
     container_name: runtime-secrets-init
+    user: "10001:10001"
     environment:
       - MOHAWK_TPM_CLIENT_CERT_POOL_SIZE=${MOHAWK_TPM_CLIENT_CERT_POOL_SIZE:-128}
     command:
@@ -21,7 +24,6 @@ services:
       - -lc
       - |
         set -e
-        apk add --no-cache openssl >/dev/null
         mkdir -p /run/secrets
         for p in \
           /run/secrets/mohawk_api_token \
@@ -64,6 +66,8 @@ services:
             -out /run/secrets/mohawk_tpm_ca_cert.pem \
             -sha256 -days 365 -nodes \
             -subj "/CN=Sovereign-Mohawk TPM Root/O=Sovereign-Mohawk" >/dev/null 2>&1
+          chmod 400 /run/secrets/mohawk_tpm_ca_key.pem
+          chmod 644 /run/secrets/mohawk_tpm_ca_cert.pem
           # Leaf certs signed by the previous CA no longer chain to this one.
           rm -f /run/secrets/mohawk_tpm_orchestrator_cert.pem /run/secrets/mohawk_tpm_orchestrator_key.pem \
                 /run/secrets/mohawk_tpm_client_cert.pem /run/secrets/mohawk_tpm_client_key.pem \
@@ -125,7 +129,8 @@ services:
               -sha256 \
               $${san:+-extfile "$$ext"} >/dev/null 2>&1
             rm -f "$$csr" "$$ext"
-            chmod 644 "$$cert" "$$key"
+            chmod 644 "$$cert"
+            chmod 400 "$$key"
           fi
         }
         issue_leaf orchestrator /run/secrets/mohawk_tpm_orchestrator_cert.pem /run/secrets/mohawk_tpm_orchestrator_key.pem "DNS:orchestrator,DNS:localhost,IP:127.0.0.1"
@@ -158,8 +163,12 @@ services:
     container_name: orchestrator
     ports:
       - "8080:8080"
-      - "4101:4101"
-      - "4101:4101/udp"
+      # Orchestrator libp2p (TCP). QUIC is disabled (MOHAWK_DISABLE_QUIC)
+      # and nothing listens on UDP, so the UDP publish is dropped. The host
+      # bind is configurable via ORCH_P2P_BIND (default 0.0.0.0 for the
+      # base/LAN profile so documented LAN multihost works; override to
+      # 127.0.0.1 in sandbox/single-host profiles).
+      - "${ORCH_P2P_BIND:-0.0.0.0}:4101:4101"
     environment:
       - IPFS_API_ENDPOINT=http://ipfs:5001
       - MOHAWK_LIBP2P_PORT=4101
@@ -460,7 +469,7 @@ services:
       - CORS_ORIGIN=http://localhost:3000,http://localhost:3001,http://localhost:5173
       - NODE_ENV=production
     ports:
-      - "3001:3000"
+      - "127.0.0.1:3001:3000"
     depends_on:
       prometheus:
         condition: service_healthy
@@ -521,6 +530,7 @@ services:
       context: .
       dockerfile: cmd/accelerator-detect/Dockerfile
     container_name: accelerator-detect
+    user: "10001:10001"
     environment:
       - MOHAWK_ACCELERATOR_BACKEND=${MOHAWK_ACCELERATOR_BACKEND:-auto}
       - MOHAWK_ACCELERATOR_WORKERS=${MOHAWK_ACCELERATOR_WORKERS:-}
