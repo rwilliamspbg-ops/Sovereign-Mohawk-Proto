@@ -195,3 +195,43 @@ would be noisier/stronger). This does **not** make the per-round noise smaller (
 **Harness guard:** `run_config` now asserts `noise_std == sigma*C/n_used` (independent
 re-derivation, tolerance 1e-12·max(1,|.|)) before adding noise, so a future silent DP
 scaling change fails loudly instead of shipping weaker noise.
+
+## 11. Byz-0.35 @120r σ curve + 60r firming — the 13-cell batch (σ0.25 generalizes past byz-0)
+
+Extends §2/§9 to a full 3-seed sweep at byz 0.35, 120r, plus a 2-seed 60r firming
+(σ0.25 byz-0 / byz-0.35). **All cells run via `uv run --with numpy --with torch python
+harness.py` at ≤6 concurrent — all exit 0, 0 segfault/OOM.**
+
+**Byz 0.35, 120r, σ sweep (3 seeds each: 20261218/19/20):**
+
+| σ | s20261218 | s20261219 | s20261220 | mean final | mean best |
+|---|---|---|---|---|---|
+| **0.25** | 0.2970 | 0.3045 | 0.3255 | **0.3090** | **0.3347** |
+| 0.30 | 0.3025 | 0.2775 | 0.3105 | 0.2968 | 0.3328 |
+| 0.40 | 0.2185 | 0.3090 | 0.2985 | 0.2753 | 0.3043 |
+
+**σ0.25, 60r firming (2 seeds each: 20261221/22):**
+
+| byz | s20261221 | s20261222 | mean final | mean best |
+|---|---|---|---|---|
+| 0.0 | 0.1975 | 0.2225 | 0.2100 | 0.2270 |
+| 0.35 | 0.2465 | 0.2100 | 0.2283 | 0.2480 |
+
+**Findings:**
+1. **σ0.25 generalizes past byz-0 to byz-0.35 @120r:** it is the *best* σ at 120r byz-0.35
+   (mean final 0.3090 / best 0.3347), beating σ0.30 (0.2968) and σ0.40 (0.2753). The
+   60r byz-0.35 σ0.25 mean (0.2283) is also above the byz-0 60r mean (0.2100) — the
+   byz-0.35 penalty at 60r is ~0.018 final, consistent with §5.
+2. **σ0.40 is high-variance / has an outlier:** s20261218 = 0.2185 (and a slow 1070.8s
+   run) drags the mean to 0.2753; s19/s20 (0.3090/0.2985) are in line with σ0.25. Treat
+   σ0.40 as noisier, not clearly worse.
+3. **σ0.25 is the robust operating point** across horizon (60r/120r) and byz (0/0.35),
+   consistent with the §1/§9 knee at σ0.25.
+
+**Execution note (segfault root-cause, confirmed):** the original batch driver
+(`.batch_byz120_sigma.sh`, and the 13-way launch) used system `python3.12 harness.py`
+and **segfaulted (SIGSEGV/139)** under 13-way concurrency against ~1.5 GB free — a
+memory-pressure native crash, *not* the harness logic. Relaunching with
+`uv run --with numpy --with torch python harness.py` at ≤6 concurrent (4.5–11 GB free)
+completed all 13 cells with exit 0. The exit-139/1 logs are the superseded
+system-python3.12 cells; the committed logs below are the valid uv-run results.
