@@ -55,6 +55,13 @@ type gradientBatchCollector struct {
 	lastReputationAggregate []float64
 	lastDecisionLog         *decisionLog
 	lastMu                  sync.Mutex
+
+	// Fork A: pre-Krum coherent-exclusion guard (opt-in, default off). When
+	// enabled a pairwise-coherent Byzantine sub-cluster is removed from the
+	// pool before the Multi-Krum m-draw; the remaining honest pool is aggregated
+	// in full (f'=0, m'=n').
+	preKrumExclusion bool
+	preKrumCfg       internal.PreKrumExclusionConfig
 }
 
 type robustEntryLog struct {
@@ -80,6 +87,17 @@ type decisionLog struct {
 	Entries       []robustEntryLog   `json:"entries"`
 	Reputation    *reputation.Result `json:"reputation,omitempty"`
 	Result        string             `json:"result"`
+
+	// Fork A (pre-Krum coherent exclusion) transparency. These are omitempty,
+	// so with the guard off (or when no cluster is excluded) the decision JSON
+	// is byte-identical to the pre-fork schema. When the guard fires they carry
+	// the effective Multi-Krum f/m after exclusion (the honest pool is
+	// aggregated in full at f'=0, m'=n') and the excluded node labels.
+	EffectiveF           int      `json:"effective_f,omitempty"`
+	EffectiveM           int      `json:"effective_m,omitempty"`
+	PreKrumExcluded      []string `json:"pre_krum_excluded,omitempty"`
+	PreKrumExcludedCount int      `json:"pre_krum_excluded_count,omitempty"`
+	PreKrumReason        string   `json:"pre_krum_reason,omitempty"`
 }
 
 func newGradientBatchCollector(size, f, m int) *gradientBatchCollector {
@@ -137,6 +155,39 @@ func newGradientBatchCollectorWithCoherentBiasAndReputationAndGuard(size, f, m i
 // the coherent-bias guard and no reputation layer (for tests).
 func newGradientBatchCollectorWithCoherentBiasGuard(size, f, m int, aggregator, postAgg string, postTrim float64, guard *replayGuard, coherentBiasGuard bool, robustBiasMax float64) (*gradientBatchCollector, error) {
 	return newGradientBatchCollectorWithCoherentBiasAndReputationAndGuard(size, f, m, aggregator, postAgg, postTrim, nil, guard, coherentBiasGuard, robustBiasMax)
+}
+
+// newGradientBatchCollectorWithPreKrumExclusionAndCoherentBiasAndReputationAndGuard
+// constructs the live collector with the opt-in pre-Krum coherent-exclusion
+// guard (Fork A) on top of the coherent-bias/reputation layers. When
+// preKrumExclusion is true the collector removes a pairwise-coherent Byzantine
+// sub-cluster from the pool before the Multi-Krum m-draw and aggregates the
+// remaining honest pool in full. It requires the multikrum aggregator and
+// validates the pre-Krum config fail-closed. With the guard off the collector
+// is bit-identical to newGradientBatchCollectorWithCoherentBiasAndReputationAndGuard.
+func newGradientBatchCollectorWithPreKrumExclusionAndCoherentBiasAndReputationAndGuard(size, f, m int, aggregator, postAgg string, postTrim float64, rep *reputation.Tracker, guard *replayGuard, coherentBiasGuard bool, robustBiasMax float64, preKrumExclusion bool, preKrumCfg internal.PreKrumExclusionConfig) (*gradientBatchCollector, error) {
+	c, err := newGradientBatchCollectorWithCoherentBiasAndReputationAndGuard(size, f, m, aggregator, postAgg, postTrim, rep, guard, coherentBiasGuard, robustBiasMax)
+	if err != nil {
+		return nil, err
+	}
+	if preKrumExclusion {
+		if aggregator != "multikrum" {
+			return nil, fmt.Errorf("pre-Krum exclusion requires the multikrum aggregator (got %q)", aggregator)
+		}
+		if err := preKrumCfg.Validate(); err != nil {
+			return nil, fmt.Errorf("pre-Krum exclusion enabled but config invalid: %w", err)
+		}
+	}
+	c.preKrumExclusion = preKrumExclusion
+	c.preKrumCfg = preKrumCfg
+	return c, nil
+}
+
+// newGradientBatchCollectorWithPreKrumExclusion constructs the collector with
+// the pre-Krum coherent-exclusion guard and no reputation/coherent-bias layers
+// (for tests). The aggregator must be multikrum when the guard is enabled.
+func newGradientBatchCollectorWithPreKrumExclusion(size, f, m int, aggregator, postAgg string, postTrim float64, guard *replayGuard, preKrumExclusion bool, preKrumCfg internal.PreKrumExclusionConfig) (*gradientBatchCollector, error) {
+	return newGradientBatchCollectorWithPreKrumExclusionAndCoherentBiasAndReputationAndGuard(size, f, m, aggregator, postAgg, postTrim, nil, guard, false, 10, preKrumExclusion, preKrumCfg)
 }
 
 type reputationDecisionLog struct {
@@ -269,12 +320,64 @@ func (c *gradientBatchCollector) add(node, task string, round int, vector []floa
 	for i, e := range entries {
 		vectors[i] = e.vector
 	}
+	// Fork A: pre-Krum coherent exclusion (opt-in, default off, multikrum
+	// only). When enabled, a pairwise-coherent Byzantine sub-cluster is removed
+	// from the pool BEFORE the Multi-Krum m-draw; the remaining honest pool is
+	// then aggregated in full (f'=0, m'=n') so Multi-Krum does not drop honest
+	// slack and bias the aggregate vs the all-honest reference. With the guard
+	// off, or when no cluster is excluded, this is the original Multi-Krum path
+	// with c.f/c.m (bit-identical).
+	workVectors := vectors
+	workF := c.f
+	workM := c.m
+	origIdx := make([]int, 0, len(vectors)) // workIndex -> original index; set when filtering
+	preKrumFiltered := false
+	preKrumExcluded := []int(nil)
+	preKrumEffectiveF := c.f
+	preKrumEffectiveM := c.m
+	preKrumReason := ""
+	preKrumAttempted := c.preKrumExclusion && c.aggregator == "multikrum"
+	if preKrumAttempted {
+		res, derr := internal.ExcludeCoherentCluster(vectors, c.preKrumCfg)
+		if derr != nil {
+			log.Printf("CRITICAL: pre-Krum exclusion evaluation failed; rejecting batch=%d err=%v", len(entries), derr)
+			metrics.ObservePreKrumExclusion("error", 0, 0, false)
+			return false, "pre_krum_exclusion_failed"
+		}
+		preKrumReason = res.Reason
+		if res.Reason == internal.PreKrumReasonExcluded && len(res.Excluded) > 0 {
+			filteredVecs := make([][]float64, 0, len(res.Keep))
+			origIdx = make([]int, 0, len(res.Keep))
+			for i, keep := range res.Keep {
+				if keep {
+					filteredVecs = append(filteredVecs, vectors[i])
+					origIdx = append(origIdx, i)
+				}
+			}
+			_, kerr := processLiveMultiKrumIndices(filteredVecs, 0, len(filteredVecs))
+			if kerr != nil {
+				log.Printf("CRITICAL: pre-Krum exclusion follow-on Multi-Krum failed; rejecting batch=%d err=%v", len(entries), kerr)
+				metrics.ObservePreKrumExclusion("error", 0, 0, false)
+				return false, "pre_krum_exclusion_aggregation_failed"
+			}
+			workVectors = filteredVecs
+			workF = 0
+			workM = len(filteredVecs)
+			preKrumFiltered = true
+			preKrumExcluded = res.Excluded
+			preKrumEffectiveF = 0
+			preKrumEffectiveM = len(filteredVecs)
+			metrics.ObservePreKrumExclusion("excluded", len(res.Excluded), len(filteredVecs), true)
+		} else {
+			metrics.ObservePreKrumExclusion("no_cluster", 0, len(vectors), false)
+		}
+	}
 	var kept []int
 	var err error
 	if c.aggregator == "robust" {
-		kept, err = robustKeptIndices(vectors, c.f)
+		kept, err = robustKeptIndices(workVectors, workF)
 	} else {
-		kept, err = processLiveMultiKrumIndices(vectors, c.f, c.m)
+		kept, err = processLiveMultiKrumIndices(workVectors, workF, workM)
 	}
 	if err != nil {
 		// Do not ack the completing submission and drop the batch: nothing
@@ -289,6 +392,14 @@ func (c *gradientBatchCollector) add(node, task string, round int, vector []floa
 		}
 		log.Printf("CRITICAL: multikrum aggregation failed; rejecting batch=%d f=%d m=%d selected=0 err=%v", len(entries), c.f, c.m, err)
 		return false, "multikrum_aggregation_failed"
+	}
+	if preKrumFiltered {
+		// Map kept indices (into the filtered pool) back to original entries.
+		mapped := make([]int, len(kept))
+		for i, idx := range kept {
+			mapped[i] = origIdx[idx]
+		}
+		kept = mapped
 	}
 	selectedSet := make(map[int]bool, len(kept))
 	for _, idx := range kept {
@@ -372,7 +483,7 @@ func (c *gradientBatchCollector) add(node, task string, round int, vector []floa
 	// the configured reduction is used unchanged. The guard applies only to the
 	// multikrum aggregator (the robust aggregator applies its own robust
 	// reduction to its selected set).
-	effectivePost, effectiveTrim, coherent, dispersion, override, guardErr := c.coherentBiasEffectivePost(vectors)
+	effectivePost, effectiveTrim, coherent, dispersion, override, guardErr := c.coherentBiasEffectivePost(workVectors)
 	if guardErr != nil {
 		log.Printf("CRITICAL: coherent-bias guard evaluation failed; rejecting batch=%d err=%v", len(entries), guardErr)
 		return false, "coherent_bias_guard_failed"
@@ -415,18 +526,41 @@ func (c *gradientBatchCollector) add(node, task string, round int, vector []floa
 		log.Printf("reputation_decision %s", payload)
 	}
 
+	// Fork A: surface the pre-Krum exclusion in the decision record. When the
+	// guard is off these are zero/empty and omitempty keeps the JSON identical
+	// to the pre-fork schema; when it fires they carry the effective f/m (the
+	// honest pool aggregated in full at f'=0) and the excluded labels.
+	preKrumExcludedNodes := []string(nil)
+	if preKrumFiltered {
+		for _, idx := range preKrumExcluded {
+			preKrumExcludedNodes = append(preKrumExcludedNodes, sanitizeLogValue(entries[idx].node))
+		}
+	}
+	preKrumReasonForLog := ""
+	if preKrumAttempted {
+		preKrumReasonForLog = preKrumReason
+	}
+	effF, effM := 0, 0
+	if preKrumFiltered {
+		effF, effM = preKrumEffectiveF, preKrumEffectiveM
+	}
 	decision := decisionLog{
-		Type:          decisionTypeName(c.aggregator),
-		Batch:         len(entries),
-		F:             c.f,
-		M:             c.m,
-		SelectedNodes: selectedNodes,
-		FilteredNodes: filteredNodes,
-		Aggregate:     aggregate,
-		KrumAggregate: plainAggregate,
-		Entries:       entryLogs,
-		Reputation:    repResult,
-		Result:        "success",
+		Type:                 decisionTypeName(c.aggregator),
+		Batch:                len(entries),
+		F:                    c.f,
+		M:                    c.m,
+		SelectedNodes:        selectedNodes,
+		FilteredNodes:        filteredNodes,
+		Aggregate:            aggregate,
+		KrumAggregate:        plainAggregate,
+		Entries:              entryLogs,
+		Reputation:           repResult,
+		Result:               "success",
+		EffectiveF:           effF,
+		EffectiveM:           effM,
+		PreKrumExcluded:      preKrumExcludedNodes,
+		PreKrumExcludedCount: len(preKrumExcluded),
+		PreKrumReason:        preKrumReasonForLog,
 	}
 	payload, marshalErr := json.Marshal(decision)
 	if marshalErr != nil {
@@ -450,6 +584,9 @@ func (c *gradientBatchCollector) add(node, task string, round int, vector []floa
 		log.Printf("robust_decision %s", payload)
 	} else {
 		log.Printf("multikrum_decision_json %s", payload)
+	}
+	if preKrumAttempted {
+		logPreKrumExclusionDecision(len(entries), len(preKrumExcluded), preKrumEffectiveF, preKrumEffectiveM, preKrumReasonForLog, preKrumExcludedNodes)
 	}
 	suffix := ""
 	if repResult != nil {
@@ -520,6 +657,29 @@ func logCoherentBiasDecision(batch, kept, filtered int, coherent bool, dispersio
 		return
 	}
 	log.Printf("coherent_bias_decision %s", payload)
+}
+
+// logPreKrumExclusionDecision emits the machine-readable pre-Krum coherent
+// exclusion decision: counts, the effective Multi-Krum f/m after exclusion (the
+// honest pool aggregated in full at f'=0), the reason, and -- when applied --
+// the excluded node labels (sanitized upstream, AG-06). No identity beyond the
+// label policy.
+func logPreKrumExclusionDecision(batch, excluded int, effectiveF, effectiveM int, reason string, excludedNodes []string) {
+	payload, err := json.Marshal(map[string]any{
+		"type":           "pre_krum_exclusion_decision",
+		"batch":          batch,
+		"excluded":       excluded,
+		"effective_f":    effectiveF,
+		"effective_m":    effectiveM,
+		"reason":         reason,
+		"excluded_nodes": excludedNodes,
+		"result":         "success",
+	})
+	if err != nil {
+		log.Printf("CRITICAL: pre-Krum exclusion decision marshal failed; batch=%d err=%v", batch, err)
+		return
+	}
+	log.Printf("pre_krum_exclusion_decision %s", payload)
 }
 
 func (c *gradientBatchCollector) snapshot() (*decisionLog, *reputation.Result, []float64) {

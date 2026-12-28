@@ -239,6 +239,10 @@ NON_REFINEMENT_FILES = {
     "internal/zksnark_verifier.go",
     "internal/token/registry.go",
     "internal/batch_verifier.go",
+    # Pre-Krum coherent-exclusion heuristic detector (cosine max-clique).
+    # Heuristic, not a Lean-refined core (no proof obligation); evidence = unit
+    # tests + live AG-08 A/B, not a refinement surface.
+    "internal/prekrum_coherent.go",
 }
 
 

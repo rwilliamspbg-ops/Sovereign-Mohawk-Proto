@@ -33,6 +33,7 @@ import (
 	"unicode"
 
 	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal"
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/accelerator"
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/ipfs"
 	"github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/internal/manifest"
@@ -149,6 +150,25 @@ func main() {
 	if err != nil || math.IsNaN(robustBiasMax) || math.IsInf(robustBiasMax, 0) || robustBiasMax <= 0 {
 		log.Fatalf("MOHAWK_LIVE_ROBUST_BIAS_MAX=%q must be a finite positive number; refusing to start (fail closed)", os.Getenv("MOHAWK_LIVE_ROBUST_BIAS_MAX"))
 	}
+	// Fork A: pre-Krum coherent-exclusion guard (opt-in, default off).
+	preKrumExclusion, err := strconv.ParseBool(defaultString(os.Getenv("MOHAWK_PRE_KRUM_EXCLUSION"), "false"))
+	if err != nil {
+		log.Fatalf("MOHAWK_PRE_KRUM_EXCLUSION=%q is not a valid boolean; refusing to start (fail closed)", os.Getenv("MOHAWK_PRE_KRUM_EXCLUSION"))
+	}
+	preKrumTau, err := strconv.ParseFloat(defaultString(os.Getenv("MOHAWK_PRE_KRUM_COSINE_TAU"), "0.95"), 64)
+	if err != nil || math.IsNaN(preKrumTau) || math.IsInf(preKrumTau, 0) || preKrumTau <= 0 || preKrumTau >= 1 {
+		log.Fatalf("MOHAWK_PRE_KRUM_COSINE_TAU=%q must be a finite number in (0,1); refusing to start (fail closed)", os.Getenv("MOHAWK_PRE_KRUM_COSINE_TAU"))
+	}
+	preKrumMaxExcludeFraction, err := strconv.ParseFloat(defaultString(os.Getenv("MOHAWK_PRE_KRUM_MAX_EXCLUDE_FRACTION"), "0.4"), 64)
+	if err != nil || math.IsNaN(preKrumMaxExcludeFraction) || math.IsInf(preKrumMaxExcludeFraction, 0) || preKrumMaxExcludeFraction <= 0 || preKrumMaxExcludeFraction >= 1 {
+		log.Fatalf("MOHAWK_PRE_KRUM_MAX_EXCLUDE_FRACTION=%q must be a finite number in (0,1); refusing to start (fail closed)", os.Getenv("MOHAWK_PRE_KRUM_MAX_EXCLUDE_FRACTION"))
+	}
+	preKrumCfg := internal.PreKrumExclusionConfig{Tau: preKrumTau, MaxExcludeFraction: preKrumMaxExcludeFraction}
+	if preKrumExclusion {
+		if err := preKrumCfg.Validate(); err != nil {
+			log.Fatalf("pre-Krum exclusion enabled but config invalid: %v (refusing to start, fail closed)", err)
+		}
+	}
 	guard := newReplayGuardAt(replayStatePath(), parseReplayResync())
 	if err := guard.LoadError(); err != nil {
 		log.Fatalf("gradient replay guard state unavailable: %v", err)
@@ -194,12 +214,17 @@ func main() {
 		log.Printf("live reputation layer enabled: mode=%s window=%d min_history=%d min_cumulative_bias=%v max_dispersion=%v max_reference_residual=%v downweight=%v update_reference_every=%d outlier=%v low_variance=%v collusion=%v",
 			cfg.Mode, cfg.Window, cfg.MinHistory, cfg.MinCumulativeBias, cfg.MaxDispersion, cfg.MaxReferenceResidual, cfg.DownweightWeight, cfg.UpdateReferenceEvery, cfg.EnableReferenceOutlier, cfg.EnableLowVariance, cfg.EnableCollusion)
 	}
-	collector, err := newGradientBatchCollectorWithCoherentBiasAndReputationAndGuard(liveBatchSize, liveF, liveM, aggregator, postAgg, postTrim, reputationTracker, guard, coherentBiasGuard, robustBiasMax)
+	var collector *gradientBatchCollector
+	if preKrumExclusion {
+		collector, err = newGradientBatchCollectorWithPreKrumExclusionAndCoherentBiasAndReputationAndGuard(liveBatchSize, liveF, liveM, aggregator, postAgg, postTrim, reputationTracker, guard, coherentBiasGuard, robustBiasMax, preKrumExclusion, preKrumCfg)
+	} else {
+		collector, err = newGradientBatchCollectorWithCoherentBiasAndReputationAndGuard(liveBatchSize, liveF, liveM, aggregator, postAgg, postTrim, reputationTracker, guard, coherentBiasGuard, robustBiasMax)
+	}
 	if err != nil {
 		log.Fatalf("live aggregation configuration invalid: %v", err)
 	}
 	if liveF > 0 {
-		log.Printf("live aggregator=%s enabled: f=%d m=%d batch_size=%d post_krum=%s trim=%v coherent_bias_guard=%t robust_z_max=%v", aggregator, liveF, liveM, collector.size, collector.postKrumAgg, collector.postKrumTrimFraction, coherentBiasGuard, robustBiasMax)
+		log.Printf("live aggregator=%s enabled: f=%d m=%d batch_size=%d post_krum=%s trim=%v coherent_bias_guard=%t robust_z_max=%v pre_krum_exclusion=%t tau=%v max_exclude_fraction=%v", aggregator, liveF, liveM, collector.size, collector.postKrumAgg, collector.postKrumTrimFraction, coherentBiasGuard, robustBiasMax, preKrumExclusion, preKrumTau, preKrumMaxExcludeFraction)
 	} else {
 		// Fail closed: do not start an unfiltered aggregation path that would
 		// ack gradients without aggregation. Every submission is rejected until
