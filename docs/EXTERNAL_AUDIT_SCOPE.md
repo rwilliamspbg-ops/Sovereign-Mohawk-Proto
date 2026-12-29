@@ -105,7 +105,11 @@ Pick a row from the traceability matrix, open the Lean spec and the Go predicate
 it maps to, and check the transcription against the pinned vectors. Report any
 row where the two disagree — that is the finding we most want.
 
-Report format: `docs/AUDIT_REPORT_TEMPLATE.md`. Credit policy: `AUDITS.md`.
+Report format: `docs/AUDIT_REPORT_TEMPLATE.md` (the findings). Sign it with
+`docs/AUDIT_SIGNOFF_TEMPLATE.md` (the scoped attestation) — the maintainer
+records the sign-off in `results/audits/` and logs it in `AUDITS.md`. Credit
+policy: `AUDITS.md`. Completed reviews: see that log; the 2026-12-28 quick
+check is recorded at `results/audits/2026-12-28-signoff-claim-boundary-quick-check.md`.
 
 ## 2. Trusted base vs. proofs (read this first)
 
