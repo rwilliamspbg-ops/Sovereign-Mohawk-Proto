@@ -315,6 +315,8 @@ validate-formal-tooling-tests:
 	@python3 tests/scripts/ci/test_check_runtime_secrets.py
 	@python3 scripts/ci/check_runtime_secrets.py
 	@python3 tests/scripts/ci/test_workflow_python_floor.py
+	@python3 tests/scripts/ci/test_check_limits_visibility.py
+	@python3 scripts/ci/check_limits_visibility.py
 
 # Pure-Python claim-hygiene gate over README.md + top-level docs/*.md: fails if an
 # unqualified "axiom-free"/"sorry-free" sentence survives without an adjacent

@@ -28,8 +28,11 @@ Thank you for reviewing this project. Everything you need is in
 
 ## Report
 
-Use [`docs/AUDIT_REPORT_TEMPLATE.md`](../docs/AUDIT_REPORT_TEMPLATE.md). Reports may
-be short; a single well-evidenced finding is enough.
+Use [`docs/AUDIT_REPORT_TEMPLATE.md`](../docs/AUDIT_REPORT_TEMPLATE.md) for the
+findings, and sign with
+[`docs/AUDIT_SIGNOFF_TEMPLATE.md`](../docs/AUDIT_SIGNOFF_TEMPLATE.md) — an
+unsigned or unscoped comment is not a review. Reports may be short; a single
+well-evidenced finding is enough.
 
 ## Credit
 

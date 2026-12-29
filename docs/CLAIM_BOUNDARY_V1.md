@@ -56,6 +56,14 @@ This repository does **not** claim:
 1. An independent external security audit, certification, or completion of any
    audit engagement. The CertiK package is a **handoff**: the audit summary
    records final external findings and remediation sign-off as **PENDING**.
+   One external review *has* been completed — the 2026-12-28 claim-boundary
+   quick check plus ZK-refinement review, verdict **pass with findings** for
+   its stated scope only, signed by an independent reviewer. It is recorded at
+   [`results/audits/2026-12-28-signoff-claim-boundary-quick-check.md`](../results/audits/2026-12-28-signoff-claim-boundary-quick-check.md)
+   and logged in [`AUDITS.md`](../AUDITS.md); its findings are fixed in
+   [#797](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/pull/797)–[#800](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/pull/800).
+   It is not a security audit, not production readiness, and does not cover
+   the tree as remediated — see the record for its exact scope and SHA.
 2. Production readiness, general availability, mainnet, or a GA release. v1.0.0
    GA closure means the evidence bundle and gate artifacts are complete, not
    that a release was approved or cut.

@@ -51,7 +51,7 @@ prose. The fix PRs are listed so the diff can be read against the finding.
 All 13 local claim-hygiene/link gates pass on Python 3.11, and the supported floor for the
 `scripts/` tooling is **Python ≥3.10** (CI runs 3.12; declared in
 [docs/EXTERNAL_AUDIT_SCOPE.md §1](docs/EXTERNAL_AUDIT_SCOPE.md) and enforced by
-`scripts/ci/check_workflow_action_pins.py`). See [#786](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/786) (quick check + sign-off) and [#788](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/788) (sign-off template).
+`scripts/ci/check_workflow_action_pins.py`). The completed review is recorded at [results/audits/2026-12-28-signoff-claim-boundary-quick-check.md](results/audits/2026-12-28-signoff-claim-boundary-quick-check.md) and logged in [AUDITS.md](AUDITS.md); further review is welcome via [docs/EXTERNAL_AUDIT_SCOPE.md](docs/EXTERNAL_AUDIT_SCOPE.md), signed with [docs/AUDIT_SIGNOFF_TEMPLATE.md](docs/AUDIT_SIGNOFF_TEMPLATE.md) ([#786](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/786), [#788](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/788)).
 
 ## At a glance
 
