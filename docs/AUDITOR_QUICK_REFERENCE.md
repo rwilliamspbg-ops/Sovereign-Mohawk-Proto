@@ -580,7 +580,7 @@ closed in both directions, each unconditional for arbitrary `Matrix.PosDef S`. T
 is necessary (#544), not a gap to close.
 
 Where to look: matrix rows 21/22/30/44/49 (their Notes columns carry the dated
-updates), `docs/FORMAL_CLAIM_BOUNDARY.md` (generated from the 51-row matrix),
+updates), `docs/FORMAL_CLAIM_BOUNDARY.md` (generated from the 62-row matrix),
 `docs/EXTERNAL_AUDIT_SCOPE.md` §6, `docs/MAJOR_WIN_PLAN.md` A.3, and
 `docs/AUDIT_ASSURANCE_STATUS.md` (amended 2026-12-15 for #537–#553).
 

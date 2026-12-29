@@ -1,22 +1,30 @@
 #!/usr/bin/env python3
-"""Pin the hand-written claim counts in README / EXTERNAL_AUDIT_SCOPE to the tree.
+"""Pin the hand-written claim counts on the public surfaces to the tree.
 
-Both documents state how many traceability-matrix rows exist and how many
-standing assumptions remain. Both numbers were written by hand and no gate
-compared them to the tree, so both drifted silently: the row count went
-15 -> 27 -> 39 while README and the scope doc still said 27 and 23, and the
-standing-assumption count went two -> four while README still said two.
+README and docs/EXTERNAL_AUDIT_SCOPE state how many traceability-matrix rows
+exist and how many standing assumptions remain. Both numbers were written by
+hand and no gate compared them to the tree, so both drifted silently: the row
+count went 15 -> 27 -> 39 while README and the scope doc still said 27 and 23,
+and the standing-assumption count went two -> four while README still said two.
+
+The same failure then repeated for the toolchain-trust declaration count: the
+external audit of 2026-12-28 (F3 / issue #794) found README, Claim Boundary v1
+and the formal-verification row quoting 11 while docs/AUDIT_ASSURANCE_STATUS and
+docs/AUDIT_RECRUITMENT still quoted v1.3's figure of 8. Those three surfaces now
+carry a marker pinned to the frozen boundary's inventory.
 
 This script derives the row count from proofs/FORMAL_TRACEABILITY_MATRIX.md
-and cross-checks the two documents' machine-readable markers and their
+and cross-checks the documents' machine-readable markers and their
 assumption-name sets. Markers are HTML comments, so they render invisibly:
 
     <!-- matrix-rows: N -->
     <!-- standing-assumptions: N -->
+    <!-- native-decide-declarations: N -->
 """
 
 from __future__ import annotations
 
+import importlib.util
 import re
 import sys
 from pathlib import Path
@@ -25,9 +33,14 @@ ROOT = Path(__file__).resolve().parents[2]
 MATRIX = ROOT / "proofs" / "FORMAL_TRACEABILITY_MATRIX.md"
 README = ROOT / "README.md"
 SCOPE = ROOT / "docs" / "EXTERNAL_AUDIT_SCOPE.md"
+ASSURANCE = ROOT / "docs" / "AUDIT_ASSURANCE_STATUS.md"
+RECRUITMENT = ROOT / "docs" / "AUDIT_RECRUITMENT.md"
 
 MARKER = re.compile(r"<!--\s*(matrix-rows|standing-assumptions):\s*(\d+)\s*-->")
 ROW = re.compile(r"^\|\s*(\d+)\s*\|", re.MULTILINE)
+# The public surfaces that quote the toolchain-trust declaration count.
+TRUST_DOCS = (README, ASSURANCE, RECRUITMENT)
+TRUST_MARKER = re.compile(r"<!--\s*native-decide-declarations:\s*(\d+)\s*-->")
 
 
 def matrix_row_count() -> int:
@@ -76,6 +89,55 @@ def _rel(path: Path) -> str:
         return path.name
 
 
+def expected_trust_declarations() -> int:
+    """The authoritative toolchain-trust inventory.
+
+    It is owned by ``check_claim_boundary_enforcement.py``, which pins the count
+    against the Lean sources and the frozen boundary's own sentence; this module
+    only has to stop the other public surfaces quoting a different figure.
+    """
+    path = Path(__file__).resolve().parent / "check_claim_boundary_enforcement.py"
+    spec = importlib.util.spec_from_file_location("check_claim_boundary_enforcement", path)
+    if spec is None or spec.loader is None:
+        raise SystemExit(f"check_claim_counts: could not load {path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return int(module.V1_EXPECTED_TRUST_DECLARATIONS)
+
+
+def trust_markers(docs: tuple[Path, ...] | None = None) -> dict[str, int | None]:
+    """The ``native-decide-declarations`` marker in each public trust surface."""
+    if docs is None:
+        docs = TRUST_DOCS
+    out: dict[str, int | None] = {}
+    for path in docs:
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            out[_rel(path)] = None
+            continue
+        match = TRUST_MARKER.search(text)
+        out[_rel(path)] = int(match.group(1)) if match else None
+    return out
+
+
+def trust_marker_problems(markers: dict[str, int | None], expected: int) -> list[str]:
+    """One problem per missing or stale marker (pure, so tests can drive it)."""
+    problems: list[str] = []
+    for rel, got in markers.items():
+        if got is None:
+            problems.append(
+                f"{rel}: missing the native-decide-declarations marker "
+                f"(the toolchain-trust declaration count must be pinned, not hand-written)"
+            )
+        elif got != expected:
+            problems.append(
+                f"{rel}: native-decide-declarations marker is {got}, expected {expected} "
+                f"(the frozen boundary's inventory)"
+            )
+    return problems
+
+
 def main() -> int:
     failures: list[str] = []
     actual_rows = matrix_row_count()
@@ -105,6 +167,8 @@ def main() -> int:
             f"scope-only={sorted(scope_set - readme_set)}"
         )
 
+    failures.extend(trust_marker_problems(trust_markers(), expected_trust_declarations()))
+
     if failures:
         print("claim count check FAILED", file=sys.stderr)
         for failure in failures:
@@ -113,7 +177,8 @@ def main() -> int:
 
     print(
         f"claim count check passed: {actual_rows} matrix rows; "
-        f"{len(readme_set)} standing assumptions"
+        f"{len(readme_set)} standing assumptions; "
+        f"{expected_trust_declarations()} native_decide declarations"
     )
     return 0
 

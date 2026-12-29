@@ -263,7 +263,7 @@ without `make` (`python3 scripts/ci/...`) and in CI through
   (`quarantined` or `runner`). The real tree has 93 files: 92 reachable, 4
   quarantined drafts and 1 runner (`Ed25519Test.lean`, executed via
   `ci_command`). A quarantined file that becomes imported fails the gate.
-- **Status/trust** (`scripts/ci/check_status_trust.py`): the 51-row
+- **Status/trust** (`scripts/ci/check_status_trust.py`): the 62-row
   `proofs/status_manifest.json` must agree with `proofs/status_taxonomy.json`
   and with every matrix Status cell; in strict mode every probe-required
   row's symbols must resolve in the axiom probe with foundation-only axioms.

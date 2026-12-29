@@ -32,8 +32,8 @@
 External review by **Junhao Chen** (@yisuanwang, SIGS, Tsinghua University) of the ZK circuit ↔ Go verifier refinement and the Claim Boundary v1 surface was completed 2026-12-28, pinned to commit `fc3d6189641935080684adc96c125ce3ea6087a0`. Report: [results/audits/2026-12-28-zk-refinement-and-claim-boundary.md](results/audits/2026-12-28-zk-refinement-and-claim-boundary.md). Findings tracked as issues:
 
 - **F1 (Blocking — Lean-side fix landed 2026-12-28)** — `Refinement.Groth16KnowledgeSound` was provably vacuous/uninhabited: the refinement's soundness theorem held only vacuously from `False`. The fix removes that theorem, machine-checks the refutation (`groth16KnowledgeSound_uninhabited`) and restates the refinement on the honest locus, where it is unconditional (see the disclosure under [Axioms and hypotheses](#33-axioms-and-hypotheses)); [#792](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/792)
-- **F2 (Material)** — `WeightRelation` omits arity / signed Q32.32 cancellation / `TrainingSteps < 2^32`; `internal/zkweight_circuit.go` doc comments still say 6 public inputs (should be 7); [#793](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/793)
-- **F3 (Material)** — stale `native_decide` count (8 vs 11) and 51-row / no-Go-test-yet notes; AG-01/AG-05 default-off limits missing from README; [#794](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/794)
+- **F2 (Material — fixed 2026-12-29, [#798](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/pull/798))** — `WeightRelation` omitted the fixed vector arity, the signed Q32.32 component range and the `TrainingSteps < 2^32` bound, and the `internal/zkweight_circuit.go` doc comments still said 6 public inputs. The relation now transcribes `Define` constraint-by-constraint, and `internal/zkweight_lean_correspondence_test.go` pins the Go half against the vectors Lean emits into `proofs/correspondence_vectors.json`; [#793](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/793)
+- **F3 (Material — fixed 2026-12-29)** — the stale `native_decide` count (8 vs 11), the stale 51-row pointers and the float table's "no Go test yet" cells are corrected across the public surfaces (see [Claim Boundary v1.6](docs/CLAIM_BOUNDARY_V1.md)), the AG-01/AG-05 default-off limits are now stated below, and `check_claim_counts.py` / `check_claim_boundary_enforcement.py` gate both facts so they cannot drift again; [#794](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/794)
 - **F4 (Low)** — `scripts/ci/check_native_decide_trust.py:273` Python ≥3.10 newline handling; Full Validation Scheduled Deep failure; [#795](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/795)
 
 All 13 local claim-hygiene/link gates pass on Python 3.11. See [#786](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/786) (quick check + sign-off) and [#788](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/issues/788) (sign-off template).
@@ -183,7 +183,7 @@ Windows users can run `./scripts/launch_full_stack_3_nodes.ps1 -NoBuild`.
 
 ## Formal verification
 
-The Lean development is axiom-free and sorry-free apart from eleven `native_decide`/`Lean.ofReduceBool` declarations (negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](docs/CLAIM_BOUNDARY_V1.md)). The [traceability matrix](proofs/FORMAL_TRACEABILITY_MATRIX.md) tracks 62 rows. <!-- matrix-rows: 62 -->
+The Lean development is axiom-free and sorry-free apart from eleven `native_decide`/`Lean.ofReduceBool` declarations (negative controls or IEEE-754 testbed lemmas; see [Claim Boundary v1 §4](docs/CLAIM_BOUNDARY_V1.md)). The [traceability matrix](proofs/FORMAL_TRACEABILITY_MATRIX.md) tracks 62 rows. <!-- matrix-rows: 62 --> <!-- native-decide-declarations: 11 -->
 
 ```mermaid
 flowchart LR
@@ -271,6 +271,8 @@ The Lean development is submitted to the MIT CBA GigaLean directory as proof sni
 - Trusted setup is single-party development setup, not a real ceremony.
 - `epsilon=2.0` configures the RDP accountant. No production path is a DP release path.
 - Local differential privacy at the edge is not implemented.
+- **AG-01 coherent-bias guard: default OFF** (`MOHAWK_LIVE_COHERENT_BIAS_GUARD=false`). With it off the live batch path is plain Multi-Krum with the static post-Krum reduction, bit-identical to the baseline; with it on the orchestrator selects a robust reduction (median / trimmed mean) over the Multi-Krum-selected set when the honest cloud is coherent and fails closed on an invalid `MOHAWK_LIVE_ROBUST_BIAS_MAX` (default `10`). It is **not** a Byzantine bound: `results/go-live/evidence/evidence-gap-suite-2026-12-25/adaptive-lowbias-005-m6/run-summary.json` records an adaptive low-bias cohort selected and not filtered in 10/10 batches, and the later guard-on runs measured the same residual because a bias inside the honest spread is not separable by a post-Krum median. A pre-Krum coherent-exclusion guard is the remaining work.
+- **AG-05 orchestrator aggregate output binding: default OFF** (`MOHAWK_AGGREGATE_OUTPUT_BINDING`). With it off the handler never computes an output digest, never signs, and leaves `GradientMessage.OutputBinding` nil, so a client cannot detect a dropped or substituted aggregate. Identity binding of the *inputs* to the aggregator is not aggregate integrity.
 
 Details: [SECURITY.md](SECURITY.md) and [Claim Boundary v1](docs/CLAIM_BOUNDARY_V1.md).
 

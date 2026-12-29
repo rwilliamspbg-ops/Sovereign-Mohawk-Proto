@@ -16,7 +16,7 @@ This package lets an external reviewer reconstruct the formal-verification claim
 
 Use it in this order:
 
-1. Read §3 (claim boundary) and §4 (how to read the 51-row matrix) before reading any Lean.
+1. Read §3 (claim boundary) and §4 (how to read the 62-row matrix) before reading any Lean.
 2. Read §5 (known residuals) and mark which rows you intend to verify yourself.
 3. Run `scripts/review_repro.sh` (§6.5). It requires a clean tracked tree (exit 4 otherwise), is non-modifying, and prints a step table.
 4. Work through `docs/REVIEW_CHECKLIST.md`, including the negative-control mutants in a scratch clone, not in this working tree.
@@ -69,7 +69,7 @@ Rules reviewers should apply:
 
 ---
 
-## 4. How to read the 51-row matrix
+## 4. How to read the 62-row matrix
 
 ### 4.1 Row anatomy
 
@@ -107,8 +107,8 @@ The generated boundary reports **51 of 62 rows** with a machine-checked core, **
 
 | Bucket | Count | Mechanical rule in `generate_formal_claim_boundary.py` |
 | --- | --- | --- |
-| Proved | 48 | Status cell leads with a machine-checked marker (`fully_formalized`, `measure_theoretic_verified`, `model_verified`, `hypothesis_necessity_proved`, `structural_refinement`, `bridge_fully_formalized`, `group_law_partially_formalized`, `bridge_partial`, `mass_conservation_proved`, `circuit_relation_modeled`, `gaussian_rdp_derived`, `fixed_vacuous_stub`, `refinement_rebuilt`, `phase N model`, etc.), or states `derived` / `no residual hypothesis`, and the row is not only-tested. |
-| Assumed | 38 | Row text matches one of the generator's assumption phrases (`SchnorrDLHard`, `Ed25519GroupLaws`, `FloatOrderLaws`, `Fact (Nat.Prime …)`, `assumed`, `assumption`, `explicit hypothesis`, `unbiasedness`, `clustering/separation model`, `Groth16 AGM knowledge soundness`, `i.i.d. model`, `uniform-challenge RO`, `descent lemma hypothesis`, `constants as parameter`, `witnessed acceptance`, `conditional on invariants`, `not proved / not unconditional`, `scope limit …`). |
+| Proved | 51 | Status cell leads with a machine-checked marker (`fully_formalized`, `measure_theoretic_verified`, `model_verified`, `hypothesis_necessity_proved`, `structural_refinement`, `bridge_fully_formalized`, `group_law_partially_formalized`, `bridge_partial`, `mass_conservation_proved`, `circuit_relation_modeled`, `gaussian_rdp_derived`, `fixed_vacuous_stub`, `refinement_rebuilt`, `phase N model`, etc.), or states `derived` / `no residual hypothesis`, and the row is not only-tested. |
+| Assumed | 39 | Row text matches one of the generator's assumption phrases (`SchnorrDLHard`, `Ed25519GroupLaws`, `FloatOrderLaws`, `Fact (Nat.Prime …)`, `assumed`, `assumption`, `explicit hypothesis`, `unbiasedness`, `clustering/separation model`, `Groth16 AGM knowledge soundness`, `i.i.d. model`, `uniform-challenge RO`, `descent lemma hypothesis`, `constants as parameter`, `witnessed acceptance`, `conditional on invariants`, `not proved / not unconditional`, `scope limit …`). |
 | Only tested | 10 | Any cell says `empirically_…`, `formula_level_correspondence_only`, "correspondence is by inspection", "by definition", or "matched by definition rather than by a machine-checked equality". |
 
 How the three relate:
@@ -328,7 +328,7 @@ Record the mutant, the expected failure, the observed failure, and whether the g
 
 - Do **not** certify the project, sign off on correctness, or state that the formalization "proves" the system's security or performance.
 - Do **not** confirm, accept, or propagate over-claims. If a Status cell or note over-claims, report it with the exact row, the contradicting text, and the reproduction.
-- Do **not** treat the 48/38/10 counts, a green build, or a passing gate as proof that a claim is true in deployment.
+- Do **not** treat the 51/39/10 counts, a green build, or a passing gate as proof that a claim is true in deployment.
 - Do **not** modify the matrix, manifest, taxonomy, boundary, transitions log, or generated documents to resolve a finding. Propose the change and let the owner apply it with the required transition entry.
 
 ---

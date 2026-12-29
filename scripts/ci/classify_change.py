@@ -55,9 +55,12 @@ FORMAL_EXACT_FILES = {
     "scripts/ci/check_refinement_coverage.py",
     "scripts/ci/check_claim_scope_citations.py",
     "scripts/ci/check_axiom_free_wording.py",
+    "scripts/ci/check_claim_boundary_enforcement.py",
     "scripts/ci/check_float_order_assumptions.py",
     "scripts/ci/check_float_order_vectors.py",
     "tests/scripts/ci/test_check_float_order_assumptions.py",
+    "tests/scripts/ci/test_claim_counts.py",
+    "tests/scripts/ci/test_check_claim_boundary_enforcement.py",
     "Makefile",
 }
 
