@@ -11,7 +11,7 @@ artifacts.
 
 The fixture mirrors the repo layout the gate composes (scripts, matrix, claims,
 manifest, taxonomy, v1 frozen at 51 rows while the live matrix/boundary may be
-ahead (currently 59), generated boundary regenerated, README/scope markers,
+ahead (currently 62), generated boundary regenerated, README/scope markers,
 hardlinked immutable Lean and script trees, and a git index for the citation
 gate).  The fixture preserves v1's frozen count; it does not align v1 to the
 live matrix.  Every negative case
@@ -54,6 +54,9 @@ COPIED_FILES = (
     "results/zk/weight-proof-seeded-latest.json",
     "README.md",
     "docs/EXTERNAL_AUDIT_SCOPE.md",
+    # The claim-count gate reads the toolchain-trust marker in each of these.
+    "docs/AUDIT_ASSURANCE_STATUS.md",
+    "docs/AUDIT_RECRUITMENT.md",
 )
 
 
@@ -128,7 +131,7 @@ def build_fixture(root: Path, assets: Path) -> None:
     docs = root / "docs"
     docs.mkdir(exist_ok=True)
     shutil.copy2(REAL / "docs" / "CLAIM_BOUNDARY_V1.md", docs / "CLAIM_BOUNDARY_V1.md")
-    # v1 is frozen at 51 rows; the live matrix/boundary are regenerated at 59.
+    # v1 is frozen at 51 rows; the live matrix/boundary are regenerated at 62.
     _set_v1_row_count(root, FROZEN_V1_ROW_COUNT)
 
     # Regenerate the derived boundary so the clean fixture is consistent.
@@ -302,6 +305,17 @@ def _zk_figure_stale(root: Path) -> None:
 def _float_row_stale(root: Path) -> None:
     def mutate(data):
         data["vectors"][0]["bits"] = int(data["vectors"][0]["bits"]) + 1
+
+    patch_json(root, "proofs/float_order_boundary_vectors.json", mutate)
+
+
+@case("float_gotest_stale", "does not name")
+def _float_gotest_stale(root: Path) -> None:
+    # The v1.6 drift: the table's Go-test column stops matching the vector file.
+    def mutate(data):
+        for vector in data["vectors"]:
+            if vector["name"] == "neg_zero":
+                vector["goTest"] = "TestMultiKrumSelect_FloatBoundaryRenamed"
 
     patch_json(root, "proofs/float_order_boundary_vectors.json", mutate)
 

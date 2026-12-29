@@ -1,6 +1,6 @@
 # Claim Boundary v1
 
-> **Frozen 2026-12-04; corrected 2026-12-04 (v1.1 legacy ZK figure; v1.2 seeded circuit); amended 2026-12-13 (v1.3 toolchain-trust disclosure and v1.3 claim-surface corrections); amended 2026-12-19 (v1.4 toolchain-trust count refresh and open-item disclosure); amended 2026-12-26 (v1.5 refresh of the legacy ZK point-in-time figures to the regenerated artifact).** The v1.1 correction changed the legacy ZK cost citation/numbers to the current `weight-proof-latest.json` (11,165 constraints; 1.703 ms verify / 55.5 ms prove); v1.5 updates those point-in-time figures to the regenerated artifact (11,165 constraints; 0.76364 ms verify / 42.21195 ms prove; 2026-12-26). v1.2 adds the optional seeded `WeightUpdateCircuitSeeded` from PR #496: 18,341 constraints; 0.902 ms verify / 80.19 ms prove / ~131.7 s development setup (`results/zk/weight-proof-seeded-latest.json`). The 11,165 figures are the legacy compatibility circuit, not the only current circuit. No claim was strengthened. This is the authoritative claim surface for Sovereign
+> **Frozen 2026-12-04; corrected 2026-12-04 (v1.1 legacy ZK figure; v1.2 seeded circuit); amended 2026-12-13 (v1.3 toolchain-trust disclosure and v1.3 claim-surface corrections); amended 2026-12-19 (v1.4 toolchain-trust count refresh and open-item disclosure); amended 2026-12-26 (v1.5 refresh of the legacy ZK point-in-time figures to the regenerated artifact); amended 2026-12-29 (v1.6 disambiguates the frozen matrix row count from the live one and refreshes the float boundary table's Go-test column).** The v1.1 correction changed the legacy ZK cost citation/numbers to the current `weight-proof-latest.json` (11,165 constraints; 1.703 ms verify / 55.5 ms prove); v1.5 updates those point-in-time figures to the regenerated artifact (11,165 constraints; 0.76364 ms verify / 42.21195 ms prove; 2026-12-26). v1.2 adds the optional seeded `WeightUpdateCircuitSeeded` from PR #496: 18,341 constraints; 0.902 ms verify / 80.19 ms prove / ~131.7 s development setup (`results/zk/weight-proof-seeded-latest.json`). The 11,165 figures are the legacy compatibility circuit, not the only current circuit. No claim was strengthened. This is the authoritative claim surface for Sovereign
 > Mohawk Proto. If any public document (README, SECURITY.md, website, paper,
 > badges, release notes, chat/attestation text) asserts something not supported
 > here, the conflicting text is out of scope and must be narrowed or removed.
@@ -15,7 +15,9 @@ Go↔Lean correspondence, not a proven-secure or production-hardened system.
 
 **How to use this page.** Read it before any other claim. Per-claim detail lives
 in [docs/FORMAL_CLAIM_BOUNDARY.md](FORMAL_CLAIM_BOUNDARY.md) (generated from
-`proofs/FORMAL_TRACEABILITY_MATRIX.md`, 51 rows) and
+`proofs/FORMAL_TRACEABILITY_MATRIX.md`; 51 rows at the v1 freeze, and the live
+matrix is ahead of it, so the `matrix-rows` marker in [README.md](../README.md) is
+the current count) and
 [proofs/FORMAL_TRACEABILITY_MATRIX.md](../proofs/FORMAL_TRACEABILITY_MATRIX.md).
 This page governs what may be said; those pages govern how each claim was
 obtained.
@@ -92,8 +94,8 @@ checked-in table (`proofs/float_order_boundary_vectors.json`,
 | # | Row | Bits (uint64) | Classification | Go outcome | Go test / status |
 |---|---|---|---|---|---|
 | 1 | `pos_zero` | 0 | +0.0 | accept_finite | `TestMultiKrumSelect_NonFiniteGradientRejected` |
-| 2 | `neg_zero` | 9223372036854775808 (2^63) | -0.0 | accept_finite | **no Go test yet** |
-| 3 | `smallest_subnormal` | 1 | subnormal | accept_finite | **no Go test yet** |
+| 2 | `neg_zero` | 9223372036854775808 (2^63) | -0.0 | accept_finite | `TestMultiKrumSelect_FloatBoundaryNegZeroAccepted` |
+| 3 | `smallest_subnormal` | 1 | subnormal | accept_finite | `TestMultiKrumSelect_FloatBoundarySmallestSubnormalAccepted` |
 | 4 | `largest_finite` | 9218868437227405311 | normal | accept_finite | `TestSquaredL2_DoesNotClamp` |
 | 5 | `positive_infinity` | 9218868437227405312 | +Inf | reject_non_finite | `TestMultiKrumSelect_NonFiniteGradientRejected/pos_inf_in_unselected_outlier` |
 | 6 | `negative_infinity` | 18442240474082181120 | -Inf | reject_non_finite | `TestMultiKrumSelect_NonFiniteGradientRejected/neg_inf_in_would_be_selected_candidate` |
@@ -101,9 +103,13 @@ checked-in table (`proofs/float_order_boundary_vectors.json`,
 | 8 | `score_overflow_to_inf` | 9218868437227405312 | +Inf | score_+Inf | `TestMultiKrumSelect_OverflowRejected` |
 
 Rows 2 and 3 (`-0.0` and the smallest subnormal) are accepted by the sanitizer's
-contract but have no Go test yet; they are the two gaps the 2026-12-19 Lean work
-flagged. The table is a boundary contract, not a proof of the IEEE-754 total
-order — `FloatOrderLaws` remains an explicit hypothesis.
+contract and are now covered by `TestMultiKrumSelect_FloatBoundaryNegZeroAccepted`
+and `TestMultiKrumSelect_FloatBoundarySmallestSubnormalAccepted`
+(`internal/multikrum_boundary_gap_test.go`); `scripts/ci/check_float_order_vectors.py`
+reports `8 vectors, 8 backed by a Go test, 0 exported without one`. They were the two
+gaps the 2026-12-19 Lean work flagged, and the v1.6 amendment below closes them. The
+table is a boundary contract, not a proof of the IEEE-754 total order —
+`FloatOrderLaws` remains an explicit hypothesis.
 
 ## 5. Evidence rules for every public surface
 
@@ -146,3 +152,32 @@ Amendments in this version, all demotions/corrections; **no claim was strengthen
 2. §4 gains an explicit "what is NOT discharged" paragraph: `Ed25519GroupLaws affineBase` is refuted in its unrestricted form; `Ed25519GroupLawsResidual` is declared but explicitly not claimed inhabited; `FloatOrderLaws` is not discharged (opaque `Float.add`/`sub`/`mul`; `SignedZeroFix` does not generalize beyond its 4-score testbed).
 3. §1 (Schnorr / Ed25519 row) now states that the UF-CMA and `verificationEquation` results are conditional on `Ed25519GroupLaws affineBase`, that the unrestricted hypothesis is refuted, and that they are therefore vacuous in that form and non-vacuous only after the canonical-exponent migration, which those statements do not use.
 4. Added the eight-row float boundary table (`proofs/float_order_boundary_vectors.json`, `Refinement.FloatOrderBoundary.boundaryVectors`) under §4, recording the Go sanitizer contract (`internal/multikrum.go:238`) and flagging that rows 2 (`-0.0`) and 3 (smallest subnormal) have no Go test yet.
+
+### v1.6 (2026-12-29) — live row count disambiguated and the float Go-test column refreshed
+
+Amendments in this version, all corrections; **no claim was strengthened**:
+
+1. "How to use this page": the frozen pointer read *"generated from
+   `proofs/FORMAL_TRACEABILITY_MATRIX.md`, 51 rows"*, which reads as a statement
+   about the *live* matrix (62 rows since the post-freeze row additions). The
+   paragraph now says 51 rows **at the v1 freeze** and points at README's
+   `matrix-rows` marker for the live count. The frozen number is deliberately
+   unchanged: v1 is pinned at 51 rows by
+   `scripts/ci/check_claim_boundary_enforcement.py` (`FROZEN_V1_ROW_COUNT`), and
+   the live matrix may be ahead of it without a v1 amendment.
+2. Section 4's float boundary table: rows 2 (`neg_zero`) and 3
+   (`smallest_subnormal`) were marked **no Go test yet**. Both are now covered --
+   `TestMultiKrumSelect_FloatBoundaryNegZeroAccepted` and
+   `TestMultiKrumSelect_FloatBoundarySmallestSubnormalAccepted`
+   (`internal/multikrum_boundary_gap_test.go`) -- and
+   `scripts/ci/check_float_order_vectors.py` reports 8 vectors, 8 backed by a Go
+   test, 0 exported without one. v1.4 item 4's "no Go test yet" note is retained
+   above as the state at that amendment. The enforcement gate now also compares
+   this column against the vector file's `goTest` field, so the table and the
+   vectors cannot drift apart again.
+3. Section 4's toolchain-trust inventory is unchanged at 11 declarations / 15
+   syntactic `native_decide` occurrences / 6 files. The *other* public documents
+   that still quoted v1.3's figure of 8 (`docs/AUDIT_ASSURANCE_STATUS.md`,
+   `docs/AUDIT_RECRUITMENT.md`) are corrected in the same change, and a
+   `<!-- native-decide-declarations: 11 -->` marker in each now pins them to this
+   inventory via `scripts/ci/check_claim_counts.py`.

@@ -58,6 +58,61 @@ def test_assumption_name_sets_agree() -> None:
     check(len(readme_set) == got, f"README marker says {got}, found {len(readme_set)}")
 
 
+def test_toolchain_trust_markers_are_pinned() -> None:
+    """F3 / issue #794: the trust count must not be hand-written on three surfaces."""
+    module = load_module()
+    expected = module.expected_trust_declarations()
+    check(expected > 0, f"the frozen boundary exposes the trust inventory ({expected})")
+    markers = module.trust_markers()
+    problems = module.trust_marker_problems(markers, expected)
+    check(not problems, f"every trust surface agrees with the boundary: {markers} ({problems})")
+
+
+def test_stale_toolchain_trust_marker_is_detected() -> None:
+    """Negative control: v1.3's figure of 8 must not pass the current inventory."""
+    module = load_module()
+    problems = module.trust_marker_problems({"docs/x.md": 8}, 11)
+    check(len(problems) == 1 and "8" in problems[0], "a stale marker is a problem")
+    problems = module.trust_marker_problems({"docs/x.md": None}, 11)
+    check(len(problems) == 1 and "missing" in problems[0], "a missing marker is a problem")
+    check(module.trust_marker_problems({"docs/x.md": 11}, 11) == [], "a correct marker passes")
+    with tempfile.TemporaryDirectory() as tmp:
+        stale = Path(tmp) / "stale.md"
+        stale.write_text("<!-- native-decide-declarations: 8 -->\n", encoding="utf-8")
+        check(
+            list(module.trust_markers((stale,)).values()) == [8],
+            "trust_markers reads a stale marker from a document",
+        )
+
+
+def test_gate_fails_on_a_stale_toolchain_trust_marker() -> None:
+    """The real gate must go red, not just the pure helper."""
+    module = load_module()
+    text = README.read_text(encoding="utf-8")
+    perturbed = text.replace(
+        "<!-- native-decide-declarations: 11 -->", "<!-- native-decide-declarations: 8 -->", 1
+    )
+    if perturbed == text:
+        raise SystemExit("FAIL: could not perturb the README trust marker")
+    stderr = io.StringIO()
+    with tempfile.TemporaryDirectory() as tmp:
+        fake = Path(tmp) / "README.md"
+        fake.write_text(perturbed, encoding="utf-8")
+        original = module.README
+        module.README = fake
+        module.TRUST_DOCS = (fake,)
+        try:
+            with contextlib.redirect_stderr(stderr):
+                rc = module.main()
+        finally:
+            module.README = original
+    check(rc == 1, "gate exits 1 on a stale trust marker")
+    check(
+        "native-decide-declarations marker is 8" in stderr.getvalue(),
+        "stale trust marker is named in the failure",
+    )
+
+
 def test_gate_passes_on_the_current_tree() -> None:
     module = load_module()
     check(module.main() == 0, "gate exits 0 on the current tree")
@@ -98,4 +153,7 @@ if __name__ == "__main__":
     test_assumption_name_sets_agree()
     test_gate_passes_on_the_current_tree()
     test_gate_fails_on_a_stale_row_count()
+    test_toolchain_trust_markers_are_pinned()
+    test_stale_toolchain_trust_marker_is_detected()
+    test_gate_fails_on_a_stale_toolchain_trust_marker()
     print("claim-count gate tests passed")

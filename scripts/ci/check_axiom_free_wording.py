@@ -121,7 +121,7 @@ def main() -> int:
         for violation in violations:
             print(f"  - {violation}", file=sys.stderr)
         print(
-            "  Fix: qualify the phrase with the eight `native_decide`/`Lean.ofReduceBool` "
+            "  Fix: qualify the phrase with the eleven `native_decide`/`Lean.ofReduceBool` "
             "declarations or point at docs/CLAIM_BOUNDARY_V1.md section 4.",
             file=sys.stderr,
         )

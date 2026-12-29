@@ -7,7 +7,7 @@ Why
 frozen: a public document that asserts something unsupported by it is out of
 scope, and amendments require a new version with an explicit diff.  The matrix
 and ``docs/FORMAL_CLAIM_BOUNDARY.md`` are derived from that surface, so v1 is frozen at 51 rows and the live matrix and generated boundary may be
-ahead of it (currently 54 rows) without amending v1; the gate checks v1's
+ahead of it (currently 62 rows) without amending v1; the gate checks v1's
 frozen content and frozen row count, not the live row count.  It also catches
 a v1 number that no longer matches its own frozen baseline or the artifacts, a
 hand-edited generated boundary, a stale count marker, or a citation that lost
@@ -85,7 +85,7 @@ V1_TRUST_SENTENCE_STOP = ". "
 # update this constant and the v1 text together.
 V1_EXPECTED_TRUST_DECLARATIONS = 11
 # v1 is frozen at this many matrix rows; the live matrix/boundary may be
-# ahead (currently 54) without a v1 amendment.  The gate checks this frozen
+# ahead (currently 62) without a v1 amendment.  The gate checks this frozen
 # baseline, not the live row count.
 FROZEN_V1_ROW_COUNT = 51
 
@@ -95,7 +95,8 @@ LEAN_FILE_RE = re.compile(
 DECL_RE = re.compile(r"`([A-Za-z_][A-Za-z0-9_.']*)`")
 DECL_KINDS = r"(?:theorem|lemma|def|inductive|structure|axiom|abbrev)"
 FLOAT_ROW_RE = re.compile(
-    r"^\|\s*\d+\s*\|\s*`([^`]+)`\s*\|\s*(\d+)(?:\s*\([^)]*\))?\s*\|\s*([^|]+?)\s*\|",
+    r"^\|\s*\d+\s*\|\s*`([^`]+)`\s*\|\s*(\d+)(?:\s*\([^)]*\))?\s*\|\s*([^|]+?)\s*"
+    r"\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|",
     re.MULTILINE,
 )
 NUMBER_RE = re.compile(r"\d[\d,]*(?:\.\d+)?")
@@ -383,7 +384,14 @@ def check_float_vectors(root: Path, v1: str | None, report: Report) -> None:
     vectors = data.get("vectors", [])
     try:
         expected_rows = [
-            (vector["name"], int(vector["bits"]), vector["classification"]) for vector in vectors
+            (
+                vector["name"],
+                int(vector["bits"]),
+                vector["classification"],
+                vector.get("goOutcome"),
+                vector.get("goTest"),
+            )
+            for vector in vectors
         ]
     except (KeyError, TypeError, ValueError) as exc:
         report.add(FLOAT_VECTORS_REL, f"unexpected vector schema: {exc}")
@@ -400,14 +408,39 @@ def check_float_vectors(root: Path, v1: str | None, report: Report) -> None:
             f"frozen boundary float table has {len(rows)} rows but "
             f"{FLOAT_VECTORS_REL} has {len(vectors)}",
         )
-    for row_values, expected in zip(rows, expected_rows, strict=True):
-        name, bits, classification = row_values
+    # Not strict: a row-count mismatch is already reported above, and a short
+    # table must produce that one failure rather than a zip() traceback.
+    for row_values, expected in zip(rows, expected_rows):
+        name, bits, classification, go_outcome, go_test = row_values
+        exp_name, exp_bits, exp_classification, exp_outcome, exp_gotest = expected
         actual = (name, int(bits), classification.strip())
-        if actual != expected:
+        if actual != (exp_name, exp_bits, exp_classification):
             report.add(
                 V1_REL,
                 f"float row {name}/{bits}/{classification.strip()} does not match "
-                f"{FLOAT_VECTORS_REL} ({expected[0]}/{expected[1]}/{expected[2]})",
+                f"{FLOAT_VECTORS_REL} ({exp_name}/{exp_bits}/{exp_classification})",
+            )
+        # The last two columns are copies of the vector file's own fields; the
+        # v1.6 amendment corrected them once (rows 2 and 3 said "no Go test yet"
+        # after both were covered), so they are gated here.
+        if exp_outcome is not None and go_outcome.strip() != exp_outcome:
+            report.add(
+                V1_REL,
+                f"float row {name} Go outcome {go_outcome.strip()!r} does not match "
+                f"{FLOAT_VECTORS_REL} ({exp_outcome!r})",
+            )
+        if exp_gotest is None:
+            if go_test.strip() and "no go test" not in go_test.lower():
+                report.add(
+                    V1_REL,
+                    f"float row {name} names a Go test ({go_test.strip()!r}) but "
+                    f"{FLOAT_VECTORS_REL} records none",
+                )
+        elif exp_gotest not in go_test:
+            report.add(
+                V1_REL,
+                f"float row {name} Go test column {go_test.strip()!r} does not name "
+                f"{FLOAT_VECTORS_REL}'s {exp_gotest!r}",
             )
 
     sanitizer = data.get("sanitizer", {})
