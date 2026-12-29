@@ -188,7 +188,7 @@ def write_fingerprint(fingerprint: dict, path: str | os.PathLike[str]) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(fingerprint, indent=2, sort_keys=True) + "\n"
     temporary = target.with_name(target.name + ".tmp")
-    temporary.write_text(text, encoding="utf-8", newline="\n")
+    temporary.write_bytes(text.encode("utf-8"))
     os.replace(temporary, target)
 
 

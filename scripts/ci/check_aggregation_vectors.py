@@ -395,7 +395,7 @@ def main(argv: Iterable[str] | None = None) -> int:
         generated = regenerate(proofs)
         if args.write:
             vectors.parent.mkdir(parents=True, exist_ok=True)
-            vectors.write_text(generated, encoding="utf-8", newline="\n")
+            vectors.write_bytes(generated.encode("utf-8"))
             print(f"wrote {vectors} ({len(generated.splitlines())} lines)")
             return 0
         try:

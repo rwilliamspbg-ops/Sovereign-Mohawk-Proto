@@ -270,7 +270,7 @@ def build_probe(proofs_root: Path, names: list[str]) -> tuple[Path, dict[int, st
     for n in names:
         body.append(f"#print axioms {n}")
         line_of[len(body)] = n
-    probe.write_text("\n".join(body) + "\n", encoding="utf-8", newline="\n")
+    probe.write_bytes(("\n".join(body) + "\n").encode("utf-8"))
     return probe, line_of
 
 

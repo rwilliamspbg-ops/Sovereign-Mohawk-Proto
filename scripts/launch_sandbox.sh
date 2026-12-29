@@ -82,45 +82,12 @@ if [[ "$MODE" == "down" ]]; then
   exit 0
 fi
 
-mkdir -p runtime-secrets
-
-TOKEN_PATH="runtime-secrets/mohawk_api_token"
-TPM_CERT_PATH="runtime-secrets/mohawk_tpm_ca_cert.pem"
-TPM_KEY_PATH="runtime-secrets/mohawk_tpm_ca_key.pem"
-
-if [[ ! -s "$TOKEN_PATH" ]]; then
-  if command -v openssl >/dev/null 2>&1; then
-    umask 077
-    openssl rand -hex 24 > "$TOKEN_PATH"
-    echo "created $TOKEN_PATH"
-  elif command -v python3 >/dev/null 2>&1; then
-    python3 - <<'PY'
-import os
-import secrets
-from pathlib import Path
-path = Path('runtime-secrets/mohawk_api_token')
-path.write_text(secrets.token_hex(24), encoding='utf-8')
-os.chmod(path, 0o600)
-print(f'created {path}')
-PY
-  else
-    echo "cannot create $TOKEN_PATH (need openssl or python3)" >&2
-    exit 1
-  fi
-fi
-
-if [[ ! -s "$TPM_CERT_PATH" || ! -s "$TPM_KEY_PATH" ]]; then
-  if ! command -v openssl >/dev/null 2>&1; then
-    echo "cannot create runtime TPM CA secrets (openssl is required)" >&2
-    exit 1
-  fi
-  openssl req -x509 -newkey rsa:3072 \
-    -keyout "$TPM_KEY_PATH" \
-    -out "$TPM_CERT_PATH" \
-    -sha256 -days 365 -nodes \
-    -subj "/CN=Sovereign-Mohawk TPM Root/O=Sovereign-Mohawk" >/dev/null 2>&1
-  echo "created runtime TPM CA secrets"
-fi
+# Single source of truth for the gitignored runtime secrets. The inline
+# token+CA copy this replaced omitted runtime-secrets/grafana_admin_password
+# (a compose secret since PT-GRAFANA-01) and the uid-10001 ownership
+# normalization the non-root runtime-secrets-init needs, so this sandbox start
+# failed with `runtime-secrets-init ... exit 1` (issue #795).
+bash "$ROOT_DIR/scripts/ensure_runtime_secrets.sh"
 
 export MOHAWK_TRANSPORT_KEX_MODE="${MOHAWK_TRANSPORT_KEX_MODE:-x25519-mlkem768-hybrid}"
 export MOHAWK_TPM_IDENTITY_SIG_MODE="${MOHAWK_TPM_IDENTITY_SIG_MODE:-xmss}"

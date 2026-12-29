@@ -294,7 +294,7 @@ def main() -> int:
         check("\r" not in generated.replace("\r\n", ""), "regenerated corpus is LF-only")
         # Idempotent rewrite: writing the regeneration must not change the file.
         tmp = Path(os.environ.get("TMPDIR", "/tmp")) / "agg_vectors_roundtrip.txt"
-        tmp.write_text(generated, encoding="utf-8", newline="\n")
+        tmp.write_bytes(generated.encode("utf-8"))
         check(
             module.compare(committed, tmp.read_text(encoding="utf-8")) == [],
             "regeneration is stable/idempotent",

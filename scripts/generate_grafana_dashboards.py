@@ -1300,7 +1300,7 @@ def main() -> int:
             if current != rendered.replace("\r\n", "\n"):
                 drift.append(name)
         else:
-            path.write_text(rendered, encoding="utf-8", newline="\n")
+            path.write_bytes(rendered.encode("utf-8"))
     if args.check:
         if drift:
             print("dashboard drift detected in: " + ", ".join(drift), file=sys.stderr)
