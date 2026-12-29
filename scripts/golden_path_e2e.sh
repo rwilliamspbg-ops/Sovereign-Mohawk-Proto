@@ -46,9 +46,19 @@ echo "[golden-path] readiness gate"
 python3 scripts/mainnet_readiness_gate.py --retries 60 --delay 2 --min-proof-verifications 1 --min-hybrid-verifications 1 --min-accelerator-ops 1 --min-gradient-compression-observations 1 > results/readiness/readiness-report.json
 
 echo "[golden-path] integration and runtime checks"
-docker exec tpm-metrics sh -lc "cd /workspace && /usr/local/go/bin/go test ./internal -run 'TestProcessGradientBatchWithMultiKrum|TestProcessGradientBatchWithoutMultiKrum|TestMultiKrumSelect|TestMultiKrumAggregate' -count=1" >/tmp/mohawk_golden_internal_tests.log
-docker exec tpm-metrics sh -lc "cd /workspace && /usr/local/go/bin/go test ./internal/tpm -run 'TestGetVerifiedQuoteLeaseCache' -count=1" >>/tmp/mohawk_golden_internal_tests.log
-docker exec pyapi-metrics-exporter sh -lc "cd /workspace && /usr/local/go/bin/go test ./internal/pyapi -run 'TestAggregateUpdatesCore_ListPayload|TestAggregateUpdatesCore_WrappedPayloadWithMultiKrum|TestAggregateUpdatesCore_InvalidPayload|TestAggregateUpdatesCore_EmptyPayload' -count=1" >/tmp/mohawk_golden_pyapi_tests.log
+# These three selections used to run as `docker exec tpm-metrics ... go test`
+# against containers that were then stock golang images with the repository
+# bind-mounted at /workspace. PT-ROOT-01 rebuilt tpm-metrics and
+# pyapi-metrics-exporter as alpine plus a static binary running as uid 10001
+# (see cmd/*/Dockerfile), so neither container has a Go toolchain or /workspace
+# any more: the exec could only fail with `can't cd to /workspace`, which is
+# where the scheduled deep run stopped once the stack itself started (issue
+# #795). They are ordinary Go tests over this checkout, so they run on the
+# runner against go.mod's toolchain -- the same thing `make verify` does.
+source scripts/ensure_go_toolchain.sh
+go test ./internal -run 'TestProcessGradientBatchWithMultiKrum|TestProcessGradientBatchWithoutMultiKrum|TestMultiKrumSelect|TestMultiKrumAggregate' -count=1 > /tmp/mohawk_golden_internal_tests.log
+go test ./internal/tpm -run 'TestGetVerifiedQuoteLeaseCache' -count=1 >> /tmp/mohawk_golden_internal_tests.log
+go test ./internal/pyapi -run 'TestAggregateUpdatesCore_ListPayload|TestAggregateUpdatesCore_WrappedPayloadWithMultiKrum|TestAggregateUpdatesCore_InvalidPayload|TestAggregateUpdatesCore_EmptyPayload' -count=1 > /tmp/mohawk_golden_pyapi_tests.log
 
 echo "[golden-path] collecting metric assertions"
 UP_QUERY=$(curl -fsSG http://localhost:9090/api/v1/query --data-urlencode 'query=sum(up)')
