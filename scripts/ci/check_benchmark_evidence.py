@@ -136,7 +136,7 @@ def check_single_source(fix: bool, art: Path | None = None) -> list[str]:
         if _rows(committed) == _rows(buf.getvalue()):
             continue
         if fix:
-            summ.write_text(buf.getvalue(), encoding="utf-8", newline="")
+            summ.write_bytes(buf.getvalue().encode("utf-8"))
             continue
         bad.append(
             f"{summ.relative_to(_ROOT)}: diverges from "

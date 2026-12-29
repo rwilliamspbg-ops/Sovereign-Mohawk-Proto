@@ -121,6 +121,14 @@ fi
 echo "pre-rotation failure ratio snapshot:"
 print_ratio_snapshot
 
+# The rolling restarts below call `compose up`, which needs the compose secrets
+# on disk and runtime-secrets/ writable by the non-root runtime-secrets-init
+# (uid 10001). scripts/ensure_runtime_secrets.sh is the single provisioning path
+# (issue #795); a dry run must not create files.
+if [[ $DRY_RUN -eq 0 ]]; then
+  bash "$ROOT_DIR/scripts/ensure_runtime_secrets.sh"
+fi
+
 for svc in "${services[@]}"; do
   svc="$(echo "$svc" | xargs)"
   if [[ -z "$svc" ]]; then

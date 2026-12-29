@@ -54,12 +54,12 @@ def run_checker(repo_root: Path) -> subprocess.CompletedProcess:
 def make_repo(root: Path, readme: str) -> Path:
     root.mkdir(parents=True, exist_ok=True)
     (root / "docs").mkdir(exist_ok=True)
-    (root / "README.md").write_text(readme, encoding="utf-8", newline="\n")
+    (root / "README.md").write_bytes(readme.encode("utf-8"))
     return root
 
 
 def write_paper(root: Path, text: str) -> None:
-    (root / "docs" / "ACADEMIC_PAPER.md").write_text(text, encoding="utf-8", newline="\n")
+    (root / "docs" / "ACADEMIC_PAPER.md").write_bytes(text.encode("utf-8"))
 
 
 def load_gate_module():

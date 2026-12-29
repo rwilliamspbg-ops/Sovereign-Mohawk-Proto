@@ -156,7 +156,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if args.write:
-        args.vectors.write_text(dump(generated), encoding="utf-8", newline="")
+        args.vectors.write_bytes(dump(generated).encode("utf-8"))
         print(f"wrote {len(generated)} vectors to {args.vectors}")
         return 0
 

@@ -670,7 +670,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"docs-api-check: FAIL ({args.output} is out of date; run: make docs-api)")
         return 1
 
-    args.output.write_text(generated, encoding="utf-8", newline="\n")
+    args.output.write_bytes(generated.encode("utf-8"))
     print(f"docs-api: wrote {args.output} from {args.proto}")
     return 0
 

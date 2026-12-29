@@ -30,6 +30,24 @@ in `verify-formal-proofs.yml` and `verify-links`/`verify-lean-formalization` in
 vacuous-theorem lint, the claim-count check, and the refinement-symbol manifest
 test, in addition to the gates above.
 
+### Interpreter floor
+
+The `scripts/` and `tests/scripts/` tooling needs **Python 3.10 or newer**; CI
+runs every job on 3.12 (`3.11` in five workflows). Python 3.9 reached
+end-of-life on 2025-10-31 and is not tested.
+
+<!-- python-floor: 3.10 -->
+
+On a host whose `python3` is older, the gates fail on the interpreter rather
+than on the repository — for example `Path.write_text(..., newline=...)`, which
+is 3.10-only, raises `TypeError: write_text() got an unexpected keyword
+argument 'newline'`. The 2026-12-28 external audit hit exactly that on macOS
+system Python 3.9.6 (F4 / issue #795); those call sites now write bytes
+instead, so they no longer depend on the keyword, but no 3.9 support is
+claimed. `scripts/ci/check_workflow_action_pins.py` fails the build if any
+workflow pins `actions/setup-python` below this floor, and
+`docs/EXTERNAL_AUDIT_SCOPE.md` is the single place the floor is declared.
+
 ### Audit bundle verification
 
 `make audit-bundle` writes `BUNDLE_MANIFEST.sha256` and runs

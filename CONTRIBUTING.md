@@ -52,8 +52,9 @@ Your PR must include a completed template to be eligible for points:
 
 1. **Fork** the repository and create a feature branch (`git checkout -b feat/your-contribution`).
 2. **Implement** your changes following the [SGP-001 Privacy Standard](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto#trust--verification).
-3. **Lint & Test**: Run `black` and `ruff` on any Python changes (`make lint`/`make black` cover `sdk/python/`; run them manually in other Python directories like `scripts/`) to ensure they pass the [CI/CD Workflow](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions).
-4. **Submit PR**: use the [Cryptographic Audit template](./proofs/audit_verification.md) for audit-track PRs (open it as a GitHub issue via the "🛡️ Cryptographic Audit / Theorem Verification" template, which prefixes the title with `[AUDIT]` automatically) -- there is currently no CI workflow that reacts to a `[AUDIT]` tag in a PR title, so tagging alone doesn't trigger anything; the actual formal-proof verification runs automatically on every PR via `.github/workflows/verify-proofs.yml` / `verify-formal-proofs.yml`, or locally via `make verify-formal-proofs`.
+3. **Python version**: the `scripts/` and `tests/scripts/` tooling needs **Python 3.10 or newer** (CI runs 3.12); the floor is declared in [docs/EXTERNAL_AUDIT_SCOPE.md §1](./docs/EXTERNAL_AUDIT_SCOPE.md) and enforced by `scripts/ci/check_workflow_action_pins.py`.
+4. **Lint & Test**: Run `black` and `ruff` on any Python changes (`make lint`/`make black` cover `sdk/python/`; run them manually in other Python directories like `scripts/`) to ensure they pass the [CI/CD Workflow](https://github.com/rwilliamspbg-ops/Sovereign-Mohawk-Proto/actions).
+5. **Submit PR**: use the [Cryptographic Audit template](./proofs/audit_verification.md) for audit-track PRs (open it as a GitHub issue via the "🛡️ Cryptographic Audit / Theorem Verification" template, which prefixes the title with `[AUDIT]` automatically) -- there is currently no CI workflow that reacts to a `[AUDIT]` tag in a PR title, so tagging alone doesn't trigger anything; the actual formal-proof verification runs automatically on every PR via `.github/workflows/verify-proofs.yml` / `verify-formal-proofs.yml`, or locally via `make verify-formal-proofs`.
 
 ### CI gates: what blocks a merge (required vs advisory)
 

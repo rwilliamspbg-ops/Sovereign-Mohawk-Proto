@@ -18,17 +18,12 @@ cleanup() {
 trap cleanup EXIT
 
 echo "[golden-path] ensuring runtime secrets"
-mkdir -p runtime-secrets
-if [[ ! -s runtime-secrets/mohawk_api_token ]]; then
-  python3 -c 'import os, pathlib, secrets; p = pathlib.Path("runtime-secrets/mohawk_api_token"); p.write_text(secrets.token_hex(24), encoding="utf-8"); os.chmod(p, 0o600)'
-fi
-if [[ ! -s runtime-secrets/mohawk_tpm_ca_cert.pem || ! -s runtime-secrets/mohawk_tpm_ca_key.pem ]]; then
-  openssl req -x509 -newkey rsa:3072 \
-    -keyout runtime-secrets/mohawk_tpm_ca_key.pem \
-    -out runtime-secrets/mohawk_tpm_ca_cert.pem \
-    -sha256 -days 365 -nodes \
-    -subj "/CN=Sovereign-Mohawk TPM Root/O=Sovereign-Mohawk" >/dev/null 2>&1
-fi
+# Single source of truth for the gitignored runtime secrets. The inline
+# token+CA copy this replaced omitted runtime-secrets/grafana_admin_password,
+# which docker-compose.yml binds into Grafana as a compose secret, so the stack
+# start died with `bind source path does not exist` (issue #795). The helper
+# also normalizes ownership for the non-root runtime-secrets-init (uid 10001).
+bash "$ROOT_DIR/scripts/ensure_runtime_secrets.sh"
 
 echo "[golden-path] starting stack"
 docker compose up -d --build orchestrator prometheus tpm-metrics pyapi-metrics-exporter grafana ipfs node-agent-1 node-agent-2 node-agent-3 shard-us-east shard-eu-west

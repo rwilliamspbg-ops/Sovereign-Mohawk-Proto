@@ -134,7 +134,7 @@ def main() -> int:
         lines.append(f"- missing artifacts: {', '.join(missing)}")
     lines.append("")
 
-    out.write_text("\n".join(lines), encoding="utf-8", newline="\n")
+    out.write_bytes("\n".join(lines).encode("utf-8"))
     print(f"[report] wrote {out}")
     return 0
 

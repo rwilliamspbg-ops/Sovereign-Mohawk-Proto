@@ -422,7 +422,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if args.write:
-        args.vectors.write_text(generated, encoding="utf-8", newline="\n")
+        args.vectors.write_bytes(generated.encode("utf-8"))
         print(f"wrote {len(parsed)} cases to {args.vectors}")
         return 0
 
