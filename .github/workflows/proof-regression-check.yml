@@ -21,7 +21,14 @@ on:
       - 'scripts/ci/check_refinement_coverage.py'
       - 'scripts/ci/classify_change.py'
       - 'scripts/ci/poll_required_gates.py'
+      # Superset of classify_change.FORMAL_EXACT_FILES: every checker it
+      # treats as formal must trigger this workflow, or the required-gates
+      # aggregator polls for a check run that never appears and fails after
+      # its timeout (issue #794).
+      - 'scripts/ci/**'
+      - 'tests/scripts/ci/**'
       - '.github/workflows/required-gates.yml'
+      - '.github/workflows/verify-formal-proofs.yml'
       - 'Makefile'
       - 'scripts/extract_lean_proof_metrics.py'
       - 'scripts/audit_theorem_dependencies.py'
@@ -46,7 +53,14 @@ on:
       - 'scripts/ci/check_refinement_coverage.py'
       - 'scripts/ci/classify_change.py'
       - 'scripts/ci/poll_required_gates.py'
+      # Superset of classify_change.FORMAL_EXACT_FILES: every checker it
+      # treats as formal must trigger this workflow, or the required-gates
+      # aggregator polls for a check run that never appears and fails after
+      # its timeout (issue #794).
+      - 'scripts/ci/**'
+      - 'tests/scripts/ci/**'
       - '.github/workflows/required-gates.yml'
+      - '.github/workflows/verify-formal-proofs.yml'
       - 'Makefile'
       - 'scripts/extract_lean_proof_metrics.py'
       - 'scripts/audit_theorem_dependencies.py'
