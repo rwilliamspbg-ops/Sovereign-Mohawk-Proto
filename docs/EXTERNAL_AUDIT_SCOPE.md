@@ -228,11 +228,19 @@ standing in for unproven lemmas, and (c) `sorry` placeholders.
      soundness direction is Groth16 knowledge soundness, not claimed
      unconditionally here — it is stated with an explicit AGM structure supplied at
      each use site (§6).
-   - **Constraint correspondence (2026-11-20):** `WeightRelation` now transcribes
-     `WeightUpdateCircuit.Define` constraint-by-constraint, including the 64-bit
-     per-component and 63-bit norm-bound range checks, with
-     `weight_relation_range_checks` projecting them and a negative control per
-     range conjunct (row 21).
+   - **Constraint correspondence (2026-11-20, completed 2026-12-29 for issue #793):**
+     `WeightRelation` transcribes `WeightUpdateCircuit.Define`
+     constraint-by-constraint: the vectors' fixed arity (`WeightGradientCount = 8`,
+     not merely equal lengths); the *signed* 64-bit per-component range checks
+     (`-2^63 <= component < 2^63`); the unsigned 63-bit norm-bound range checks
+     (`0 <= bound < 2^63`); and `0 <= TrainingSteps < 2^32`, which is a prover-side
+     bound from the Go witness type (`WeightWitness.TrainingSteps` is a `uint32`),
+     not an R1CS constraint. `weight_relation_range_checks` projects the range
+     conjuncts and a negative control pins each one, with the positive control
+     `theorem_weight_signed_cancellation_admitted` exhibiting a witness whose
+     negative gradient cancels a positive noise component (row 21). The Go half of
+     the correspondence is `internal/zkweight_lean_correspondence_test.go` against
+     `proofs/correspondence_vectors.json`.
    - **MiMC/VK surrogates replaced (2026-11-20):** the commitment is a
      `ZMod bn254Prime` element and the hash is the real MiMC construction
      (row 24): a 110-round keyed block cipher, Miyaguchi–Preneel compressor,

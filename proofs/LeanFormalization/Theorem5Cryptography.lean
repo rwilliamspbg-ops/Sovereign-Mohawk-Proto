@@ -337,43 +337,118 @@ deterministic surrogate fold, not the concrete BN254 MiMC permutation; what is
 modelled -- and what the theorems below check -- is the **circuit relation**,
 i.e. which (statement, witness) pairs the constraint system accepts.
 Groth16/q-SDH soundness of the proof system itself is not formalized here
-(same scope limit as `Relation` above). -/
+(same scope limit as `Relation` above).
+
+**Encoding correspondence (issue #793).** The relation below transcribes
+`WeightUpdateCircuit.Define` constraint-by-constraint, including three
+structural constraints an earlier revision of this file omitted:
+
+* the gradient and noise vectors carry the circuit's **fixed arity**
+  `WeightGradientCount = 8` (`[8]frontend.Variable`), not merely equal lengths;
+* the gradient and noise components are **signed** Q32.32 integers in
+  `[-2^63, 2^63)`. The circuit range-checks the field representative with
+  `ToBinary(component + 2^63, 64)`, whose satisfying set is exactly that
+  interval, so a negative component and a cross-sign cancellation `g + (-n)`
+  are both representable -- the previous `List Nat` encoding excluded them;
+* `TrainingSteps` is bounded by the Go witness type: `WeightWitness.TrainingSteps`
+  is a `uint32` (`internal/zkweight_circuit.go`), so an honestly constructed
+  witness has `0 <= TrainingSteps < 2^32`.
+
+The `TrainingSteps` bound is a **prover-side witness-type bound, not an
+in-circuit range check**: `Define` absorbs `TrainingSteps` into both MiMC chains
+as an unconstrained private variable, so a prover driving gnark directly could
+exceed it. It is stated here because the relation models the witness the Go API
+can build, and it is labelled as such rather than presented as an R1CS
+constraint. `TrainingSteps` is modelled as an `Int` rather than a `Nat` so that
+one type carries both the signed components and the counter.
+-/
+
+/-- The circuit's fixed gradient/noise arity: `WeightGradientCount = 8` in
+    `internal/zkweight_circuit.go`. -/
+def weightGradientCount : Nat := 8
+
+/-- The circuit's per-component range check, read as the set of signed Q32.32
+    components it admits: `ToBinary(component + 2^63, 64)` passes exactly on
+    `[-2^63, 2^63)`. -/
+def weightComponentInRange (x : Int) : Prop := -(2 ^ 63) ≤ x ∧ x < 2 ^ 63
+
+/-- The circuit's norm-bound range check, read as the set of non-negative Q32.32
+    bounds it admits: `ToBinary(bound, 63)` passes exactly on `[0, 2^63)`. -/
+def weightBoundInRange (x : Int) : Prop := 0 ≤ x ∧ x < 2 ^ 63
+
+/-- The Go witness-type bound on the training-step counter:
+    `WeightWitness.TrainingSteps` is a `uint32`, so `0 <= t < 2^32`. -/
+def weightTrainingStepsInRange (t : Int) : Prop := 0 ≤ t ∧ t < 2 ^ 32
+
+/-- Bool-valued characteristic function of the circuit's signed per-component
+    range check. It is the single source the Go <-> Lean correspondence vectors
+    are emitted from (`proofs/CorrespondenceVectors.lean`), and
+    `weightComponentInRangeBool_iff` ties it back to `weightComponentInRange`,
+    so the emitted probes pin the relation's own predicate rather than a
+    restated copy of it. -/
+def weightComponentInRangeBool (x : Int) : Bool := decide (-(2 ^ 63) ≤ x ∧ x < 2 ^ 63)
+
+/-- The characteristic function agrees with the relation's predicate. -/
+theorem weightComponentInRangeBool_iff (x : Int) :
+    weightComponentInRangeBool x = true ↔ weightComponentInRange x :=
+  decide_eq_true_iff
+
+/-- Bool-valued characteristic function of the circuit's unsigned norm-bound
+    range check; see `weightBoundInRangeBool_iff`. -/
+def weightBoundInRangeBool (x : Int) : Bool := decide (0 ≤ x ∧ x < 2 ^ 63)
+
+/-- The characteristic function agrees with the relation's predicate. -/
+theorem weightBoundInRangeBool_iff (x : Int) :
+    weightBoundInRangeBool x = true ↔ weightBoundInRange x :=
+  decide_eq_true_iff
+
+/-- Bool-valued characteristic function of the Go witness type's training-step
+    bound; see `weightTrainingStepsInRangeBool_iff`. -/
+def weightTrainingStepsInRangeBool (t : Int) : Bool := decide (0 ≤ t ∧ t < 2 ^ 32)
+
+/-- The characteristic function agrees with the relation's predicate. -/
+theorem weightTrainingStepsInRangeBool_iff (t : Int) :
+    weightTrainingStepsInRangeBool t = true ↔ weightTrainingStepsInRange t :=
+  decide_eq_true_iff
 
 /-- Surrogate for the in-circuit MiMC chain: a deterministic left fold over the
-field elements written to the hasher, from the zero initial state. -/
-def weightHash (xs : List Nat) : Nat := xs.foldl (fun acc x => acc * 31 + x) 0
+    canonical `Int` representatives of the field elements written to the
+    hasher, from the zero initial state. -/
+def weightHash (xs : List Int) : Int := xs.foldl (fun acc x => acc * 31 + x) 0
 
-/-- Squared L2 norm of a gradient vector in the circuit's fixed-point encoding. -/
-def sumSq (xs : List Nat) : Nat := (xs.map (fun g => g * g)).sum
+/-- Squared L2 norm of a signed integer vector in the circuit's fixed-point
+    encoding. -/
+def sumSq (xs : List Int) : Int := (xs.map (fun g => g * g)).foldl (· + ·) 0
 
 /-- Caller-supplied public values (the derived hashes are computed, not given). -/
 structure WeightPublicInputs where
-  model_hash_before : Nat
-  dataset_commitment : Nat
-  grad_norm_bound : Nat
-  dp_epsilon : Nat
-  noise_norm_bound : Nat
+  model_hash_before : Int
+  dataset_commitment : Int
+  grad_norm_bound : Int
+  dp_epsilon : Int
+  noise_norm_bound : Int
 
-/-- Private training witness. -/
+/-- Private training witness: the two signed Q32.32 vectors at the circuit's
+    fixed arity, and the training-step counter. -/
 structure WeightWitness where
-  gradients : List Nat
-  noise : List Nat
-  training_steps : Nat
+  gradients : List Int
+  noise : List Int
+  training_steps : Int
 
 /-- Full public input vector of the circuit. -/
 structure WeightStatement where
-  model_hash_before : Nat
-  model_hash_after : Nat
-  dataset_commitment : Nat
-  grad_norm_bound : Nat
-  dp_epsilon : Nat
-  noise_norm_bound : Nat
-  update_hash : Nat
+  model_hash_before : Int
+  model_hash_after : Int
+  dataset_commitment : Int
+  grad_norm_bound : Int
+  dp_epsilon : Int
+  noise_norm_bound : Int
+  update_hash : Int
 
 /-- Proof object: carries the two derived hashes and the circuit VK binding. -/
 structure WeightProof where
-  model_hash_after : Nat
-  update_hash : Nat
+  model_hash_after : Int
+  update_hash : Int
   vk_binding : Nat
 
 /-- The compiled `WeightUpdateCircuit`'s structural description: seven public
@@ -410,36 +485,43 @@ def deriveWeightStatement (i : WeightPublicInputs) (w : WeightWitness) : WeightS
 /-- The circuit relation, transcribed constraint-by-constraint from
     `internal/zkweight_circuit.go`'s `WeightUpdateCircuit.Define`:
 
-    * `w.gradients.length = w.noise.length` — the fixed-arity vectors;
+    * `w.gradients.length = WeightGradientCount` and
+      `w.noise.length = WeightGradientCount` -- the circuit's fixed-arity vectors
+      (`[8]frontend.Variable`), not merely equal lengths;
     * `ModelHashAfter = MiMC(ModelHashBefore, TrainingSteps, Gradients…)`,
       modelled by the `weightHash` surrogate fold;
     * `UpdateHash = MiMC(DPEpsilon, TrainingSteps, Gradients+Noise…,
-      DatasetCommitment)`, same surrogate;
-    * `DatasetCommitment ≠ 0` — the circuit's `AssertIsDifferent`;
-    * `∑ Gradients[i]² ≤ GradNormBound²` — the L2 norm bound;
-    * every gradient and noise component passes the circuit's 64-bit range
-      check `ToBinary(component + 2^63, 64)`, i.e. `component < 2^63` in the
-      model's magnitude-`Nat` encoding;
-    * `GradNormBound` passes the circuit's 63-bit range check, i.e.
-      `GradNormBound < 2^63`;
-    * `NoiseNormBound` passes the circuit's 63-bit range check and the noise
-      magnitude cap `Sum(Noise[i]²) ≤ NoiseNormBound²` holds in the witness,
-      i.e. `NoiseNormBound < 2^63` and `sumSq w.noise ≤ stmt.noise_norm_bound * stmt.noise_norm_bound`.
+      DatasetCommitment)`, same surrogate, where `Gradients[i] + Noise[i]` is a
+      signed sum and may cancel across signs;
+    * `DatasetCommitment ≠ 0` -- the circuit's `AssertIsDifferent`;
+    * `∑ Gradients[i]² ≤ GradNormBound²` -- the L2 norm bound;
+    * every gradient and noise component passes the circuit's signed 64-bit
+      range check `ToBinary(component + 2^63, 64)`, i.e.
+      `-2^63 ≤ component < 2^63`;
+    * `GradNormBound` and `NoiseNormBound` pass the circuit's 63-bit range
+      check, i.e. `0 ≤ bound < 2^63`;
+    * `NoiseNormBound` additionally caps the noise magnitude,
+      `∑ Noise[i]² ≤ NoiseNormBound²`;
+    * `TrainingSteps` lies in the Go witness type's range,
+      `0 ≤ TrainingSteps < 2^32` -- a prover-side bound, not an R1CS constraint
+      (see the section docstring).
 
     The MiMC permutation itself is the `weightHash` surrogate fold, not the
-    BN254 round function — see the module docstring. -/
+    BN254 round function -- see the module docstring. -/
 def WeightRelation (stmt : WeightStatement) (w : WeightWitness) : Prop :=
-  w.gradients.length = w.noise.length ∧
+  w.gradients.length = weightGradientCount ∧
+  w.noise.length = weightGradientCount ∧
   stmt.model_hash_after = weightHash ([stmt.model_hash_before, w.training_steps] ++ w.gradients) ∧
   stmt.update_hash = weightHash ([stmt.dp_epsilon, w.training_steps] ++
     List.zipWith (· + ·) w.gradients w.noise ++ [stmt.dataset_commitment]) ∧
   stmt.dataset_commitment ≠ 0 ∧
   sumSq w.gradients ≤ stmt.grad_norm_bound * stmt.grad_norm_bound ∧
   sumSq w.noise ≤ stmt.noise_norm_bound * stmt.noise_norm_bound ∧
-  (∀ g ∈ w.gradients, g < 2 ^ 63) ∧
-  (∀ n ∈ w.noise, n < 2 ^ 63) ∧
-  stmt.grad_norm_bound < 2 ^ 63 ∧
-  stmt.noise_norm_bound < 2 ^ 63
+  (∀ g ∈ w.gradients, weightComponentInRange g) ∧
+  (∀ n ∈ w.noise, weightComponentInRange n) ∧
+  weightBoundInRange stmt.grad_norm_bound ∧
+  weightBoundInRange stmt.noise_norm_bound ∧
+  weightTrainingStepsInRange w.training_steps
 
 /-- Honest prover: binds the proof to the statement's derived hashes and to the
     circuit VK. Mirrors `internal.ProveWeightUpdate`. -/
@@ -464,20 +546,24 @@ theorem theorem_weight_derived_hashes (i : WeightPublicInputs) (w : WeightWitnes
   simp [deriveWeightStatement]
 
 /-- An honestly derived statement satisfies the circuit relation, provided the
-    dataset commitment is non-zero, the vectors have equal length, the norm
-    bounds hold, and the noise components are in range. -/
+    dataset commitment is non-zero, the vectors carry the circuit's fixed arity,
+    the norm bounds and the signed component ranges hold, and the training-step
+    counter lies in the Go witness type's range. -/
 theorem theorem_weight_relation_of_derived (i : WeightPublicInputs) (w : WeightWitness)
-    (hlen : w.gradients.length = w.noise.length)
+    (hlen : w.gradients.length = weightGradientCount)
+    (hlen_noise : w.noise.length = weightGradientCount)
     (hds : i.dataset_commitment ≠ 0)
     (hnorm : sumSq w.gradients ≤ i.grad_norm_bound * i.grad_norm_bound)
     (hnoise : sumSq w.noise ≤ i.noise_norm_bound * i.noise_norm_bound)
-    (hgrad : ∀ g ∈ w.gradients, g < 2 ^ 63)
-    (hnoise_component : ∀ n ∈ w.noise, n < 2 ^ 63)
-    (hbound : i.grad_norm_bound < 2 ^ 63)
-    (hnoise_bound : i.noise_norm_bound < 2 ^ 63) :
+    (hgrad : ∀ g ∈ w.gradients, weightComponentInRange g)
+    (hnoise_component : ∀ n ∈ w.noise, weightComponentInRange n)
+    (hbound : weightBoundInRange i.grad_norm_bound)
+    (hnoise_bound : weightBoundInRange i.noise_norm_bound)
+    (hsteps : weightTrainingStepsInRange w.training_steps) :
     WeightRelation (deriveWeightStatement i w) w := by
   unfold WeightRelation deriveWeightStatement
-  exact ⟨hlen, rfl, rfl, hds, hnorm, hnoise, hgrad, hnoise_component, hbound, hnoise_bound⟩
+  exact ⟨hlen, hlen_noise, rfl, rfl, hds, hnorm, hnoise, hgrad, hnoise_component,
+    hbound, hnoise_bound, hsteps⟩
 
 /-- Completeness: an honestly derived statement verifies. -/
 theorem theorem_weight_completeness (i : WeightPublicInputs) (w : WeightWitness)
@@ -500,7 +586,7 @@ theorem theorem_weight_binding (stmt : WeightStatement) (p : WeightProof)
 theorem theorem_weight_norm_guard (stmt : WeightStatement) (w : WeightWitness)
     (h : WeightRelation stmt w) :
     sumSq w.gradients ≤ stmt.grad_norm_bound * stmt.grad_norm_bound := by
-  obtain ⟨-, -, -, -, hnorm, -, -, -⟩ := h
+  obtain ⟨-, -, -, -, -, hnorm, -, -, -, -, -, -⟩ := h
   exact hnorm
 
 /-- Negative control: an over-bound gradient vector does not satisfy the relation. -/
@@ -508,67 +594,191 @@ theorem theorem_weight_norm_violation_rejected (stmt : WeightStatement) (w : Wei
     (hviol : stmt.grad_norm_bound * stmt.grad_norm_bound < sumSq w.gradients) :
     ¬ WeightRelation stmt w := by
   intro hrel
-  obtain ⟨-, -, -, -, hnorm, -, -, -⟩ := hrel
+  obtain ⟨-, -, -, -, -, hnorm, -, -, -, -, -, -⟩ := hrel
   omega
 
 /-- Negative control: a zero dataset commitment does not satisfy the relation. -/
 theorem theorem_weight_zero_dataset_rejected (stmt : WeightStatement) (w : WeightWitness)
     (hrel : WeightRelation stmt w) (hzero : stmt.dataset_commitment = 0) : False := by
-  obtain ⟨-, -, -, hds, -, -, -, -⟩ := hrel
+  obtain ⟨-, -, -, -, hds, -, -, -, -, -, -, -⟩ := hrel
   exact hds hzero
 
-/-- Negative control: mismatched gradient/noise lengths do not satisfy the relation. -/
+/-- Negative control: gradient and noise vectors of different lengths do not
+    satisfy the relation (the circuit fixes both to `WeightGradientCount`). -/
 theorem theorem_weight_length_mismatch_rejected (stmt : WeightStatement) (w : WeightWitness)
     (hmis : w.gradients.length ≠ w.noise.length) : ¬ WeightRelation stmt w := by
   intro hrel
-  obtain ⟨hlen, -, -, -, -, -, -, -⟩ := hrel
-  exact hmis hlen
+  obtain ⟨hlen, hlen_noise, -, -, -, -, -, -, -, -, -, -⟩ := hrel
+  exact hmis (hlen.trans hlen_noise.symm)
 
-/-- The range-check conjuncts of `WeightRelation`, projected: a relation-satisfying
-    witness has every gradient and noise component inside the circuit's 64-bit
-    range check and a norm bound inside its 63-bit range check. -/
+/-- Negative control (issue #793): a witness whose gradient vector does not carry
+    the circuit's fixed arity is rejected, even when the two vectors agree in
+    length. The earlier revision of `WeightRelation` checked only length
+    equality, so it admitted the empty vectors. -/
+theorem theorem_weight_arity_mismatch_rejected (stmt : WeightStatement) (w : WeightWitness)
+    (harity : w.gradients.length ≠ weightGradientCount) : ¬ WeightRelation stmt w := by
+  intro hrel
+  obtain ⟨hlen, -, -, -, -, -, -, -, -, -, -, -⟩ := hrel
+  exact harity hlen
+
+/-- Negative control (issue #793): a noise vector that does not carry the
+    circuit's fixed arity is rejected. -/
+theorem theorem_weight_noise_arity_mismatch_rejected (stmt : WeightStatement)
+    (w : WeightWitness) (harity : w.noise.length ≠ weightGradientCount) :
+    ¬ WeightRelation stmt w := by
+  intro hrel
+  obtain ⟨-, hlen_noise, -, -, -, -, -, -, -, -, -, -⟩ := hrel
+  exact harity hlen_noise
+
+/-- The range-check conjuncts of `WeightRelation`, projected: a
+    relation-satisfying witness has every gradient and noise component inside
+    the circuit's signed 64-bit range check and both norm bounds inside their
+    unsigned 63-bit range check. -/
 theorem weight_relation_range_checks (stmt : WeightStatement) (w : WeightWitness)
     (h : WeightRelation stmt w) :
-    (∀ g ∈ w.gradients, g < 2 ^ 63) ∧ (∀ n ∈ w.noise, n < 2 ^ 63) ∧
-      stmt.grad_norm_bound < 2 ^ 63 := by
-  obtain ⟨_, _, _, _, _, _, hg, hn, hb, _⟩ := h
-  exact ⟨hg, hn, hb⟩
+    (∀ g ∈ w.gradients, weightComponentInRange g) ∧
+      (∀ n ∈ w.noise, weightComponentInRange n) ∧
+      weightBoundInRange stmt.grad_norm_bound ∧
+      weightBoundInRange stmt.noise_norm_bound := by
+  obtain ⟨-, -, -, -, -, -, -, hg, hn, hb, hnb, -⟩ := h
+  exact ⟨hg, hn, hb, hnb⟩
 
-/-- Negative control: a gradient component outside the circuit's 64-bit range
-    check does not satisfy the relation. -/
+/-- Negative control: a gradient component above the circuit's signed 64-bit
+    range check does not satisfy the relation. -/
 theorem theorem_weight_gradient_out_of_range_rejected (stmt : WeightStatement)
-    (w : WeightWitness) (g : Nat) (hg : g ∈ w.gradients) (hbig : 2 ^ 63 ≤ g) :
+    (w : WeightWitness) (g : Int) (hg : g ∈ w.gradients) (hbig : 2 ^ 63 ≤ g) :
     ¬ WeightRelation stmt w := by
   intro hrel
   have hlt := (weight_relation_range_checks stmt w hrel).1 g hg
+  simp only [weightComponentInRange] at hlt
   omega
 
-/-- Negative control: a noise component outside the circuit's 64-bit range check
-    does not satisfy the relation. -/
+/-- Negative control (issue #793): a gradient component *below* the circuit's
+    signed 64-bit range check (`g < -2^63`) does not satisfy the relation. This
+    is the half of the range check the previous unsigned `Nat` encoding could not
+    even state. -/
+theorem theorem_weight_gradient_below_range_rejected (stmt : WeightStatement)
+    (w : WeightWitness) (g : Int) (hg : g ∈ w.gradients) (hsmall : g < -(2 ^ 63)) :
+    ¬ WeightRelation stmt w := by
+  intro hrel
+  have hlt := (weight_relation_range_checks stmt w hrel).1 g hg
+  simp only [weightComponentInRange] at hlt
+  omega
+
+/-- Negative control: a noise component above the circuit's signed 64-bit range
+    check does not satisfy the relation. -/
 theorem theorem_weight_noise_out_of_range_rejected (stmt : WeightStatement)
-    (w : WeightWitness) (n : Nat) (hn : n ∈ w.noise) (hbig : 2 ^ 63 ≤ n) :
+    (w : WeightWitness) (n : Int) (hn : n ∈ w.noise) (hbig : 2 ^ 63 ≤ n) :
     ¬ WeightRelation stmt w := by
   intro hrel
   have hlt := (weight_relation_range_checks stmt w hrel).2.1 n hn
+  simp only [weightComponentInRange] at hlt
   omega
 
-/-- Negative control: a norm bound outside the circuit's 63-bit range check does
-    not satisfy the relation. -/
+/-- Negative control (issue #793): a noise component below the circuit's signed
+    64-bit range check does not satisfy the relation. -/
+theorem theorem_weight_noise_below_range_rejected (stmt : WeightStatement)
+    (w : WeightWitness) (n : Int) (hn : n ∈ w.noise) (hsmall : n < -(2 ^ 63)) :
+    ¬ WeightRelation stmt w := by
+  intro hrel
+  have hlt := (weight_relation_range_checks stmt w hrel).2.1 n hn
+  simp only [weightComponentInRange] at hlt
+  omega
+
+/-- Negative control: a norm bound outside the circuit's unsigned 63-bit range
+    check does not satisfy the relation. -/
 theorem theorem_weight_norm_bound_out_of_range_rejected (stmt : WeightStatement)
     (w : WeightWitness) (hbig : 2 ^ 63 ≤ stmt.grad_norm_bound) :
     ¬ WeightRelation stmt w := by
   intro hrel
-  have hlt := (weight_relation_range_checks stmt w hrel).2.2
+  have hlt := (weight_relation_range_checks stmt w hrel).2.2.1
+  simp only [weightBoundInRange] at hlt
   omega
 
-/-- Negative control: a noise-norm bound outside the circuit's 63-bit range
-    check does not satisfy the relation. -/
+/-- Negative control (issue #793): a *negative* norm bound does not satisfy the
+    relation. The circuit's `ToBinary(bound, 63)` check is unsigned, so the
+    previous `Nat` encoding implied this for free; with `Int` bounds it is an
+    explicit conjunct. -/
+theorem theorem_weight_norm_bound_negative_rejected (stmt : WeightStatement)
+    (w : WeightWitness) (hneg : stmt.grad_norm_bound < 0) :
+    ¬ WeightRelation stmt w := by
+  intro hrel
+  have hlt := (weight_relation_range_checks stmt w hrel).2.2.1
+  simp only [weightBoundInRange] at hlt
+  omega
+
+/-- Negative control: a noise-norm bound outside the circuit's unsigned 63-bit
+    range check does not satisfy the relation. -/
 theorem theorem_weight_noise_norm_bound_out_of_range_rejected (stmt : WeightStatement)
     (w : WeightWitness) (hbig : 2 ^ 63 ≤ stmt.noise_norm_bound) :
     ¬ WeightRelation stmt w := by
   intro hrel
-  obtain ⟨_, _, _, _, _, _, _, _, _, hnoise_bound⟩ := hrel
+  have hlt := (weight_relation_range_checks stmt w hrel).2.2.2
+  simp only [weightBoundInRange] at hlt
   omega
+
+/-- Negative control (issue #793): a training-step counter outside the Go witness
+    type's range does not satisfy the relation. -/
+theorem theorem_weight_training_steps_out_of_range_rejected (stmt : WeightStatement)
+    (w : WeightWitness) (hbig : 2 ^ 32 ≤ w.training_steps) :
+    ¬ WeightRelation stmt w := by
+  intro hrel
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, hsteps⟩ := hrel
+  simp only [weightTrainingStepsInRange] at hsteps
+  omega
+
+/-- Negative control (issue #793): a negative training-step counter does not
+    satisfy the relation. -/
+theorem theorem_weight_training_steps_negative_rejected (stmt : WeightStatement)
+    (w : WeightWitness) (hneg : w.training_steps < 0) :
+    ¬ WeightRelation stmt w := by
+  intro hrel
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, hsteps⟩ := hrel
+  simp only [weightTrainingStepsInRange] at hsteps
+  omega
+
+/-- Public inputs and witness for the signed-component positive control: one
+    negative gradient against one positive noise component, every other component
+    zero, so the two cancel in the update-hash chain. -/
+def signedCancellationInputs : WeightPublicInputs :=
+  { model_hash_before := 0, dataset_commitment := 1,
+    grad_norm_bound := 1, dp_epsilon := 0, noise_norm_bound := 1 }
+
+def signedCancellationWitness : WeightWitness :=
+  { gradients := [-1, 0, 0, 0, 0, 0, 0, 0]
+    noise := [1, 0, 0, 0, 0, 0, 0, 0]
+    training_steps := 0 }
+
+/-- **Positive control (issue #793): signed components and cross-sign
+    cancellation are representable.** The relation is satisfied by a witness with
+    a negative gradient and a positive noise component that cancel (`-1 + 1 = 0`)
+    in the update-hash chain. The earlier `List Nat` revision could not express
+    this witness at all, so the model was strictly narrower than `Define` on
+    exactly the case the circuit's `ToBinary(component + 2^63, 64)` check exists
+    to permit. -/
+theorem theorem_weight_signed_cancellation_admitted :
+    ∃ (stmt : WeightStatement) (w : WeightWitness),
+      WeightRelation stmt w ∧
+        (∃ g ∈ w.gradients, g < 0) ∧
+        (∃ n ∈ w.noise, 0 < n) ∧
+        (∃ g ∈ w.gradients, ∃ n ∈ w.noise, g + n = 0) := by
+  refine ⟨deriveWeightStatement signedCancellationInputs signedCancellationWitness,
+    signedCancellationWitness, ?_, ?_, ?_, ?_⟩
+  · exact theorem_weight_relation_of_derived signedCancellationInputs
+      signedCancellationWitness
+      (by simp [weightGradientCount, signedCancellationWitness])
+      (by simp [weightGradientCount, signedCancellationWitness])
+      (by simp [signedCancellationInputs])
+      (by simp [sumSq, signedCancellationWitness, signedCancellationInputs])
+      (by simp [sumSq, signedCancellationWitness, signedCancellationInputs])
+      (by simp [weightComponentInRange, signedCancellationWitness])
+      (by simp [weightComponentInRange, signedCancellationWitness])
+      (by simp [weightBoundInRange, signedCancellationInputs])
+      (by simp [weightBoundInRange, signedCancellationInputs])
+      (by simp [weightTrainingStepsInRange, signedCancellationWitness])
+  · exact ⟨-1, by decide, by norm_num⟩
+  · exact ⟨1, by decide, by norm_num⟩
+  · exact ⟨-1, by decide, 1, by decide, by norm_num⟩
 
 /-- ### Negative control: what `verifyWeight` does NOT guarantee
 
@@ -589,7 +799,8 @@ theorem theorem_weight_acceptance_ignores_norm_bound (stmt : WeightStatement)
   constructor
   · simp [verifyWeight, proveWeight, hds]
   · intro w hrel
-    have hb := (weight_relation_range_checks stmt w hrel).2.2
+    have hb := (weight_relation_range_checks stmt w hrel).2.2.1
+    simp only [weightBoundInRange] at hb
     omega
 
 /-- Concrete instance of the negative control: an accepted statement/proof pair
@@ -631,29 +842,37 @@ here. -/
 def WeightHonestStatement (stmt : WeightStatement) : Prop :=
   ∃ (i : WeightPublicInputs) (w : WeightWitness),
     stmt = deriveWeightStatement i w ∧
-    w.gradients.length = w.noise.length ∧
+    w.gradients.length = weightGradientCount ∧
+    w.noise.length = weightGradientCount ∧
     i.dataset_commitment ≠ 0 ∧
     sumSq w.gradients ≤ i.grad_norm_bound * i.grad_norm_bound ∧
     sumSq w.noise ≤ i.noise_norm_bound * i.noise_norm_bound ∧
-    (∀ g ∈ w.gradients, g < 2 ^ 63) ∧
-    (∀ n ∈ w.noise, n < 2 ^ 63) ∧
-    i.grad_norm_bound < 2 ^ 63 ∧
-    i.noise_norm_bound < 2 ^ 63
+    (∀ g ∈ w.gradients, weightComponentInRange g) ∧
+    (∀ n ∈ w.noise, weightComponentInRange n) ∧
+    weightBoundInRange i.grad_norm_bound ∧
+    weightBoundInRange i.noise_norm_bound ∧
+    weightTrainingStepsInRange w.training_steps
 
 /-- Every statement in the honest locus really has a `WeightRelation` witness. -/
 theorem WeightHonestStatement_has_witness (stmt : WeightStatement)
     (h : WeightHonestStatement stmt) :
     ∃ w : WeightWitness, WeightRelation stmt w := by
-  obtain ⟨i, w, rfl, hlen, hds, hnorm, hnorm_n, hgrad, hnoise, hbound, hnoise_bound⟩ := h
-  exact ⟨w, theorem_weight_relation_of_derived i w hlen hds hnorm hnorm_n hgrad hnoise hbound hnoise_bound⟩
+  obtain ⟨i, w, rfl, hlen, hlen_noise, hds, hnorm, hnorm_n, hgrad, hnoise, hbound,
+    hnoise_bound, hsteps⟩ := h
+  exact ⟨w, theorem_weight_relation_of_derived i w hlen hlen_noise hds hnorm hnorm_n
+    hgrad hnoise hbound hnoise_bound hsteps⟩
 
 /-- The honest locus is nonempty, so the composition theorem has real inputs. -/
 theorem WeightHonestStatement_inhabited : ∃ stmt, WeightHonestStatement stmt := by
   let i : WeightPublicInputs :=
-    { model_hash_before := 0, dataset_commitment := 1, grad_norm_bound := 0, dp_epsilon := 0, noise_norm_bound := 1 }
-  let w : WeightWitness := { gradients := [], noise := [], training_steps := 0 }
-  refine ⟨deriveWeightStatement i w, ?_⟩
-  refine ⟨i, w, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp [i, w, sumSq]
+    { model_hash_before := 0, dataset_commitment := 1, grad_norm_bound := 0,
+      dp_epsilon := 0, noise_norm_bound := 1 }
+  let w : WeightWitness :=
+    { gradients := [0, 0, 0, 0, 0, 0, 0, 0], noise := [0, 0, 0, 0, 0, 0, 0, 0],
+      training_steps := 0 }
+  refine ⟨deriveWeightStatement i w, i, w, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    simp [i, w, weightGradientCount, weightComponentInRange, weightBoundInRange,
+      sumSq]
 
 /-- External-soundness composition. `Accept` is any verifier predicate on
     (statement, proof) pairs and `hSound` is its soundness for `WeightRelation`,
@@ -722,13 +941,13 @@ theorem theorem_weight_external_soundness_composition_consistent
     stmt p hHonest hVerify
 
 /-- A verifier that also checks the circuit relation against a witness, so the
-    norm bounds, the 64-bit range checks and the length equality that
-    `verifyWeight` cannot see (it takes no witness) are enforced. This is the
-    model-level counterpart of the production circuit enforcing
-    `Sum(Noise[i]^2) <= NoiseNormBound^2` and the per-component range checks.
-    Stated as a `Prop` rather than a `Bool` because `WeightRelation` quantifies
-    over all gradient candidates (`∀ g, g ∈ w.gradients → ...`) and is not
-    decidable as a whole. -/
+    norm bounds, the signed 64-bit component range checks, the fixed arity and
+    the training-step bound that `verifyWeight` cannot see (it takes no witness)
+    are enforced. This is the model-level counterpart of the production circuit
+    enforcing `Sum(Noise[i]^2) <= NoiseNormBound^2` and the per-component range
+    checks. Stated as a `Prop` rather than a `Bool` because `WeightRelation`
+    quantifies over all gradient candidates (`∀ g, g ∈ w.gradients → ...`) and is
+    not decidable as a whole. -/
 def verifyWeightFull (stmt : WeightStatement) (w : WeightWitness) (p : WeightProof) : Prop :=
   verifyWeight stmt p = true ∧ WeightRelation stmt w
 
@@ -746,30 +965,34 @@ theorem verifyWeight_full_imp_toy (stmt : WeightStatement) (w : WeightWitness) (
     witness satisfying the circuit hypotheses is accepted once the relation is
     checked, not merely hash-bound. -/
 theorem theorem_weight_full_completeness (i : WeightPublicInputs) (w : WeightWitness)
-    (hlen : w.gradients.length = w.noise.length)
+    (hlen : w.gradients.length = weightGradientCount)
+    (hlen_noise : w.noise.length = weightGradientCount)
     (hds : i.dataset_commitment ≠ 0)
     (hnorm : sumSq w.gradients ≤ i.grad_norm_bound * i.grad_norm_bound)
     (hnoise : sumSq w.noise ≤ i.noise_norm_bound * i.noise_norm_bound)
-    (hgrad : ∀ g ∈ w.gradients, g < 2 ^ 63)
-    (hnoise_component : ∀ n ∈ w.noise, n < 2 ^ 63)
-    (hbound : i.grad_norm_bound < 2 ^ 63)
-    (hnoise_bound : i.noise_norm_bound < 2 ^ 63) :
+    (hgrad : ∀ g ∈ w.gradients, weightComponentInRange g)
+    (hnoise_component : ∀ n ∈ w.noise, weightComponentInRange n)
+    (hbound : weightBoundInRange i.grad_norm_bound)
+    (hnoise_bound : weightBoundInRange i.noise_norm_bound)
+    (hsteps : weightTrainingStepsInRange w.training_steps) :
     verifyWeightFull (deriveWeightStatement i w) w
       (proveWeight (deriveWeightStatement i w)) := by
   constructor
   · simp [verifyWeight, proveWeight, deriveWeightStatement, hds]
-  · exact theorem_weight_relation_of_derived i w hlen hds hnorm hnoise hgrad
-      hnoise_component hbound hnoise_bound
+  · exact theorem_weight_relation_of_derived i w hlen hlen_noise hds hnorm hnoise hgrad
+      hnoise_component hbound hnoise_bound hsteps
 
 /-- Concrete inputs and witness for the negative control: a zero gradient bound
-    with a single nonzero gradient, so every hash and the VK binding check out
-    but the norm bound fails. -/
+    with a single nonzero gradient and the remaining components zero, so every
+    hash and the VK binding check out but the norm bound fails. -/
 def toyNegativeInputs : WeightPublicInputs :=
   { model_hash_before := 0, dataset_commitment := 1,
     grad_norm_bound := 0, dp_epsilon := 0, noise_norm_bound := 0 }
 
 def toyNegativeWitness : WeightWitness :=
-  { gradients := [1], noise := [0], training_steps := 0 }
+  { gradients := [1, 0, 0, 0, 0, 0, 0, 0]
+    noise := [0, 0, 0, 0, 0, 0, 0, 0]
+    training_steps := 0 }
 
 def toyNegativeStatement : WeightStatement :=
   deriveWeightStatement toyNegativeInputs toyNegativeWitness
@@ -786,7 +1009,8 @@ theorem theorem_weight_toy_accepts_bound_rejected :
   · simp [verifyWeight, proveWeight, toyNegativeStatement, toyNegativeInputs,
       toyNegativeWitness, deriveWeightStatement]
   · intro h
-    simp [verifyWeightFull, toyNegativeStatement, toyNegativeInputs, toyNegativeWitness,
-      deriveWeightStatement, WeightRelation, sumSq] at h
+    have hnorm := theorem_weight_norm_guard toyNegativeStatement toyNegativeWitness h.2
+    simp [toyNegativeStatement, deriveWeightStatement, toyNegativeInputs, toyNegativeWitness,
+      sumSq] at hnorm
 
 end LeanFormalization
