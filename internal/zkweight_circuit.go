@@ -26,7 +26,7 @@
 //	                        DatasetCommitment)
 //	DatasetCommitment ≠ 0
 //
-// The public statement is the six-element WeightStatement; the witness is the
+// The public statement is the seven-element WeightStatement; the witness is the
 // gradient/noise vectors. A valid proof therefore attests that the submitted
 // update really is the one derived from the stated model state, dataset
 // commitment, DP budget and norm bound — the property the legacy genesisVK
@@ -499,7 +499,7 @@ var (
 )
 
 // EncodeWeightProof frames a serialized gnark proof with its public statement.
-// Layout: "SMWP" | version(1) | arity(2, big-endian) | 6 × 32-byte big-endian
+// Layout: "SMWP" | version(1) | arity(2, big-endian) | 7 × 32-byte big-endian
 // public inputs | proof bytes.
 func EncodeWeightProof(proof []byte, st WeightStatement) ([]byte, error) {
 	buf := make([]byte, 0, weightProofHeader+len(proof))

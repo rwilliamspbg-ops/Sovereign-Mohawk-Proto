@@ -1,5 +1,6 @@
 import Specification.System
 import Specification.Privacy
+import LeanFormalization.Theorem5Cryptography
 
 /-!
 # Go ↔ Lean correspondence vectors (generated)
@@ -10,17 +11,29 @@ captures that output, converts it to `proofs/correspondence_vectors.json`, and
 its `--check` mode re-runs this generator and diffs the result, so a Lean spec
 change that moves any pinned value fails CI instead of silently drifting from the
 Go tests that consume the JSON (currently
-`internal/multikrum_lean_correspondence_test.go` and
+`internal/multikrum_lean_correspondence_test.go`,
+`internal/zkweight_lean_correspondence_test.go` and
 `test/rdp_accountant_lean_correspondence_test.go`).
 
-Values are emitted as exact rational strings (`13/25`) and as space-separated Nat
-index lists (`0 3`) -- never as `Float` literals, whose printing is lossy.
+Values are emitted as exact rational strings (`13/25`), as space-separated Nat
+index lists (`0 3`), or as `true`/`false` probe verdicts -- never as `Float`
+literals, whose printing is lossy.
 
 Every `multiKrum.*` vector uses the same `k = n - f - 2` neighbor-count mapping
 Go's `MultiKrumSelect` derives from `f`, and the same inputs the Go
 correspondence test pins, so the two sides are compared on identical data. Cases
 with `m > n - f` use `multiKrumSelectManyCappedImpl` (the Lean model of Go's cap,
 finding F9); the rest use `multiKrumSelectManyImpl`.
+
+The `weightCircuit.*` vectors pin the `WeightUpdateCircuit` relation shape that
+issue #793 found incomplete: the fixed vector arity, the *signed* Q32.32
+component range, the Go witness-type `TrainingSteps` bound, and the public-input
+count. Each range probe is a verdict from the relation's own characteristic
+function (`weightComponentInRangeBool`, `weightBoundInRangeBool`,
+`weightTrainingStepsInRangeBool`), which `*Bool_iff` ties to the predicates
+`WeightRelation` is built from; the Go side re-evaluates its own mirror of the
+circuit's `ToBinary(component + 2^63, 64)` / `ToBinary(bound, 63)` checks and the
+`uint32` witness type on the same probe and must agree.
 -/
 
 open Specification
@@ -53,6 +66,9 @@ def selectCapped (grads : List (List Float)) (f m : Nat) : List Nat :=
 /-- Space-separated Nat index list, e.g. `[0, 3]` -> `"0 3"`. -/
 def selStr (xs : List Nat) : String := String.intercalate " " (xs.map toString)
 
+/-- `true`/`false` rendering for a range-check probe verdict. -/
+def boolStr (b : Bool) : String := if b then "true" else "false"
+
 def emit (k v : String) : IO Unit := IO.println s!"{k}\t{v}"
 
 /-- The four-step RDP ledger used by the Go correspondence test, flat. -/
@@ -61,6 +77,7 @@ def rdpFlat : List Rat := [1 / 10, 3 / 20, 7 / 100, 1 / 5]
 end CorrespondenceVectors
 
 open CorrespondenceVectors
+open LeanFormalization
 
 def main : IO Unit := do
   -- RDP accountant / Gaussian step (exact rationals).
@@ -98,3 +115,17 @@ def main : IO Unit := do
     (selStr (selectCapped [[0.0], [1.0], [2.0], [3.0], [4.0], [5.0], [6.0]] 1 9))
   emit "multiKrum.cap_tie_n6_f1_m6"
     (selStr (selectCapped [[3.0], [3.0], [3.0], [3.0], [3.0], [3.0]] 1 6))
+  -- WeightUpdateCircuit relation shape (issue #793).
+  emit "weightCircuit.gradientArity" (toString weightGradientCount)
+  emit "weightCircuit.publicInputCount" (toString weightCircuitDescription.publicInputCount)
+  emit "weightCircuit.witnessArity" (toString weightCircuitDescription.witnessArity)
+  -- Signed Q32.32 component probes, straddling both endpoints of the circuit's
+  -- ToBinary(component + 2^63, 64) check.
+  for p in ([- (2 ^ 63), -(2 ^ 63) - 1, 0, 1, 2 ^ 63 - 1, 2 ^ 63] : List Int) do
+    emit s!"weightCircuit.componentRange.{p}" (boolStr (weightComponentInRangeBool p))
+  -- Unsigned norm-bound probes for ToBinary(bound, 63).
+  for p in ([0, -1, 1, 2 ^ 63 - 1, 2 ^ 63] : List Int) do
+    emit s!"weightCircuit.boundRange.{p}" (boolStr (weightBoundInRangeBool p))
+  -- TrainingSteps probes for the Go witness type (`uint32`).
+  for p in ([0, -1, 1, 2 ^ 32 - 1, 2 ^ 32] : List Int) do
+    emit s!"weightCircuit.trainingStepsRange.{p}" (boolStr (weightTrainingStepsInRangeBool p))

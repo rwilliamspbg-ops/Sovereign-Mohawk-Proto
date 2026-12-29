@@ -411,20 +411,21 @@ theorem weight_impl_accepts_without_relation :
           { model_hash_after := 0, update_hash := 0, vk_binding := weightCircuitVK }, ?_, ?_⟩
   · simp [weightImplVerify]
   · rintro ⟨w, hw⟩
-    obtain ⟨-, -, -, -, -, -, -, -, hrange, -⟩ := hw
+    obtain ⟨-, -, -, -, -, -, -, -, -, hrange, -, -⟩ := hw
+    simp only [weightBoundInRange] at hrange
     norm_num at hrange
 
 /-- Forward half of `weight_honest_statement_iff_relation`: a `WeightRelation` witness reconstructs
     the honest locus, with the public inputs read off the statement itself. -/
 theorem weight_honest_statement_of_relation (stmt : WeightStatement) (w : WeightWitness)
     (hrel : WeightRelation stmt w) : WeightHonestStatement stmt := by
-  obtain ⟨hlen, hha, huh, hds, hgn, hnn, hgr, hno, hgb, hnb⟩ := hrel
+  obtain ⟨hlen, hlen_noise, hha, huh, hds, hgn, hnn, hgr, hno, hgb, hnb, hsteps⟩ := hrel
   refine ⟨{ model_hash_before := stmt.model_hash_before
             dataset_commitment := stmt.dataset_commitment
             grad_norm_bound := stmt.grad_norm_bound
             dp_epsilon := stmt.dp_epsilon
             noise_norm_bound := stmt.noise_norm_bound },
-          w, ?_, hlen, hds, hgn, hnn, hgr, hno, hgb, hnb⟩
+          w, ?_, hlen, hlen_noise, hds, hgn, hnn, hgr, hno, hgb, hnb, hsteps⟩
   cases stmt
   simp only [deriveWeightStatement]
   rw [WeightStatement.mk.injEq]
